@@ -1,0 +1,53 @@
+{
+ "scenarios": {
+  "burst 35 at t0": {
+   "before": "00000000000000000000000000000011111",
+   "after": "00000000000000000000000000000011111",
+   "equal": true
+  },
+  "cap boundary then +59999/+60000/+60001": {
+   "before": "110",
+   "after": "110",
+   "equal": true
+  },
+  "exactly 60000 after first hit (t=0 start)": {
+   "before": "100",
+   "after": "100",
+   "equal": true
+  },
+  "window anchored to first hit, not last": {
+   "before": "0000000000110",
+   "after": "0000000000110",
+   "equal": true
+  },
+  "custom max=3": {
+   "before": "00011",
+   "after": "00011",
+   "equal": true
+  },
+  "independent ips": {
+   "before": "100",
+   "after": "100",
+   "equal": true
+  },
+  "long idle then return": {
+   "before": "00",
+   "after": "00",
+   "equal": true
+  }
+ },
+ "mismatches": 0,
+ "random": {
+  "seeds": 200,
+  "ops": 80000,
+  "decisionMismatches": 0
+ },
+ "sweep": {
+  "afterBefore5000": 5000,
+  "afterSweepAfter": 1,
+  "beforeCodeSizeAfterIdle": 5001
+ },
+ "sweepBoundary": {
+  "afterFirstSweepAt60001": 1
+ }
+}

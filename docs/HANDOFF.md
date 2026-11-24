@@ -1,5 +1,14 @@
 # Handoff: Synes Online
 
+## รอบ 2-G: คำตัดสินเจ้าของ + SEC-1/2a/3/5 ผ่านตรวจรับ · 2026-11-25 · 🟡 MAIN · Synes Online · รอบ 2-G (`session_01A1roa5SiRHs91xT3uQQqXP`)
+- **อ่าน:** `docs/team/2026-11-25-2G-decisions.md` (คำตัดสิน, กระทบยอด P1, QA C-4 ที่เตรียมไว้, รายการคุ้มครอง worktree/Env R4, รอเจ้าของ)
+- เจ้าของ: D1 รับ C-2 (ไม่ QA ซ้ำ, F1–F3 → C-2b) · A2 เฉพาะ SEC-1/2a/3/5 · A5 = QA C-4 เท่านั้น (คง `a26122f`) · ห้าม push Public จนอนุมัติแยก
+- SEC: Sonnet ลงมือ → `lane/claude-sec` `65f30a9` (ย้ายจากฐานผิด `3136fe0` มาบน `art/env-polish`) · QA อิสระ Sonnet คนละตัว **PASS with notes** (`docs/qa/sec-v01/`) · PM รับ · M-1 (มีมาก่อน: `GET //a%2fb` ทำ server ล่ม) เสนอ SEC-8 รออนุมัติ
+- QA C-4: BLOCKED รอ patch `a26122f` + F1 · ไม่สร้างเครื่องมือ HUD ใหม่
+- **ยังไม่ push:** `art/env-polish` (เอกสาร + หลักฐาน) และ `lane/claude-sec` อยู่ในเครื่องเท่านั้น
+- ทดสอบ: AFTER vitest 176/176, typecheck, build, lifecycle 20/20 (คลาวด์) · Android/iPhone ยังไม่ได้ทดสอบ (งาน server) · โฮสต์จริงหลัง proxy ยังไม่ได้ทดสอบ
+- บทเรียน: Agent `isolation: worktree` ตัด worktree จาก default branch (`main`) ไม่ใช่ branch ปัจจุบัน → ระบุฐานในพรอมป์ต์ให้ agent `git checkout`/`rebase` ก่อนเริ่ม และตรวจ `merge-base` ก่อน QA
+
 ## รอบ 2-G: เตรียมความพร้อม Claude-First (Preparation เท่านั้น) · 2026-11-25 · 🟡 MAIN · Synes Online · รอบ 2-G (`session_01A1roa5SiRHs91xT3uQQqXP`)
 - ปิดแชต 2-F แล้ว (⚪ + archive หลังตรวจ `0a8c27c` บน remote) · lineage **8/8** (สร้างเซสชันลูกไม่ได้ · เปลี่ยนเซสชัน = เจ้าของเปิดเองพร้อมพรอมป์ต์ master handoff ข้อ 8)
 - เจ้าของอนุมัติ **Preparation เท่านั้น (ไม่ใช่ A2)** → `docs/team/2026-11-25-2G-prep.md`: ตรวจ A1–A11 + dependency, WP C-6 (AC-1…8, Test Plan T0–T3, ความเสี่ยง SHA ข้ามเวอร์ชัน git), วิเคราะห์ C-5/SEC คู่ขนาน

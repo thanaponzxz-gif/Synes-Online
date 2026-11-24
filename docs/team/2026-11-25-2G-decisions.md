@@ -26,7 +26,12 @@
 - QA อิสระ: Claude Sonnet agent ใหม่ (ได้โค้ด + เกณฑ์ S-1…S-R ไม่ได้ข้อสรุปของผู้ลงมือ) · ผลลง `docs/qa/sec-v01/QA_SEC.md`
 - ตรวจรับ: PM Opus · **ไม่ push** จนเจ้าของอนุมัติแยก
 - เกณฑ์ผ่าน: `2026-11-25-2G-prep.md` ข้อ 3.3 (S-1, S-2a, S-3, S-5, S-R) ไม่เปลี่ยน
-- ผล: ดู `docs/HANDOFF.md` ส่วนบนสุด และ `docs/qa/sec-v01/`
+- **ผล (2026-11-25):** ผู้ลงมือ commit `eb68317` บนฐานผิด (`3136fe0` = `main` เพราะ worktree ของ agent ตัดจาก default branch) → PM ย้ายไปบน `art/env-polish` เป็น `65f30a9` (`server/`, `tests/` ของสองฐานเท่ากันทุกบรรทัด) · QA อิสระตรวจบน `65f30a9`
+- **QA อิสระ (`docs/qa/sec-v01/QA_SEC.md`): PASS with notes** · Blocker 0 · Major 1 (ของเดิม นอกขอบเขต) · Minor 2 · Info 5 · S-1 (BEFORE รั่ว 5 รูปแบบ → AFTER 404 ทั้ง 34 แบบ, ไฟล์ปกติ 14 คำขอ header/เนื้อหาเท่าเดิม) · S-2a (80,000 การตัดสินต่างจากเดิม 0, กวาด 5,000 IP เหลือ 1) · S-3 (ค่าเริ่มปิด: 429 ที่ครั้งที่ 31 เหมือนเดิม) · S-5 (รหัสเดิม 31 คำขอเท่ากัน, exception ดิบ → `bad-request` 400 + log) · S-R (vitest 176/176, typecheck, build, lifecycle 20/20)
+- **PM ตรวจรับ (Opus): รับ SEC-1/2a/3/5 = PASS with notes** · PM อ่าน diff เอง: ไม่แตะ `runs`/SEC-2b, รหัสเดิมผ่าน `json(...)` เหมือนเดิม · PM ทำซ้ำ M-1 ได้ (`new URL('//a%2fb','http://x')` → `ERR_INVALID_URL` ที่ `server/index.ts` ก่อน `try`)
+- **M-1 (Major, มีมาก่อน):** คำขอ `GET //a%2fb` ทำให้ process server ออก (exit 1) ทั้ง BEFORE/AFTER · ตอนนี้ไม่มี server สาธารณะ (Pages = ออฟไลน์) · เสนอเป็นงานแยก SEC-8 (ย้าย `new URL` เข้า `try` + ตอบ 404/400) · **รออนุมัติ**
+- m-1: path ที่ decode ไม่ได้ เดิม 400 `URI malformed` → 404 · m-2: เปิด `SYNES_TRUST_PROXY=1` หลัง proxy หลายชั้นจะนับทุกคนเป็น IP เดียว (คำเตือนในหัวไฟล์ครอบแล้ว: ใช้ได้เมื่อมี proxy ตัวเดียว)
+- ไม่ push · commit `65f30a9` อยู่บน branch `lane/claude-sec` ในเครื่อง (worktree `.claude/worktrees/agent-a2c91157934c33540` เก็บไว้)
 
 ## 4. C-4: เตรียม QA (QA-only)
 **สถานะ: BLOCKED รอไฟล์** · ไม่ต้องอนุมัติใหม่ (สิทธิ N2 ใน `claude-first-allocation.md` ข้อ 2) · ไม่สร้างหรือแก้ `tools/qa/hud-gate.mjs` เอง
@@ -62,5 +67,10 @@
 | คลาวด์: worktree ของ agent ใน `.claude/worktrees/` | `lane/claude-sec` | PM | — | เก็บไว้จนเจ้าของตัดสิน push (commit ในเครื่องหายเมื่อ container ถูกคืน) |
 พรอมป์ต์ใด ๆ ที่ส่งให้ Codex/Local Art ต่อจากนี้ต้องมีบรรทัด "ห้ามแตะ synes-env-r5, codex-r5, codex-c2, codex-c4 และ checkout หลัก"
 
-## 6. รอเจ้าของตัดสิน
-ดูรายการล่าสุดใน `docs/HANDOFF.md` ส่วนบนสุด (รอบ 2-G)
+## 6. รอเจ้าของตัดสิน (หลังตรวจรับ SEC)
+1. push `lane/claude-sec` (`65f30a9`) และ commit เอกสาร/หลักฐานบน `art/env-polish` ขึ้น repo Public · ไม่ push = หายเมื่อ container ถูกคืน
+2. อนุมัติ SEC-8 (แก้ M-1 server ล่มจาก URL ผิดรูป) · Sonnet medium + QA อิสระ · ขอบเขต `server/index.ts` + เทสต์
+3. ส่ง patch C-4 (`a26122f`) + SHA256 และ F1 (หรืออนุมัติ A8 Drive) เพื่อเริ่ม QA C-4
+4. ยืนยันวิธี Q4-6 (ใช้ผล lifecycle เดิมเมื่อ `dist/` ตรงทุกไบต์)
+5. ผล P1 ฉบับเต็ม (บรรทัด C-1/C-2b/C-5/C-6, รายชื่อไฟล์ Env R4, worktree + จำนวนไฟล์ค้าง, patch ใน `SYNES_OUTPUT`)
+6. ส่งคำถาม REQ-005 เพิ่ม (ค่า TTL/เพดาน SEC-2b + แจ้งรหัส `bad-request` ของ SEC-5) ให้ทีม A
