@@ -1,6 +1,7 @@
 # Claude-First Quota Allocation · แผนจัดสรรงาน · 2026-11-25 · 🟡 MAIN · Synes Online · รอบ 2-F
 คำสั่งเจ้าของ 2026-11-25: Claude Code เป็นกำลังหลักด้าน Engineering (เป้า 65%) · Codex เป็นกำลังเฉพาะทางด้าน Technical Production (เป้า 35%) · ทีม A (ChatGPT) ควบคุม Design และ Artwork ทั้งหมด
-**สถานะ: แผนเท่านั้น ยังไม่เริ่ม implementation ใด ๆ** · ใช้หลักฐานเดิม ไม่ได้รัน QA ซ้ำ · กฎเหล็ก (ADR-007), ระบบอนุมัติ (CLAUDE.md ข้อ 5.2, 6) และเกณฑ์ผ่านทุกงานคงเดิม · บันทึกเป็น ADR-011
+**อัปเดต 2026-11-25 รอบ 2-G (เจ้าของตัดสิน):** D1 รับ C-2 แล้ว · A2 อนุมัติเฉพาะ SEC-1/2a/3/5 (C-6, C-5 ยังไม่อนุมัติ) · A5 เปลี่ยนเป็น **QA C-4 เท่านั้น** (Codex ทำแล้ว `a26122f`) · push ขึ้น repo Public ต้องอนุมัติแยก · รายละเอียด `docs/team/2026-11-25-2G-decisions.md`
+**สถานะเดิม (2-F): แผนเท่านั้น ยังไม่เริ่ม implementation ใด ๆ** · ใช้หลักฐานเดิม ไม่ได้รัน QA ซ้ำ · กฎเหล็ก (ADR-007), ระบบอนุมัติ (CLAUDE.md ข้อ 5.2, 6) และเกณฑ์ผ่านทุกงานคงเดิม · บันทึกเป็น ADR-011
 **ยังไม่อนุมัติ:** push/merge งาน pilot · ติดตั้งเครื่องมือใหม่ · ขึ้น Pages · ผลิต asset ก่อน Design ผ่านอนุมัติ
 **Android: ยังไม่ได้ทดสอบ · iPhone: ยังไม่ได้ทดสอบ · PC: หลักฐานเดิมมาจาก Chromium headless + SwiftShader บนคลาวด์**
 
@@ -22,10 +23,10 @@
 |---|---|---|---|
 | Claude | C-6 สคริปต์สร้าง patch | 1 | ย้ายจาก Codex (ขออนุมัติ) |
 | Claude | C-5 เวลาโหลดใน `#debug` | 1 | ย้ายจาก Codex (ขออนุมัติ) |
-| Claude | SEC-1/2/3/5 (server) | 1 | ขออนุมัติ |
+| Claude | SEC-1/2a/3/5 (server) | 1 | **อนุมัติแล้ว 2026-11-25** (SEC-2b รอ REQ-005) |
 | Claude | C-1 กล้องหมุนจอ v2 | 2 | ย้ายจาก Codex (ขออนุมัติ + เลิกพัก) |
 | Claude | C-2b First Frame + Peak Memory + Context Restore | 3 | ย้ายจาก Codex (ขออนุมัติ + ยืนยันรับ C-2) |
-| Claude | C-4 ตัวตรวจ HUD | 2 | ย้ายจาก Codex (ขออนุมัติ) |
+| Claude | C-4 QA อิสระบนคลาวด์ (Codex ทำโค้ดแล้ว `a26122f`) | 1 | **QA-only** (A5 แก้ 2026-11-25) · รอ patch + F1 |
 | Claude | PERF-1/3/4 (client, ไม่เปลี่ยนภาพ) | 2 | ขออนุมัติ |
 | Claude | PERF-2 (`view.ts` กล้อง) | 1 | หลัง C-1 |
 | Claude | C-3 สืบสาเหตุภาพ medium ต่างกัน | 2 | ขออนุมัติ (เสนอให้ทำท้ายสุด) |
@@ -33,7 +34,7 @@
 | Claude | รับและนำ asset R5.2 เข้าเกม + QA ภาพอิสระ + perf (glb-check, Before/After) | 3 | รอทีม A + Codex |
 | Claude | รวม patch ชุด pilot + ทดสอบทั้งชุด (Integration) | 1 | หลังแต่ละงานผ่าน |
 | Claude | PM, Final Acceptance, Handoff | 3 | ต่อเนื่อง |
-| **Claude รวม** | | **24 (≈ 65%)** | |
+| **Claude รวม** | | **23 (≈ 61%)** | เดิม 24 (65%) · ลดเพราะ C-4 Codex ทำแล้ว |
 | Codex Sol | ผลิตต้นไม้/หิน R5.2 ตามแบบทีม A ผ่าน Blender MCP | 4 | รอทีม A + อนุมัติ |
 | Codex Sol | Texture และ Material ตามแบบ | 2 | รอทีม A (REQ-004 ข้อ 1–2) |
 | Codex Sol | asset ของพื้นที่ Golden Reference K2 | 2 | รอทีม A |
@@ -41,7 +42,8 @@
 | Codex Sol | Asset Optimization ที่ต้นทาง (polycount, LOD, ขนาด texture) | 1 | รอทีม A |
 | Codex Astra | Technical Art Planning (แผนผลิต R5.2 จากแบบที่อนุมัติ) | 1 | รอทีม A |
 | Codex Astra | สำรอง: Engineering เสี่ยงสูง/เฉพาะทาง, Complex Code Review, งานที่ต้องใช้ PC Windows | 2 | ตามความจำเป็น |
-| **Codex รวม** | | **13 (≈ 35%)** | |
+| Codex | C-4 ตัวตรวจ HUD (`a26122f` บน `lane/codex-c4` ในเครื่องเจ้าของ) | 2 | **ทำแล้ว** · รอ QA อิสระบนคลาวด์ |
+| **Codex รวม** | | **15 (≈ 39%)** | เดิม 13 (35%) · เพิ่ม C-4 ที่ทำไปแล้ว |
 ข้อสังเกต: ช่วงนี้งาน Codex ส่วนใหญ่รอแบบจากทีม A สัดส่วนตามเวลาจริงจะเอียงไปทาง Claude จนกว่าแบบ R5.2 จะมาถึง
 แบ่งหน้าที่ Optimization: Codex ลดที่ต้นทาง (Blender) · Claude ทำส่วน runtime/build (meshopt, draw call, วัดผล)
 
@@ -60,7 +62,7 @@
 | A2 | **ระลอก 1:** ย้าย C-6, C-5 ให้ Claude + เปิดรอบ SEC-1/2/3/5 · ทำบนฐาน Public, push branch `lane/claude-*` (ไม่มีงาน pilot) | อนุมัติ | A1 (Codex ยังไม่เริ่มงานนั้น) · ตรวจรับ C-6/C-5 ต้องมีฐาน pilot (F1) |
 | A3 | **ระลอก 2:** ย้าย C-1 ให้ Claude + เลิกพัก C-1 | อนุมัติ · ถ้า Codex มีงานค้าง ให้ Codex ส่งงานค้างด้วยพรอมป์ต์ P2 แล้ว Claude ทำต่อ | A1, F1 |
 | A4 | **ระลอก 2:** ยืนยันรับ C-2 (D1) + ย้าย C-2b ให้ Claude (Fable วิเคราะห์ก่อน แล้ว Sonnet ทำ) | อนุมัติ | F1, F2 |
-| A5 | **ระลอก 3:** ย้าย C-4 ให้ Claude + อนุญาต push `tools/qa/hud-gate.mjs` (port จากเครื่องมือในชุด pilot ของ Local Art, ไม่มีภาพ/GLB) ขึ้น repo Public | อนุมัติ หรือให้เก็บเป็น patch แทน | F1 (zip v05c มีต้นฉบับ hud_gate) |
+| A5 | ~~ย้าย C-4 ให้ Claude~~ → **แก้ 2026-11-25 (เจ้าของ): QA C-4 เท่านั้น** · คง commit ของ Codex `a26122f` · ห้ามสร้างเครื่องมือ HUD ใหม่ · push `hud-gate.mjs` ขึ้น Public ยังต้องอนุมัติแยก | อนุมัติแล้ว (QA-only) | patch C-4 + F1 (ต้นฉบับ hud_gate ใน zip v05c) |
 | A6 | **ระลอก 3:** PERF-1/3/4 (+ PERF-2 หลัง C-1) | อนุมัติ | PERF-2 หลัง C-1 |
 | A7 | **ระลอก 4:** C-3 (สืบสาเหตุ, แพงที่สุด) | เลื่อนไว้จนกว่า noise ของ medium บล็อกการตรวจรับจริง | — |
 | A8 | ใช้ Drive `SYNES_ASSETS` เป็นที่แลก patch (เจ้าของอัปโหลดไฟล์แนบไว้ครั้งเดียว · Claude อ่าน และถ้าอนุญาต ให้ Claude เขียน patch ที่ผ่านแล้วกลับไป) | อนุมัติ เพื่อไม่ต้องแนบซ้ำทุกเซสชัน (ไฟล์ละ ≤ 10 MB) | — |
@@ -87,10 +89,10 @@ C-7 พักจน C-4 ผ่าน QA (คำสั่งเจ้าของ
 |---|---|---|---|---|---|---|---|---|
 | C-6 | — | Sonnet · medium | PM ตรวจ SHA (ไม่ต้องใช้ agent) | Opus | ฐาน Public: Agent `isolation: worktree` | `lane/claude-c6` | — | push branch · ทดสอบ SHA บน `$SP/wt/base-839c` |
 | C-5 | — | Sonnet · medium | Sonnet · high (agent ใหม่) | Opus | ฐาน Public: `isolation: worktree` · เทียบภาพบนฐาน pilot ด้วย | `lane/claude-c5` | 8111/8112 | push branch + patch สำหรับสาย pilot |
-| SEC-1/2/3/5 | — | Sonnet · medium | Sonnet · medium | Opus | ฐาน Public: `isolation: worktree` | `lane/claude-sec` | 8151 | push branch |
+| SEC-1/2a/3/5 | — | Sonnet · medium | Sonnet · medium | Opus | ฐาน Public: `isolation: worktree` | `lane/claude-sec` | 8151 | commit ในเครื่อง · push ต้องอนุมัติแยก |
 | C-1 | — (สเปกชัด) | Sonnet · high | Sonnet · high + `c1-rotate.mjs` | Opus | `$SP/wt/c1` (จาก base-839c) | `lane/claude-c1` (ในเครื่อง ไม่ push) | 8121/8122 | patch → เจ้าของ (+ Drive ถ้า A8) |
 | C-2b | **Fable 5.2 · high** (ทบทวนแนวทาง deferred dispose + context loss ก่อนลงมือ, อ่านอย่างเดียว) | Sonnet · high | Sonnet · high (agent ใหม่, วัด 3 บิลด์) | Opus | `$SP/wt/c2b` (base-839c + patch C-2) | `lane/claude-c2b` (ไม่ push) | 8131–8133 | patch |
-| C-4 | — | Sonnet · high | Sonnet · high | Opus | ฐาน Public: `isolation: worktree` · วัดบนบิลด์ pilot | `lane/claude-c4` | 8141 | push ถ้า A5 อนุมัติ ไม่งั้น patch |
+| C-4 (QA-only) | — | **Codex (ทำแล้ว `a26122f`)** | Sonnet · high (ตาม `2026-11-25-2G-decisions.md` ข้อ 4) | Opus | `$SP/wt/c4` (base-839c + patch C-4) | ไม่สร้าง branch | 8141 | `docs/qa/c4-v01/QA_C4.md` |
 | PERF-1/3/4 | — | Sonnet · high | Sonnet · high (pixel-diff) | Opus | ฐาน Public: `isolation: worktree` | `lane/claude-perf` | 8161 | push branch |
 | PERF-2 | Fable · medium ถ้าแนวทางไม่ชัด | Sonnet · high | Sonnet · high | Opus | `$SP/wt/perf2` (หลัง C-1) | ไม่ push | 8162 | patch |
 | C-3 | Sonnet · high 1 รอบ → Fable · high อีก ≤ 1 รอบถ้ายังไม่พบ แล้วหยุด | — (สืบอย่างเดียว) | — | Opus | `$SP/wt/base-839c` อ่านอย่างเดียว | `lane/claude-c3` (เอกสาร) | 8171 | `docs/qa/c3-v01/` |

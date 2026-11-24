@@ -81,7 +81,7 @@
 | ADR-008: ใช้ asset สำเร็จรูป (CC0) ในเกมได้แค่ไหน (ตอนนี้ขัดข้อ 1 เรื่องต้นฉบับ) | รอ |
 | ADR-008: นำร่องภาพ → 3D 1 ชิ้น (EXP-102) ต้องสมัคร Tripo แบบเสียเงิน หรือบอกรุ่น GPU เครื่องเจ้าของสำหรับ Hunyuan3D | รอ |
 | push `art/env-r5-pilot` (pilot env library ทีม B) ขึ้น repo Public | **ยังไม่อนุมัติ** (เจ้าของ 2026-11-24) · Known Performance Issue บอส phase 2 = KPI-001 |
-| **Claude-First (ADR-011) 2026-11-25:** อนุมัติ A1–A11 (P1 ถามสถานะ Codex ก่อน → ระลอก 1 C-6/C-5/SEC → ระลอก 2 C-1 + ยืนยันรับ C-2 + C-2b → ระลอก 3 C-4/PERF) · แนบ F1 zip v05c (`fix2_code.patch`) + F2 patch C-2 · ส่งแพ็ก REQ-004/005 ให้ทีม A · meshopt/C-3 ยังไม่อนุมัติ | **รอ** · แผน + พรอมป์ต์ P1–P5: `docs/team/2026-11-25-claude-first-allocation.md` · พรอมป์ต์งาน/QA: `docs/team/2026-11-25-dispatch-2F.md` · Master Handoff: `docs/team/2026-11-25-master-handoff-2F.md` · lineage 8/8 ตั้งแต่รอบ 2-G (เซสชันถัดไปเจ้าของเปิดเอง) |
+| **Claude-First (ADR-011) 2026-11-25:** อนุมัติ A1–A11 (P1 ถามสถานะ Codex ก่อน → ระลอก 1 C-6/C-5/SEC → ระลอก 2 C-1 + ยืนยันรับ C-2 + C-2b → ระลอก 3 C-4/PERF) · แนบ F1 zip v05c (`fix2_code.patch`) + F2 patch C-2 · ส่งแพ็ก REQ-004/005 ให้ทีม A · meshopt/C-3 ยังไม่อนุมัติ | **บางส่วน (2026-11-25, รอบ 2-G):** P1 ได้แล้ว (ประเด็นสรุป) · D1 รับ C-2 · A2 เฉพาะ SEC-1/2a/3/5 · A5 = QA C-4 เท่านั้น (`a26122f`) · ที่เหลือ **รอ** (C-6, C-5, C-1, C-2b, A8, push) · `docs/team/2026-11-25-2G-decisions.md` · แผน + พรอมป์ต์ P1–P5: `docs/team/2026-11-25-claude-first-allocation.md` · พรอมป์ต์งาน/QA: `docs/team/2026-11-25-dispatch-2F.md` · Master Handoff: `docs/team/2026-11-25-master-handoff-2F.md` · lineage 8/8 ตั้งแต่รอบ 2-G (เซสชันถัดไปเจ้าของเปิดเอง) |
 | ADR-008: ลดขนาด CLAUDE.md/PROJECT_SYNES.md ที่โหลดทุกเซสชัน (EXP-101) และติดตั้ง meshopt (EXP-103) | รอ |
 
 ## 6. Backlog (เรียงตามลำดับความสำคัญ เจ้าของงานระบุไว้ในวงเล็บ)
@@ -97,6 +97,7 @@
 ## 7. บันทึกเซสชัน (ใหม่สุดอยู่บน)
 | วันที่ | เซสชัน | สิ่งที่ทำ | commit/branch |
 |---|---|---|---|
+| 2026-11-25 | 🟡 MAIN · รอบ 2-G `session_01A1roa5SiRHs91xT3uQQqXP` | ปิดแชต 2-F, เตรียม WP C-6/SEC, กระทบยอด P1 (C-2 QA ทำแล้ว, C-4 Codex ทำแล้ว → QA-only), D1 รับ C-2, SEC-1/2a/3/5 (Sonnet) + QA อิสระ, คุ้มครอง worktree/Env R4 · **ไม่ push** (รออนุมัติ) | `art/env-polish` (commit ในเครื่อง), `lane/claude-sec` (ในเครื่อง) |
 | 2026-11-25 | 🟡 MAIN · รอบ 2-F `session_01A1roa4D5M2pZxQPQegFexE` | ปิดแชต 2-E, ข้อมูลประกอบการตัดสิน 8 ข้อ, PM รับ C-2, ชุดสั่งงาน D0–D8 + C-2b WP + แพ็ก REQ ทีม A, ตรวจ license meshopt, Master Handoff, แผน Claude-First (ADR-011) (ไม่ implement) · rollover ครั้งสุดท้าย → 2-G | `art/env-polish` `69299a1` (checkpoint) |
 | 2026-11-24/25 | 🟡 MAIN · รอบ 2-E `session_01A1roa3dorP6krBJf4hzHmZ` | ปิดแชต 2-D, ตรวจรับ R5 fix2, KPI-001, QA env คลาวด์ (`webgl2-probe`), QA อิสระ C-2 (PASS with notes), **โหมดกลางคืน**: วิเคราะห์ C-1 blocker (Fable), `c1-rotate`, audit, perf/KPI-001, ชุดงาน Codex, ความพร้อมรับศิลป์ + `glb-check`, REQ-004/005 → `docs/team/2026-11-25-morning-brief.md` | `art/env-polish` `60126d1`…รอบท้าย |
 | 2026-11-24 | 🟡 MAIN · รอบ 2-D (ต่อ) `session_01A1roa4t58WN2ZvXKFKGAPa` | Env v01 Golden Reference (QA อิสระ r3), ADR-010 Free Asset First, ประสาน Local Art ผ่านไฟล์ (Codex local C-1…C-8), Hero 001 Tripo ใช้ไม่ได้ ต้องเจนใหม่ | `art/env-polish` `ab3a4e2`, `baseline/env-v01` |
