@@ -44,7 +44,11 @@
 ## 5. Asset สำเร็จรูป
 | แหล่ง | สถานะ | ข้อเท็จจริง | ปัญหากับ Synes |
 |---|---|---|---|
-| Kenney, Quaternius, KayKit | ON-HOLD | CC0 ใช้เชิงพาณิชย์ได้ไม่ต้องใส่เครดิต มี GLB/glTF (หน้าของผู้สร้าง/OpenGameArt, 2026-11-21) | **ขัด PROJECT_SYNES ข้อ 1** (โลก ตัวละคร ศัตรู ภาพต้องเป็นต้นฉบับ) และ ADR-003 · ใช้ได้แค่ทดสอบภายในบน branch `exp/*` จนกว่าเจ้าของตัดสินขอบเขต (เช่น เฉพาะพร็อพทั่วไป) และทีม A ยอมรับสไตล์ |
+| Kenney, Quaternius, KayKit: environment / พร็อพทั่วไป | CANDIDATE (T2 ตาม ADR-012 PROPOSED) | CC0 ตรวจจากไฟล์ License ในแพ็ก + SHA256 (2026-11-25, `ASSET_LIBRARY_REPORT.md` ในเครื่องเจ้าของ) | ใช้ในเกมได้หลังทีม A ตรวจสไตล์ + QA อิสระ + เจ้าของ APPROVED · ปรับ palette/shading ให้เป็น Synes · zip และไฟล์แตกอยู่นอก git |
+| KayKit Character Animations / Quaternius Universal Animation Library: ท่าทาง | CANDIDATE (T2 เฉพาะ retarget) | CC0 · KayKit Rig_Medium 21+2 bone, 139 clips (อ่านจาก header GLB) | retarget ลง rig ของตัวละครต้นฉบับเท่านั้น · **ยังไม่มี rig ของ Hero 001** · เกมยังไม่มี skeletal animation (`src/render/models.ts`) · ทีม A ตัดสินความรู้สึกของท่า |
+| KayKit Adventurers / Skeletons / Mannequin: โมเดลตัวละครแบบไฟล์ดิบ | REJECTED สำหรับเกม (T4) · T1 ทดลองแบบแยกได้ | CC0 | ขัดตัวตนตาม PROJECT_SYNES ข้อ 1–2 · ใช้เป็นตัวอ้างอิงทางเทคนิคได้ ไม่เข้า build ที่เผยแพร่ |
+| Vefects Zap VFX (Godot) | REJECTED สำหรับเกม (T4) | EULA เฉพาะ (ไม่ใช่ CC0): ใช้ในผลงานได้ แต่ห้ามแจกต่อในรูปที่แยกไฟล์ไปใช้ได้ · มีสคริปต์ `.gd` และ shader ของ Godot | repo และ build บนเว็บเป็นสาธารณะ ไฟล์จึงแยกออกได้ · เอนจินคือ Three.js |
+| Ovani Sound FX Starter Pack Vol. 1 | ON-HOLD (T3) | ในแพ็กมีแค่ PDF ลิงก์ไปที่ ovanisound.com/policies/terms-of-service · ยังไม่ได้อ่านเงื่อนไข | ต้องตรวจเงื่อนไขก่อน ไม่ใช้ทดลองโดยอัตโนมัติ · ถึงตรวจผ่านแล้ว เสียงก็ยังต้องสังเคราะห์ตาม ADR-003/010 จนเจ้าของตัดสินแยก |
 | Poly Pizza และคลังทั่วไป | ON-HOLD | ส่วนใหญ่ CC-BY ต้องใส่เครดิต รายชิ้นต่างกัน | เหมือนแถวบน + ต้องตรวจ license ทีละชิ้น |
 
 ## 6. Claude Code: ฟีเจอร์ที่ยังไม่ใช้
