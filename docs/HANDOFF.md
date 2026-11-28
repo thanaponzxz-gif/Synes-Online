@@ -2,6 +2,18 @@
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
 
+## แผนจันทร์ 2026-11-30 (รวมคำตอบทีม A + ทีม B สองสาย) · PM · 2026-11-29
+**สถานะ:** หน้า `/seyrin/` = บิลด์ `eae1d29` (gh-pages `ffe2cc7`): เซย์ริน P1 + VFX รอบ 3 + ปู v03 · ยังไม่มีผล iPhone/Android · เครื่องเจ้าของดับ 2 ครั้ง 2026-11-28 (16:34, 23:30; Kernel-Power 41) ตอนรันงานหนัก สาเหตุยังไม่ทราบ
+**ลำดับที่ทีมเสนอ (ยังไม่เริ่ม):**
+1. กติกาเครื่อง: รัน QA/Blender ทีละชุด ไม่ซ้อน ปิด dev server ที่ไม่ใช้ จดว่าดับตอนไหน (ทีม B เซย์ริน, Sonnet, เล็ก)
+2. Codex ตอบคำถาม 6 ข้อใน `DES-010-teamB.md` §8.5 (อยู่บน branch เซย์ริน ยังไม่อยู่ใน lane นี้) → ทีม B แก้ตาม (เล็ก–กลาง)
+3. แถวชื่อบนกรอบ HP เข้า protected HUD ของ DES-008 (สายเลขดาเมจ, `src/ui/floaters.ts`, เล็ก)
+4. PM merge `claude/seyrin-engine-0af27e` เข้า `lane/free-roam` (Opus ตรวจ, กลาง) · สายเลขดาเมจขอให้ดู `actorRect` ใน `src/render/view.ts` ก่อน merge
+5. D3-B = geometry/buffer ที่ด่านทิ้งต่อการเริ่มใหม่ (สายเลขดาเมจวัด VAO +19 / buffer ~98 ต่อรอบ, สายเซย์รินพบ geometry 21 ชิ้น น่าจะเรื่องเดียวกัน): ทั้งสองสายเสนอให้สายเซย์รินเป็นเจ้าของ `src/render/` จน merge และแก้ D3-B · สายเลขดาเมจตรวจด้วย `tools/qa/dmg-heap.mjs` (กลาง–ใหญ่, รันหนักรอเครื่องพร้อม)
+6. เก็บผลมือถือจากหน้า `/seyrin/` ปัจจุบัน (ต้องมีเจ้าของและเครื่อง) แล้ว D3-C วัด perf หลัง D3-B
+**ไม่ทำพรุ่งนี้ (ทีม A):** ปู v04, ลด mesh ไล่เป้าอ่อน, เซย์ริน P2/ผ้าเต็มชุด, Hero 002 · ไม่รัน Blender/benchmark/lifecycle ยาวพร้อมกัน
+**รอเจ้าของ:** มี Android/iPhone ให้ลองไหม · โมเดลหลังโควตา Fable รีเซ็ต (ทีมเสนอกลับไปใช้ CLAUDE.md ข้อ 5.2) · โค้ดทดลอง Hero 002 เก็บหรือถอด · ตอนเครื่องดับเปิดอะไรอยู่
+
 ## เซย์ริน: ระบบโหลด P1 + `ninja-roam-1` (DES-009) · 2026-11-28 · เซสชันสายงาน Claude Code บนเครื่องเจ้าของ
 - **ทำอะไร (branch `claude/seyrin-engine-0af27e`; PM merge `04bd570` เข้า `lane/free-roam` 2026-11-28 ตามคำเจ้าของ "ทำเลย", ไม่ได้อัปเดต Pages):** `f29c772` golden replay ruleset เก่า (ฐาน `fc1ada5`) · `c90401a` ทางโหลด SkinnedMesh + ตรวจ manifest · `5dbe2ab` โหมดดูท่า `?seyrin=preview` (dev + loopback) · `be129e8` กติกา `ninja-roam-1` ครบตาม DES-007 §3/§8.3/§8.4 ใน `shared/sim/ninjaWorld.ts` + server (ต้องตั้ง `SYNES_REVIEW_RULESETS=1`, ไม่ให้รางวัล) + ทางเข้า dev `?ruleset=ninja-roam-1` ด้วยตัวสำรอง Wayfarer · รายละเอียด DES-009 §10
 - **ผลทดสอบ (PC เท่านั้น):** `npm test` 426/426, typecheck, build, lifecycle 20/20, `ninja-placeholder` 9/9, `seyrin-preview` 28/28, golden ruleset เก่า 39/39 ไม่เปลี่ยน · tuningHash `ninja-roam-1` = `2b75fe5c62d333f8` · บิลด์ production ไม่สนใจ flag · **Android: ยังไม่ได้ทดสอบ · iPhone: ยังไม่ได้ทดสอบ**
