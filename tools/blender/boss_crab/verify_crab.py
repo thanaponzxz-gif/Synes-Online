@@ -10,7 +10,7 @@ from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[3];OUT=ROOT/'assets'/'_inbox'
 STAGE='combat' if '--combat' in sys.argv else 'preview'
 VERSION=sys.argv[sys.argv.index('--version')+1] if '--version' in sys.argv else 'v01'
-assert VERSION in ('v01','v02')
+assert VERSION in ('v01','v02','v03')
 BASE='mon_boss_crab_preview_'+VERSION if STAGE=='preview' else 'mon_boss_crab_'+VERSION
 FILE=OUT/(BASE+'.glb')
 bpy.ops.wm.read_factory_settings(use_empty=True)

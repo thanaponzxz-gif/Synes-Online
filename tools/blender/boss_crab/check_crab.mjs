@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {parseGlb} from '../../../src/seyrin/inspect.ts';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..'),dir=path.join(root,'assets/_inbox');
 const version=process.argv.includes('--version')?process.argv[process.argv.indexOf('--version')+1]:'v01';
-if(!['v01','v02'].includes(version))throw Error('unsupported version');
+if(!['v01','v02','v03'].includes(version))throw Error('unsupported version');
 const stage=process.argv.includes('--combat')?'combat':'preview',base=stage==='preview'?'mon_boss_crab_preview_'+version:'mon_boss_crab_'+version;
 const bytes=fs.readFileSync(path.join(dir,base+'.glb')),sha=crypto.createHash('sha256').update(bytes).digest('hex');
 const {json:j,bin}=parseGlb(bytes),prod=JSON.parse(fs.readFileSync(path.join(dir,base+'.production.json'),'utf8'));

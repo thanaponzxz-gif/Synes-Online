@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const inbox = path.join(root, 'assets/_inbox');
 const stage = process.argv.includes('--combat') ? 'combat' : 'preview';
 const version=process.argv.includes('--version')?process.argv[process.argv.indexOf('--version')+1]:'v01';
-if(!['v01','v02'].includes(version))throw Error('unsupported version');
+if(!['v01','v02','v03'].includes(version))throw Error('unsupported version');
 const basename = stage === 'preview' ? 'mon_boss_crab_preview_'+version : 'mon_boss_crab_'+version;
 const file = path.join(inbox, basename + '.glb');
 const bytes = fs.readFileSync(file), jl = bytes.readUInt32LE(12), bin = bytes.subarray(28+jl);
