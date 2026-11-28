@@ -1,7 +1,7 @@
 {
   "schema": "synes.boss-manifest/1",
   "assetId": "boss_crab",
-  "version": "v02",
+  "version": "v03",
   "profileId": "prismback_crab_v01",
   "simKind": "prismback",
   "rulesets": [
@@ -16,9 +16,9 @@
   "rootMotion": 0,
   "status": "REVIEW",
   "output": {
-    "file": "mon_boss_crab_v02.glb",
-    "bytes": 1971004,
-    "sha256": "2e34363d5d11e4759c47fe24b1d2d26779d3c0f8ce172503e4f39c1d5774c385"
+    "file": "mon_boss_crab_v03.glb",
+    "bytes": 1891588,
+    "sha256": "8ed6f5e570027f261714e44c332a8e6c07fc4633ec014d4b45fa2b7c3acdaae4"
   },
   "clips": [
     {
@@ -426,7 +426,7 @@
     }
   ],
   "measurements": {
-    "bytes": 1971004,
+    "bytes": 1891588,
     "tris": 8988,
     "vertices": 12044,
     "primitives": 1,
@@ -452,13 +452,13 @@
         "usage": "baseColor",
         "width": 1024,
         "height": 1024,
-        "bytes": 908206
+        "bytes": 916252
       },
       {
         "usage": "orm",
         "width": 512,
         "height": 512,
-        "bytes": 296681
+        "bytes": 209221
       }
     ],
     "clips": [
