@@ -30,7 +30,7 @@ await page.addInitScript(() => {
   performance.now = () => t0 + (now() - t0) * S;
 });
 await page.addInitScript((t) => { try { localStorage.setItem('synes.quality', t); } catch { /* storage blocked */ } }, tier);
-await page.goto(`${base}/?ruleset=ninja-roam-1&offline&autostart&seed=7`, { waitUntil: 'load' });
+await page.goto(`${base}/?ruleset=ninja-roam-1&offline&autostart&seed=7${process.argv[5] ? "&" + process.argv[5] : ""}`, { waitUntil: "load" }); // optional 4th argument: extra query, e.g. hero=hero002 (DES-011)
 await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__ninjaFx, null, { timeout: 90000 });
 await page.waitForTimeout(800);
 
@@ -42,6 +42,8 @@ await page.evaluate(() => {
     const w = window.__synes.world, a = w.ns.action, k = a ? w.tick - 2 - a.start : -1;
     if (w.player.hp < w.player.maxHp) Q.hurt++; // (a hit on the player is a 1.5 px impulse of its own)
     w.player.hp = w.player.maxHp;
+    // staging only: the mark lasts 90 ticks, and on a busy PC the pictures of the stage before can take longer than that to save
+    if (w.ns.mark && w.tick - w.ns.mark.at > 60) w.ns.mark.at = w.tick - 60;
     const snap = window.__ninjaFx.snapshot();
     Q.maxTris = Math.max(Q.maxTris, snap.tris);
     Q.maxImp = Math.max(Q.maxImp, Math.abs(snap.impulsePx)); Q.maxSparks = Math.max(Q.maxSparks, snap.last.sparks);
@@ -162,6 +164,7 @@ check('ult: gone 8 ticks after the last pulse', !!gone && gone.tris === 0, gone 
 
 // ---- 6. team A's answers F1-F8 + DES-007 §8.4.4 / §8.4.5: damage spark, camera impulse, dodge groove, perfect diamond
 await idle();
+await page.waitForTimeout(1500); // an impulse from the stage before (90 ms of game time, slowed here) has ended
 await page.evaluate(() => { window.__fxq.maxImp = 0; window.__fxq.maxSparks = 0; window.__fxq.hurt = 0; });
 const foe2 = await near(1.6);
 await stage([{ name: 'spark', focus: foe2, when: `snap.last.sparks > 0` }]);

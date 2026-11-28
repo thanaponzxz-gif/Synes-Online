@@ -11,6 +11,7 @@ import type { View } from '../render/view.ts';
 import { HeroAnimator, heroTick } from './animPlan.ts';
 import { loadHero, HeroRejected, type HeroAsset, type HeroInstance } from './loader.ts';
 import { standIn } from './standIns.ts';
+import type { HeroProfile } from './spec.ts';
 
 declare const __SEYRIN_PUBLIC__: boolean;
 /** dev: the private inbox route of the dev server; the public test build (owner 2026-11-28) ships the pair next to the page */
@@ -27,18 +28,24 @@ export interface SeyrinHero {
   blade?(): readonly [Object3D, Object3D] | null;
 }
 
-export async function loadSeyrinHero(view: View, say: (text: string) => void): Promise<SeyrinHero | null> {
+/** `which` = 'hero002': the private trial of DES-011 (dev server only, see gate.ts heroChoiceFor). Same body bone names, sockets, clips
+ *  and stand-ins as Seyrin's P1 file, read with its own inspection profile. It has no cloth bones and no cloth solver runs for it
+ *  (none runs for Seyrin here either: the cloth bones keep their rest pose). */
+export async function loadSeyrinHero(view: View, say: (text: string) => void, which: HeroProfile = 'seyrin'): Promise<SeyrinHero | null> {
+  const h2 = which === 'hero002', stem = h2 ? 'hero002' : 'hero', who = h2 ? 'Hero 002 (ทดลอง T0)' : 'เซย์ริน';
   let asset: HeroAsset;
   try {
-    const [glb, manifest] = await Promise.all([fetch(FILES + 'hero.glb', { cache: 'no-store' }), fetch(FILES + 'hero.manifest.json', { cache: 'no-store' })]);
-    if (!glb.ok || !manifest.ok) { say('ninja-roam-1 · ตัวสำรอง Wayfarer · ไม่พบไฟล์เซย์รินใน inbox'); return null; }
-    asset = await loadHero(await glb.arrayBuffer(), await manifest.text());
+    const [glb, manifest] = await Promise.all([fetch(`${FILES}${stem}.glb`, { cache: 'no-store' }), fetch(`${FILES}${stem}.manifest.json`, { cache: 'no-store' })]);
+    if (!glb.ok || !manifest.ok) { say(`ninja-roam-1 · ตัวสำรอง Wayfarer · ไม่พบไฟล์${who}ใน inbox`); return null; }
+    asset = await loadHero(await glb.arrayBuffer(), await manifest.text(), which);
   } catch (err) {
     console.warn(err);
-    say(`ninja-roam-1 · ตัวสำรอง Wayfarer · ${err instanceof HeroRejected ? 'ไฟล์เซย์รินไม่ผ่านการตรวจ' : 'โหลดไฟล์เซย์รินไม่ได้'}`);
+    say(`ninja-roam-1 · ตัวสำรอง Wayfarer · ${err instanceof HeroRejected ? `ไฟล์${who}ไม่ผ่านการตรวจ: ${err.report.items.filter((i) => i.level === 'block' && !i.ok).map((i) => i.id).join(', ')}` : `โหลดไฟล์${who}ไม่ได้`}`);
     return null;
   }
-  const label = `ninja-roam-1 · เซย์ริน P1 (${asset.report.stats.clips.length} คลิป) · REVIEW ยังไม่อนุมัติ`;
+  const failedChecks = asset.report.items.filter((i) => i.level === 'check' && !i.ok).map((i) => i.id);
+  const label = h2 ? `ninja-roam-1 · ${who} (${asset.report.stats.clips.length} คลิป) · REVIEW ส่วนตัว ยังไม่อนุมัติ${failedChecks.length ? ' · ข้อที่ไม่ผ่าน: ' + failedChecks.join(', ') : ''}`
+    : `ninja-roam-1 · เซย์ริน P1 (${asset.report.stats.clips.length} คลิป) · REVIEW ยังไม่อนุมัติ`;
   say(label);
   const animator = new HeroAnimator();
   let hero: HeroInstance | null = null, holder: Group | null = null, have = new Set<string>(), fall = 0;
@@ -77,7 +84,7 @@ export async function loadSeyrinHero(view: View, say: (text: string) => void): P
     },
   };
   (window as unknown as Record<string, unknown>).__seyrinHero = {
-    snapshot: () => ({ live: asset.liveInstances, attached: !!holder?.parent, standIns: [...used], clips: [...have], geometries: view.renderer.info.memory.geometries, textures: view.renderer.info.memory.textures }),
+    snapshot: () => ({ which, accepted: asset.report.accepted, failedChecks, stats: asset.report.stats, live: asset.liveInstances, attached: !!holder?.parent, standIns: [...used], clips: [...have], geometries: view.renderer.info.memory.geometries, textures: view.renderer.info.memory.textures }),
   };
   return api;
 }

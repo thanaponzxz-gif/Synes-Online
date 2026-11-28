@@ -54,6 +54,12 @@ export const CLOTH_BONES: readonly string[] = [...chains('scarf', 4), ...chains(
 /** DES-007 §6: 27 body bones (with root) + 18 cloth bones. */
 export const BONES: readonly string[] = [...BODY_BONES, ...CLOTH_BONES];
 
+/** Which delivery contract a hero file is checked against. 'seyrin' = DES-007 / DES-009, unchanged. 'hero002' = the private trial
+ *  of DES-011 §3: the 27 body bones only, no cloth bones or anchors, an avatar skin that may be MASK (cutoff 0.5) and double sided,
+ *  an OPAQUE single-sided weapon. Everything else (bytes, triangles, weights, no external files, clips, hash) is the same. */
+export type HeroProfile = 'seyrin' | 'hero002';
+export const HERO002 = { assetId: 'hero002_vroid', profileId: 'hero002_vroid_t0', stage: 'preview', alphaCutoff: 0.5 } as const;
+
 export const WEAPON_NODE = 'weapon_katana';
 /** socket -> required direct parent (DES-007 §6). */
 export const SOCKETS: Record<string, string> = {

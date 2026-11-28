@@ -22,3 +22,9 @@ export function inboxAllowed(remoteAddress: string | undefined, lan: boolean): b
 export function ninjaQaAllowed(dev: boolean, hostname: string, query: URLSearchParams, lan = false): boolean {
   return dev && (loopback(hostname) || (lan && privateAddress(hostname))) && query.get('ruleset') === 'ninja-roam-1';
 }
+
+/** DES-011 §5: Hero 002 (trial) can be picked with ?hero=hero002 on the dev server only. Any build, the public Seyrin test build
+ *  included, shows Seyrin whatever the query says: its bundle ships no Hero 002 file. */
+export function heroChoiceFor(dev: boolean, publicBuild: boolean, query: URLSearchParams): 'seyrin' | 'hero002' {
+  return dev && !publicBuild && query.get('hero') === 'hero002' ? 'hero002' : 'seyrin';
+}

@@ -9,6 +9,7 @@ import type { Plugin } from 'vite';
 
 const STEM = 'char_hero001_ninja_preview_v01';
 const BOSS_STEM = 'mon_boss_crab_v02';
+const HERO002_STEM = 'char_hero002_vroid_t0_v01';
 import { inboxAllowed } from '../../src/seyrin/gate.ts';
 import { inspectBossFiles } from '../../src/boss/inspectBoss.ts';
 
@@ -50,6 +51,10 @@ export function seyrinInbox(): Plugin {
       const files: Record<string, [string, string]> = {
         '/__seyrin/hero.glb': [`${stem}.glb`, 'model/gltf-binary'],
         '/__seyrin/hero.manifest.json': [`${stem}.manifest.json`, 'application/json'],
+        // Hero 002 trial (DES-011 §5, REVIEW): its own pair, picked with ?hero=hero002; the Seyrin stem above is not changed. Dev server only:
+        // the build plugin above never emits it
+        '/__seyrin/hero002.glb': [`${path.basename(process.env.SYNES_HERO002_STEM || HERO002_STEM)}.glb`, 'model/gltf-binary'],
+        '/__seyrin/hero002.manifest.json': [`${path.basename(process.env.SYNES_HERO002_STEM || HERO002_STEM)}.manifest.json`, 'application/json'],
         // the crab boss C1 pair (DES-010, REVIEW): same folder, same gate (a build emits it only with SYNES_SEYRIN_PUBLIC=1, above)
         '/__seyrin/boss.glb': [`${boss}.glb`, 'model/gltf-binary'],
         '/__seyrin/boss.manifest.json': [`${boss}.manifest.json`, 'application/json'],

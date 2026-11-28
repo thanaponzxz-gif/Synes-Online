@@ -44,6 +44,9 @@ export interface FixtureOptions {
   subdivide?: number;
   doubleSided?: boolean;
   alphaMode?: 'BLEND' | 'MASK';
+  alphaCutoff?: number;
+  /** the blade gets a material of its own (OPAQUE, single sided); the options above then apply to the body only */
+  weaponMaterial?: boolean;
   zeroWeightVertex?: boolean;
   /** the four FLOAT weights / joint indices of vertex 0 */
   vertex0Weights?: readonly number[];
@@ -205,6 +208,7 @@ export function buildFixtureGlb(o: FixtureOptions = {}): Uint8Array {
   const weights = o.ubyteWeights ? bin.ubytesNormalised(jw, 'VEC4', 4, 34962) : bin.floats(jw, 'VEC4', 4, false, 34962);
   const bodyPrim = prim(body, { JOINTS_0: bin.ushorts(ji, 'VEC4', 4, 34962), WEIGHTS_0: weights });
   const bladePrim = prim(blade, {});
+  if (o.weaponMaterial) bladePrim.material = 1;
   const meshes = [{ name: 'seyrin_fixture_body', primitives: [bodyPrim] }, { name: 'seyrin_fixture_blade', primitives: [bladePrim] }];
   const bodyNode = nodes.push({ name: 'fixture_body', mesh: 0, skin: 0 }) - 1;
   if (index.has('weapon_katana')) (nodes[index.get('weapon_katana')!] as Record<string, unknown>).mesh = 1;
@@ -243,7 +247,12 @@ export function buildFixtureGlb(o: FixtureOptions = {}): Uint8Array {
       name: 'fixture_mat',
       pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 1 }, metallicFactor: 1, roughnessFactor: 1 },
       occlusionTexture: { index: 1 }, ...(o.doubleSided ? { doubleSided: true } : {}), ...(o.alphaMode ? { alphaMode: o.alphaMode } : {}),
-    }],
+      ...(o.alphaCutoff !== undefined ? { alphaCutoff: o.alphaCutoff } : {}),
+    }, ...(o.weaponMaterial ? [{
+      name: 'fixture_weapon_mat',
+      pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 1 }, metallicFactor: 1, roughnessFactor: 1 },
+      occlusionTexture: { index: 1 },
+    }] : [])],
     textures: [{ source: 0 }, { source: 1 }], images,
     accessors: bin.accessors, bufferViews: bin.views,
     buffers: [{ byteLength: bin.length, ...(o.externalBuffer ? { uri: 'geometry.bin' } : {}) }],

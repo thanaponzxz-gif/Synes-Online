@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { inspectHeroFiles, type InspectReport } from './inspect.ts';
+import type { HeroProfile } from './spec.ts';
 import { MixerDriver } from './mixerDriver.ts';
 import type { AnimPlan } from './animPlan.ts';
 
@@ -79,8 +80,8 @@ export function missingTextures(gltf: GLTF): string[] {
   return [...out];
 }
 
-export async function loadHero(glb: ArrayBuffer, manifestText: string): Promise<HeroAsset> {
-  const report = await inspectHeroFiles(new Uint8Array(glb), manifestText);
+export async function loadHero(glb: ArrayBuffer, manifestText: string, profile: HeroProfile = 'seyrin'): Promise<HeroAsset> {
+  const report = await inspectHeroFiles(new Uint8Array(glb), manifestText, profile);
   if (!report.accepted) throw new HeroRejected(report);
   const manager = new THREE.LoadingManager();
   // defence in depth: the inspector already refused external references

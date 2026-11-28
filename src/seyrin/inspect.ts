@@ -2,7 +2,7 @@
 //   block  -> the file is not shown (not self-contained, unreadable, or it does not match its manifest / stage allowlist)
 //   check  -> a delivery rule that is measured and reported pass/fail; the file can still be looked at
 //   info   -> a measurement with no pass/fail of its own
-import { ANCHORS, BONES, BUDGET, CLOTH_BONES, FPS, MANIFEST_SCHEMA, SOCKETS, STAGE_CLIPS, WEAPON_NODE, type ClipSpec, type Stage } from './spec.ts';
+import { ANCHORS, BODY_BONES, BONES, BUDGET, CLOTH_BONES, FPS, HERO002, MANIFEST_SCHEMA, SOCKETS, STAGE_CLIPS, WEAPON_NODE, type ClipSpec, type HeroProfile, type Stage } from './spec.ts';
 
 export type Level = 'block' | 'check' | 'info';
 export interface CheckItem { id: string; level: Level; ok: boolean; detail: string }
@@ -137,7 +137,8 @@ function contractProblems(spec: ClipSpec, c: any): string[] {
   return p;
 }
 
-export async function inspectHeroFiles(bytes: Uint8Array, manifestText: string): Promise<InspectReport> {
+export async function inspectHeroFiles(bytes: Uint8Array, manifestText: string, profile: HeroProfile = 'seyrin'): Promise<InspectReport> {
+  const h2 = profile === 'hero002';
   const items: CheckItem[] = [];
   const add = (id: string, level: Level, ok: boolean, detail: string) => { items.push({ id, level, ok, detail }); return ok; };
   const stats: InspectStats = { stage: null, bytes: bytes.byteLength, tris: 0, materials: 0, primitives: 0, bones: 0, joints: 0, textures: [], clips: [], sha256: await sha256Of(bytes) };
@@ -149,6 +150,9 @@ export async function inspectHeroFiles(bytes: Uint8Array, manifestText: string):
     const p = manifestProblems(m);
     add('manifest', 'block', p.length === 0, p.join('; ') || 'schema, stage, units, axes, rootMotion, output, clips');
     if (!p.length) { manifest = m; stats.stage = m.stage; }
+    // DES-011 §3: only a file that says it is the Hero 002 trial is read with the Hero 002 exceptions
+    if (h2) add('profile', 'block', m?.assetId === HERO002.assetId && m?.presentation?.profileId === HERO002.profileId && m?.stage === HERO002.stage,
+      `assetId ${JSON.stringify(m?.assetId)}, presentation.profileId ${JSON.stringify(m?.presentation?.profileId)}, stage ${JSON.stringify(m?.stage)} (expected ${HERO002.assetId} / ${HERO002.profileId} / ${HERO002.stage})`);
   } catch (e) { add('manifest', 'block', false, `not JSON: ${(e as Error).message}`); }
 
   let g: Glb;
@@ -237,8 +241,20 @@ export async function inspectHeroFiles(bytes: Uint8Array, manifestText: string):
     if (texOf(m.occlusionTexture) !== texOf(pbr.metallicRoughnessTexture)) texProblems.push(`${name}: occlusion must use the same packed ORM image`);
   });
   add('textures', 'check', texProblems.length === 0 && mats.length > 0, texProblems.join('; ') || stats.textures.map((t) => `${t.use} ${t.width}x${t.height}`).join(', '));
-  const alpha = mats.filter((m) => (m.alphaMode ?? 'OPAQUE') !== 'OPAQUE' || m.doubleSided).map((m, i) => m.name ?? `material ${i}`);
-  add('material-opaque', 'check', alpha.length === 0, alpha.length ? `not OPAQUE single-sided: ${alpha.join(', ')}` : 'OPAQUE, single sided');
+  if (h2) {
+    // DES-011 §2: the avatar skin may be MASK with cutoff 0.5 and double sided; never BLEND; whatever a rigid mesh (the weapon) uses stays OPAQUE, single sided
+    const rigid = new Set(draws.filter((d) => !d.skinned).map((d) => d.material)), problems: string[] = [];
+    mats.forEach((m, i) => {
+      const name = m.name ?? `material ${i}`, mode = m.alphaMode ?? 'OPAQUE';
+      if (rigid.has(i)) { if (mode !== 'OPAQUE' || m.doubleSided) problems.push(`${name}: the weapon must be OPAQUE, single sided`); return; }
+      if (mode === 'BLEND') problems.push(`${name}: BLEND is not allowed`);
+      else if (mode === 'MASK' && !near(m.alphaCutoff ?? 0.5, HERO002.alphaCutoff, 1e-6)) problems.push(`${name}: alphaCutoff ${m.alphaCutoff} != ${HERO002.alphaCutoff}`);
+    });
+    add('material-profile', 'check', !problems.length, problems.join('; ') || mats.map((m, i) => `${m.name ?? `material ${i}`}: ${m.alphaMode ?? 'OPAQUE'}${m.doubleSided ? ', double sided' : ''}`).join(' · '));
+  } else {
+    const alpha = mats.filter((m) => (m.alphaMode ?? 'OPAQUE') !== 'OPAQUE' || m.doubleSided).map((m, i) => m.name ?? `material ${i}`);
+    add('material-opaque', 'check', alpha.length === 0, alpha.length ? `not OPAQUE single-sided: ${alpha.join(', ')}` : 'OPAQUE, single sided');
+  }
   const maps = mats.filter((m) => m.normalTexture || m.emissiveTexture || (m.emissiveFactor ?? [0, 0, 0]).some((x: number) => x > 1e-6));
   add('no-extra-maps', 'check', maps.length === 0, maps.length ? 'normal / emissive data present' : 'no normal or emissive map');
   const used: string[] = j.extensionsUsed ?? [];
@@ -246,10 +262,12 @@ export async function inspectHeroFiles(bytes: Uint8Array, manifestText: string):
 
   const jointSets: string[][] = (j.skins ?? []).map((s: Json) => s.joints.map((i: number) => nodes[i]?.name ?? `node ${i}`));
   stats.joints = Math.max(0, ...jointSets.map((s) => s.length));
-  stats.bones = BONES.filter((b) => byName.has(b)).length;
-  const missing = BONES.filter((b) => !byName.has(b)), extra = [...new Set(jointSets.flat().filter((n) => !BONES.includes(n)))];
-  add('bones', 'check', !missing.length && !extra.length && stats.joints <= BUDGET.jointsMax,
-    [`${stats.bones}/${BONES.length} bones, ${stats.joints} skin joints (max ${BUDGET.jointsMax})`, missing.length ? `missing: ${missing.join(' ')}` : '', extra.length ? `joints outside the list: ${extra.join(' ')}` : ''].filter(Boolean).join('; '));
+  const wantBones = h2 ? BODY_BONES : BONES, jointsMax = h2 ? BODY_BONES.length : BUDGET.jointsMax;
+  stats.bones = wantBones.filter((b) => byName.has(b)).length;
+  const missing = wantBones.filter((b) => !byName.has(b)), extra = [...new Set(jointSets.flat().filter((n) => !wantBones.includes(n)))];
+  const cloth = h2 ? CLOTH_BONES.filter((b) => byName.has(b)) : []; // Hero 002 has no cloth chain: none may be there, as a joint or as a node
+  add('bones', 'check', !missing.length && !extra.length && !cloth.length && stats.joints <= jointsMax,
+    [`${stats.bones}/${wantBones.length} bones, ${stats.joints} skin joints (max ${jointsMax})`, missing.length ? `missing: ${missing.join(' ')}` : '', extra.length ? `joints outside the list: ${extra.join(' ')}` : '', cloth.length ? `cloth bones present: ${cloth.join(' ')}` : ''].filter(Boolean).join('; '));
 
   const nameOf = (i: number) => (i < 0 ? '(scene)' : nodes[i].name);
   const under = (i: number, ancestor: string) => { for (let p = parent[i]; p >= 0; p = parent[p]) if (nodes[p].name === ancestor) return true; return false; };
@@ -260,8 +278,9 @@ export async function inspectHeroFiles(bytes: Uint8Array, manifestText: string):
     return (nodes[i].scale ?? [1, 1, 1]).every((v: number) => near(v, 1)) ? [] : [`${s} scale is not 1`];
   });
   add('sockets', 'check', !socketProblems.length, socketProblems.join('; ') || `${Object.keys(SOCKETS).length} sockets under the right parents`);
-  const anchorProblems = Object.entries(ANCHORS).flatMap(([a, want]) => { const i = byName.get(a); return i === undefined ? [`${a} missing`] : under(i, want) ? [] : [`${a} is not under ${want}`]; });
-  add('anchors', 'check', !anchorProblems.length, anchorProblems.join('; ') || `${Object.keys(ANCHORS).length} cloth anchors`);
+  const anchorProblems = h2 ? Object.keys(ANCHORS).filter((a) => byName.has(a)).map((a) => `${a} present`)
+    : Object.entries(ANCHORS).flatMap(([a, want]) => { const i = byName.get(a); return i === undefined ? [`${a} missing`] : under(i, want) ? [] : [`${a} is not under ${want}`]; });
+  add('anchors', 'check', !anchorProblems.length, anchorProblems.join('; ') || (h2 ? 'no cloth anchors (none in this profile)' : `${Object.keys(ANCHORS).length} cloth anchors`));
   const weapon = byName.get(WEAPON_NODE);
   const weaponMesh = weapon !== undefined && nodes.some((n, i) => n.mesh !== undefined && n.skin === undefined && (i === weapon || under(i, WEAPON_NODE)));
   add('weapon', 'check', weaponMesh && under(weapon!, 'socket_weapon_r') && skinnedNodes.length === 1,
