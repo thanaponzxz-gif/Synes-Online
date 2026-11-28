@@ -33,8 +33,13 @@
 |---|---|---|---|---|
 | `game-feel`, `shader-programming`, `performance-optimization`, `threejs-gltf-loading`, `threejs-materials-lighting`, `threejs-scene-setup` (6 จาก 79 สกิล) | ระดับผู้ใช้บนเครื่อง Windows ของเจ้าของ `~/.claude/skills/<ชื่อ>/` (ไม่อยู่ใน repo) พร้อม `LICENSE`, `NOTICE`, `SOURCE.txt` | https://github.com/gamedev-skills/awesome-gamedev-agent-skills ล็อก commit `c6ca6c4` (2026-11-12) ไฟล์ไม่ได้แก้ | Apache-2.0 | เป็นไฟล์ Markdown ล้วน (SKILL.md + references 1 ไฟล์ต่อสกิล) ไม่มีสคริปต์ ไม่มี hook ไม่มีคำสั่งให้ดาวน์โหลดหรือส่งข้อมูลออก มีแค่คำแนะนำให้รัน `npx @gltf-transform/cli` และ `npx playwright install` ซึ่ง**ยังไม่ได้รัน** และต้องถามเจ้าของก่อนตามข้อ 6 |
 
-- **ไม่ติดตั้ง:** `create-game-assets` (มีสคริปต์ Python + `pip install` และ Claude ไม่สร้างงานศิลป์ตามข้อ 5.2), `game-ui-ux` / `camera-systems` / `level-design` (งานออกแบบเป็นของทีม A ตาม ADR-007), สกิลของเอนจินและแนวเกมอื่น (Godot, Unity, Unreal, Roblox ฯลฯ), ตัว router
+- **ไม่ติดตั้ง:** `create-game-assets` (มีสคริปต์ Python + `pip install` และ Claude ไม่สร้างงานศิลป์ตามข้อ 5.2), `level-design` (งานออกแบบเป็นของทีม A ตาม ADR-007; `game-ui-ux` / `camera-systems` ติดตั้งภายหลังเพื่อใช้ในงานโค้ดและ QA เท่านั้น), สกิลของเอนจินและแนวเกมอื่น (Godot, Unity, Unreal, Roblox ฯลฯ), ตัว router
 - **ขอบเขตการใช้:** เป็นความรู้เทคนิคสำหรับงานโค้ดของทีม B เท่านั้น ตัวเลขและรูปแบบเอฟเฟกต์ยังต้องมาจากดีไซน์ของทีม A
-- ฝั่ง Codex (ทีม A) ยังไม่ได้ติดตั้ง
+- ฝั่ง Codex: `~/.agents/skills/` มีสำเนาของ 6 ตัวนี้ที่เหมือนกันทุกไฟล์ (พบ 2026-11-29 แต่ไม่ทราบว่าใครหรือโปรแกรมใดคัดลอกไว้)
+- **เพิ่ม 2026-11-29 (ระดับโปรเจค, commit `c6ca6c4` เดิม):**
+  - สกิล: `camera-systems`, `input-systems`, `game-ui-ux`, `game-ai`
+  - ที่ติดตั้ง: `.claude/skills/` และ `.agents/skills/`
+  - ใช้สำหรับงานโค้ดและ QA เท่านั้น ดีไซน์ยังเป็นของทีม A
+  - ทะเบียน การจัดกลุ่ม และ rollback อยู่ใน `docs/SKILLS.md`
 
 ยังไม่มี plugin อื่นจากภายนอกที่ต้องตรวจโค้ดใน branch นี้
