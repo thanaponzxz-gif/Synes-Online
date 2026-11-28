@@ -85,7 +85,7 @@ describe('crab effects: only what really happened', () => {
     expect(widthAt(3)).toBeCloseTo(0.24, 6);         // capped
     expect(widthAt(0)).toBeCloseTo(0.16, 6);         // not on screen: no guess
   });
-  it('slam stones (G3): edge 0.16 m, evenly round the ring at r x (0.55 + 0.40 q), the same places on every frame', () => {
+  it('slam stones (G3): edge 0.16 m, evenly round the ring at r x (0.55 + 0.40 q), the same way out on every frame', () => {
     const { clock, impact } = oneWarning('slam', 1.25, { r: 4.6 });
     const fx = new CrabFxCore(PAL, false), a = drawAt(fx, clock, impact).inst, b = drawAt(fx, clock, impact + 2).inst;
     expect(a.length).toBe(8);
@@ -94,7 +94,7 @@ describe('crab effects: only what really happened', () => {
       expect(d).toBeCloseTo(4.6 * (0.55 + 0.4 * q), 6);
       expect(Math.atan2(s.x - 3, s.z + 4)).toBeCloseTo(Math.atan2(Math.sin(q * Math.PI * 2), Math.cos(q * Math.PI * 2)), 6);
       expect(s.sx).toBeCloseTo(0.16, 6);
-      expect([b[i].x, b[i].z]).toEqual([s.x, s.z]);
+      expect(Math.atan2(b[i].x - 3, b[i].z + 4)).toBeCloseTo(Math.atan2(s.x - 3, s.z + 4), 9); // the same way out on every frame (§11.2 item 1: it now moves out along it)
     });
   });
   it('a warning that was removed before its timer ran out makes no effect at all', () => {
@@ -147,6 +147,48 @@ describe('crab effects: only what really happened', () => {
     const real = { lumen: [0x5c, 0xf2, 0xe6], violet: [0xa7, 0x8b, 0xfa], stone: [0x52, 0x6a, 0x70], dust: [0x9a, 0xa7, 0x9d] };
     for (const c of Object.values(real)) for (const r of reserved) expect(Math.hypot(c[0] / 255 - r[0], c[1] / 255 - r[1], c[2] / 255 - r[2])).toBeGreaterThan(0.3);
   });
+});
+
+describe('DES-010 §11.2 item 1: pieces shrink to nothing (they have no opacity of their own) and drift a fixed way', () => {
+  const k = (u: number) => 1 - u * u * (3 - 2 * u);
+  it('slam stones: size x (1 - u²(3 - 2u)), gone at the end of their life; they move out 0 -> 0.25 m in a straight line, never past 0.95 r', () => {
+    const { clock, impact } = oneWarning('slam', 1.25, { r: 4.6 });
+    const fx = new CrabFxCore(PAL, false), life = CRAB_FX.slam.debrisTicks, n = CRAB_FX.slam.debris;
+    const at = (age: number) => drawAt(fx, clock, impact + age).inst.filter((i) => i.color === PAL.stone);
+    for (const age of [0, 1, 2.5, 4]) for (const i of at(age)) expect(i.sx).toBeCloseTo(CRAB_FX.slam.stoneM * k(age / life), 9);
+    expect(at(life - 0.01)[0].sx).toBeLessThan(0.001); expect(at(life).length).toBe(0);
+    const r0 = at(0).map((i) => Math.hypot(i.x - 3, i.z + 4)), r1 = at(life - 0.001).map((i) => Math.hypot(i.x - 3, i.z + 4)), rHalf = at(life / 2).map((i) => Math.hypot(i.x - 3, i.z + 4));
+    for (let i = 0; i < n; i++) {
+      const start = 4.6 * (0.55 + 0.40 * ((i + 0.5) / n));
+      expect(r0[i]).toBeCloseTo(start, 6);
+      expect(rHalf[i]).toBeCloseTo(Math.min(0.95 * 4.6, start + 0.125), 6);
+      expect(r1[i]).toBeCloseTo(Math.min(0.95 * 4.6, start + 0.25), 3);
+    }
+    // the same way on every frame: the angle of a piece does not change
+    const ang = (age: number) => at(age).map((i) => Math.atan2(i.x - 3, i.z + 4));
+    expect(ang(3)).toEqual(ang(0).map((v) => expect.closeTo(v, 9)));
+  });
+  it('shard pieces after the impact: never farther than 0.50 m from it; the falling crystal keeps scale 1 over the warning', () => {
+    const { clock, impact } = oneWarning('shard', 1.0, { r: 1.3 });
+    const fx = new CrabFxCore(PAL, false), life = CRAB_FX.shard.debrisTicks;
+    const falling = drawAt(fx, clock, impact - 2).inst;
+    expect(falling.length).toBe(1); expect([falling[0].sx, falling[0].sy, falling[0].sz]).toEqual([...CRAB_FX.shard.crystal]); expect([falling[0].x, falling[0].z]).toEqual([3, -4]);
+    for (const age of [0, life / 2, life - 0.001]) for (const i of drawAt(fx, clock, impact + age).inst) {
+      expect(Math.hypot(i.x - 3, i.z + 4)).toBeLessThanOrEqual(0.5 + 1e-9);
+      expect(i.sx).toBeCloseTo(CRAB_FX.shard.pieceM * k(age / life), 6);
+    }
+    const d = (age: number) => Math.hypot(drawAt(fx, clock, impact + age).inst[0].x - 3, drawAt(fx, clock, impact + age).inst[0].z + 4);
+    expect(d(life - 0.001) - d(0)).toBeCloseTo(0.25, 3);
+  });
+  it('pillar debris: never farther than 1.20 m; out 0.25 m over its life', () => {
+    const fx = new CrabFxCore(PAL, false), clock = new BossClock();
+    clock.observe(snap(100, [])); fx.pillarBreak(100, 5, 5);
+    const d = (age: number) => drawAt(fx, clock, 100 + age).inst.map((i) => Math.hypot(i.x - 5, i.z - 5));
+    for (const v of d(CRAB_FX.pillar.ticks - 0.001)) expect(v).toBeLessThanOrEqual(1.2 + 1e-9);
+    expect(d(CRAB_FX.pillar.ticks - 0.001)[0] - d(0)[0]).toBeCloseTo(0.25, 3);
+    expect(drawAt(fx, clock, 100 + 4).inst[0].sx).toBeCloseTo(CRAB_FX.pillar.stoneM * k(4 / CRAB_FX.pillar.ticks), 9);
+  });
+  it('the fixed sideways offset of a dust puff is within 0.125 m', () => { expect(CRAB_FX.debris.dustJitterM).toBe(0.125); expect(CRAB_FX.debris.driftM).toBe(0.25); });
 });
 
 describe('crab effects on the real fight', () => {

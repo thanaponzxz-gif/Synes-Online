@@ -13,12 +13,18 @@ export interface FxSink { tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4): void
 /** the camera's right / up / forward unit vectors (world) */
 export interface FxCam { r: V3; u: V3; f: V3; }
 export interface FxPal { lumen: V3; violet: V3; gold: V3; /** #C6FAF6, the bright line of a damage spark (§8.4.5) */ white: V3; }
-/** where an actor is drawn now (interpolated) and the height of its top; null = not on screen */
-export type ActorAt = (id: number) => { x: number; z: number; top: number } | null;
+/** where an actor is drawn now (interpolated) and the height of its top; null = not on screen. Optional, for the place of a damage
+ *  spark (answers round 2, item 6): `box` = the world bounds of the pose shown [minX, maxX, minZ, maxZ], `r` = the sim radius of the
+ *  target, `fx, fz` = the way it faces */
+export type ActorAt = (id: number) => { x: number; z: number; top: number; r?: number; box?: readonly [number, number, number, number]; fx?: number; fz?: number } | null;
 /** the player as drawn now, and what the sim says about the counter (read-only) */
 export interface FxPlayer { id: number; fx: number; fz: number; counterReady: boolean; down: boolean; }
-/** CSS px that one metre covers on screen at a world point (0 = not on screen), and the screen factor S of DES-008 */
-export interface FxScreen { pxPerM(x: number, y: number, z: number): number; S: number; }
+/** CSS px that one metre along `dir` (default: the camera's right) covers on screen at a world point (0 = not on screen), the
+ *  screen factor S of DES-008, and whether the viewer asked for reduced motion */
+export interface FxScreen { pxPerM(x: number, y: number, z: number, dir?: V3): number; S: number; reduced?: boolean; }
+/** DES-010 §11.2 item 2: the few annotations that must stay readable when the faded crab is in front of them go to a second sink
+ *  (drawn without depth test, under the warnings). `player`: the player is hidden by a fading actor; `mark(id)`: that target is fading */
+export interface FxNotes { sink: FxSink; player: boolean; mark(target: number): boolean; }
 
 export const FX = {
   /** team A (DES-007 answers F1): collected only over clip ticks 3..5 / 3..5 / 6..9 of the three steps (a clip tick is a sim tick
@@ -38,19 +44,24 @@ export const FX = {
   knot: { fadeTicks: 8, threads: 4, spreadM: 0.9, threadW: 0.035, edgeW: 0.16, rimW: 0.05, rimGap: 0.14, y0: 0.45, y1: 1.35, threadAlpha: 0.55, alpha: 0.95, segs: 10 },
   /** design: thin violet ribbon + lumen edge per pulse (9/15/21), fades 8 ticks after the last. The edge is the sim's arc.
    *  team B, temporary: widths (the third is twice as wide, as its damage is), the diagonal of each pulse, alphas; no debris yet (0 <= 8) */
-  /** F8 dodge groove: Medium only, lumen line 0.04 m wide, 0.06 m up, along the way really dodged, 0.65 -> 0 in 4 ticks per piece */
-  groove: { w: 0.04, y: 0.06, alpha: 0.65, ticks: 4 },
+  /** dodge groove (answers round 2, item 9): Medium only and not with reduced motion; along the way really dodged, 0.06 m up, 6 ticks
+   *  per piece; a violet band 0.45 -> 0 and a lumen core half as wide 0.80 -> 0. Width min(0.18, max(0.10, 2 S / ppm), 4 S / ppm) m */
+  groove: { w: 0.10, wMax: 0.18, minPx: 2, maxPx: 4, y: 0.06, outerAlpha: 0.45, coreAlpha: 0.8, ticks: 6 },
   /** F8 perfect: lumen diamond 0.28 x 0.28 m, 1.60 m above the player's root, 0.90 -> 0 in 6 ticks; it does not move or grow */
   perfect: { size: 0.28, y: 1.6, alpha: 0.9, ticks: 6 },
   /** F8 counter ready: lumen stroke 0.24 x 0.035 m, alpha 0.80, 1.10 m above the root and 0.12 m in front, while the sim has it */
   counter: { w: 0.24, h: 0.035, y: 1.1, front: 0.12, alpha: 0.8 },
-  /** DES-007 §8.4.5 damage spark: two short parallel lines (long / short) 0.025 m wide, alpha up to 0.75 fading evenly; steps 1-2:
-   *  0.16 / 0.10 m for 3 ticks, at most 18 CSS px on screen at S = 1; step 3, skills, ult: 0.24 / 0.14 m for 4 ticks, at most 24 px.
-   *  Height 0.55 x the target's height within 0.35..1.0 m, on the side facing the player. Medium: up to 3 thin pieces per point,
-   *  6 points at once; Low: no pieces, 3 points, the long line only. team B, temporary: how far apart the two lines sit, the
-   *  size and travel of the thin pieces, the body radius used for "the side facing the player" */
-  spark: { w: 0.025, alpha: 0.75, small: { len: [0.16, 0.10], ticks: 3, px: 18 }, big: { len: [0.24, 0.14], ticks: 4, px: 24 }, hK: 0.55, hMin: 0.35, hMax: 1.0,
-    points: 6, pointsLow: 3, bits: 3, gap: 0.05, shift: 0.03, bit: 0.05, bitTravel: 0.14, bodyR: 0.45 },
+  /** DES-007 §8.4.5 damage spark with the sizes of the round-2 answers (items 6 and 9): two parallel lines (long / short) 0.05 m apart,
+   *  the short one shifted 0.03 m along; alpha 0.85 -> 0 evenly. Combo 1-2: 0.24 / 0.14 m for 4 ticks, the pair at least 6 S and at
+   *  most 18 S CSS px on screen (the long line never over 0.40 m); combo 3, melee skills, ult: 0.32 / 0.18 m for 5 ticks, 8 S..24 S px
+   *  (0.55 m). Line width min(0.08, max(0.04, 1.5 S / ppm), 2.5 S / ppm) m. Height 0.55 x the target's shown height within 0.35..1.0 m,
+   *  0.02 m outside the side facing the player. Medium: up to 3 thin pieces per point (0.05 x 0.015 m, from 0.04 m out, + 0.14 u,
+   *  shrinking to nothing, alpha <= 0.60 (1 - u)), dropped when they would leave the px cap; 6 points at once. Low: the long line
+   *  only, 3 points */
+  spark: { w: 0.04, wMinPx: 1.5, wMaxPx: 2.5, wCap: 0.08, alpha: 0.85,
+    small: { len: [0.24, 0.14], ticks: 4, minPx: 6, px: 18, lenCap: 0.4 }, big: { len: [0.32, 0.18], ticks: 5, minPx: 8, px: 24, lenCap: 0.55 },
+    hK: 0.55, hMin: 0.35, hMax: 1.0, points: 6, pointsLow: 3, bits: 3, gap: 0.05, shift: 0.03,
+    bit: { len: 0.05, w: 0.015, start: 0.04, travel: 0.14, alpha: 0.6 }, bodyR: 0.45, skin: 0.02 },
   loom: { fadeTicks: 8, edgeW: 0.1, ribbonW: 0.2, ribbonGap: 0.2, ribbonAlpha: 0.5, alpha: 0.95, y: [[0.5, 1.3], [1.3, 0.5], [0.9, 0.9]] as [number, number][], segs: 12 },
 } as const;
 
@@ -75,12 +86,12 @@ export class NinjaFxCore {
   private loom: (Arc & { id: number; pulses: number[]; end: number }) | null = null;
   private steps = new Map<number, number>();
   private dots: { target: number; x: number; z: number; at: number }[] = [];
-  private sparks: { key: string; target: number; x: number; z: number; dx: number; dz: number; at: number; big: boolean; gold: boolean; pri: number }[] = [];
+  private sparks: { key: string; target: number; x: number; z: number; dx: number; dz: number; inside: boolean; at: number; big: boolean; gold: boolean; pri: number }[] = [];
   private perfects: number[] = [];
   private groove: { x0: number; z0: number; x1: number; z1: number; at: number }[] = [];
   private pl: { x: number; z: number } | null = null;
   /** what the last draw made (QA) */
-  last = { sparks: 0, bits: 0, dots: 0, groove: 0, perfect: 0, counter: 0 };
+  last = { sparks: 0, bits: 0, dots: 0, groove: 0, perfect: 0, counter: 0, notes: 0 };
 
   private pal: FxPal;
   /** Low tier: one shadow line, the mark's dots do not spread */
@@ -137,7 +148,7 @@ export class NinjaFxCore {
           const px = this.pl?.x ?? e.x, pz = this.pl?.z ?? e.z, l = Math.hypot(px - e.x, pz - e.z);
           const big = kind !== 'attack' || this.steps.get(e.sourceActionId!) === 2;
           // which points stay when there are too many (§8.4.5): a ✦ target hit by the knot, a counter hit, then the nearest, then the id
-          this.sparks.push({ key, target: e.target, x: e.x, z: e.z, dx: l > 1e-6 ? (px - e.x) / l : 0, dz: l > 1e-6 ? (pz - e.z) / l : 1, at: this.now, big, gold: goldHit,
+          this.sparks.push({ key, target: e.target, x: e.x, z: e.z, dx: l > 1e-6 ? (px - e.x) / l : 0, dz: l > 1e-6 ? (pz - e.z) / l : 1, inside: l <= 1e-6, at: this.now, big, gold: goldHit,
             pri: (goldHit ? 0 : e.counterApplied ? 1e3 : 2e3) + Math.min(999, l * 10) + e.target * 1e-6 });
           break;
         }
@@ -172,8 +183,14 @@ export class NinjaFxCore {
     this.samples.push({ t, b: [...base], p: [...tip] });
   }
 
-  draw(sink: FxSink, t: number, cam: FxCam, at: ActorAt, pl?: FxPlayer, screen?: FxScreen) {
+  draw(main: FxSink, t: number, cam: FxCam, at: ActorAt, pl?: FxPlayer, screen?: FxScreen, notes?: FxNotes) {
     const { lumen, violet, gold } = this.pal;
+    /** where the next shapes go: the depth-tested batch, or the annotation sink */
+    let toNotes = false, noteTris = 0;
+    const sink: FxSink = { tri: (a, b, c, ca, cb, cc) => { if (toNotes && notes) { notes.sink.tri(a, b, c, ca, cb, cc); noteTris++; } else main.tri(a, b, c, ca, cb, cc); } };
+    const S1 = screen?.S ?? 1;
+    /** a size in metres that has a floor and a ceiling in CSS px (and a world cap that wins over the floor); ppm <= 0: the base size */
+    const fit = (base: number, minPx: number, maxPx: number, cap: number, ppm: number) => (ppm > 0 ? Math.min(cap, Math.max(base, (minPx * S1) / ppm), (maxPx * S1) / ppm) : base);
     const col = (c: V3, a: number): C4 => [c[0], c[1], c[2], a < 0 ? 0 : a > 1 ? 1 : a];
     const quad = (a: V3, b: V3, c: V3, d: V3, ca: C4, cb: C4, cc: C4, cd: C4) => { sink.tri(a, b, c, ca, cb, cc); sink.tri(a, c, d, ca, cc, cd); };
     /** a ribbon from A to B, `w` wide along the unit vector `side` */
@@ -231,10 +248,12 @@ export class NinjaFxCore {
         const p = at(m.target);
         if (!p) continue;
         m.pos = [p.x, p.top + M.lift, p.z];
+        toNotes = !!notes?.mark(m.target);
         for (let j = -1; j <= 1; j++) {
           const c = add(m.pos, cam.r, j * M.gap);
           ribbon(c, add(c, cam.u, M.strokeH), cam.r, M.strokeW, violet, M.alpha, M.alpha);
         }
+        toNotes = false;
         continue;
       }
       const age = t - m.until;
@@ -250,7 +269,7 @@ export class NinjaFxCore {
     }
 
     const diamond = (c: V3, half: number, cl: V3, a: number) => { const C = col(cl, a); quad(add(c, cam.u, half), add(c, cam.r, half), add(c, cam.u, -half), add(c, cam.r, -half), C, C, C, C); };
-    this.last = { sparks: 0, bits: 0, dots: 0, groove: 0, perfect: 0, counter: 0 };
+    this.last = { sparks: 0, bits: 0, dots: 0, groove: 0, perfect: 0, counter: 0, notes: 0 };
 
     // ---- F2: the dot of a needle that really did damage
     const N2 = FX.needle;
@@ -268,36 +287,64 @@ export class NinjaFxCore {
     const shown = this.sparks.filter((k) => t >= k.at).sort((a, b) => a.pri - b.pri).slice(0, this.low ? SP.pointsLow : SP.points);
     const diag = unit(add(cam.r, cam.u))!, across = unit(add(cam.r, cam.u, -1))!;
     for (const k of shown) {
-      const G = k.big ? SP.big : SP.small, age = t - k.at, a = SP.alpha * (1 - age / G.ticks), p = at(k.target);
+      const G = k.big ? SP.big : SP.small, age = t - k.at, u = age / G.ticks, a = SP.alpha * (1 - u), p = at(k.target);
       const y = Math.min(SP.hMax, Math.max(SP.hMin, SP.hK * (p?.top ?? 1)));
-      const c: V3 = [k.x + k.dx * SP.bodyR, y, k.z + k.dz * SP.bodyR];
-      // never larger on screen than the cap: near the camera the world size shrinks
-      const ppm = screen ? screen.pxPerM(c[0], c[1], c[2]) : 0, sc = ppm > 0 ? Math.min(1, (G.px * (screen?.S ?? 1)) / (G.len[0] * ppm)) : 1;
+      // the side of the target that faces the player (as it stood at the hit); a player inside the target: the side opposite its facing
+      const cx = p?.x ?? k.x, cz = p?.z ?? k.z;
+      const nx = k.inside ? -(p?.fx ?? 0) : k.dx, nz = k.inside ? -(p?.fz ?? -1) : k.dz;
+      let R: number = p?.r ?? SP.bodyR;
+      if (p?.box) { // how far the shown bounds reach from the centre that way, never past the sim radius
+        const tx = nx > 1e-9 ? (p.box[1] - cx) / nx : nx < -1e-9 ? (p.box[0] - cx) / nx : Infinity, tz = nz > 1e-9 ? (p.box[3] - cz) / nz : nz < -1e-9 ? (p.box[2] - cz) / nz : Infinity;
+        const ray = Math.max(0, Math.min(tx, tz));
+        if (Number.isFinite(ray)) R = p.r !== undefined ? Math.min(ray, p.r) : ray;
+      }
+      const c: V3 = [cx + nx * (R + SP.skin), y, cz + nz * (R + SP.skin)];
+      const ppm = screen ? screen.pxPerM(c[0], c[1], c[2]) : -1;
+      if (screen && !(ppm > 0)) continue; // not on screen: no picture (never pulled to the edge)
+      // one scale for the pair, its gap and its shift: up to the px floor (the long line capped in metres), then down to the px cap, which always wins
+      const E = Math.hypot(G.len[0], SP.gap);
+      let sc = 1;
+      if (ppm > 0) {
+        if (E * ppm < G.minPx * S1) sc = Math.min((G.minPx * S1) / (E * ppm), G.lenCap / G.len[0]);
+        if (E * sc * ppm > G.px * S1) sc = (G.px * S1) / (E * ppm);
+      }
+      const w = fit(SP.w, SP.wMinPx, SP.wMaxPx, SP.wCap, ppm);
       const line = (len: number, off: number, shift: number, cl: V3) => {
         const m = add(add(c, across, off * sc), diag, shift * sc);
-        ribbon(add(m, diag, (-len / 2) * sc), add(m, diag, (len / 2) * sc), across, SP.w * sc, cl, a, a);
+        ribbon(add(m, diag, (-len / 2) * sc), add(m, diag, (len / 2) * sc), across, w, cl, a, a);
       };
       line(G.len[0], 0, 0, this.pal.white);
       if (!this.low) {
         line(G.len[1], SP.gap, SP.shift, k.gold ? gold : violet);
-        for (let j = 0; j < SP.bits; j++) { // thin pieces flying off along the lines
-          const dir = j === 0 ? diag : j === 1 ? across : unit(add(diag, across, -1))!, q = age / G.ticks, b = add(c, dir, (0.04 + SP.bitTravel * q) * sc), h = SP.bit * sc * (1 - q);
-          sink.tri(add(b, dir, h), add(b, across, h * 0.3), add(b, across, -h * 0.3), col(lumen, a), col(lumen, a), col(lumen, a)); this.last.bits++;
+        const B = SP.bit;
+        for (let j = 0; j < SP.bits; j++) { // thin pieces flying off along three fixed ways in the camera plane
+          const dir = j === 0 ? diag : j === 1 ? across : unit(add(diag, across, -1))!, side = j === 0 ? across : j === 1 ? diag : unit(add(diag, across))!;
+          const from = (B.start + B.travel * u) * sc, len = B.len * sc * (1 - u), half = (B.w * sc * (1 - u)) / 2;
+          if (ppm > 0 && (from + len + (E * sc) / 2) * ppm > G.px * S1 + 1e-9) continue; // it would leave the cap of this point: dropped first
+          const o = add(c, dir, from), ba = Math.min(a, B.alpha * (1 - u)), C = col(lumen, ba);
+          sink.tri(add(o, dir, len), add(o, side, half), add(o, side, -half), C, C, C); this.last.bits++;
         }
       }
       this.last.sparks++;
     }
 
-    // ---- F8: the dodge groove (Medium), the perfect diamond, the counter-ready stroke
+    // ---- the dodge groove (Medium, not with reduced motion), the perfect diamond, the counter-ready stroke
     const GR = FX.groove;
-    if (!this.low) for (const g of this.groove) {
-      const a = fade(t - g.at, GR.ticks) * GR.alpha;
-      if (a <= 0 || t < g.at - 1) continue;
+    if (!this.low && !screen?.reduced) for (const g of this.groove) {
+      const q = fade(t - g.at, GR.ticks);
+      if (q <= 0 || t < g.at - 1) continue;
       const d = unit([g.x1 - g.x0, 0, g.z1 - g.z0]);
       if (!d) continue;
-      ribbon([g.x0, GR.y, g.z0], [g.x1, GR.y, g.z1], [d[2], 0, -d[0]], GR.w, lumen, a, a); this.last.groove++;
+      const side: V3 = [d[2], 0, -d[0]];
+      const ppm = screen ? screen.pxPerM((g.x0 + g.x1) / 2, GR.y, (g.z0 + g.z1) / 2, side) : -1;
+      if (screen && !(ppm > 0)) continue;
+      const W = fit(GR.w, GR.minPx, GR.maxPx, GR.wMax, ppm), A: V3 = [g.x0, GR.y, g.z0], B: V3 = [g.x1, GR.y, g.z1];
+      ribbon(A, B, side, W, violet, GR.outerAlpha * q, GR.outerAlpha * q);
+      ribbon(A, B, side, W / 2, lumen, GR.coreAlpha * q, GR.coreAlpha * q);
+      this.last.groove++;
     }
     const me = pl ? at(pl.id) : null;
+    toNotes = !!notes?.player;
     const PF = FX.perfect;
     for (let i = this.perfects.length - 1; i >= 0; i--) {
       const age = t - this.perfects[i];
@@ -310,6 +357,7 @@ export class NinjaFxCore {
       const c: V3 = [me.x + pl.fx * CT.front, CT.y, me.z + pl.fz * CT.front];
       ribbon(add(c, cam.r, -CT.w / 2), add(c, cam.r, CT.w / 2), cam.u, CT.h, lumen, CT.alpha, CT.alpha); this.last.counter++;
     }
+    toNotes = false;
 
     // ---- shadow-thread step: the walked pieces
     const SH = FX.shadow, hw = NINJA.shadow.halfWidth;
@@ -357,5 +405,6 @@ export class NinjaFxCore {
         });
       }
     }
+    this.last.notes = noteTris;
   }
 }

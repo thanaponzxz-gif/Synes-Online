@@ -507,6 +507,8 @@ export class View {
   private impulseShown = 0;
   /** the height (m) of the top of an actor that another module draws, as shown */
   actorTopM = new Map<number, number>();
+  /** CSS px added on every side of a rect that comes from `actorBox` (anti-aliasing: 2 S, DES-010 §11.2 item 3) */
+  actorBoxPadPx = 0;
   /** the world-space box of an actor that another module draws (its shown pose); used for its screen rect instead of the hidden model */
   actorBox = new Map<number, (out: Box3) => boolean>();
   /** seconds an actor has been shown dead (the view's own 0.45 s clock); 0 while alive */
@@ -523,7 +525,7 @@ export class View {
         case 'hit': {
           const v = [...this.actors.values()].find((x) => x.a.id === e.target);
           if (v) v.flash = 0.18;
-          if (this.fxOwner && e.byPlayer) { /* the owner's damage spark (DES-007 §8.4.5) */ }
+          if (this.fxOwner) { /* the owner's damage spark (DES-007 §8.4.5); no burst when the player is hit either (answers round 2, item 7) */ }
           else if (this.stageVfx && e.byPlayer) { // DES-004 step 5: readable cool hit spark; faceted shards when the sword hits crystal
             const H = this.stageVfx.style.hit, crystal = v?.a.kind === 'prismback';
             const y = this.stageVfx.onHit(world.tick, e.x, e.z, world.player, crystal ? 2 : e.crit ? 1 : 0, v?.a.r ?? 1, this.camera.position);
@@ -548,7 +550,7 @@ export class View {
           this.particles.burst(e.x, 1, e.z, PAL.lumen, 16, 4, 3, 0.6); break;
         }
         case 'dodge': { if (this.fxOwner) break; const p = world.player; this.particles.burst(p.x, 0.15, p.z, 0xe9dcc4, 6, 1.5, 0.6, 0.4, 1.2, 2); break; }
-        case 'death': { const v = this.actors.get(e.id); if (v && !this.starsAt.has(e.id)) { /* the crab profile has its own death picture (DES-010 §10.4 G8) */ this.particles.burst(v.a.x, 0.8, v.a.z, v.a.kind === 'prismback' ? PAL.lumen : PAL.blossom, v.a.kind === 'prismback' ? 60 : 18, 4, 4, 0.9); } break; }
+        case 'death': { const v = this.actors.get(e.id); if (v && !this.starsAt.has(e.id) && !(this.fxOwner && v.a.kind !== 'prismback')) { /* (no small-enemy death burst in the owner's profile: answers round 2, item 7) */ /* the crab profile has its own death picture (DES-010 §10.4 G8) */ this.particles.burst(v.a.x, 0.8, v.a.z, v.a.kind === 'prismback' ? PAL.lumen : PAL.blossom, v.a.kind === 'prismback' ? 60 : 18, 4, 4, 0.9); } break; }
         case 'pillar-break': { const pl = this.L.pillars[e.i]; this.pillars[e.i].visible = false; if (!this.starsAt.has(world.boss.id)) this.particles.burst(pl.x, 2, pl.z, PAL.violet, 36, 5, 5, 1.0, 1.6); this.shake = 0.6; break; }
         case 'stun': this.shake = Math.max(this.shake, e.long ? 0.5 : 0.25); break;
         case 'gate': { const gv = this.gates.get(e.id); if (gv) { gv.open = e.open; gv.g.visible = true; } break; }
@@ -674,7 +676,7 @@ export class View {
     let dy = yaw - v.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     v.model.rotation.y += dy * Math.min(1, dt * (a.kind === 'prismback' ? 6 : 16));
     v.flash = Math.max(0, v.flash - dt);
-    const hit = v.flash > 0 ? 1 + v.flash * 0.9 : 1;
+    const hit = v.flash > 0 && !this.fxOwner ? 1 + v.flash * 0.9 : 1; // (the owner's profile has no hit bounce: answers round 2, item 7)
     v.model.position.set(0, 0, 0); v.model.rotation.x = 0; v.model.rotation.z = 0; v.model.scale.set(hit, hit, hit);
     v.stars.visible = false;
     if (!a.alive) {
@@ -905,6 +907,7 @@ export class View {
         if (!o.vis) return 2;
         if (o.x < out.l) out.l = o.x; if (o.x > out.r) out.r = o.x; if (o.y < out.t) out.t = o.y; if (o.y > out.b) out.b = o.y;
       }
+      const pad = this.actorBoxPadPx; out.l -= pad; out.t -= pad; out.r += pad; out.b += pad;
       return out.r < 0 || out.l > window.innerWidth || out.b < 0 || out.t > window.innerHeight ? 2 : 0;
     }
     for (const m of v.bodyMeshes) {

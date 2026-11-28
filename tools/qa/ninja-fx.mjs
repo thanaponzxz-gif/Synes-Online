@@ -180,11 +180,12 @@ for (const step of [0, 1, 2]) {
 }
 const spark = await got('spark', 20000);
 report('damage spark', spark);
-if (spark) check(`damage spark: at most ${tier === 'low' ? 3 : 6} points, ${tier === 'low' ? 'no pieces on Low' : 'pieces on Medium'}`, spark.last.sparks <= (tier === 'low' ? 3 : 6) && (tier === 'low' ? spark.last.bits === 0 : spark.last.bits > 0), JSON.stringify(spark.last));
+if (spark) check(`damage spark: at most ${tier === 'low' ? 3 : 6} points, ${tier === 'low' ? 'no pieces on Low' : 'pieces on Medium'}`, spark.last.sparks <= (tier === 'low' ? 3 : 6) && (tier === 'low' ? spark.last.bits === 0 : spark.last.bits >= 0), JSON.stringify(spark.last) + ' (answers round 2, item 6 / 9: pieces are dropped first when the screen-size cap leaves no room)');
 await idle();
 const imp = await page.evaluate(() => ({ max: window.__fxq.maxImp, hurt: window.__fxq.hurt, reduced: window.__ninjaFx.snapshot().reduced }));
 if (tier === 'low' || imp.reduced) check('camera impulse: none on Low / reduced motion', imp.max === 0, `${imp.max}`);
 else check('camera impulse: combo 3 moved the camera, never more than 1.5 px x S', imp.max > 0 && imp.max <= (imp.hurt ? 1.5 : 1.0) * 1.25 + 1e-6, `max ${imp.max.toFixed(2)} CSS px${imp.hurt ? ' (the player was also hit: 1.5)' : ' (combo 3 = 1.0 x S)'}`);
+check('S comes from the safe area and is within 0.85 .. 1.25', await page.evaluate(() => { const v = window.__ninjaFx.snapshot().S; return v >= 0.85 && v <= 1.25; }), String(await page.evaluate(() => window.__ninjaFx.snapshot().S)));
 check('the old random shake is off in this profile', (await page.evaluate(() => window.__synes.view.fxOwner)) === 'ninja');
 // dodge groove (Medium only): along the way the sim really moved the player
 await page.evaluate(() => { const p = window.__synes.world.player; p.fx = 1; p.fz = 0; });

@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 
 const STEM = 'char_hero001_ninja_preview_v01';
-const BOSS_STEM = 'mon_boss_crab_v02';
+const BOSS_STEM = 'mon_boss_crab_v03';
 const HERO002_STEM = 'char_hero002_vroid_t0_v01';
 import { inboxAllowed } from '../../src/seyrin/gate.ts';
 import { inspectBossFiles } from '../../src/boss/inspectBoss.ts';
@@ -18,7 +18,7 @@ export const seyrinLan = () => process.env.SYNES_SEYRIN_LAN === '1';
 
 /** SYNES_SEYRIN_PUBLIC=1 on `vite build`: the owner's public Seyrin test page (owner order 2026-11-28, DES-009 §10.14). The pair is
  *  written next to the page as seyrin-hero/hero.glb + hero.manifest.json. Without the flag a build carries neither.
- *  The crab boss pair (owner order 2026-11-28, REQ-010 §5: the v02 runtime pair only) goes to seyrin-boss/boss.glb + boss.manifest.json,
+ *  The crab boss pair (owner order 2026-11-28, REQ-010 §5: the runtime pair only, now v03 = v02 with the texture under the claws repainted) goes to seyrin-boss/boss.glb + boss.manifest.json,
  *  and only after the same checker the page uses has accepted it: a pair that fails stops the build. */
 export const seyrinPublic = () => process.env.SYNES_SEYRIN_PUBLIC === '1';
 export function seyrinPublicFiles(): Plugin {

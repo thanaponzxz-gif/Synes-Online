@@ -25,12 +25,16 @@ export const CRAB_FX = {
   pillar: { count: 6, lowCount: 3, ticks: 8, maxH: 0.45, spreadM: 1.2, stoneM: 0.16 },
   /** G5: phase-2 roar only: 4 motes, edge 0.12 m, within 0.45 m of the shell socket, rising up to 0.70 m, 9 ticks; none on Low, none on the intro */
   roar: { count: 4, ticks: 9, moteM: 0.12, spreadM: 0.45, riseM: 0.70 },
+  /** §11.2 item 1: after an impact a stone / crystal piece moves out 0 -> 0.25 m in a straight line, its way fixed by its index, and
+   *  ends inside the old radius (slam <= 0.95 r of the warning, pillar <= 1.20 m, shard <= 0.50 m from the impact); a dust puff sits
+   *  up to 0.125 m off its point, the same on every frame. (The radius a shard / pillar piece starts at is the cap minus the 0.25 m.) */
+  debris: { driftM: 0.25, slamCapR: 0.95, pillarCapM: 1.2, shardCapM: 0.5, dustJitterM: 0.125 },
   cap: { medium: 32, low: 12 },
   gravity: -9.81,
 } as const;
-/** what the answers still leave to team B (questions in DES-010-teamB): how a piece fades (the instances have no opacity of
- *  their own: they shrink to this share of their size), and how far a piece drifts sideways */
-export const CRAB_FX_TEMP = { shrinkTo: 0.5, shardDrift: [0.25, 0.5] as readonly [number, number], dustJitterM: 0.25 } as const;
+/** size of a piece at share u of its life (DES-010 §11.2 item 1): the instances have no opacity of their own, so a piece shrinks
+ *  to nothing, 1 - u²(3 - 2u) on every axis, Medium and Low; this is not called an opacity fade */
+export const shrink = (u: number) => { const v = u < 0 ? 0 : u > 1 ? 1 : u; return 1 - v * v * (3 - 2 * v); };
 
 interface PillarBreak { tick: number; x: number; z: number; }
 interface Inst { pri: number; x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number; color: V3; }
@@ -68,7 +72,7 @@ export class CrabFxCore {
 
   /** r = render tick (world.tick - 2 + alpha). `lines` null = no line batch (Low). `shell` = the shell socket now (world), or null */
   draw(r: number, clock: BossClock, lines: CrabFxLines | null, put: CrabFxPut, shell: V3 | null, pxPerM?: (x: number, y: number, z: number, dx: number, dz: number) => number) {
-    const F = CRAB_FX, T = CRAB_FX_TEMP, low = this.low, P = this.pal;
+    const F = CRAB_FX, D = F.debris, low = this.low, P = this.pal;
     this.insts.length = 0;
     let nLines = 0;
     const band = (cx: number, cz: number, rad: number, a0: number, a1: number, width: number, y: number, alpha: number, segs: number) => {
@@ -93,7 +97,7 @@ export class CrabFxCore {
         }
         const n = low ? F.shard.low.debris : F.shard.debris, life = low ? F.shard.low.debrisTicks : F.shard.debrisTicks;
         if (tr.impact === true && age >= 0 && age < life) for (let i = 0; i < n; i++) {
-          const ang = ((i + hash01(tr.id, 10)) / n) * TAU, d = T.shardDrift[0] + T.shardDrift[1] * (age / life), k = 1 - (1 - T.shrinkTo) * (age / life), m = F.shard.pieceM * k;
+          const ang = ((i + hash01(tr.id, 10)) / n) * TAU, d = Math.min(D.shardCapM, D.shardCapM - D.driftM + D.driftM * (age / life)), m = F.shard.pieceM * shrink(age / life);
           this.add(2, tr.x + Math.sin(ang) * d, Math.min(F.shard.pieceH - m, arcH(F.shard.pieceH - F.shard.pieceM, age / 30)) + m / 2, tr.z + Math.cos(ang) * d, m, m, m, ang, P.violet);
         }
         continue;
@@ -110,15 +114,15 @@ export class CrabFxCore {
         }
         const n = low ? F.sweep.low.sparks : F.sweep.sparks, life = low ? F.sweep.low.ticks : F.sweep.sparkTicks;
         if (age < life) for (let i = 0; i < n; i++) {
-          const ang = mid - half + (2 * half * (i + 0.5)) / n, k = 1 - age / life;
-          this.add(1, tr.x + Math.sin(ang) * tr.r, F.sweep.sparkLen / 2 + (F.sweep.sparkRise - F.sweep.sparkLen) * (age / life), tr.z + Math.cos(ang) * tr.r, F.sweep.sparkWide * (T.shrinkTo + (1 - T.shrinkTo) * k), F.sweep.sparkLen * (T.shrinkTo + (1 - T.shrinkTo) * k), F.sweep.sparkWide * (T.shrinkTo + (1 - T.shrinkTo) * k), ang, P.lumen);
+          const ang = mid - half + (2 * half * (i + 0.5)) / n, k = shrink(age / life);
+          this.add(1, tr.x + Math.sin(ang) * tr.r, F.sweep.sparkLen / 2 + (F.sweep.sparkRise - F.sweep.sparkLen) * (age / life), tr.z + Math.cos(ang) * tr.r, F.sweep.sparkWide * k, F.sweep.sparkLen * k, F.sweep.sparkWide * k, ang, P.lumen);
         }
       } else if (tr.atk === 'slam') {
         if (age < F.slam.ticks) band(tr.x, tr.z, tr.r, 0, TAU, F.slam.width, F.slam.y, F.slam.alpha * (1 - age / F.slam.ticks), 48); // the whole ring at once, not a travelling wave
         const n = low ? F.slam.low.debris : F.slam.debris, life = low ? F.slam.low.ticks : F.slam.debrisTicks;
         if (age < life) for (let i = 0; i < n; i++) {
           // G3: q = (i + 0.5) / N, radius = r x (0.55 + 0.40 q), angles divided evenly round the ring; the same places on every frame
-          const q = (i + 0.5) / n, ang = q * TAU, d = tr.r * (F.slam.spread[0] + F.slam.spread[1] * q), k = 1 - (1 - T.shrinkTo) * (age / life), m = F.slam.stoneM * k;
+          const q = (i + 0.5) / n, ang = q * TAU, d = Math.min(tr.r * D.slamCapR, tr.r * (F.slam.spread[0] + F.slam.spread[1] * q) + D.driftM * (age / life)), m = F.slam.stoneM * shrink(age / life);
           this.add(2, tr.x + Math.sin(ang) * d, Math.min(F.slam.maxH - m, arcH(F.slam.maxH - F.slam.stoneM, age / 30)) + m / 2, tr.z + Math.cos(ang) * d, m, m, m, ang * 3, P.stone);
         }
       }
@@ -141,8 +145,8 @@ export class CrabFxCore {
       }
       const live = puffs.filter((p) => r >= p.tick && r - p.tick < life).slice(-max);
       for (const p of live) {
-        const a = (r - p.tick) / life, s = F.charge.dustM * (1 - a * a);
-        this.add(3, p.x + (hash01(p.n, 3) - 0.5) * 2 * T.dustJitterM, s * 0.5 + (F.charge.maxH - F.charge.dustM) * a, p.z + (hash01(p.n, 4) - 0.5) * 2 * T.dustJitterM, s, s, s, hash01(p.n, 5) * TAU, P.dust);
+        const a = (r - p.tick) / life, s = F.charge.dustM * shrink(a);
+        this.add(3, p.x + (hash01(p.n, 3) - 0.5) * 2 * D.dustJitterM, s * 0.5 + (F.charge.maxH - F.charge.dustM) * a, p.z + (hash01(p.n, 4) - 0.5) * 2 * D.dustJitterM, s, s, s, hash01(p.n, 5) * TAU, P.dust);
       }
     }
     // ---- pillar-break debris (only where a pillar really broke)
@@ -150,7 +154,7 @@ export class CrabFxCore {
       const age = r - b.tick, life = F.pillar.ticks, n = low ? F.pillar.lowCount : F.pillar.count;
       if (age < 0 || age >= life) continue;
       for (let i = 0; i < n; i++) {
-        const ang = ((i + 0.5) / n) * TAU, d = F.pillar.spreadM * (0.3 + 0.7 * (age / life)), k = 1 - (1 - T.shrinkTo) * (age / life), m = F.pillar.stoneM * k;
+        const ang = ((i + 0.5) / n) * TAU, d = Math.min(D.pillarCapM, D.pillarCapM - D.driftM + D.driftM * (age / life)), m = F.pillar.stoneM * shrink(age / life);
         this.add(2, b.x + Math.sin(ang) * d, Math.min(F.pillar.maxH - m, arcH(F.pillar.maxH - F.pillar.stoneM, age / 30)) + m / 2, b.z + Math.cos(ang) * d, m, m, m, ang * 2, P.stone);
       }
     }
@@ -160,7 +164,7 @@ export class CrabFxCore {
       const age = r - g.start;
       if (age < 0 || age >= F.roar.ticks) continue;
       for (let i = 0; i < F.roar.count; i++) {
-        const ang = ((i + 0.5) / F.roar.count) * TAU, a = age / F.roar.ticks, s = F.roar.moteM * (1 - (1 - T.shrinkTo) * a), d = F.roar.spreadM * (0.4 + 0.6 * a);
+        const ang = ((i + 0.5) / F.roar.count) * TAU, a = age / F.roar.ticks, s = F.roar.moteM * shrink(a), d = F.roar.spreadM * (0.4 + 0.6 * a);
         this.add(1, shell[0] + Math.sin(ang) * d, shell[1] + F.roar.riseM * a, shell[2] + Math.cos(ang) * d, s, s, s, ang, P.lumen);
       }
     }

@@ -41,7 +41,28 @@ const snap0 = await page.evaluate(() => window.__crabBoss.snapshot());
 check('the C1 file is loaded and accepted by the boss checker', snap0.loaded && snap0.accepted, snap0.loaded ? `${snap0.stats.tris} tris · ${snap0.stats.joints} joints · ${snap0.stats.clips.length} clips · ${snap0.stats.bytes} bytes` : snap0.why);
 if (!snap0.loaded) { console.log('the old boss stays on screen (fallback); nothing else to check'); await browser.close(); process.exit(1); }
 check('every delivery rule of the checker passes', snap0.failedChecks.length === 0, snap0.failedChecks.join(', ') || 'none failed');
-check('the label on screen says it is a REVIEW file', await page.evaluate(() => /REVIEW/.test(document.querySelector('#boss-qa')?.textContent ?? '')), await page.evaluate(() => document.querySelector('#boss-qa')?.textContent));
+// DES-010 §11.4: one REVIEW label, in the player's name row; the details are in the pause menu; nothing floats over the boss HP
+const lab = await page.evaluate(() => {
+  const rect = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+  const tags = [...document.querySelectorAll('[data-review-status]')], t = tags[0], cs = t ? getComputedStyle(t) : null;
+  const floating = [...document.body.children].filter((e) => /REVIEW|tris|คลิป/.test(e.textContent ?? '') && getComputedStyle(e).position === 'fixed' && !e.classList.contains('overlay') && !e.querySelector('[data-review-status]')).map((e) => e.id || e.tagName);
+  return { n: tags.length, text: t?.textContent, inWho: !!t?.closest('#top-left .who'), tag: rect(t), who: rect(document.querySelector('#top-left .who')), frame: rect(document.querySelector('#top-left')),
+    boss: rect(document.querySelector('#boss')), pause: rect(document.querySelector('#btn-pause')), potions: rect(document.querySelector('#potions')),
+    name: (() => { const n = t?.previousElementSibling; return n ? { text: n.textContent, shown: getComputedStyle(n).display !== 'none', ...rect(n) } : null; })(),
+    css: cs ? { font: cs.fontSize, h: cs.height, lh: cs.lineHeight, color: cs.color, bg: cs.backgroundColor, border: cs.borderTopWidth + ' ' + cs.borderTopColor, radius: cs.borderTopLeftRadius, pad: cs.paddingLeft, pe: cs.pointerEvents, ws: cs.whiteSpace } : null,
+    S: window.__ninjaFx?.snapshot().S, floating, info: document.querySelector('#paused [data-build-info]')?.innerText ?? '', heroLine: document.querySelector('#paused #ninja-qa')?.textContent ?? '', bossLine: document.querySelector('#paused #boss-qa')?.textContent ?? '' };
+});
+const hit = (a, b) => !!a && !!b && a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+const Sx = lab.S ?? 1, near = (a, b) => Math.abs(parseFloat(a) - b) < 0.06;
+check('label (§11.4): exactly one REVIEW label, in the name row of the HP frame; no floating label is left', lab.n === 1 && lab.text === 'REVIEW' && lab.inWho && lab.floating.length === 0, `${lab.n} label(s) "${lab.text}" · floating: ${lab.floating.join(', ') || 'none'}`);
+if (lab.css) check(`label: gold on #171526 at 0.90, 1 px gold border, 18 px box / 16 px line, font max(10, 11 S), padding and radius 4 S (S = ${Sx.toFixed(3)})`,
+  lab.css.color === 'rgb(255, 200, 87)' && /rgba\(23, 21, 38, 0\.9\)/.test(lab.css.bg) && lab.css.border === '1px rgb(255, 200, 87)' && near(lab.css.h, 18) && near(lab.css.lh, 16) && near(lab.css.font, Math.max(10, 11 * Sx)) && near(lab.css.pad, 4 * Sx) && near(lab.css.radius, 4 * Sx) && lab.css.pe === 'none' && lab.css.ws === 'nowrap',
+  JSON.stringify(lab.css));
+check('label: inside the name row, clear of the boss name / HP, the pause button and the row\'s right-hand slot', !!lab.tag && lab.tag.l >= lab.who.l - 0.5 && lab.tag.r <= lab.who.r + 0.5 && !hit(lab.tag, lab.boss) && !hit(lab.tag, lab.pause) && !hit(lab.tag, lab.potions),
+  lab.tag ? `label ${lab.tag.l.toFixed(0)}..${lab.tag.r.toFixed(0)} x ${lab.tag.t.toFixed(0)}..${lab.tag.b.toFixed(0)} · row ${lab.who.l.toFixed(0)}..${lab.who.r.toFixed(0)} · name "${lab.name?.text}" ${lab.name?.shown ? 'shown' : 'hidden (no room)'}` : 'no label');
+check('pause menu: "ข้อมูลบิลด์ทดสอบ" says REVIEW not approved and carries the hero and boss lines', /ข้อมูลบิลด์ทดสอบ/.test(lab.info) && /REVIEW ยังไม่อนุมัติ/.test(lab.info) && /เซย์ริน|Wayfarer|Hero 002/.test(lab.heroLine) && /ปูหิน C1/.test(lab.bossLine), `${lab.heroLine} | ${lab.bossLine}`);
+await page.screenshot({ path: path.join(shots, `${tag}-00-label.png`) });
+await page.screenshot({ path: path.join(shots, `${tag}-00-label-zoom.png`), clip: { x: 0, y: 0, width: Math.min(VW, 420), height: 70 } });
 
 // in the page: every frame keep the player alive and where the script wants them; when a staged moment comes, grab that frame
 await page.evaluate(() => {
