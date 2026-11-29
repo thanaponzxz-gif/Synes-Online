@@ -17,7 +17,7 @@ import { Sfx } from './audio.ts';
 import { Net } from './net.ts';
 import { rewardHtml } from './rewardText.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, NINJA_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_STAGE2_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed, heroChoiceFor } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -36,7 +36,7 @@ const Q = new URLSearchParams(location.search);
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let ninjaFx = false;
 let hudSkin2: { update(w: World): void } | null = null; // DES-013 step A (Seyrin review page only)
-const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? NINJA_RULESET : rulesetFromQuery(Q);
+const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
 const variant = variantFromQuery(Q); // ?dodgecd=0.87 &start=boss ; invalid -> default
 for (const h of ['debug', 'offline']) if (location.hash === '#' + h) Q.set(h, '1');
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -174,9 +174,10 @@ async function newRun() {
   world = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset) : new World(seed, variant, ruleset);
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
-  const dense = Q.has('dense') ? +Q.get('dense')! : NINJA_OK && isNinja(ruleset) ? 2 : 0;
-  if (!ticket && dense > 0) {
-    (await import('./exp/denseMonsters.ts')).addDense(world, dense);
+  // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures
+  const dense = Q.has('dense') ? +Q.get('dense')! : NINJA_OK && ruleset === NINJA_RULESET ? 2 : 0;
+  if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(world, dense);
+  if (!ticket && (dense > 0 || (NINJA_OK && isNinja(ruleset)))) {
     if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib()) ? lib.makeMonlib : null; } // ?monlib=0 = the current models
   } // EXPERIMENT REQ-015: offline only, off by default
   log = new InputLog();

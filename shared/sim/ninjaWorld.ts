@@ -14,7 +14,7 @@ import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph 
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
 import { len, norm, dist, dist2 } from './math.ts';
-import { NINJA_RULESET } from './ruleset.ts';
+import { NINJA_RULESET, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segClosest, segDist2, segmentCrossesCircle, walkReach, sweepTouchesTele } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
 
@@ -66,8 +66,8 @@ export class NinjaWorld extends World {
   protected meterGain = 0;
   protected died = false;
 
-  constructor(seed: number, variant: RunVariant = DEFAULT_VARIANT) {
-    super(seed, variant, NINJA_RULESET);
+  constructor(seed: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: NinjaRuleset = NINJA_RULESET) {
+    super(seed, variant, ruleset);
     const p = this.player;
     p.r = N.radius; p.maxHp = N.maxHp; p.hp = N.maxHp;
     this.mirror(-1);

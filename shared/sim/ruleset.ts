@@ -5,6 +5,7 @@ import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, t
 import { LEVEL, type LevelDef } from '../data/level.ts';
 import { ROAM_LEVEL } from '../data/roam.ts';
 import { NINJA_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
+import { NINJA_STAGE2_LEVEL } from '../data/ninjaStage2.ts';
 
 /** The Wayfarer rulesets. `roam-1` (owner 2026-11-27): free roam in the open meadow (shared/data/roam.ts) with the combat-2
  *  (= combo A) numbers. */
@@ -12,9 +13,13 @@ export const RULESETS = ['combat-1', 'combo-A', 'combo-B', 'combo-C', 'combat-2'
 /** `ninja-roam-1` (DES-007 rev 4, ADR-014): Seyrin on a snapshot of the roam-1 meadow, with her own sim (shared/sim/ninjaWorld.ts,
  *  made by createWorld). In review: no client default picks it and the server only takes it in review mode. */
 export const NINJA_RULESET = 'ninja-roam-1' as const;
-export const ALL_RULESETS = [...RULESETS, NINJA_RULESET] as const;
+/** `ninja-stage2-1` (DES-017, ADR-016): stage 2 graybox, same NinjaWorld sim and enemy numbers on its own level. In review like ninja-roam-1. */
+export const NINJA_STAGE2_RULESET = 'ninja-stage2-1' as const;
+export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET] as const;
+export type NinjaRuleset = (typeof NINJA_RULESETS)[number];
+export const ALL_RULESETS = [...RULESETS, ...NINJA_RULESETS] as const;
 export type Ruleset = (typeof ALL_RULESETS)[number];
-export const isNinja = (r: Ruleset): r is typeof NINJA_RULESET => r === NINJA_RULESET;
+export const isNinja = (r: Ruleset): r is NinjaRuleset => (NINJA_RULESETS as readonly string[]).includes(r);
 export const DEFAULT_RULESET: Ruleset = 'combat-1';
 /** Logs / run records without the field are `combat-1` with all old combo values. */
 /** Owner picked combo A (2026-11-21): its permanent name is `combat-2` (same numbers as combo-A, DES-006 §1). New clients use it
@@ -35,7 +40,7 @@ export function rulesetFromQuery(q: URLSearchParams): Ruleset {
   return q.get('roam') === '0' ? CLIENT_DEFAULT_RULESET : CLIENT_DEFAULT_ROAM;
 }
 /** The level a ruleset plays on. */
-export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
+export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : r === NINJA_STAGE2_RULESET ? NINJA_STAGE2_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
 /** The enemy numbers a ruleset plays with. */
 export const enemiesFor = (r: Ruleset): EnemyTable => (isNinja(r) ? NINJA_ENEMIES : ENEMIES);
 
@@ -59,7 +64,7 @@ function fnv(s: string, h: number): number { for (let i = 0; i < s.length; i++) 
 export function tuningHash(r: Ruleset): string {
   // ninja-roam-1 reads none of the Wayfarer tables: its hash covers its own numbers (incl. the dodge facing policy), stage and enemies
   const o: Record<string, unknown> = isNinja(r)
-    ? { r, TICK, CONE_INNER_R, NINJA, level: NINJA_LEVEL, enemies: NINJA_ENEMIES }
+    ? { r, TICK, CONE_INNER_R, NINJA, level: levelFor(r), enemies: NINJA_ENEMIES }
     : { r, TICK, PLAYER, ENEMIES, SKILLS, ULT, CONE_INNER_R, combo: comboFor(r) };
   if (r === 'roam-1') o.level = ROAM_LEVEL; // the field layout decides outcomes too; older rulesets keep their old hash
   const s = canon(o);

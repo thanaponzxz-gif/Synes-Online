@@ -3,8 +3,10 @@ import { World } from '../shared/sim/world.ts';
 import { BTN, quantize, type TickInput } from '../shared/sim/input.ts';
 import { len, norm } from '../shared/sim/math.ts';
 import { SKILLS } from '../shared/data/tuning.ts';
+import { STAGE2_ROUTE } from '../shared/data/ninjaStage2.ts';
 
-const WAYPOINTS: [number, number][] = [[0, -4], [1.5, -15], [3, -28], [3, -37], [3, -44], [-0.4, -52], [-2, -60], [-2, -70]];
+const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE };
+const ROUTE1: [number, number][] = [[0, -4], [1.5, -15], [3, -28], [3, -37], [3, -44], [-0.4, -52], [-2, -60], [-2, -70]];
 
 export class Bot {
   wp = -1; t = 0; skill: number; useSkills: boolean;
@@ -12,6 +14,7 @@ export class Bot {
   constructor(skill = 1, opts: { useSkills?: boolean } = {}) { this.skill = skill; this.useSkills = !!opts.useSkills; }
   think(w: World): TickInput {
     this.t++;
+    const WAYPOINTS = ROUTES[w.level.id] ?? ROUTE1;
     const p = w.player, ps = w.ps;
     if (ps.down) { this.wp = -1; return quantize(0, 0, this.t % 2 ? BTN.RETRY : 0); }
     if (this.wp < 0) { let bi = 0, bd = 1e9; WAYPOINTS.forEach(([x, z], i) => { const d = len(x - p.x, z - p.z); if (d < bd) { bd = d; bi = i; } }); this.wp = bi; }

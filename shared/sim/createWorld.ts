@@ -5,5 +5,5 @@ import { DEFAULT_VARIANT, type RunVariant } from './variant.ts';
 import { DEFAULT_RULESET, isNinja, type Ruleset } from './ruleset.ts';
 
 export function createWorld(seed: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: Ruleset = DEFAULT_RULESET): World {
-  return isNinja(ruleset) ? new NinjaWorld(seed, variant) : new World(seed, variant, ruleset);
+  return isNinja(ruleset) ? new NinjaWorld(seed, variant, ruleset) : new World(seed, variant, ruleset);
 }
