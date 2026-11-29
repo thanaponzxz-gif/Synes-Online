@@ -9,8 +9,9 @@ type Kind = 'puffcap' | 'thornling';
 interface Mk { mkActor(kind: Kind, x: number, z: number, r: number, hp: number, group: string): unknown }
 
 const MEADOWS = ['meadowS', 'meadowE', 'meadowW', 'meadowC', 'clearing', 'meadowEE', 'meadowSW', 'meadowN'];
-// owner 2026-11-29 "เยอะเกินลดลงครึ่งนึง": half the first try. `groups` = groups on the 8 meadows in total (4 = every other meadow, 12 = one each + a second on every other)
-const LEVELS = { 1: { groups: 4, size: 4 }, 2: { groups: 8, size: 5 }, 3: { groups: 12, size: 6 } } as const;
+// owner 2026-11-29: "เยอะเกินลดลงครึ่งนึง", then "ปรับให้เยอะเปนกลุ่มน้อยลง 2ตัวพอ มันกระจุกเกินไป": many spots, 2 per spot, spread out.
+// `groups` = pairs per meadow (8 meadows).
+const LEVELS = { 1: { groups: 1, size: 2 }, 2: { groups: 2, size: 2 }, 3: { groups: 3, size: 2 } } as const;
 
 export function addDense(world: World, levelRaw: number): { added: number; groups: number } {
   const lv = LEVELS[(levelRaw === 2 || levelRaw === 3 ? levelRaw : 1) as 1 | 2 | 3];
@@ -24,14 +25,14 @@ export function addDense(world: World, levelRaw: number): { added: number; group
   MEADOWS.forEach((id, mi) => {
     const s = L.walkable.find((w) => w.id === id);
     if (!s || s.type !== 'circle') return;
-    const here = lv.groups === 4 ? (mi % 2 === 0 ? 1 : 0) : lv.groups === 8 ? 1 : mi % 2 === 0 ? 2 : 1;
+    const here = lv.groups;
     for (let g = 0; g < here; g++) {
-      const ga = mi * 1.9 + (g * Math.PI * 2) / here, gr = here === 1 ? 0 : s.r * 0.5;
+      const ga = mi * 1.9 + (g * Math.PI * 2) / here, gr = here === 1 ? 0 : s.r * 0.6;
       const cx = s.x + Math.cos(ga) * gr, cz = s.z + Math.sin(ga) * gr, name = `dense-${id}-${g}`;
       let n = 0;
       for (let k = 0; k < lv.size * 3 && n < lv.size; k++) { // ring of members round the group centre; skip spots on scenery / off the meadow
-        const a = ga + k * 2.4, d = k === 0 ? 0 : 1.3 + 0.45 * (k % 3);
-        const kind: Kind = n === 0 && (mi + g) % 2 === 0 ? 'thornling' : 'puffcap', def = E[kind];
+        const a = ga + k * 2.4, d = k === 0 ? 0 : 2.2 + 0.45 * (k % 3);
+        const kind: Kind = n === 0 && (mi + g) % 4 === 0 ? 'thornling' : 'puffcap', def = E[kind];
         const x = +(cx + Math.cos(a) * d).toFixed(2), z = +(cz + Math.sin(a) * d).toFixed(2);
         if (Math.hypot(x - s.x, z - s.z) > s.r - def.radius - 0.4 || !free(x, z, def.radius)) continue;
         mk.mkActor(kind, x, z, def.radius, def.maxHp, name); taken.push({ x, z, r: def.radius }); n++; added++;
