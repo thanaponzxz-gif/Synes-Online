@@ -1,0 +1,254 @@
+// exp/vfx-layered (REQ-016, owner 2026-11-29 "ต่อๆไม่รอทีมเอ"): layered "Prismatic Windleaf" VFX for Seyrin's skills, style 1 of the
+// VFX research (meshes + shapes only, no texture file, no third-party asset). Opt-in: `?vfx3d=1`, ninja ruleset only, default off.
+// It adds layers ON TOP of the DES-007 VFX (ninjaFx.ts); nothing of that is changed or removed.
+// A picture of the sim only (ADR-002): it reads events and never answers. Places, facings, ranges, cones and moments come from the
+// events and from NINJA in tuning.ts. Every size / count / time / alpha below is team B's temporary choice (REQ-016, for team A).
+//   resonant_knot  -> "Prismatic Wind Slash": gather ring + orbiting leaves (prep), layered crescent on the sim's arc, leaf burst, ground ring
+//   lumen_loom     -> "Astral Bloom": ground sigil of the sim's range, a shock ring + crystal petals in the sim's cone per pulse, a beam on the last
+//   shadow_thread  -> "Petalstep": a soft streak on each walked piece and petals that lift from it
+// ONE pre-allocated batch (normal alpha blending: additive light washed out on the bright sand and grass of the meadow) = +1 draw call (DES-007 §3.4 ceiling +5 / +3, ninjaFx uses 1). renderOrder 4 with depth test: under the
+// DES-007 VFX (5) and under every telegraph (10, no depth test), so a warning always draws over it (ADR-005).
+// Low tier: rings / arcs / sigil only, no particles. Reduced motion: no particles and no growing rings.
+// Colours: lumen, violet, teal, lumen-white and orchid (the stage-1 cool palette of vfxstyle.ts). #FF7A1A / #FF3355 never.
+import { Color } from 'three';
+import type { World, SimEvent } from '../../shared/sim/world.ts';
+import type { View } from '../render/view.ts';
+import { FxBuf, Facing, star } from '../render/vfxskill.ts';
+import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
+import { NINJA } from '../../shared/data/tuning.ts';
+
+type V3 = [number, number, number];
+type C4 = [number, number, number, number];
+const rgb = (hex: number): V3 => { const c = new Color(hex); return [c.r, c.g, c.b]; };
+const C = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), teal: rgb(0x2bb3a3), hi: rgb(0xc6faf6), orchid: rgb(0xd395e2) };
+const PRISM: V3[] = [C.lumen, C.violet, C.orchid, C.hi, C.violet, C.lumen];
+const prism = (k: number): V3 => { const x = (((k % 1) + 1) % 1) * (PRISM.length - 1), i = Math.floor(x), f = x - i, a = PRISM[i], b = PRISM[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
+/** GAIN: team B, temporary, alpha boost so the layers read on the bright meadow */
+const GAIN = 1.5;
+const col = (c: V3, a: number): C4 => [c[0], c[1], c[2], Math.max(0, Math.min(0.95, a * GAIN))];
+const H = (i: number, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7 + 17.3) * 43758.5453; return x - Math.floor(x); };
+const sat = (x: number) => Math.min(1, Math.max(0, x));
+const eo = (x: number) => 1 - (1 - x) ** 3;
+const TAU = Math.PI * 2;
+
+/** team B, temporary (REQ-016): the look of each layer */
+export const LFX = {
+  maxTris: 2600,
+  knot: { gather: { r0: 1.5, r1: 0.55, w: 0.06, alpha: 0.55 }, leaves: 10, arcLife: 12, sweep: 3, core: { w: 0.34, y0: 0.55, y1: 1.45 }, wind: { w: 0.62, gap: 0.32, alpha: 0.6 },
+    burst: 16, burstLife: 16, burstSpeed: 2.6, ringLife: 10, ringW: 0.08, segs: 22 },
+  loom: { sigilIn: 9, petalsPerPulse: [5, 5, 8], petalLen: [1.1, 1.1, 1.6], petalLife: 12, ringLife: 9, ringW: [0.08, 0.08, 0.13], beamLife: 14, beamW: 0.9, beamH: 6, fade: 10 },
+  shadow: { life: 14, streakW: 0.8, petals: 6, lift: 0.9 },
+} as const;
+
+interface Arc { x: number; z: number; fx: number; fz: number; }
+
+export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
+  const buf = new FxBuf(view.scene, LFX.maxTris, 4, true);
+  buf.mesh.name = 'layered-fx';
+  const F = new Facing(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let world: World | null = null, t = 0, low = false, still = false;
+  let knot: (Arc & { id: number; start: number; hit: number; cancel: number }) | null = null;
+  let loom: (Arc & { id: number; start: number; pulses: number[]; end: number }) | null = null;
+  const segs: { x0: number; z0: number; x1: number; z1: number; at: number; n: number }[] = [];
+  let segN = 0;
+  const last = { tris: 0 };
+
+  // ---------- drawing helpers (all into the one batch) ----------
+  const q = (a: V3, b: V3, c: V3, d: V3, ca: C4, cb: C4, cc: C4, cd: C4) => buf.quad(a, b, c, d, ca, cb, cc, cd);
+  /** flat ring on the ground, soft on both edges */
+  const ring = (x: number, z: number, r: number, w: number, c: V3, a: number, y = 0.05, n = 40) => {
+    if (a <= 0.01 || r <= 0) return;
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const ri = Math.max(0, r - w), ro = r + w, mid = col(c, a), out = col(c, 0);
+      q([x + c0 * ri, y, z + s0 * ri], [x + c1 * ri, y, z + s1 * ri], [x + c1 * r, y, z + s1 * r], [x + c0 * r, y, z + s0 * r], out, out, mid, mid);
+      q([x + c0 * r, y, z + s0 * r], [x + c1 * r, y, z + s1 * r], [x + c1 * ro, y, z + s1 * ro], [x + c0 * ro, y, z + s0 * ro], mid, mid, out, out);
+    }
+  };
+  /** closed polar curve r(th) on the ground as a thin line */
+  const polar = (x: number, z: number, rot: number, w: number, c: V3, a: number, rf: (th: number) => number, n = 72, y = 0.06) => {
+    if (a <= 0.01) return;
+    for (let i = 0; i < n; i++) {
+      const t0 = (i / n) * TAU, t1 = ((i + 1) / n) * TAU, r0 = rf(t0), r1 = rf(t1);
+      const p0: V3 = [x + Math.cos(t0 + rot) * r0, y, z + Math.sin(t0 + rot) * r0], p1: V3 = [x + Math.cos(t1 + rot) * r1, y, z + Math.sin(t1 + rot) * r1];
+      const dx = p1[0] - p0[0], dz = p1[2] - p0[2], l = Math.hypot(dx, dz) || 1, sx = (-dz / l) * w, sz = (dx / l) * w, cc = col(c, a);
+      q([p0[0] - sx, y, p0[2] - sz], [p1[0] - sx, y, p1[2] - sz], [p1[0] + sx, y, p1[2] + sz], [p0[0] + sx, y, p0[2] + sz], cc, cc, cc, cc);
+    }
+  };
+  /** the sim's arc (radius R, cone +-acos(cosHalf) around the facing) as a band rising from y0 to y1, revealed up to `reveal` (0..1)
+   *  from the left end; `w` across, bright edge outside, taper at both ends */
+  const band = (o: Arc, R: number, cosHalf: number, y0: number, y1: number, w: number, cIn: V3, cOut: V3, a: number, reveal: number, segs: number) => {
+    if (a <= 0.01 || reveal <= 0) return;
+    const half = Math.acos(Math.max(-1, Math.min(1, cosHalf))), face = Math.atan2(o.fz, o.fx);
+    let prev: [V3, V3, number] | null = null;
+    for (let i = 0; i <= segs; i++) {
+      const k = i / segs; if (k > reveal) break;
+      const th = face - half + 2 * half * k, dx = Math.cos(th), dz = Math.sin(th), y = y0 + (y1 - y0) * k;
+      const taper = Math.min(1, 5 * k, 5 * (1 - k)) * Math.min(1, (reveal - k) * 6 + 0.2), ww = w * (0.35 + 0.65 * Math.sin(Math.PI * k));
+      const outer: V3 = [o.x + dx * R, y + ww * 0.25, o.z + dz * R], innerP: V3 = [o.x + dx * (R - ww), y - ww * 0.25, o.z + dz * (R - ww)];
+      if (prev) q(prev[1], innerP, outer, prev[0], col(cIn, a * prev[2] * 0.25), col(cIn, a * taper * 0.25), col(cOut, a * taper), col(cOut, a * prev[2]));
+      prev = [outer, innerP, taper];
+    }
+  };
+  /** a two-facet leaf / crystal petal, base at p, pointing along d (unit), width across `side` */
+  const leaf = (p: V3, d: V3, side: V3, len: number, wid: number, c: V3, a: number) => {
+    if (a <= 0.01) return;
+    const tip: V3 = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len], m = 0.42;
+    const L: V3 = [p[0] + d[0] * len * m - side[0] * wid, p[1] + d[1] * len * m - side[1] * wid, p[2] + d[2] * len * m - side[2] * wid];
+    const Rr: V3 = [p[0] + d[0] * len * m + side[0] * wid, p[1] + d[1] * len * m + side[1] * wid, p[2] + d[2] * len * m + side[2] * wid];
+    buf.tri(tip, L, p, col(c, a), col(c, a * 0.75), col(c, a * 0.25));
+    buf.tri(tip, p, Rr, col(c, a * 0.85), col(c, a * 0.2), col(c, a * 0.5));
+  };
+  /** a leaf tumbling at p: direction and side spun by the seed and the age */
+  const tumble = (p: V3, seed: number, age: number, len: number, c: V3, a: number) => {
+    const y = seed * 6.1 + age * 0.35, x = seed * 3.7 + age * 0.22;
+    const d: V3 = [Math.cos(y) * Math.cos(x), Math.sin(x), Math.sin(y) * Math.cos(x)], s: V3 = [-Math.sin(y), 0, Math.cos(y)];
+    leaf([p[0] - d[0] * len / 2, p[1] - d[1] * len / 2, p[2] - d[2] * len / 2], d, s, len, len * 0.3, c, a);
+  };
+  const glint = (p: V3, r: number, c: V3, a: number, spin = 0) => { if (a > 0.01) star(buf, F, p, r, 4, spin, col(C.hi, a), col(c, a)); };
+
+  // ---------- the layers ----------
+  function drawKnot() {
+    const k = knot!, K = LFX.knot, R = NINJA.knot.range, cosH = NINJA.knot.cosHalf;
+    if (t < k.start) return;
+    const hit = k.hit !== Infinity ? k.hit : null;
+    if (!hit && (t >= k.cancel || t > k.start + NINJA.knot.end)) { knot = null; return; }
+    // prep: a ring that gathers in to the player, leaves orbiting inward
+    if (!hit || t < hit + 2) {
+      const qn = sat((t - k.start) / NINJA.knot.hit), a = K.gather.alpha * (hit ? sat(1 - (t - hit) / 2) : Math.min(1, qn * 3));
+      ring(k.x, k.z, still ? K.gather.r1 : K.gather.r0 + (K.gather.r1 - K.gather.r0) * qn, K.gather.w, C.violet, a);
+      if (!low && !still) for (let i = 0; i < K.leaves; i++) {
+        const th = (i / K.leaves) * TAU + t * 0.28, rr = (1.3 - 0.9 * qn) * (0.8 + 0.4 * H(i, 1));
+        tumble([k.x + Math.cos(th) * rr, 0.35 + 1.1 * H(i, 2), k.z + Math.sin(th) * rr], i, t, 0.22, prism(H(i, 3)), a * 1.3);
+      }
+    }
+    if (!hit) return;
+    const age = t - hit;
+    if (age > Math.max(K.arcLife, K.burstLife, K.ringLife)) { knot = null; return; }
+    const reveal = still ? 1 : sat((age + 1) / K.sweep), fa = sat(1 - age / K.arcLife);
+    // wind ribbons (behind) then the bright core edge, all on the sim's arc
+    band(k, R + K.wind.gap, cosH, K.core.y0 - 0.15, K.core.y1 - 0.1, K.wind.w, C.teal, C.violet, fa * K.wind.alpha, reveal, K.segs);
+    band(k, R - K.wind.gap, cosH, K.core.y0 + 0.1, K.core.y1 + 0.15, K.wind.w * 0.8, C.violet, C.orchid, fa * K.wind.alpha * 0.8, reveal, K.segs);
+    band(k, R, cosH, K.core.y0, K.core.y1, K.core.w, C.violet, C.lumen, fa, reveal, K.segs);
+    ring(k.x, k.z, still ? R : 0.4 + (R - 0.4) * eo(sat(age / K.ringLife)), K.ringW, C.lumen, sat(1 - age / K.ringLife) * 0.7);
+    if (low || still) return;
+    // crystal leaves thrown off the cut, motes along it
+    const half = Math.acos(cosH), face = Math.atan2(k.fz, k.fx);
+    for (let i = 0; i < K.burst; i++) {
+      const u = H(i, 4), th = face - half + 2 * half * u, life = K.burstLife * (0.6 + 0.4 * H(i, 5)); if (age > life) continue;
+      const dd = (1 - Math.exp(-age / 6)) * K.burstSpeed * (0.6 + 0.8 * H(i, 6)), y = K.core.y0 + (K.core.y1 - K.core.y0) * u + dd * (H(i, 7) - 0.3);
+      tumble([k.x + Math.cos(th) * (R + dd), y, k.z + Math.sin(th) * (R + dd)], i + 20, age, 0.2 + 0.14 * H(i, 8), prism(H(i, 9)), sat(1 - age / life) * 1.2);
+    }
+    for (let i = 0; i < 6; i++) {
+      const u = H(i, 10), th = face - half + 2 * half * u;
+      glint([k.x + Math.cos(th) * R, K.core.y0 + (K.core.y1 - K.core.y0) * u + age * 0.03, k.z + Math.sin(th) * R], 0.16, C.lumen, sat(1 - age / 10) * (0.5 + 0.5 * Math.sin(age * 1.7 + i)), i);
+    }
+  }
+
+  function drawLoom() {
+    const m = loom!, L = LFX.loom, R = NINJA.loom.range, cosH = NINJA.loom.cosHalf;
+    const fa = t < m.end ? 1 : sat(1 - (t - m.end) / L.fade);
+    if (fa <= 0) { loom = null; return; }
+    // ground sigil of the sim's range under the player, turning slowly
+    const ga = fa * sat((t - m.start) / L.sigilIn) * 0.75, rot = still ? 0 : t * 0.02, r = still ? R : R * eo(sat((t - m.start) / L.sigilIn));
+    ring(m.x, m.z, r, 0.05, C.violet, ga);
+    ring(m.x, m.z, r * 0.92, 0.02, C.lumen, ga * 0.8);
+    ring(m.x, m.z, r * 0.42, 0.025, C.lumen, ga * 0.7);
+    polar(m.x, m.z, rot, 0.018, C.orchid, ga * 0.8, (th) => r * (0.62 + 0.24 * Math.cos(6 * th)));
+    polar(m.x, m.z, -rot * 1.6, 0.014, C.lumen, ga * 0.6, (th) => { const seg = TAU / 6, d = Math.cos(seg / 2) / Math.cos(((th % seg) + seg) % seg - seg / 2); return r * 0.42 * d; }, 60);
+    // each pulse the sim made: a shock ring, crystal petals rising inside the sim's cone
+    const half = Math.acos(cosH), face = Math.atan2(m.fz, m.fx);
+    m.pulses.forEach((pt, i) => {
+      if (pt === undefined || t < pt) return;
+      const age = t - pt;
+      ring(m.x, m.z, still ? R : 0.5 + (R - 0.5) * eo(sat(age / L.ringLife)), L.ringW[i] ?? 0.08, i === 2 ? C.hi : C.lumen, sat(1 - age / L.ringLife) * 0.9);
+      if (low || still || age > L.petalLife) return;
+      const n = L.petalsPerPulse[i] ?? 5, len = (L.petalLen[i] ?? 1.1) * eo(sat(age / 4)), a = sat(1 - age / L.petalLife) * 0.9;
+      for (let j = 0; j < n; j++) {
+        const th = face - half + 2 * half * ((j + 0.5) / n) + (H(j, i) - 0.5) * 0.2, rr = R * (0.45 + 0.4 * H(j, i + 7));
+        const lean = 0.5 + 0.25 * H(j, i + 3), d: V3 = [Math.cos(th) * lean, 1, Math.sin(th) * lean], l = Math.hypot(d[0], d[1], d[2]);
+        leaf([m.x + Math.cos(th) * rr, 0.02, m.z + Math.sin(th) * rr], [d[0] / l, d[1] / l, d[2] / l], [-Math.sin(th), 0, Math.cos(th)], len, len * 0.26, prism(0.2 + 0.1 * i + 0.1 * H(j, 2)), a);
+      }
+      if (i === NINJA.loom.hits.length - 1 && age < L.beamLife) { // the last (heavy) pulse: a beam of light over the player
+        const ba = sat(1 - age / L.beamLife) * 0.45, w = L.beamW * (0.6 + 0.4 * eo(sat(age / 3))), r0: V3 = [F.r.x * w, 0, F.r.z * w];
+        const B: V3 = [m.x, 0, m.z], T: V3 = [m.x, L.beamH, m.z];
+        q([B[0] - r0[0], 0, B[2] - r0[2]], [B[0], 0, B[2]], [T[0], T[1], T[2]], [T[0] - r0[0], T[1], T[2] - r0[2]], col(C.violet, 0), col(C.lumen, ba), col(C.lumen, 0), col(C.violet, 0));
+        q([B[0], 0, B[2]], [B[0] + r0[0], 0, B[2] + r0[2]], [T[0] + r0[0], T[1], T[2] + r0[2]], [T[0], T[1], T[2]], col(C.lumen, ba), col(C.violet, 0), col(C.violet, 0), col(C.lumen, 0));
+        for (let j = 0; j < 8; j++) glint([m.x + Math.cos(j * 0.785) * R * 0.7 * H(j, 30), 0.3 + 2.4 * H(j, 31) + age * 0.05, m.z + Math.sin(j * 0.785) * R * 0.7 * H(j, 32)], 0.18, C.lumen, ba * (0.5 + 0.5 * Math.sin(age + j)), j);
+      }
+    });
+  }
+
+  function drawShadow() {
+    const S = LFX.shadow;
+    while (segs.length && t - segs[0].at > S.life) segs.shift();
+    for (const s of segs) {
+      const age = t - s.at; if (age < 0) continue;
+      const a = sat(1 - age / S.life), dx = s.x1 - s.x0, dz = s.z1 - s.z0, l = Math.hypot(dx, dz) || 1, sx = (-dz / l) * S.streakW / 2, sz = (dx / l) * S.streakW / 2;
+      const mid = col(C.violet, a * 0.7), edge = col(C.violet, 0), y = 0.04;
+      q([s.x0 - sx, y, s.z0 - sz], [s.x1 - sx, y, s.z1 - sz], [s.x1, y, s.z1], [s.x0, y, s.z0], edge, edge, mid, mid);
+      q([s.x0, y, s.z0], [s.x1, y, s.z1], [s.x1 + sx, y, s.z1 + sz], [s.x0 + sx, y, s.z0 + sz], mid, mid, edge, edge);
+      if (low || still) continue;
+      for (let i = 0; i < S.petals; i++) {
+        const u = H(s.n * 7 + i, 40), side = (H(s.n * 7 + i, 41) - 0.5) * S.streakW;
+        tumble([s.x0 + dx * u + (-dz / l) * side, 0.25 + S.lift * (age / S.life) + 0.6 * H(s.n * 7 + i, 42), s.z0 + dz * u + (dx / l) * side], s.n * 7 + i + 90, age, 0.18, prism(0.35 + 0.3 * H(i, 43)), a * 0.9);
+      }
+    }
+  }
+
+  const before = view.scene.onBeforeRender;
+  view.scene.onBeforeRender = (...args) => {
+    before.apply(view.scene, args);
+    buf.begin();
+    if (world && on) {
+      F.from(view.camera); low = view.q.tier === 'low'; still = reduced.matches;
+      if (knot) drawKnot();
+      if (loom) drawLoom();
+      if (segs.length) drawShadow();
+    }
+    last.tris = buf.n;
+    buf.end();
+  };
+  let on = true;
+  (window as unknown as Record<string, unknown>).__layeredFx = {
+    snapshot: () => ({ tris: last.tris, cap: LFX.maxTris, knot: !!knot, loom: !!loom, segs: segs.length, low, still }),
+    /** QA: draw calls of this very frame with and without the layered batch */
+    calls: () => {
+      const r = view.renderer, n = () => { r.render(view.scene, view.camera); return r.info.render.calls; };
+      on = true; const withFx = n(); on = false; const without = n(); on = true;
+      return { withFx, without };
+    },
+    set: (v: boolean) => { on = v; },
+  };
+
+  return {
+    blade: () => inner.blade?.() ?? null,
+    onRun(w) { world = w; knot = null; loom = null; segs.length = 0; inner.onRun(w); },
+    afterStep(w, events: readonly SimEvent[]) {
+      inner.afterStep(w, events);
+      for (const e of events) {
+        switch (e.t) {
+          case 'action-start':
+            if (e.kind === 'resonant_knot') knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, cancel: Infinity };
+            if (e.kind === 'lumen_loom') loom = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, pulses: [], end: Infinity };
+            break;
+          case 'action-cancel':
+            if (knot && knot.id === e.id && knot.hit === Infinity) knot.cancel = e.tick;
+            if (loom && loom.id === e.id) loom.end = Math.min(loom.end, e.tick);
+            break;
+          case 'attack-pulse':
+            if (e.kind === 'shadow_thread' && e.ex !== undefined && e.ez !== undefined) { if (Math.hypot(e.ex - e.x, e.ez - e.z) > 1e-6) segs.push({ x0: e.x, z0: e.z, x1: e.ex, z1: e.ez, at: e.tick, n: segN++ }); }
+            else if (e.kind === 'resonant_knot' && knot && knot.id === e.actionId) knot.hit = e.tick;
+            else if (e.kind === 'lumen_loom' && loom && loom.id === e.actionId) { loom.pulses[e.pulseIndex] = e.tick; if (e.pulseIndex === NINJA.loom.hits.length - 1) loom.end = e.tick; }
+            break;
+          case 'player-down':
+            if (loom && loom.end === Infinity) loom.end = w.tick - 1;
+            if (knot && knot.hit === Infinity) knot.cancel = Math.min(knot.cancel, w.tick - 1);
+            break;
+          case 'respawn': knot = null; loom = null; segs.length = 0; break;
+        }
+      }
+    },
+    beforeRender(w, alpha, dt) { world = w; t = w.tick - 2 + alpha; inner.beforeRender(w, alpha, dt); },
+  };
+}
