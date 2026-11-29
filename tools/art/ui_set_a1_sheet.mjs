@@ -1,6 +1,6 @@
 // Contact sheet of the A1 set (team B intake check): every file alone, then the 7 buttons composed, on sand and plum.
 import fs from 'node:fs'; import path from 'node:path';
-import { chromium } from 'file:///C:/Users/PC-01/Documents/ChatGPT/Synes%20Online/Synes-Online/.claude/worktrees/free-roam/tools/qa/pw.mjs';
+import { chromium } from '../qa/pw.mjs';
 const inbox = process.argv[2], out = process.argv[3];
 const uri = (n) => 'data:image/png;base64,' + fs.readFileSync(path.join(inbox, n + '.png')).toString('base64');
 const ICONS = ['ui_icon_echo_needle_v01', 'ui_icon_shadow_thread_v01', 'ui_icon_resonant_knot_v01', 'ui_icon_lumen_loom_v01', 'ui_potion_full_v02', 'ui_icon_dodge_v01'];
