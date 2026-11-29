@@ -1,6 +1,6 @@
 {
  "tier": "low",
- "maxTris": 1064,
+ "maxTris": 900,
  "pass": 10,
  "total": 10,
  "errors": [],
