@@ -1,0 +1,91 @@
+{
+ "errors": [],
+ "L0": {
+  "enemies": {
+   "puffcap": 5,
+   "thornling": 1,
+   "prismback": 1
+  },
+  "samples": 450,
+  "maxCalls": 74,
+  "maxTris": 176607,
+  "maxTele": 4,
+  "maxActive": 4,
+  "hpMin": 120,
+  "downs": 0,
+  "kills": 6,
+  "ended": "",
+  "frame": {
+   "n": 1099,
+   "p50": 44.8,
+   "p95": 64.8,
+   "max": 317.3
+  }
+ },
+ "L1": {
+  "enemies": {
+   "puffcap": 15,
+   "thornling": 5,
+   "prismback": 1
+  },
+  "samples": 450,
+  "maxCalls": 120,
+  "maxTris": 198389,
+  "maxTele": 8,
+  "maxActive": 8,
+  "hpMin": 92,
+  "downs": 0,
+  "kills": 14,
+  "ended": "",
+  "frame": {
+   "n": 1115,
+   "p50": 44.8,
+   "p95": 74.6,
+   "max": 380.9
+  }
+ },
+ "L2": {
+  "enemies": {
+   "puffcap": 37,
+   "thornling": 5,
+   "prismback": 1
+  },
+  "samples": 450,
+  "maxCalls": 212,
+  "maxTris": 249694,
+  "maxTele": 8,
+  "maxActive": 9,
+  "hpMin": 92,
+  "downs": 0,
+  "kills": 21,
+  "ended": "",
+  "frame": {
+   "n": 1043,
+   "p50": 48.8,
+   "p95": 156.7,
+   "max": 376.2
+  }
+ },
+ "L3": {
+  "enemies": {
+   "puffcap": 64,
+   "thornling": 5,
+   "prismback": 1
+  },
+  "samples": 450,
+  "maxCalls": 309,
+  "maxTris": 307768,
+  "maxTele": 9,
+  "maxActive": 17,
+  "hpMin": 106,
+  "downs": 0,
+  "kills": 29,
+  "ended": "",
+  "frame": {
+   "n": 989,
+   "p50": 53,
+   "p95": 188,
+   "max": 399.3
+  }
+ }
+}
