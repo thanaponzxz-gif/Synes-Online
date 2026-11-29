@@ -44,7 +44,7 @@
 | Binbun3D Battle FX / Stylized Hit FX / Loot VFX (รุ่นฟรี) | shader และฉากของ Godot | CC0 | PASS · three.js อ่านไฟล์ตรง ๆ ไม่ได้ |
 | Vefects Zap VFX for Godot | texture + mesh + shader | EULA ห้ามขึ้น repo สาธารณะ | FAIL |
 | รายการ CC0 + VFX บน itch.io | asset | ไม่ทราบ (หน้าเว็บตอบ 403) | BLOCKED |
-| PixelFX = PVFX Foundry (เจ้าของยืนยัน 2026-11-29) | sprite Pixel Art 2D 253 เอฟเฟกต์ | CC0 1.0 (หน้า itch) | PASS · ไม่มีในเครื่อง ยังไม่ได้ดาวน์โหลด · เป็น Pixel Art |
+| PixelFX = PVFX Foundry (เจ้าของยืนยัน 2026-11-29) | sprite Pixel Art 2D 253 เอฟเฟกต์ | CC0 1.0 ตาม `LICENSE.txt` ในชุด (เฉพาะ sprite sheet, manifest และเอกสาร) | PASS · ดาวน์โหลดแล้ว เก็บนอก repo · 7 sheet มีสีใกล้ส้มเตือน |
 
 - ไม่พบชุด Pixel Art VFX ในเครื่อง · ชุดที่ผ่านทั้งหมดเป็นภาพนุ่มขาวดำหรือ shader 3D
 - ไม่พบข้อกำหนด VFX Research ฉบับก่อนใน repo
@@ -70,6 +70,8 @@
 | คลิป | `slash-style1.webm`, `bless-style1.webm`, `bloom-style1.webm` | `…-style2.webm` | `…-style3.webm` |
 | ภาพคีย์เฟรม / แยกชั้น | `…-style1-keys.png`, `…-style1-layers.png` | `…-style2-…` | `…-style3-…` |
 
+**รูปแบบ 4 (เทียบเพิ่ม ตามที่เจ้าของสั่งให้ดาวน์โหลด PixelFX = PVFX Foundry):** sprite sheet Pixel Art ของชุด วางเป็นแผ่นหันเข้ากล้องในฉาก 3D เดียวกัน ใช้สีและเวลาตามชุด ไม่ย้อมสี · คลิป `…-style4.webm` · ภาพ `…-style4-keys.png`, `…-style4-layers.png` · ไม่ใช่ mesh 3D และเม็ด pixel ขยายใหญ่บนจอ (รายงานข้อ 5.1)
+
 ไฟล์ทั้งหมดอยู่ใน `docs/qa/vfx-research/` · เปิดดูแบบสดได้ตาม `tools/exp/vfx-research/README.md`
 
 ## 4. ข้อจำกัด
@@ -85,7 +87,7 @@
 10. **ต้องรองรับผู้ที่ตั้งค่าลดการเคลื่อนไหว** ตามที่ VFX ปัจจุบันทำอยู่ (`reduced` ใน `ninjaFxCore.ts`)
 
 ## 5. คำถามถึงทีม A
-1. เลือกรูปแบบประกอบชั้นใด (1, 2 หรือ 3) หรือให้ใช้ต่างกันตามประเภทเอฟเฟกต์
+1. เลือกรูปแบบประกอบชั้นใด (1, 2, 3 หรือ 4) หรือให้ใช้ต่างกันตามประเภทเอฟเฟกต์
 2. ภาพอ้างอิง 4 ใบเป็นทิศทางที่ทีม A รับรองหรือไม่ และแต่ละใบตรงกับสกิลใดของเซย์รินใน DES-007 หรือเป็นสกิลใหม่
 3. สี: เอฟเฟกต์ใช้ blossom และ gold ได้หรือไม่ (ข้อตกลงเดิมใน `vfxstyle.ts` เลี่ยงสองสีนี้) และผ้าพันคอสีแดงในภาพอ้างอิงจัดการอย่างไรกับกฎสีแดงสงวน
 4. แต่ละเอฟเฟกต์มีชั้นใดบ้าง ชั้นใดตัดออกบนระดับ Low และชั้นใดต้องอยู่เสมอเพื่อบอกพื้นที่โจมตี

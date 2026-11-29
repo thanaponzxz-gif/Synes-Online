@@ -1,5 +1,6 @@
 // Stills, key-frame strips, layer breakdowns and clips of the VFX research page (REQ-016).
-//   node tools/exp/vfx-research/capture.mjs <outDir> [base] [--clips] [--only=slash,bless,bloom]
+//   node tools/exp/vfx-research/capture.mjs <outDir> [base] [--clips] [--only=slash,bless,bloom] [--styles=1,2,3|4]
+//   style 4 = pvfx.html (PVFX Foundry sheets; serve.mjs must be started with the extracted pack as its texture folder)
 // One browser, one page at a time (this machine has gone down under parallel load before).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +10,7 @@ const out = process.argv[2] || 'tools/qa/out/vfx-research';
 const base = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'http://127.0.0.1:8791';
 const clips = process.argv.includes('--clips');
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const STYLES = ((process.argv.find((a) => a.startsWith('--styles=')) || '--styles=1,2,3').slice(9)).split(',').map(Number);
 const W = 960, Hh = 540, FPS = 30;
 const KEYS = { slash: [0.2, 0.46, 0.56, 0.7, 1.1], bless: [0.3, 0.75, 1.2, 1.7, 2.4], bloom: [0.8, 1.9, 2.3, 2.6, 3.6] };
 const PEAK = { slash: 0.56, bless: 1.4, bloom: 1.92 };
@@ -23,8 +25,8 @@ const stats = [];
 
 for (const fx of ['slash', 'bless', 'bloom']) {
   if (only.length && !only.includes(fx)) continue;
-  for (const style of [1, 2, 3]) {
-    await page.goto(`${base}/?fx=${fx}&style=${style}&clean=1`);
+  for (const style of STYLES) {
+    await page.goto(style === 4 ? `${base}/pvfx.html?fx=${fx}` : `${base}/?fx=${fx}&style=${style}&clean=1`);
     await page.waitForFunction('window.vfxReady === true', null, { timeout: 30000 });
     await page.evaluate(() => window.vfx.pause());
     // key-frame strip: 5 moments side by side at half size
@@ -61,6 +63,6 @@ for (const fx of ['slash', 'bless', 'bloom']) {
   }
 }
 const gl = await page.evaluate(() => { const c = document.createElement('canvas').getContext('webgl2'); const e = c && c.getExtension('WEBGL_debug_renderer_info'); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
-fs.writeFileSync(path.join(out, 'stats.json'), JSON.stringify({ viewport: [W, Hh], renderer: gl, userAgent: await page.evaluate(() => navigator.userAgent), stats, errors }, null, 1));
+fs.writeFileSync(path.join(out, STYLES.includes(4) ? 'stats-style4.json' : 'stats.json'), JSON.stringify({ viewport: [W, Hh], renderer: gl, userAgent: await page.evaluate(() => navigator.userAgent), stats, errors }, null, 1));
 await browser.close();
 console.log('errors:', errors.length ? errors : 'none');

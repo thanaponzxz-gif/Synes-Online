@@ -35,8 +35,8 @@
 | Quarks Marketplace | **ไม่ใช้** (ของมีราคา, เจ้าของห้าม) | ข้อ 3.2 |
 | Kenney Particle Pack | license **PASS** (CC0) · มีไฟล์ในเครื่องอยู่แล้ว | ข้อ 3.3 |
 | รายการ CC0 + VFX บน itch.io | **BLOCKED** หน้าเว็บตอบ HTTP 403 (หน้าตรวจบอต) | ข้อ 3.4 |
-| ทดลองประกอบหลายชั้น 3 รูปแบบ | **PASS บน PC** · Android **NOT TESTED** · iPhone **NOT TESTED** | ข้อ 4, `docs/qa/vfx-research/` |
-| สีแดง #FF3355 / ส้ม #FF7A1A | ไม่มีในโค้ดหน้าทดลอง · ตรวจสีรายพิกเซลของคลิป **NOT TESTED** | `tools/exp/vfx-research/fx.js` (ตาราง `PAL`) |
+| ทดลองประกอบหลายชั้น 3 รูปแบบ + รูปแบบ 4 (PVFX Foundry) | **PASS บน PC** · Android **NOT TESTED** · iPhone **NOT TESTED** | ข้อ 4, `docs/qa/vfx-research/` |
+| สีแดง #FF3355 / ส้ม #FF7A1A | ไม่มีในโค้ด · ภาพนิ่ง 24 ไฟล์: 0 พิกเซลใกล้สองสีนี้ (**PASS** เฉพาะภาพนิ่ง) · sheet ของ PVFX 7 ชุดมีสีใกล้ส้มจึงไม่ใช้ | ข้อ 5.1, 5.2 |
 | เข้าเกมหลัก | **ไม่ได้ทำ** | ไม่มีไฟล์ใน `src/`, `shared/`, `public/` ถูกแก้ |
 
 ## 2. ของที่มีอยู่แล้ว (ข้อเท็จจริง)
@@ -104,6 +104,7 @@
 - **ร่องรอยเดียวที่พบ:** ในประวัติของ Codex วันที่ 2026-11-24 มีรายการแชตของ ChatGPT ชื่อ **"รีวิว PixelFX"** (แก้ล่าสุด 2026-11-22 12:54 UTC, เป็นแชต ChatGPT ธรรมดา ไม่ได้อยู่ในโปรเจกต์) เนื้อหาของแชตไม่อยู่ในเครื่อง ทีม B ไม่ได้เปิดบัญชี ChatGPT ของเจ้าของ
 - **ใน repo มีชื่อใกล้เคียงตัวเดียว:** PixelLab ใน `docs/knowledge/TOOL_REGISTRY.md` สถานะ REJECTED เพราะเป็นเครื่องมือ Pixel Art 2D
 - **บนเว็บไม่มีสินค้าชื่อ "PixelFX" ตรงตัว** ตัวที่ชื่อใกล้ที่สุดอยู่ในแถว L16a–L16e ของตารางข้อ 4 ทุกตัวที่อ่านได้เป็น **Pixel Art 2D** ไม่ใช่ Stylized 3D
+- **ดาวน์โหลดแล้ว** (เจ้าของสั่ง "ดาวน์โหลดเลย" 2026-11-29): `PVFX-Foundry-1.2.0.zip` 29,630,787 bytes SHA256 `d9a76984f2db41a82738fcbe761a4dc933f15fef7b01473976b464bb721438ef` เก็บนอก repo · ในชุดมีแค่ PNG, JSON, Markdown, ข้อความ และ checksum ไม่มีไฟล์โปรแกรม · แต่ละเอฟเฟกต์มี 2 ระดับสี (`lit` = สีเต็มมีแสง additive, `strict` = จานสีจำกัด alpha 0/1) × 2 แบบจัดแผ่น (`grid`, `packed`) + `manifest.json` บอกเวลาแต่ละเฟรมและจุด pivot · `PROVENANCE.json` ระบุว่าวาดจากโปรแกรมเอฟเฟกต์ใน repo `arcanite24/pixel-vfx-studio` ด้วยชุดเครื่องมือ **pixelfx** (MIT, L20)
 - **คำตอบ:** เจ้าของยืนยัน 2026-11-29: "PixelFX" = **PVFX Foundry** (nerijs) (https://nerijs.itch.io/pvfx-foundry) · 253 เอฟเฟกต์ sprite Pixel Art, `PVFX-Foundry-1.2.0.zip` 28 MB, "The sprite sheets and metadata are CC0 1.0", ติดแท็ก AI Assisted · ไม่มีในเครื่อง · ยังไม่ได้ดาวน์โหลด (ต้องให้เจ้าของยืนยันก่อน)
 - **ที่มาของคำสั่ง (เจ้าของวางในแชต 2026-11-29 หลังค้นรอบ 2):** เป็นคำตอบของ ChatGPT ที่มี prompt คำสั่งนี้คำต่อคำ (แนะนำให้ส่ง Claude Code PM รุ่น Sonnet High) คำตอบนั้น**ไม่ได้อธิบายว่า PixelFX คืออะไร** เขียนแค่ว่าเป็นของ "ที่เรามีอยู่ก่อนแล้ว" ส่วนรายการแหล่งฟรีในคำตอบมี Kenney Particle Pack, three.quarks, PVFX Foundry (L16d) และ Magic FX 16 Animated Sprites (L19)
   - เจ้าของยืนยันแล้วว่าคือ PVFX Foundry · แชต "รีวิว PixelFX" (2026-11-22) เป็นคนละแชตกับคำตอบนี้และยังไม่ได้อ่าน (เบราว์เซอร์ของแอปยังไม่ได้ลงชื่อเข้า ChatGPT)
@@ -133,9 +134,10 @@
 | L16a | Pixel Fx Designer (CodeManu) | เครื่องมือ Windows/macOS ทำเอฟเฟกต์ Pixel Art ออกเป็น sprite sheet / GIF | ราคา 9.97 USD ขึ้นไป (ลดจาก 19.95) · มีรุ่น demo 132 MB · ไม่พบข้อความ license ของผลงานที่ทำด้วยเครื่องมือ | https://codemanu.itch.io/particle-fx-designer | **FAIL** | มีราคา เกินงบ 0 บาท · เป็น Pixel Art |
 | L16b | Free Pixel Effects Pack (CodeManu) | sprite Pixel Art 20 เอฟเฟกต์ 100×100 px (zip 1.4 MB) | ข้อความบนหน้า "public domain asset" แต่ช่อง Asset license เขียน CC BY 4.0 (ขัดกัน) | https://codemanu.itch.io/pixelart-effect-pack | **BLOCKED** | license สองที่ไม่ตรงกัน · เป็น Pixel Art |
 | L16c | PixelFX Piper | เครื่องมือบนเว็บ ใส่เอฟเฟกต์ให้ภาพ Pixel Art ออกเป็น sprite sheet | ฟรี รับบริจาค · ไม่พบเงื่อนไขของผลงานที่สร้าง | https://www.producthunt.com/posts/pixelfx-piper (ยังไม่ได้อ่าน pixelfx-piper.com) | **BLOCKED** | เป็น Pixel Art |
-| L16d | **PVFX Foundry 1.2.0 (nerijs) = PixelFX ที่เจ้าของหมายถึง** | sprite Pixel Art 253 เอฟเฟกต์ (zip 28 MB) | "The sprite sheets and metadata are CC0 1.0" · ติดแท็ก AI Assisted | https://nerijs.itch.io/pvfx-foundry | PASS | เป็น Pixel Art ทั้งชุด ยังไม่ได้ดาวน์โหลด |
+| L16d | **PVFX Foundry 1.2.0 (nerijs) = PixelFX ที่เจ้าของหมายถึง** | sprite Pixel Art 253 เอฟเฟกต์, PNG 1,472 + JSON 2,813 ไฟล์ (zip 29,630,787 bytes) | `LICENSE.txt` ในชุด: CC0 1.0 **เฉพาะ** `effects/**/sprite-sheet.png`, `manifest.json`, `legacy/`, `pack.json` และเอกสาร · ไม่ครอบคลุมโปรแกรม Pixel VFX Studio, ซอร์สเอฟเฟกต์ และชื่อ/เครื่องหมายการค้า (ซึ่งไม่ได้อยู่ในชุด) · หน้า itch ติดแท็ก AI Assisted | ไฟล์ในชุด (ดาวน์โหลด 2026-11-29 ตามที่เจ้าของสั่ง, SHA256 `d9a76984…1438ef`) + https://nerijs.itch.io/pvfx-foundry | PASS | ไม่มีไฟล์โปรแกรมในชุด · ไฟล์ zip และไฟล์ที่แตกอยู่นอก repo · ภาพ 3 ชุดมีสีใกล้ส้มเตือน (ข้อ 5.1) |
 | L16e | "pixel fx pack" บน OpenGameArt | ไม่ทราบ | ไม่ทราบ | https://opengameart.org/content/pixel-fx-pack ตอบ HTTP 403 | **BLOCKED** | |
 | L19 | Magic FX: 16 Animated Sprites (1.snipper) | sprite 2D 16 เอฟเฟกต์เวท × 6 เฟรม ช่อง 128×128 + atlas JSON | คำอธิบายบนหน้าเขียน "License: CC0 1.0" · ไม่มีช่อง Asset license · ติดแท็ก AI Assisted (Graphics) | https://1snipper.itch.io/magic-fx-16-animated-sprites-cc0 | **BLOCKED** | หน้าเขียนว่า "This asset pack is currently unavailable" ดาวน์โหลดไม่ได้ · เป็น 2D ไม่ใช่ 3D |
+| L20 | ชุดเครื่องมือ pixelfx (ที่ PVFX Foundry ใช้วาด) | โค้ด | MIT, © 2026 Patch, © 2026 Hugo Duprez | `THIRD_PARTY_NOTICES.txt` ในชุด · https://github.com/patch-gg/pixelfx commit `a841596` | PASS (ตามข้อความในชุด) | ไม่ได้อยู่ในชุด ระบุเป็นเครดิตเท่านั้น · ชื่อ "pixelfx" ตรงกับคำว่า PixelFX ของเจ้าของ · ยังไม่ได้อ่าน repo นี้ |
 | L17 | โค้ดหน้าทดลอง `tools/exp/vfx-research/` (shader, เรขาคณิต, texture ที่วาดด้วย canvas) | โค้ด + texture | ของโปรเจกต์ | ทีม B เขียนเองในรอบนี้ | PASS | ไม่ได้คัดลอกโค้ดจาก L2–L4, L11–L13 |
 | L18 | ภาพอ้างอิง 4 ใบของเจ้าของ | ภาพอ้างอิง | ไม่ทราบที่มาและเครื่องมือที่สร้าง | ได้รับในแชต 2026-11-29 | **BLOCKED** | ยังไม่มีไฟล์ใน repo |
 
@@ -175,11 +177,22 @@ Petalstep Rush ยังไม่ได้ทำเป็นตัวอย่�
 - ตัวเลขนี้เป็นของหน้าทดลองที่ยังไม่ได้รวม batch · ชั้นหนึ่งใช้ 1–3 draw calls · เกินเพดาน +5 / +3 ของ DES-007 §3.4 ทุกแบบ
 - ขนาด texture ที่รูปแบบ 2 และ 3 ต้องโหลด: ไฟล์ละ 512×512 · น้ำหนักรวมหลังย่อหรือรวมเป็น atlas **ยังไม่ทราบ**
 
+### 5.1 รูปแบบ 4: PVFX Foundry ("PixelFX") วางในฉาก 3D เดียวกัน
+- หน้า `tools/exp/vfx-research/pvfx.html` วาง sprite sheet ของชุด (`lit/grid`) เป็นแผ่นหันเข้ากล้อง ใช้สี เฟรม และเวลาตามที่ชุดให้มา กรองแบบ nearest ไม่ย้อมสีใหม่ · กล้อง พื้น และตัวแทนตัวละครเหมือนรูปแบบ 1–3
+- ทีม B เลือก sheet ที่ใกล้ภาพอ้างอิงเพื่อเทียบเท่านั้น (ไม่ใช่ดีไซน์): slash = `arcane/arcane-cast`, `melee/quickdraw-slash`, `wind/wind-blade`, `melee/spin-slash` · bless = `arcane/magic-circle`, `nature/bloom-heal`, `holy/regen-aura`, `wind/whirlwind` · bloom = `arcane/magic-circle`, `arcane/gravity-well`, `arcane/time-stop`, `arcane/dispel`
+- **ตรวจสีด้วยสคริปต์** (`color-check.mjs`: พิกเซลที่ห่างจาก #FF7A1A หรือ #FF3355 ไม่เกิน 60 ในระยะ RGB): `holy/sanctuary` 9,091 พิกเซล, `holy/divine-beam` 1,921, `holy/resurrect` 1,331, `holy/holy-nova` 752, `holy/purify` 495, `nature/pollen-drift` 486, `nature/leaf-storm` 166 ใกล้สีส้มเตือน **จึงไม่ใช้ในตัวอย่าง** · sheet ทั้ง 12 ที่ใช้มี 0 พิกเซลใกล้ส้มหรือแดง · ชุดนี้มีอีก 253 เอฟเฟกต์ที่ยังไม่ได้ตรวจสี
+- ผล: `<fx>-style4.webm`, `-keys.png`, `-layers.png`, `-peak.png`, `stats-style4.json` ใน `docs/qa/vfx-research/`
+- draw calls / tris ณ ภาพนิ่ง (รวมพื้นและตัวแทน): slash 9 / 420, bless 10 / 244, bloom 6 / 236 · sheet ละ 1 texture (384×128 ถึง 1152×576)
+- ภาพที่ได้: เม็ด pixel ใหญ่และขอบแข็งเมื่อขยายบนจอ 960×540 เพราะ sheet วาดไว้ที่ 48–144 px ต่อเฟรม · เป็นแผ่นแบนหันเข้ากล้อง ไม่มีความลึกแบบ 3D
+
+### 5.2 ตรวจสีภาพนิ่งทุกรูปแบบ
+ภาพ `-peak.png` และ `-keys.png` ทั้ง 24 ไฟล์ (รูปแบบ 1–4): **0 พิกเซลใกล้ #FF7A1A และ 0 พิกเซลใกล้ #FF3355** · ยังมีพิกเซลในแถบสีอุ่น (hue 320°–50°) ที่ `vfxstyle.ts` เลี่ยง: มากสุด bless รูปแบบ 4 (996 จาก 518,400) และรูปแบบ 1 (217) มาจาก blossom, gold และสีของชุด PVFX · ตรวจเฉพาะภาพนิ่ง ไม่ได้ตรวจทุกเฟรมของคลิป
+
 ## 6. สถานะการทดสอบ
 
 | รายการ | PC | Android | iPhone |
 |---|---|---|---|
-| หน้าทดลองวาดได้ครบ 9 ชุด (3 เอฟเฟกต์ × 3 รูปแบบ) | **PASS** Edge 158 headless, ANGLE D3D11, GeForce RTX 3060 Ti, ไม่มี error ของหน้า (มีเพียง 404 ของ favicon) | NOT TESTED | NOT TESTED |
+| หน้าทดลองวาดได้ครบ 12 ชุด (3 เอฟเฟกต์ × 4 รูปแบบ) | **PASS** Edge 158 headless, ANGLE D3D11, GeForce RTX 3060 Ti, ไม่มี error ของหน้า (มีเพียง 404 ของ favicon) | NOT TESTED | NOT TESTED |
 | คลิปเล่นได้จนจบ | **PASS** ตรวจ `slash-style3.webm`: 960×540, 75 เฟรม, 2.5 วินาที · อีก 8 คลิปอัดด้วยสคริปต์เดียวกัน ยังไม่ได้เปิดตรวจทีละไฟล์ | NOT TESTED | NOT TESTED |
 | เวลาเฟรม / FPS | NOT TESTED | NOT TESTED | NOT TESTED |
 | three.quarks รันกับ r187 | NOT TESTED (ยังไม่ได้ติดตั้ง) | NOT TESTED | NOT TESTED |

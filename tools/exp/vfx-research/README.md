@@ -8,6 +8,8 @@
 - `serve.mjs`: เซิร์ฟเวอร์ไฟล์นิ่งในเครื่อง (127.0.0.1) ส่ง three.js r187 จาก `node_modules`
 - `capture.mjs`: ถ่ายภาพคีย์เฟรม ภาพแยกชั้น และอัดคลิป `.webm` ทีละหน้า
 - `sheet.html`, `sheet-shot.mjs`: แผ่นรวม texture ในโฟลเดอร์ที่ส่งให้เซิร์ฟเวอร์
+- `pvfx.html`, `pvfx.js`: รูปแบบ 4 วาง sprite sheet ของ PVFX Foundry ในฉากเดียวกัน (เปิดเซิร์ฟเวอร์ด้วยโฟลเดอร์ที่แตก zip ของชุด) · `?fx=slash|bless|bloom`
+- `color-check.mjs`: นับพิกเซลที่ใกล้ #FF7A1A / #FF3355 และพิกเซลในแถบสีอุ่น
 
 ## วิธีเปิด
 ```
@@ -28,5 +30,6 @@ node tools/exp/vfx-research/serve.mjs 8791 "<โฟลเดอร์ PNG (Trans
 ## ถ่ายภาพและคลิป
 ```
 node tools/exp/vfx-research/capture.mjs docs/qa/vfx-research --clips
+node tools/exp/vfx-research/capture.mjs docs/qa/vfx-research http://127.0.0.1:8792 --styles=4 --clips   # เซิร์ฟเวอร์ที่ชี้ไปที่ชุด PVFX
 ```
 ใช้ Edge ที่ติดตั้งในเครื่องผ่าน `tools/qa/pw.mjs` เปิดทีละหน้า
