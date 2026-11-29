@@ -1,0 +1,106 @@
+// EXPERIMENT (ADR-015, REQ-015; owner 2026-11-29 "ทำไมไม่เอามอนที่โหลดมา สุ่มๆ เยอะๆ หลายๆแบบ"): with ?dense, small enemies are DRAWN with
+// models from the downloaded Quaternius "Ultimate Monsters" pack (CC0 per its License.txt), a different one per enemy.
+// Render only: the sim still runs puffcap / thornling (hit radius, HP, attacks, telegraphs unchanged). Off by default: without ?dense
+// nothing here is loaded. The model files are NOT in the repo (.gitignore); a missing file just leaves that species out, and with no
+// file at all the current models stay. Models are used as shipped: which species, colours, sizes and VFX are team A's design work.
+import { AnimationAction, AnimationClip, AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Vector3, type Mesh, type Object3D } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+type Slot = 'idle' | 'walk' | 'attack' | 'hit' | 'death';
+const SLOTS: Slot[] = ['idle', 'walk', 'attack', 'hit', 'death'];
+const CLIPS: Record<'Blob' | 'Big' | 'Flying', Record<Slot, string>> = {
+  Blob: { idle: 'Idle', walk: 'Walk', attack: 'Bite_Front', hit: 'HitRecieve', death: 'Death' },
+  Big: { idle: 'Idle', walk: 'Walk', attack: 'Punch', hit: 'HitReact', death: 'Death' },
+  Flying: { idle: 'Flying_Idle', walk: 'Fast_Flying', attack: 'Headbutt', hit: 'HitReact', death: 'Death' },
+};
+/** the 13 picked in docs/qa/monster-asset-audit-2026-11-29.md §7 (team B shortlist, not a design) */
+const FILES = ['Blob_Mushnub', 'Blob_Mushnub_Evolved', 'Blob_GreenSpikyBlob', 'Big_MushroomKing', 'Blob_Alien', 'Blob_GreenBlob', 'Flying_Hywirl', 'Big_Alien',
+  'Flying_Armabee_Evolved', 'Flying_Armabee', 'Flying_Goleling', 'Blob_PinkBlob', 'Flying_Ghost'];
+/** placeholder sizes: model extent (largest of w/h/d; height for Big) as a multiple of the enemy's hit radius */
+const SIZE = { Blob: 2.2, Big: 3.2, Flying: 2.4 } as const;
+const FADE = 0.12;
+
+interface Species { name: string; cat: keyof typeof CLIPS; scene: Object3D; clips: Record<Slot, AnimationClip | null>; unit: number; lift: number }
+const species: Species[] = [];
+let loaded = false;
+
+/** Loads whatever files are present, once. Never throws. Returns how many species are usable. */
+export async function loadMonlib(base = './assets/models/monlib/'): Promise<number> {
+  if (loaded) return species.length;
+  loaded = true;
+  const loader = new GLTFLoader();
+  await Promise.all(FILES.map(async (f) => {
+    try {
+      const gltf = await loader.loadAsync(base + f + '.gltf');
+      const cat = f.slice(0, f.indexOf('_')) as keyof typeof CLIPS;
+      const clips = {} as Record<Slot, AnimationClip | null>;
+      for (const s of SLOTS) clips[s] = AnimationClip.findByName(gltf.animations, CLIPS[cat][s]) ?? null;
+      if (!clips.idle) throw new Error('no idle clip');
+      gltf.scene.updateMatrixWorld(true);
+      const size = new Box3().setFromObject(gltf.scene).getSize(new Vector3());
+      const ext = cat === 'Big' ? size.y : Math.max(size.x, size.y, size.z);
+      if (!(ext > 0)) throw new Error('empty model');
+      gltf.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
+      species.push({ name: f, cat, scene: gltf.scene, clips, unit: SIZE[cat] / ext, lift: cat === 'Flying' ? 0.55 : 0 });
+    } catch { /* file not on this machine: that species is skipped */ }
+  }));
+  species.sort((a, b) => FILES.indexOf(a.name) - FILES.indexOf(b.name)); // same pick for the same enemy id on every run
+  return species.length;
+}
+export const monlibSpecies = () => species.map((s) => s.name);
+
+/** One animated copy, driven by the enemy states the view already reads. */
+export class MonlibPuppet {
+  readonly model = new Group();
+  readonly species: string;
+  private mixer: AnimationMixer;
+  private actions = {} as Record<Slot, AnimationAction | null>;
+  private cur: Slot | null = null;
+  private prevState = ''; private prevFlash = 0; private prevAlive = true;
+  private shot: Slot | null = null; private shotT = 0;
+
+  constructor(s: Species, radius: number) {
+    const body = cloneSkinned(s.scene); // own skeleton per copy; geometry and material are shared
+    body.scale.multiplyScalar(s.unit * radius); body.position.y = s.lift;
+    this.species = s.name; this.model.name = 'monlib'; this.model.add(body);
+    this.mixer = new AnimationMixer(body);
+    for (const k of SLOTS) {
+      const clip = s.clips[k];
+      if (!clip) { this.actions[k] = null; continue; }
+      const act = this.mixer.clipAction(clip), once = k !== 'idle' && k !== 'walk';
+      act.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once;
+      this.actions[k] = act;
+    }
+    this.play('idle', 0);
+  }
+  private play(k: Slot, fade = FADE) {
+    const name: Slot = this.actions[k] ? k : 'idle';
+    if (this.cur === name && (name === 'idle' || name === 'walk')) return;
+    const next = this.actions[name]!, prev = this.cur ? this.actions[this.cur] : null;
+    next.reset().play();
+    if (prev && prev !== next) { if (fade > 0) prev.crossFadeTo(next, fade, false); else prev.stop(); }
+    this.cur = name;
+  }
+  private oneShot(k: Slot) { this.shot = k; this.shotT = this.actions[k]?.getClip().duration ?? 0; this.play(k); }
+  /** `flash` = the view's hit-flash timer (set when the actor is hit) */
+  update(alive: boolean, st: string, flash: number, dt: number) {
+    if (!alive) { if (this.prevAlive) { this.shot = null; this.play('death'); } }
+    else {
+      const strike = st === 'hop' || st === 'rush';
+      if (strike && this.prevState !== st) this.oneShot('attack');
+      else if (flash > this.prevFlash && !strike && st !== 'windup' && this.shot !== 'attack') this.oneShot('hit');
+      if (this.shot) { this.shotT -= dt; if (this.shotT <= 0) this.shot = null; }
+      if (!this.shot) this.play(st === 'approach' ? 'walk' : 'idle');
+    }
+    this.prevAlive = alive; this.prevState = st; this.prevFlash = flash;
+    this.mixer.update(dt);
+  }
+}
+
+/** a library picture for this enemy, or null when no file is available (the current model is used) */
+export function makeMonlib(id: number, radius: number): MonlibPuppet | null {
+  if (!species.length) return null;
+  const h = Math.imul(id ^ 0x9e3779b1, 0x85ebca6b) >>> 0; // fixed pick per enemy id (picture only, not part of the sim)
+  return new MonlibPuppet(species[(h >>> 8) % species.length], radius);
+}

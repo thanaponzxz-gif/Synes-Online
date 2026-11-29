@@ -13,3 +13,6 @@ assets/source/third_party/**/extracted/
 # owner rule 2026-11-23: Hero 001 source art never goes to the public repo
 assets/source/**/*[Hh]ero*001*
 assets/_inbox/**/*[Hh]ero*001*
+
+# EXPERIMENT ?dense (ADR-015, REQ-015): library monster files are copied in locally and never committed
+public/assets/models/monlib/

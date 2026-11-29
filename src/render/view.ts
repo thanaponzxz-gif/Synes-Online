@@ -51,7 +51,7 @@ function starGeo() {
 interface ActorView { a: Actor; root: Group; model: Group; parts: Record<string, Object3D>; px: number; pz: number; cx: number; cz: number; shadow: Mesh; stars: Group; flash: number; deathT: number; hopH: number;
   /** DES-008: every drawn mesh of the body (model + ✦ stars, not the ground shadow): its screen rect is the union of their
    *  posed boxes, so it follows swings, hops, the hit pop and the stars exactly */
-  bodyMeshes: Mesh[]; }
+  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').MonlibPuppet; }
 
 export class View {
   renderer: WebGLRenderer; scene = new Scene(); camera: PerspectiveCamera;
@@ -484,10 +484,14 @@ export class View {
     this.buildMs = performance.now() - buildT0; this.firstRenderT0 = -1;
   }
 
+  /** EXPERIMENT ?dense (monlib.ts): a library picture for a small enemy, or null = the current model. Set by main.ts; null by default. */
+  monlibPick: ((id: number, r: number) => import('./monlib.ts').MonlibPuppet | null) | null = null;
+
   private addActor(a: Actor) {
-    const model = a.kind === 'player' ? makeHero() : a.kind === 'puffcap' ? makePuffcap() : a.kind === 'thornling' ? makeThornling() : makePrismback();
+    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r) ?? undefined : undefined;
+    const model = lib ? lib.model : a.kind === 'player' ? makeHero() : a.kind === 'puffcap' ? makePuffcap() : a.kind === 'thornling' ? makeThornling() : makePrismback();
     const root = new Group(); root.add(model);
-    root.scale.setScalar(a.kind === 'prismback' ? 1.05 : 1.22); // render-only: chibi read on small screens (hitbox unchanged)
+    root.scale.setScalar(lib ? 1 : a.kind === 'prismback' ? 1.05 : 1.22); // render-only: chibi read on small screens (hitbox unchanged)
     const parts: Record<string, Object3D> = {};
     model.traverse((o) => { if (o.name) parts[o.name] = o; });
     if (a.kind === 'prismback') { // private materials so stun glow doesn't leak to scenery
@@ -505,7 +509,7 @@ export class View {
     const bodyMeshes: Mesh[] = [];
     for (const g of [model, stars]) g.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); bodyMeshes.push(m); } });
     this.scene.add(root);
-    this.actors.set(a.id, { a, root, model, parts, px: a.x, pz: a.z, cx: a.x, cz: a.z, shadow, stars, flash: 0, deathT: 0, hopH: a.kind === 'prismback' ? 4.2 : a.kind === 'puffcap' ? 1.2 : 1.2, bodyMeshes });
+    this.actors.set(a.id, { a, root, model, parts, px: a.x, pz: a.z, cx: a.x, cz: a.z, shadow, stars, flash: 0, deathT: 0, hopH: a.kind === 'prismback' ? 4.2 : a.kind === 'puffcap' ? 1.2 : 1.2, bodyMeshes, lib });
   }
 
   /** DES-009 P1 pose viewer: the player's model group (it can show its own mesh there). null before buildLevel. */
@@ -701,14 +705,20 @@ export class View {
     const hit = v.flash > 0 && !this.fxOwner ? 1 + v.flash * 0.9 : 1; // (the owner's profile has no hit bounce: answers round 2, item 7)
     v.model.position.set(0, 0, 0); v.model.rotation.x = 0; v.model.rotation.z = 0; v.model.scale.set(hit, hit, hit);
     v.stars.visible = false;
+    if (v.lib && (a.alive || v.deathT < 0.9)) v.lib.update(a.alive, a.state, v.flash, dt); // ?dense experiment: clips follow the same states
     if (!a.alive) {
+      if (v.lib) { v.deathT += dt; const k = v.deathT < 0.6 ? 1 : Math.max(0, 1 - (v.deathT - 0.6) / 0.3); v.model.scale.setScalar(k); v.shadow.visible = k > 0; v.root.visible = k > 0; return; }
       v.deathT += dt; const k = Math.max(0, 1 - v.deathT / 0.45);
       v.model.scale.setScalar(k * 1.1); v.shadow.visible = k > 0; v.root.visible = k > 0;
       return;
     }
     v.root.visible = a.kind !== 'prismback' || world.bossStarted || dist2(world.player, a) < 900;
     const P = v.parts;
-    if (a.kind === 'player') {
+    if (v.lib) { // library picture: its clips move it; keep the hop arc and the stagger stars so the same states still read
+      if (a.state === 'hop') { const k = 1 - Math.max(0, a.st) / 0.3; v.model.position.y = 4 * v.hopH * k * (1 - k); }
+      else if (a.state === 'windup') v.model.position.x = Math.sin(T * 50) * 0.05;
+      else if (a.state === 'recover') { v.stars.visible = true; this.spinStars(v, 1.25, 0.45); }
+    } else if (a.kind === 'player') {
       const ps = world.ps;
       const sword = P.hero_sword, head = P.hero_head;
       if (ps.down) { v.model.rotation.z = Math.PI / 2 * 0.9; v.model.position.y = 0.2; return; }
