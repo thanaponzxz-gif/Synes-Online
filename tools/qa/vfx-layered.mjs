@@ -94,9 +94,9 @@ await idle(); await page.waitForTimeout(1500);
 // 3. the ult (Bloom layers): sigil, pulse 1, pulse 3 + beam
 await near(2.0);
 await page.evaluate(() => { window.__synes.world.ns.meter = 4; });
-await stage([{ name: 'ult-sigil', when: `a && a.kind === 'lumen_loom' && k >= 7 && k < 9` }, { name: 'ult-pulse1', when: `a && a.kind === 'lumen_loom' && k >= 11` }, { name: 'ult-pulse3', when: `a && a.kind === 'lumen_loom' && k >= 23` }]);
+await stage([{ name: 'ult-sigil', when: `a && a.kind === 'lumen_loom' && k >= 7 && k < 9` }, { name: 'ult-pulse1', when: `a && a.kind === 'lumen_loom' && k >= 11` }, { name: 'ult-pulse3', when: `a && a.kind === 'lumen_loom' && k >= 23` }, { name: 'ult-beam-late', when: `snap.loom && w.tick >= window.__lq.got['ult-pulse3']?.tick + 10` }]);
 await act(() => page.dispatchEvent('#btn-ult', 'pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch' }), 'lumen_loom');
-await got('ult-sigil'); await got('ult-pulse1'); await got('ult-pulse3');
+await got('ult-sigil'); await got('ult-pulse1'); await got('ult-pulse3'); await got('ult-beam-late'); // the beam still up ~10 ticks after the last pulse
 await idle(); await page.waitForTimeout(3000);
 check('the layered batch is empty again after the skills', (await page.evaluate(() => window.__layeredFx.snapshot().tris)) === 0);
 const maxTris = await page.evaluate(() => window.__lq.maxTris);

@@ -8,7 +8,7 @@
 //   shadow_thread  -> "Petalstep": a soft streak on each walked piece and petals that lift from it
 // ONE pre-allocated batch (normal alpha blending: additive light washed out on the bright sand and grass of the meadow) = +1 draw call (DES-007 §3.4 ceiling +5 / +3, ninjaFx uses 1). renderOrder 4 with depth test: under the
 // DES-007 VFX (5) and under every telegraph (10, no depth test), so a warning always draws over it (ADR-005).
-// Low tier: rings / arcs / sigil only, no particles, no soft ground glows. Reduced motion: no particles and no growing rings.
+// Low tier: rings / arcs / sigil / beam only, no particles, no soft ground glows. Reduced motion: no particles and no growing rings.
 // Colours: lumen, violet, teal, lumen-white and orchid (the stage-1 cool palette of vfxstyle.ts). #FF7A1A / #FF3355 never.
 import { Color } from 'three';
 import type { World, SimEvent } from '../../shared/sim/world.ts';
@@ -37,7 +37,7 @@ const TAU = Math.PI * 2;
 export const LFX = {
   maxTris: 2600,
   knot: { gather: { r0: 1.5, r1: 0.55, w: 0.1, alpha: 0.7 }, leaves: 10, arcLife: 14, sweep: 3, core: { w: 0.5, y0: 0.55, y1: 1.45 }, wind: { w: 0.8, gap: 0.36, alpha: 0.7 },
-    burst: 16, burstLife: 16, burstSpeed: 3.2, leafLen: [0.3, 0.18], ringLife: 11, ringW: 0.14, flashLife: 7, flashAlpha: 0.32, segs: 22 },
+    burst: 16, burstLife: 16, burstSpeed: 3.2, leafLen: [0.3, 0.18], ringLife: 11, ringW: 0.14, flashLife: 7, flashAlpha: 0.32, segs: 22, scar: { w: 0.7, alpha: 0.75 } },
   loom: { sigilIn: 9, sigilW: [0.09, 0.04, 0.045, 0.035, 0.03], sigilAlpha: 0.9, glowAlpha: [0.1, 0.22], petalsPerPulse: [5, 5, 8], petalLen: [1.3, 1.3, 1.9], petalWid: 0.32,
     petalLife: 12, ringLife: 9, ringW: [0.13, 0.13, 0.2], beamLife: 14, beamW: 1.1, beamH: 6, beamAlpha: 0.7, fade: 10 },
   shadow: { life: 14, streakW: 0.8, petals: 6, lift: 0.9 },
@@ -104,6 +104,25 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
       prev = [outer, innerP, taper];
     }
   };
+  /** the same arc as a flat crescent on the ground, inside the range (R - w .. R), widest in the middle, soft on both edges;
+   *  seen from the camera above it is not hidden by a body standing in front of the cut (v02 limit, B10) */
+  const groundArc = (o: Arc, R: number, cosHalf: number, w: number, cMid: V3, cEdge: V3, a: number, reveal: number, segs: number, y = 0.045) => {
+    if (a <= 0.01 || reveal <= 0) return;
+    const half = Math.acos(Math.max(-1, Math.min(1, cosHalf))), face = Math.atan2(o.fz, o.fx);
+    let prev: [number, number, number, number] | null = null; // dx, dz, ww, taper
+    for (let i = 0; i <= segs; i++) {
+      const k = i / segs; if (k > reveal) break;
+      const th = face - half + 2 * half * k, dx = Math.cos(th), dz = Math.sin(th);
+      const taper = Math.min(1, (reveal - k) * 6 + 0.2), ww = w * Math.sin(Math.PI * k);
+      if (prev) {
+        const [px, pz, pw, pt] = prev, P = (d: number, ex: number, ez: number): V3 => [o.x + ex * d, y, o.z + ez * d];
+        const m0 = R - pw * 0.4, m1 = R - ww * 0.4;
+        q(P(R - pw, px, pz), P(R - ww, dx, dz), P(m1, dx, dz), P(m0, px, pz), col(cEdge, 0), col(cEdge, 0), col(cMid, a * taper), col(cMid, a * pt));
+        q(P(m0, px, pz), P(m1, dx, dz), P(R, dx, dz), P(R, px, pz), col(cMid, a * pt), col(cMid, a * taper), col(cEdge, 0), col(cEdge, 0));
+      }
+      prev = [dx, dz, ww, taper];
+    }
+  };
   /** a two-facet leaf / crystal petal, base at p, pointing along d (unit), width across `side` */
   const leaf = (p: V3, d: V3, side: V3, len: number, wid: number, c: V3, a: number) => {
     if (a <= 0.01) return;
@@ -146,6 +165,8 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     // wind ribbons (behind) then the bright core edge, all on the sim's arc
     // a short soft flash on the ground where the cut lands (cool colours only: never read as a warning)
     if (age < K.flashLife) disc(k.x + k.fx * R * 0.55, k.z + k.fz * R * 0.55, R * 0.6, C.lumen, K.flashAlpha * sat(1 - age / K.flashLife), C.teal, K.flashAlpha * 0.5 * sat(1 - age / K.flashLife));
+    groundArc(k, R, cosH, K.scar.w * 1.3, C.teal, C.teal, fa * K.scar.alpha * 0.6, reveal, K.segs); // under-layer
+    groundArc(k, R, cosH, K.scar.w, C.lumen, C.violet, fa * K.scar.alpha, reveal, K.segs);
     band(k, R + K.wind.gap, cosH, K.core.y0 - 0.15, K.core.y1 - 0.1, K.wind.w, C.teal, C.violet, fa * K.wind.alpha, reveal, K.segs);
     band(k, R - K.wind.gap, cosH, K.core.y0 + 0.1, K.core.y1 + 0.15, K.wind.w * 0.8, C.violet, C.orchid, fa * K.wind.alpha * 0.8, reveal, K.segs);
     band(k, R + 0.04, cosH, K.core.y0 - 0.04, K.core.y1 - 0.04, K.core.w * 1.25, C.teal, C.teal, fa * 0.6, reveal, K.segs); // under-layer
@@ -171,7 +192,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   function drawLoom() {
     const m = loom!, L = LFX.loom, R = NINJA.loom.range, cosH = NINJA.loom.cosHalf;
     const fa = t < m.end ? 1 : sat(1 - (t - m.end) / L.fade);
-    if (fa <= 0) { loom = null; return; }
+    if (t - m.end > Math.max(L.fade, L.beamLife)) { loom = null; return; } // the beam may outlive the sigil's fade
     // ground sigil of the sim's range under the player, turning slowly
     const ga = fa * sat((t - m.start) / L.sigilIn) * L.sigilAlpha, rot = still ? 0 : t * 0.02, r = still ? R : R * eo(sat((t - m.start) / L.sigilIn)), W = L.sigilW;
     disc(m.x, m.z, r, C.violet, ga * L.glowAlpha[0], C.violet, ga * L.glowAlpha[1]); // soft glow: the area reads as one shape
@@ -189,24 +210,26 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
       const pr = still ? R : 0.5 + (R - 0.5) * eo(sat(age / L.ringLife)), pa = sat(1 - age / L.ringLife), pw = L.ringW[i] ?? 0.13;
       ring(m.x, m.z, pr * 0.95, pw * 1.4, C.teal, pa * 0.5);
       ring(m.x, m.z, pr, pw, i === 2 ? C.hi : C.lumen, pa * 0.9);
-      if (low || still || age > L.petalLife) return;
-      const n = L.petalsPerPulse[i] ?? 5, len = (L.petalLen[i] ?? 1.1) * eo(sat(age / 4)), a = sat(1 - age / L.petalLife) * 0.9;
-      for (let j = 0; j < n; j++) {
-        const th = face - half + 2 * half * ((j + 0.5) / n) + (H(j, i) - 0.5) * 0.2, rr = R * (0.45 + 0.4 * H(j, i + 7));
-        const lean = 0.5 + 0.25 * H(j, i + 3), d: V3 = [Math.cos(th) * lean, 1, Math.sin(th) * lean], l = Math.hypot(d[0], d[1], d[2]);
-        leaf([m.x + Math.cos(th) * rr, 0.02, m.z + Math.sin(th) * rr], [d[0] / l, d[1] / l, d[2] / l], [-Math.sin(th), 0, Math.cos(th)], len, len * L.petalWid, prism(0.2 + 0.1 * i + 0.1 * H(j, 2)), a);
-      }
-      if (i === NINJA.loom.hits.length - 1 && age < L.beamLife) { // the last (heavy) pulse: a beam of light over the player
+      // the last (heavy) pulse: a beam of light over the player. Not a particle: also on Low and with reduced motion (fixed width),
+      // and it lives its own beamLife (v02 cut it at petalLife because it sat after the petals' early return)
+      if (i === NINJA.loom.hits.length - 1 && age < L.beamLife) {
         const ba = sat(1 - age / L.beamLife) * L.beamAlpha, B: V3 = [m.x, 0, m.z], T: V3 = [m.x, L.beamH, m.z];
         const beam = (w: number, cMid: V3, cEdge: V3, a: number) => { // a camera-facing column, bright up the middle, soft at the sides and top
           const r0: V3 = [F.r.x * w, 0, F.r.z * w];
           q([B[0] - r0[0], 0, B[2] - r0[2]], [B[0], 0, B[2]], [T[0], T[1], T[2]], [T[0] - r0[0], T[1], T[2] - r0[2]], col(cEdge, 0), col(cMid, a), col(cMid, 0), col(cEdge, 0));
           q([B[0], 0, B[2]], [B[0] + r0[0], 0, B[2] + r0[2]], [T[0] + r0[0], T[1], T[2] + r0[2]], [T[0], T[1], T[2]], col(cMid, a), col(cEdge, 0), col(cEdge, 0), col(cMid, 0));
         };
-        const w = L.beamW * (0.6 + 0.4 * eo(sat(age / 3)));
+        const w = L.beamW * (still ? 1 : 0.6 + 0.4 * eo(sat(age / 3)));
         beam(w, C.lumen, C.violet, ba);
         beam(w * 0.3, C.hi, C.lumen, ba); // white-hot core
-        for (let j = 0; j < 8; j++) glint([m.x + Math.cos(j * 0.785) * R * 0.7 * H(j, 30), 0.3 + 2.4 * H(j, 31) + age * 0.05, m.z + Math.sin(j * 0.785) * R * 0.7 * H(j, 32)], 0.18, C.lumen, ba * (0.5 + 0.5 * Math.sin(age + j)), j);
+        if (!low && !still) for (let j = 0; j < 8; j++) glint([m.x + Math.cos(j * 0.785) * R * 0.7 * H(j, 30), 0.3 + 2.4 * H(j, 31) + age * 0.05, m.z + Math.sin(j * 0.785) * R * 0.7 * H(j, 32)], 0.18, C.lumen, ba * (0.5 + 0.5 * Math.sin(age + j)), j);
+      }
+      if (low || still || age > L.petalLife) return;
+      const n = L.petalsPerPulse[i] ?? 5, len = (L.petalLen[i] ?? 1.1) * eo(sat(age / 4)), a = sat(1 - age / L.petalLife) * 0.9;
+      for (let j = 0; j < n; j++) {
+        const th = face - half + 2 * half * ((j + 0.5) / n) + (H(j, i) - 0.5) * 0.2, rr = R * (0.45 + 0.4 * H(j, i + 7));
+        const lean = 0.5 + 0.25 * H(j, i + 3), d: V3 = [Math.cos(th) * lean, 1, Math.sin(th) * lean], l = Math.hypot(d[0], d[1], d[2]);
+        leaf([m.x + Math.cos(th) * rr, 0.02, m.z + Math.sin(th) * rr], [d[0] / l, d[1] / l, d[2] / l], [-Math.sin(th), 0, Math.cos(th)], len, len * L.petalWid, prism(0.2 + 0.1 * i + 0.1 * H(j, 2)), a);
       }
     });
   }
