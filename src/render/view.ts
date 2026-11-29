@@ -1,6 +1,8 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
+import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
+import { makeCityBackdrop } from './cityBackdrop.ts';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, CanvasTexture,
   Group, Object3D, Vector3, Box3, Fog, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Euler, SRGBColorSpace, MeshLambertMaterial,
@@ -335,7 +337,10 @@ export class View {
     const dens = this.q.decoDensity;
     const tries = Math.round(2600 * dens);
     // free roam: obstacle models at the sim's collision circles + forest/cliff edge + walk-through small props (roam.ts)
-    if (roam) roamScatter({ L, bounds: BOUNDS, dens, rnd, add, field: this.fieldSDF, path: this.pathSDF, treeMix: t.treeMix, canyon: this.canyon });
+    // DES-019 stage 4: nothing scattered on the city side (east of x 8.5, behind the arena), where the bell city backdrop stands
+    const city = this.L === NINJA_STAGE4_LEVEL;
+    if (roam) roamScatter({ L, bounds: BOUNDS, dens, rnd, add: city ? (nm: string, x: number, z: number, sc: number, r: number) => { if (x < 8.5 && z > -91.5) add(nm, x, z, sc, r); } : add, field: this.fieldSDF, path: this.pathSDF, treeMix: t.treeMix, canyon: this.canyon });
+    if (city) this.env.add(makeCityBackdrop((m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null)));
     for (let i = 0; i < (roam ? 0 : tries); i++) {
       const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (BOUNDS.z1 - BOUNDS.z0);
       const d = walkSDF(x, z, L.walkable), r = rnd(), rot = rnd() * 6.28;

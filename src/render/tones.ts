@@ -21,6 +21,14 @@ export const CANYON_TONE: Tone = {
   grassA: 0xcdb791, grassB: 0xbba27c, path: 0xf0e0bf, pathEdge: 0xc3a57f, rune: 0xffc857, treeMix: ['tree_pine'],
 };
 
+/** DES-019 stage 4 "ชานเมืองระฆังทอง" (team B): warm afternoon, the fight ground stays green; gold and blossom accents.
+ *  Not in the TONES gallery; the stage picks it unless ?tone= is given. No orange near #FF7A1A, no red. */
+export const GOLDBELL_TONE: Tone = {
+  id: 'goldbell', nameTh: 'ชานเมืองระฆังทอง', nameEn: 'Goldbell Outskirts', noteTh: 'บ่ายอุ่น หญ้าเขียวอมทอง ใบไม้ชมพูทอง ฟ้าใส',
+  fog: 0xe6eef2, fogNear: 26, fogFar: 74, hemiSky: 0xf4f6ff, hemiGround: 0x8e9a5e, hemiI: 1.7, sun: 0xffecc4, sunI: 2.35,
+  grassA: 0x8fb653, grassB: 0x7aa64c, path: 0xe9d2a6, pathEdge: 0xbf9f74, rune: 0xffc857, treeMix: ['tree_round_b', 'tree_round', 'tree_round_b'],
+};
+
 export const TONES: Tone[] = [
   DEFAULT_TONE,
   { id: 'blossom', nameTh: 'กลีบบุปผาล่องลม', nameEn: 'Blossom Drift', noteTh: 'ต้นไม้ชมพู ทางเดินลาเวนเดอร์ แสงนุ่ม เหมาะกับเมืองริมน้ำ',
