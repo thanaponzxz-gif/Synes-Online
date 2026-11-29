@@ -44,7 +44,7 @@
 | Binbun3D Battle FX / Stylized Hit FX / Loot VFX (รุ่นฟรี) | shader และฉากของ Godot | CC0 | PASS · three.js อ่านไฟล์ตรง ๆ ไม่ได้ |
 | Vefects Zap VFX for Godot | texture + mesh + shader | EULA ห้ามขึ้น repo สาธารณะ | FAIL |
 | รายการ CC0 + VFX บน itch.io | asset | ไม่ทราบ (หน้าเว็บตอบ 403) | BLOCKED |
-| PixelFX | ไม่ทราบ | ไม่พบในเครื่องและใน repo | BLOCKED |
+| PixelFX | ไม่ทราบ | ไม่มีไฟล์ในเครื่องและใน repo · พบแค่ชื่อแชต ChatGPT "รีวิว PixelFX" ของเจ้าของ (2026-11-22) · ตัวที่ชื่อใกล้เคียงบนเว็บเป็น Pixel Art 2D ทั้งหมด (รายงานข้อ 3.5, L16a–L16e) | BLOCKED |
 
 - ไม่พบชุด Pixel Art VFX ในเครื่อง · ชุดที่ผ่านทั้งหมดเป็นภาพนุ่มขาวดำหรือ shader 3D
 - ไม่พบข้อกำหนด VFX Research ฉบับก่อนใน repo
