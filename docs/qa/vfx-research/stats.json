@@ -1,0 +1,241 @@
+{
+ "viewport": [
+  960,
+  540
+ ],
+ "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+ "stats": [
+  {
+   "fx": "slash",
+   "style": 1,
+   "L": 2.2,
+   "layers": [
+    "core-arc",
+    "wind-trail",
+    "crystal-leaves",
+    "particles",
+    "ground",
+    "impact"
+   ],
+   "calls": 19,
+   "triangles": 2230,
+   "textures": []
+  },
+  {
+   "fx": "slash",
+   "style": 2,
+   "L": 2.2,
+   "layers": [
+    "core-arc",
+    "wind-trail",
+    "crystal-leaves",
+    "particles",
+    "ground",
+    "impact"
+   ],
+   "calls": 19,
+   "triangles": 1246,
+   "textures": [
+    "circle_02",
+    "circle_03",
+    "circle_05",
+    "flame_05",
+    "flare_01",
+    "magic_02",
+    "magic_03",
+    "magic_05",
+    "muzzle_04",
+    "smoke_07",
+    "star_07",
+    "star_09",
+    "trace_06",
+    "twirl_02"
+   ]
+  },
+  {
+   "fx": "slash",
+   "style": 3,
+   "L": 2.2,
+   "layers": [
+    "core-arc",
+    "wind-trail",
+    "crystal-leaves",
+    "particles",
+    "ground",
+    "impact"
+   ],
+   "calls": 19,
+   "triangles": 1438,
+   "textures": [
+    "circle_02",
+    "circle_03",
+    "circle_05",
+    "flame_05",
+    "flare_01",
+    "magic_02",
+    "magic_03",
+    "magic_05",
+    "muzzle_04",
+    "smoke_07",
+    "star_07",
+    "star_09",
+    "trace_06",
+    "twirl_02"
+   ]
+  },
+  {
+   "fx": "bless",
+   "style": 1,
+   "L": 2.9,
+   "layers": [
+    "aura-ring",
+    "particles",
+    "rune-circle",
+    "sparkle",
+    "healing-wave"
+   ],
+   "calls": 15,
+   "triangles": 1700,
+   "textures": []
+  },
+  {
+   "fx": "bless",
+   "style": 2,
+   "L": 2.9,
+   "layers": [
+    "aura-ring",
+    "particles",
+    "rune-circle",
+    "sparkle",
+    "healing-wave"
+   ],
+   "calls": 16,
+   "triangles": 1174,
+   "textures": [
+    "circle_02",
+    "circle_03",
+    "circle_05",
+    "flame_05",
+    "flare_01",
+    "magic_02",
+    "magic_03",
+    "magic_05",
+    "muzzle_04",
+    "smoke_07",
+    "star_07",
+    "star_09",
+    "trace_06",
+    "twirl_02"
+   ]
+  },
+  {
+   "fx": "bless",
+   "style": 3,
+   "L": 2.9,
+   "layers": [
+    "aura-ring",
+    "particles",
+    "rune-circle",
+    "sparkle",
+    "healing-wave"
+   ],
+   "calls": 16,
+   "triangles": 1174,
+   "textures": [
+    "circle_02",
+    "circle_03",
+    "circle_05",
+    "flame_05",
+    "flare_01",
+    "magic_02",
+    "magic_03",
+    "magic_05",
+    "muzzle_04",
+    "smoke_07",
+    "star_07",
+    "star_09",
+    "trace_06",
+    "twirl_02"
+   ]
+  },
+  {
+   "fx": "bloom",
+   "style": 1,
+   "L": 4.7,
+   "layers": [
+    "magic-sigil",
+    "crystal-bloom",
+    "light-beam",
+    "shockwave",
+    "debris-particles"
+   ],
+   "calls": 20,
+   "triangles": 1816,
+   "textures": []
+  },
+  {
+   "fx": "bloom",
+   "style": 2,
+   "L": 4.7,
+   "layers": [
+    "magic-sigil",
+    "crystal-bloom",
+    "light-beam",
+    "shockwave",
+    "debris-particles"
+   ],
+   "calls": 21,
+   "triangles": 954,
+   "textures": [
+    "circle_02",
+    "circle_03",
+    "circle_05",
+    "flame_05",
+    "flare_01",
+    "magic_02",
+    "magic_03",
+    "magic_05",
+    "muzzle_04",
+    "smoke_07",
+    "star_07",
+    "star_09",
+    "trace_06",
+    "twirl_02"
+   ]
+  },
+  {
+   "fx": "bloom",
+   "style": 3,
+   "L": 4.7,
+   "layers": [
+    "magic-sigil",
+    "crystal-bloom",
+    "light-beam",
+    "shockwave",
+    "debris-particles"
+   ],
+   "calls": 21,
+   "triangles": 1194,
+   "textures": [
+    "circle_02",
+    "circle_03",
+    "circle_05",
+    "flame_05",
+    "flare_01",
+    "magic_02",
+    "magic_03",
+    "magic_05",
+    "muzzle_04",
+    "smoke_07",
+    "star_07",
+    "star_09",
+    "trace_06",
+    "twirl_02"
+   ]
+  }
+ ],
+ "errors": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ]
+}
