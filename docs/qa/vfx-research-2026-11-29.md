@@ -105,6 +105,8 @@
 - **ใน repo มีชื่อใกล้เคียงตัวเดียว:** PixelLab ใน `docs/knowledge/TOOL_REGISTRY.md` สถานะ REJECTED เพราะเป็นเครื่องมือ Pixel Art 2D
 - **บนเว็บไม่มีสินค้าชื่อ "PixelFX" ตรงตัว** ตัวที่ชื่อใกล้ที่สุดอยู่ในแถว L16a–L16e ของตารางข้อ 4 ทุกตัวที่อ่านได้เป็น **Pixel Art 2D** ไม่ใช่ Stylized 3D
 - **ยังไม่ทราบ**ว่าเจ้าของหมายถึงตัวใด
+- **ที่มาของคำสั่ง (เจ้าของวางในแชต 2026-11-29 หลังค้นรอบ 2):** เป็นคำตอบของ ChatGPT ที่มี prompt คำสั่งนี้คำต่อคำ (แนะนำให้ส่ง Claude Code PM รุ่น Sonnet High) คำตอบนั้น**ไม่ได้อธิบายว่า PixelFX คืออะไร** เขียนแค่ว่าเป็นของ "ที่เรามีอยู่ก่อนแล้ว" ส่วนรายการแหล่งฟรีในคำตอบมี Kenney Particle Pack, three.quarks, PVFX Foundry (L16d) และ Magic FX 16 Animated Sprites (L19)
+  - ข้อสังเกตของทีม B (ไม่ใช่ข้อเท็จจริง): ชื่อ "PVFX" ย่อจาก Pixel VFX จึงอาจเป็นตัวที่เรียกว่า PixelFX แต่ยังไม่มีหลักฐาน · แชต "รีวิว PixelFX" (2026-11-22) เป็นคนละแชตกับคำตอบนี้และยังไม่ได้อ่าน (เบราว์เซอร์ของแอปยังไม่ได้ลงชื่อเข้า ChatGPT)
 
 ## 4. ตาราง license (แยกโค้ด / texture / asset)
 
@@ -133,6 +135,7 @@
 | L16c | PixelFX Piper | เครื่องมือบนเว็บ ใส่เอฟเฟกต์ให้ภาพ Pixel Art ออกเป็น sprite sheet | ฟรี รับบริจาค · ไม่พบเงื่อนไขของผลงานที่สร้าง | https://www.producthunt.com/posts/pixelfx-piper (ยังไม่ได้อ่าน pixelfx-piper.com) | **BLOCKED** | เป็น Pixel Art |
 | L16d | PVFX Foundry 1.2.0 (nerijs) | sprite Pixel Art 253 เอฟเฟกต์ (zip 28 MB) | "The sprite sheets and metadata are CC0 1.0" · ติดแท็ก AI Assisted | https://nerijs.itch.io/pvfx-foundry | PASS | เป็น Pixel Art ทั้งชุด ยังไม่ได้ดาวน์โหลด |
 | L16e | "pixel fx pack" บน OpenGameArt | ไม่ทราบ | ไม่ทราบ | https://opengameart.org/content/pixel-fx-pack ตอบ HTTP 403 | **BLOCKED** | |
+| L19 | Magic FX: 16 Animated Sprites (1.snipper) | sprite 2D 16 เอฟเฟกต์เวท × 6 เฟรม ช่อง 128×128 + atlas JSON | คำอธิบายบนหน้าเขียน "License: CC0 1.0" · ไม่มีช่อง Asset license · ติดแท็ก AI Assisted (Graphics) | https://1snipper.itch.io/magic-fx-16-animated-sprites-cc0 | **BLOCKED** | หน้าเขียนว่า "This asset pack is currently unavailable" ดาวน์โหลดไม่ได้ · เป็น 2D ไม่ใช่ 3D |
 | L17 | โค้ดหน้าทดลอง `tools/exp/vfx-research/` (shader, เรขาคณิต, texture ที่วาดด้วย canvas) | โค้ด + texture | ของโปรเจกต์ | ทีม B เขียนเองในรอบนี้ | PASS | ไม่ได้คัดลอกโค้ดจาก L2–L4, L11–L13 |
 | L18 | ภาพอ้างอิง 4 ใบของเจ้าของ | ภาพอ้างอิง | ไม่ทราบที่มาและเครื่องมือที่สร้าง | ได้รับในแชต 2026-11-29 | **BLOCKED** | ยังไม่มีไฟล์ใน repo |
 
