@@ -1,4 +1,5 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
+import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, CanvasTexture,
   Group, Object3D, Vector3, Box3, Fog, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Euler, SRGBColorSpace, MeshLambertMaterial,
@@ -176,7 +177,9 @@ export class View {
     this.prepaintQueued = true;
     setTimeout(() => { this.prepaintQueued = false; if (this.envGen === 0) this.paintedGround(7); }, 0);
   }
-  private groundKey(seed: number) { return `${seed}|${this.q.groundRes}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}`; }
+  /** REQ-017 (owner 2026-11-30): stage 1 (ninja-roam-1) only: worn-earth trails + rock ledges outside the meadow; `?worn=0` = before */
+  private get worn() { return this.L === NINJA_LEVEL && !!this.envArt && this.flags.get('worn') !== '0'; }
+  private groundKey(seed: number) { return `${seed}|${this.q.groundRes}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}`; }
   /** The painted ground canvas (cached; the caller must not draw on it). */
   private paintedGround(seed: number): HTMLCanvasElement {
     const key = this.groundKey(seed);
@@ -195,7 +198,7 @@ export class View {
     const V = (z: number) => (z - BOUNDS.z0) * sz, arena = this.L.walkable.find((shape) => shape.id === 'arena' && shape.type === 'circle');
     return {
       g, W, H, sx, sz, U: (x: number) => (x - BOUNDS.x0) * sx, V, bounds: BOUNDS, tone: t, walkable: this.L.paths, sdf: this.pathSDF, seed,
-      pathFill: this.opening ? openingPathFill(g, this.opening, V) : hex(t.path), arena: arena?.type === 'circle' ? arena : null,
+      pathFill: this.opening ? openingPathFill(g, this.opening, V) : hex(t.path), arena: arena?.type === 'circle' ? arena : null, worn: this.worn,
     };
   }
 
@@ -370,6 +373,20 @@ export class View {
           if (r < 0.12) { const s = 0.4 + er() * 0.5; put3('rock_a', x, z, new Vector3(s * (0.85 + er() * 0.35), s * (0.7 + er() * 0.45), s * (0.85 + er() * 0.35)), rot); }
           else if (r < 0.34) { const s = 0.55 + er() * 0.6; put3('bush', x, z, new Vector3(s, s * (0.8 + er() * 0.3), s), rot); }
         } else if (d > 0.15 && d < 1.0 && r < 0.3) { const s = 0.2 + er() * 0.22; put3('rock_a', x, z, new Vector3(s * 1.2, s * 0.7, s), rot); }
+      }
+      // REQ-017 (owner 2026-11-30, stage 1): rock ledges just outside the meadow where a trail runs near its edge, so the trail reads
+      // as running between rocks. No collision, so every rock stays wholly outside the walkable field; own random stream; the HUD
+      // filter below still drops any that would sit behind the buttons
+      if (this.worn) {
+        const cr = prng(seed * 613 + 17), rr = propDims('rock_a', flattenPropMerged('rock_a')).r, ledges: [number, number][] = [];
+        for (let z = BOUNDS.z0 + 1; z < BOUNDS.z1 - 1; z += 0.7) for (let x = BOUNDS.x0 + 1; x < BOUNDS.x1 - 1; x += 0.7) {
+          const d = this.fieldSDF(x, z); if (d < 0.9 || d > 3 || this.pathSDF(x, z) > 6.5 || !free(x, z)) continue;
+          if (ledges.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 2.2)) continue;
+          const s = 1.1 + cr() * 0.7, sx = s * (1 + cr() * 0.45), sz = s * (1 + cr() * 0.45);
+          if (d < rr * Math.max(sx, sz) + 0.25) continue;
+          ledges.push([x, z]); put3('rock_a', x, z, new Vector3(sx, s * (0.9 + cr() * 0.9), sz), cr() * 6.28);
+        }
+        this.envProf.ledges = ledges.length;
       }
       // r3 (R3, E17): an added prop must never sit behind the HUD where the near fade does not reach it (beyond ~1.5 m past the fade
       // distance it is drawn solid). Test it from the field camera at player spots across the walkable field (1.5 m grid, the arena

@@ -56,6 +56,8 @@ export interface GroundCtx {
   bounds: { x0: number; x1: number; z0: number; z1: number };
   tone: Tone; walkable: Shape[]; sdf: (x: number, z: number) => number;
   pathFill: string | CanvasGradient; arena: { x: number; z: number; r: number } | null; seed: number;
+  /** REQ-017 (owner 2026-11-30, stage 1): paint the trails as worn earth (patches, worn middle, ruts, dry grass islands) */
+  worn?: boolean;
 }
 
 /** Outline of a walkable shape grown by `pad` m, with a smooth wobble of `amp` m (irregular, hand-painted edge). */
@@ -155,6 +157,24 @@ export function paintGround(c: GroundCtx) {
       for (let k = 0; k <= 40; k++) { const u = k / 40, o = side + 0.12 * w(u * L + side * 7); const x = s.ax + dx * u + nx * o, z = s.az + dz * u + nz * o; k ? g.lineTo(U(x), V(z)) : g.moveTo(U(x), V(z)); }
       g.stroke();
     }
+  }
+  if (c.worn) { // own random stream: every later layer keeps its old spots
+    const wr = prng(c.seed * 31 + 7), wx = () => B.x0 + wr() * (B.x1 - B.x0), wz = () => B.z0 + wr() * (B.z1 - B.z0);
+    const packed = mix(t.path, 0x6e5238, 0.55), bleach = mix(t.path, 0xfff2d4, 0.65), dry = mix(t.path, 0xa9a25a, 0.6);
+    // broad packed (darker) and sun-bleached patches, so the trail is not one flat sand colour
+    for (let i = 0, n = Math.round(2600 * k); i < n; i++) { const x = wx(), z = wz(); if (sdf(x, z) > -0.7) continue; const pk = wr() < 0.55; spot(c, x, z, 1.1 + wr() * 2.4, pk ? packed : bleach, (pk ? 0.22 : 0.17) + wr() * 0.1); }
+    // along each trail: a darker worn middle and two deeper ruts
+    for (const s of c.walkable) {
+      if (s.type !== 'capsule') continue;
+      const dx = s.bx - s.ax, dz = s.bz - s.az, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L, w = wave(wr);
+      for (const [side, wid, a] of [[0, 0.95, 0.16], [-0.55, 0.2, 0.28], [0.55, 0.2, 0.28]] as const) {
+        g.strokeStyle = rgba(packed, a); g.lineWidth = Math.max(1, wid * sx); g.lineCap = 'round'; g.beginPath();
+        for (let j = 0; j <= 48; j++) { const u = j / 48, o = side + 0.16 * w(u * L + side * 5); const x = s.ax + dx * u + nx * o, z = s.az + dz * u + nz * o; j ? g.lineTo(U(x), V(z)) : g.moveTo(U(x), V(z)); }
+        g.stroke();
+      }
+    }
+    // dry grass islands breaking up the inner edge
+    for (let i = 0, n = Math.round(3200 * k); i < n; i++) { const x = wx(), z = wz(), d = sdf(x, z); if (d < -1.5 || d > -0.25) continue; spot(c, x, z, 0.22 + wr() * 0.45, dry, 0.28 + wr() * 0.22); }
   }
   paintProf.blotchRuts = performance.now() - T0;
   // pebbles: small dark stones with a light top, more toward the path edges
