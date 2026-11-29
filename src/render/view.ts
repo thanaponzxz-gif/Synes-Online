@@ -221,8 +221,23 @@ export class View {
   buildMs = 0;
   /** QA: cumulative ms at env-art build stages (paint, scatter, bake, grass) */
   envProf: Record<string, number> = {};
+  /** every geometry, material and texture under the level group (`env`) */
+  private envResources() {
+    const out = new Set<{ dispose(): void }>();
+    this.env.traverse((o) => {
+      const m = o as Mesh;
+      if (m.geometry) out.add(m.geometry);
+      for (const mat of ([] as Material[]).concat(m.material ?? [])) {
+        out.add(mat);
+        for (const v of Object.values(mat)) if (v && (v as { isTexture?: boolean }).isTexture) out.add(v as { dispose(): void });
+      }
+    });
+    return out;
+  }
+
   buildLevel(world: World, seed = 1) {
     const buildT0 = performance.now();
+    const stale = this.envResources(); // D3-B: what the old level drew; whatever the new one does not reuse is disposed at the end
     this.L = world.level;
     const L = this.L, roam = L.roam;
     this.water?.dispose(); this.water = null;
@@ -442,7 +457,8 @@ export class View {
     put('lantern_post', -6, -63.5); put('lantern_post', 2, -63.5);
     if (this.opening) this.openingFx = addOpeningProps(this.env, this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
     // actors
-    for (const v of this.actors.values()) this.scene.remove(v.root);
+    // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
+    for (const v of this.actors.values()) { this.scene.remove(v.root); v.shadow.geometry.dispose(); (v.shadow.material as Material).dispose(); }
     this.actors.clear();
     for (const a of world.actors) this.addActor(a);
     // always-visible player marker (drawn over everything, so the player is findable behind any prop)
@@ -459,6 +475,11 @@ export class View {
       const fx = new SkillFxV(this.scene, this.q.tier, this.vfx, VFX_STYLES[this.vfxVar]);
       fx.attach(this.camera, this.actors.get(world.player.id)?.parts.hero_sword ?? null); // Q26 blade light
       this.skillFx = fx; this.stageVfx = new StageVfx(this.scene, this.q, VFX_STYLES[this.vfxVar]);
+    }
+    { // D3-B: env.clear() only unlinked the old level. Its own ground texture, shadow blobs, patches and ruin pieces stayed on the GPU
+      // (about 21 geometries + 1 ground texture per restart). Kit geometry / materials the new level uses again are kept.
+      const keep = this.envResources();
+      for (const r of stale) if (!keep.has(r)) r.dispose();
     }
     this.buildMs = performance.now() - buildT0; this.firstRenderT0 = -1;
   }
@@ -598,7 +619,6 @@ export class View {
     if (this.springGem) { this.springGem.position.y = 1.3 + Math.sin(this.time * 2) * 0.12; this.springGem.rotation.y += dt; }
     this.particles.update(dt); this.rings.update(dt);
     this.skillFx?.update(world.tick, alpha, world.ps.cast);
-    if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.camTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
     const pv = this.actors.get(world.player.id);
     this.applyAtmosphere(pv ? arenaWeight(pv.root.position.z) : 0);
     const w = this.atmosW;
@@ -606,6 +626,8 @@ export class View {
     if (this.shafts) { this.shafts.mesh.visible = w > 0.01; this.shafts.mat.uniforms.uI.value = 0.16 * w; }
     this.arenaDeco?.update(this.time);
     this.updateCamera(world, dt);
+    // after the camera: the stage VFX read this frame's camera and target (they were one frame behind while this ran before updateCamera)
+    if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.camTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
     if (this.envArt) this.updateEnvArt(world);
     this.updateOccluders(world, dt);
     const fr0 = this.firstRenderT0 < 0 ? performance.now() : 0;
@@ -756,11 +778,14 @@ export class View {
     });
   }
 
+  private shakeX = 0; private shakeY = 0;
   private updateCamera(world: World, dt: number) {
     const pv = this.actors.get(world.player.id)!;
     const px = pv.root.position.x, pz = pv.root.position.z;
     const boss = world.bossStarted && world.boss.alive;
-    const bdx = boss ? world.boss.x - px : 0, bdz = boss ? world.boss.z - pz : 0;
+    // the boss as drawn (interpolated like the player), not its 30 Hz sim position: the raw value stepped the framing at high frame rates
+    const bp = boss ? this.actors.get(world.boss.id)?.root.position : undefined;
+    const bdx = boss ? (bp ? bp.x : world.boss.x) - px : 0, bdz = boss ? (bp ? bp.z : world.boss.z) - pz : 0;
     const bd = Math.hypot(bdx, bdz);
     const portrait = this.camera.aspect < 1;
     // Owner 2026-11-21: keep the low over-the-shoulder framing of the DES-003 reference at all times in landscape
@@ -796,7 +821,9 @@ export class View {
       this.impulseShown = this.impulsePx;
       if (this.impulsePx) this.camera.setViewOffset(window.innerWidth, window.innerHeight, -this.impulsePx, 0, window.innerWidth, window.innerHeight); else this.camera.clearViewOffset();
     }
-    this.camera.position.set(this.camPos.x + (Math.random() - 0.5) * s, this.camPos.y + (Math.random() - 0.5) * s, this.camPos.z);
+    // a paused / frozen frame (dt 0) keeps the last shake offset: the shake does not decay then, and re-rolling it made the paused picture tremble
+    if (dt > 0 || s === 0) { this.shakeX = (Math.random() - 0.5) * s; this.shakeY = (Math.random() - 0.5) * s; }
+    this.camera.position.set(this.camPos.x + this.shakeX, this.camPos.y + this.shakeY, this.camPos.z);
     this.camera.lookAt(this.camTarget);
     this.nearFadeU.value = Math.hypot(this.camPos.y, this.camPos.z - this.camTarget.z) * 0.72;
     const so = this.sunOffset;
