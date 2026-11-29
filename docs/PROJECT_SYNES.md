@@ -77,7 +77,7 @@
 | ทีม A ตอบ REQ-014 / REQ-015 / REQ-016 และตรวจ DES-013 ขั้น A | รอ Codex กลับมา 2026-12-01 22:33 แล้ว PM ส่งพร้อมกัน |
 | เจ้าของเลือกระดับความหนาแน่นมอนจากต้นแบบ (22 / 38 / 52 ตัว) และลองเล่นบนมือถือ | รอ |
 | push `lane/free-roam` (เอกสาร REQ-014–016, ADR-015, รายงาน VFX) | **เจ้าของสั่งยังไม่ push** (2026-11-29) |
-| PixelFX คือชุดใด เก็บที่ใด | รอเจ้าของ · ค้นรอบ 2 แล้ว (2026-11-29): ไม่มีไฟล์ในเครื่อง พบแค่ชื่อแชต ChatGPT "รีวิว PixelFX" (2026-11-22) · ตัวที่ชื่อใกล้เคียงบนเว็บเป็น Pixel Art 2D (`docs/qa/vfx-research-2026-11-29.md` ข้อ 3.5) |
+| PixelFX คือชุดใด เก็บที่ใด | **ตอบแล้ว 2026-11-29:** = PVFX Foundry (nerijs, CC0, Pixel Art 2D) ไม่มีในเครื่อง · ดาวน์โหลดหรือไม่: รอเจ้าของ · ใช้หรือไม่: ทีม A (REQ-016 Q8) |
 | สร้าง GitHub repo + เชื่อม GitHub กับ Claude | **เสร็จ 2026-11-20**: https://github.com/thanaponzxz-gif/Synes-Online (Public) |
 | ตั้ง `CLAUDE_CODE_AUTO_COMPACT_WINDOW=450000` ใน Settings ของ environment "Default" (ตั้งจากในเซสชันไม่ได้) และ/หรือพิมพ์ `/autocompact 450k` | รอ |
 | รัน `tools/setup/setup-windows.ps1` บนเครื่อง Windows หลัง clone repo เพื่อทำโฟลเดอร์โปรเจค + Remote Control อัตโนมัติ | รอ |

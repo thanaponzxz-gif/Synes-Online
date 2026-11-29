@@ -27,7 +27,7 @@
 | หัวข้อ | ผล | หลักฐาน |
 |---|---|---|
 | ข้อกำหนด VFX Research ฉบับก่อนใน repo | **ไม่พบ** | ค้นคำ "VFX Research", "quarks", "PixelFX" ใน `docs/`, `src/`, `AGENTS.md`, `.agents/`, `.codex/` ของ checkout หลักและ worktree `free-roam`, `seyrin-engine` ไม่มีผลลัพธ์ |
-| PixelFX | **ไม่พบไฟล์ในเครื่อง** · พบร่องรอยเดียว: แชต ChatGPT ชื่อ "รีวิว PixelFX" ในบัญชีของเจ้าของ (ข้อ 3.5) | ค้นรอบ 2: ชื่อไฟล์ทั้งไดรฟ์ C:, ทุก branch, ประวัติแชต Claude และ Codex |
+| PixelFX | เจ้าของยืนยัน 2026-11-29: "PixelFX" = **PVFX Foundry** (nerijs) · license **PASS** (CC0) แต่เป็น Pixel Art 2D ทั้งชุด · **ยังไม่มีไฟล์ในเครื่อง** | ข้อ 3.5, แถว L16 / L16d |
 | Asset Library ที่มีอยู่ | ตรวจแล้ว (ข้อ 2) | `ASSET_LIBRARY_REPORT.md` + ไฟล์ license ในแต่ละชุด |
 | three.quarks (โค้ด) | license **PASS** (MIT) · ทดลองรันจริง **NOT TESTED** | ข้อ 3.1 |
 | ตัวอย่างของ three.quarks (texture, JSON, glb) | **BLOCKED** ไม่มีข้อความ license แยก | ข้อ 3.1 |
@@ -104,9 +104,9 @@
 - **ร่องรอยเดียวที่พบ:** ในประวัติของ Codex วันที่ 2026-11-24 มีรายการแชตของ ChatGPT ชื่อ **"รีวิว PixelFX"** (แก้ล่าสุด 2026-11-22 12:54 UTC, เป็นแชต ChatGPT ธรรมดา ไม่ได้อยู่ในโปรเจกต์) เนื้อหาของแชตไม่อยู่ในเครื่อง ทีม B ไม่ได้เปิดบัญชี ChatGPT ของเจ้าของ
 - **ใน repo มีชื่อใกล้เคียงตัวเดียว:** PixelLab ใน `docs/knowledge/TOOL_REGISTRY.md` สถานะ REJECTED เพราะเป็นเครื่องมือ Pixel Art 2D
 - **บนเว็บไม่มีสินค้าชื่อ "PixelFX" ตรงตัว** ตัวที่ชื่อใกล้ที่สุดอยู่ในแถว L16a–L16e ของตารางข้อ 4 ทุกตัวที่อ่านได้เป็น **Pixel Art 2D** ไม่ใช่ Stylized 3D
-- **ยังไม่ทราบ**ว่าเจ้าของหมายถึงตัวใด
+- **คำตอบ:** เจ้าของยืนยัน 2026-11-29: "PixelFX" = **PVFX Foundry** (nerijs) (https://nerijs.itch.io/pvfx-foundry) · 253 เอฟเฟกต์ sprite Pixel Art, `PVFX-Foundry-1.2.0.zip` 28 MB, "The sprite sheets and metadata are CC0 1.0", ติดแท็ก AI Assisted · ไม่มีในเครื่อง · ยังไม่ได้ดาวน์โหลด (ต้องให้เจ้าของยืนยันก่อน)
 - **ที่มาของคำสั่ง (เจ้าของวางในแชต 2026-11-29 หลังค้นรอบ 2):** เป็นคำตอบของ ChatGPT ที่มี prompt คำสั่งนี้คำต่อคำ (แนะนำให้ส่ง Claude Code PM รุ่น Sonnet High) คำตอบนั้น**ไม่ได้อธิบายว่า PixelFX คืออะไร** เขียนแค่ว่าเป็นของ "ที่เรามีอยู่ก่อนแล้ว" ส่วนรายการแหล่งฟรีในคำตอบมี Kenney Particle Pack, three.quarks, PVFX Foundry (L16d) และ Magic FX 16 Animated Sprites (L19)
-  - ข้อสังเกตของทีม B (ไม่ใช่ข้อเท็จจริง): ชื่อ "PVFX" ย่อจาก Pixel VFX จึงอาจเป็นตัวที่เรียกว่า PixelFX แต่ยังไม่มีหลักฐาน · แชต "รีวิว PixelFX" (2026-11-22) เป็นคนละแชตกับคำตอบนี้และยังไม่ได้อ่าน (เบราว์เซอร์ของแอปยังไม่ได้ลงชื่อเข้า ChatGPT)
+  - เจ้าของยืนยันแล้วว่าคือ PVFX Foundry · แชต "รีวิว PixelFX" (2026-11-22) เป็นคนละแชตกับคำตอบนี้และยังไม่ได้อ่าน (เบราว์เซอร์ของแอปยังไม่ได้ลงชื่อเข้า ChatGPT)
 
 ## 4. ตาราง license (แยกโค้ด / texture / asset)
 
@@ -129,11 +129,11 @@
 | L13 | Binbun3D Loot VFX | shader Godot | CC0 1.0 | หน้า itch (ในชุดที่แตกไว้ไม่มีไฟล์ license) | PASS | เหมือน L11 |
 | L14 | Vefects Zap VFX for Godot 1.0.3 | texture + mesh + shader + เสียง | EULA เฉพาะ: ห้ามแจกแยกและห้ามอัปโหลดขึ้น repo สาธารณะ | `Licenses\Vefects\…__LICENSE.txt` | **FAIL** | repo ของ Synes เป็นสาธารณะ |
 | L15 | รายการ CC0 + VFX บน itch.io | asset | ไม่ทราบ | HTTP 403 | **BLOCKED** | ต้องให้เจ้าของเปิดหน้าเอง |
-| L16 | PixelFX (ชุดที่เจ้าของหมายถึง) | ไม่ทราบ | ไม่ทราบ | ไม่มีไฟล์ในเครื่อง · มีแค่ชื่อแชต ChatGPT "รีวิว PixelFX" (2026-11-22) | **BLOCKED** | ต้องให้เจ้าของยืนยันว่าเป็นตัวใดใน L16a–L16e หรือเปิดแชตนั้นให้ดู |
+| L16 | PixelFX = PVFX Foundry (เจ้าของยืนยัน 2026-11-29) | ดูแถว L16d | ดูแถว L16d | ยืนยันชื่อจากเจ้าของในแชต | ดู L16d | ไม่ใช่ชุดที่ "มีอยู่แล้ว" ในเครื่อง: ค้นทั้งไดรฟ์ C: ไม่พบ |
 | L16a | Pixel Fx Designer (CodeManu) | เครื่องมือ Windows/macOS ทำเอฟเฟกต์ Pixel Art ออกเป็น sprite sheet / GIF | ราคา 9.97 USD ขึ้นไป (ลดจาก 19.95) · มีรุ่น demo 132 MB · ไม่พบข้อความ license ของผลงานที่ทำด้วยเครื่องมือ | https://codemanu.itch.io/particle-fx-designer | **FAIL** | มีราคา เกินงบ 0 บาท · เป็น Pixel Art |
 | L16b | Free Pixel Effects Pack (CodeManu) | sprite Pixel Art 20 เอฟเฟกต์ 100×100 px (zip 1.4 MB) | ข้อความบนหน้า "public domain asset" แต่ช่อง Asset license เขียน CC BY 4.0 (ขัดกัน) | https://codemanu.itch.io/pixelart-effect-pack | **BLOCKED** | license สองที่ไม่ตรงกัน · เป็น Pixel Art |
 | L16c | PixelFX Piper | เครื่องมือบนเว็บ ใส่เอฟเฟกต์ให้ภาพ Pixel Art ออกเป็น sprite sheet | ฟรี รับบริจาค · ไม่พบเงื่อนไขของผลงานที่สร้าง | https://www.producthunt.com/posts/pixelfx-piper (ยังไม่ได้อ่าน pixelfx-piper.com) | **BLOCKED** | เป็น Pixel Art |
-| L16d | PVFX Foundry 1.2.0 (nerijs) | sprite Pixel Art 253 เอฟเฟกต์ (zip 28 MB) | "The sprite sheets and metadata are CC0 1.0" · ติดแท็ก AI Assisted | https://nerijs.itch.io/pvfx-foundry | PASS | เป็น Pixel Art ทั้งชุด ยังไม่ได้ดาวน์โหลด |
+| L16d | **PVFX Foundry 1.2.0 (nerijs) = PixelFX ที่เจ้าของหมายถึง** | sprite Pixel Art 253 เอฟเฟกต์ (zip 28 MB) | "The sprite sheets and metadata are CC0 1.0" · ติดแท็ก AI Assisted | https://nerijs.itch.io/pvfx-foundry | PASS | เป็น Pixel Art ทั้งชุด ยังไม่ได้ดาวน์โหลด |
 | L16e | "pixel fx pack" บน OpenGameArt | ไม่ทราบ | ไม่ทราบ | https://opengameart.org/content/pixel-fx-pack ตอบ HTTP 403 | **BLOCKED** | |
 | L19 | Magic FX: 16 Animated Sprites (1.snipper) | sprite 2D 16 เอฟเฟกต์เวท × 6 เฟรม ช่อง 128×128 + atlas JSON | คำอธิบายบนหน้าเขียน "License: CC0 1.0" · ไม่มีช่อง Asset license · ติดแท็ก AI Assisted (Graphics) | https://1snipper.itch.io/magic-fx-16-animated-sprites-cc0 | **BLOCKED** | หน้าเขียนว่า "This asset pack is currently unavailable" ดาวน์โหลดไม่ได้ · เป็น 2D ไม่ใช่ 3D |
 | L17 | โค้ดหน้าทดลอง `tools/exp/vfx-research/` (shader, เรขาคณิต, texture ที่วาดด้วย canvas) | โค้ด + texture | ของโปรเจกต์ | ทีม B เขียนเองในรอบนี้ | PASS | ไม่ได้คัดลอกโค้ดจาก L2–L4, L11–L13 |
@@ -187,7 +187,7 @@ Petalstep Rush ยังไม่ได้ทำเป็นตัวอย่�
 | เทสต์ของเกม (`npm test`, typecheck, lifecycle) | ไม่ได้รัน: งานนี้ไม่ได้แก้ `src/`, `shared/` หรือ `public/` | | |
 
 ## 7. สิ่งที่ยังไม่ทราบ
-1. **PixelFX ที่เจ้าของหมายถึงคือตัวใด:** ไม่มีไฟล์ในเครื่อง มีแค่ชื่อแชต ChatGPT "รีวิว PixelFX" (ข้อ 3.5) · ตัวที่ชื่อใกล้เคียงบนเว็บเป็น Pixel Art ทั้งหมด
+1. **PixelFX:** ตอบแล้ว = PVFX Foundry (เจ้าของยืนยัน 2026-11-29) · ยังไม่ทราบ: จะใช้กับ Synes หรือไม่ เพราะเป็น Pixel Art ขณะที่คำสั่งให้เน้น Stylized 3D (ให้ทีม A ตัดสินใน REQ-016)
 2. **รายการ CC0 + VFX บน itch.io:** หน้ารายการเปิดไม่ได้ (403)
 3. **ใช้ชุดที่เก็บในโฟลเดอร์ TERRAVIA กับ Synes ได้หรือไม่:** Kenney Particle Pack และชุดของ Binbun อยู่ใต้ `TERRAVIA\assets\packs\` · ADR-015 จดคำถามเดียวกันไว้ว่ายังไม่ได้ตัดสิน
 4. **ไฟล์ CC0 ที่ย่อหรือรวมเป็น atlas แล้ววางใน `public/` ของ repo สาธารณะได้หรือไม่:** CC0 อนุญาตตามข้อความ license แต่กฎโปรเจกต์ห้าม commit ไฟล์ต้นทางของชุด ยังไม่มีมติเรื่องไฟล์ที่แปลงแล้วสำหรับ VFX
