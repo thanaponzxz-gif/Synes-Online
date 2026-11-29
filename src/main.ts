@@ -171,6 +171,7 @@ async function newRun() {
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it
   world = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset) : new World(seed, variant, ruleset);
+  if (!ticket && Q.has('dense')) (await import('./exp/denseMonsters.ts')).addDense(world, +Q.get('dense')!); // EXPERIMENT REQ-015: offline only, off by default
   log = new InputLog();
   input.autoPending = null; autoSet.enabled = false;
   view.buildLevel(world, 7);
