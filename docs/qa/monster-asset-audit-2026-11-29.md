@@ -200,7 +200,7 @@
 | 1 | Quaternius Big 16 ตัว | `docs/qa/monster-audit/sheet-1-quaternius-big.png` |
 | 2 | Quaternius Blob 17 ตัว | `docs/qa/monster-audit/sheet-2-quaternius-blob.png` |
 | 3 | Quaternius Flying 17 ตัว | `docs/qa/monster-audit/sheet-3-quaternius-flying.png` |
-| 4 | KayKit Skeletons 4, Adventurers 6, Mannequin, grab3d, ไฟล์ AI gen 4, ของติด plugin 2 | `docs/qa/monster-audit/sheet-4-kaykit-and-loose.png` |
+| 4 | KayKit Skeletons 4, Adventurers 6, Mannequin, grab3d, ของติด plugin 2 · ภาพของไฟล์ AI gen 4 ไฟล์ถูกถอดออกจาก repo (ดู 11.5) ฉบับเต็มอยู่นอก repo ที่ `C:\SYNES_ASSETS\SYNES_OUTPUT\monster_audit_private\` | `docs/qa/monster-audit/sheet-4-kaykit-and-loose.png` |
 
 ![Big](monster-audit/sheet-1-quaternius-big.png)
 ![Blob](monster-audit/sheet-2-quaternius-blob.png)
@@ -324,3 +324,8 @@ KayKit Skeletons ไม่ได้คัด: ภาพสวย (22–23/30) �
 
 **11.4 คำตัดสินของเจ้าของ (2026-11-29)**
 - ต่อข้อ 1 ของหมวด 9 เจ้าของตอบ "ยกเว้นได้" → ADR-015: มอนสเตอร์ทั่วไปจากชุด CC0 ใช้ในเกมได้ โดยทีม A ยังออกแบบก่อนและเจ้าของ APPROVED ทีละชิ้น · หมวด 3.3 จึงเป็นสถานะก่อนคำตัดสิน
+
+**11.5 แก้ไข: ถอดภาพไฟล์ AI gen ออกจาก Contact Sheet แผ่น 4**
+- แผ่น 4 ฉบับแรก (commit `b6ae695`) มีภาพย่อของไฟล์ `de562a4c…` (ต้นทางบอสปู), `4a34cf83…` (นินจา), `f3e847ab…` และ `aca1a3fe…` · `.gitignore` ของ repo มีกฎเจ้าของว่าต้นทางของ Hero 001 และบอสปูรวมทั้งภาพ render ต้องไม่ขึ้น repo สาธารณะ จึงเป็นข้อผิดพลาดของทีม B
+- commit `b6ae695` ถูก push ขึ้น `origin/lane/free-roam` แล้วพร้อมกับ commit ของเซสชันอื่น (`fe3c30f`) ภาพฉบับแรกจึงยังอยู่ในประวัติของ branch บน GitHub · การลบออกจากประวัติต้อง force-push ซึ่งรอเจ้าของตัดสิน
+- แผ่น 4 ปัจจุบันไม่มีภาพทั้ง 4 ไฟล์ · ฉบับเต็มและแผ่นตัวละคร chibi 5 ตัวเก็บนอก repo
