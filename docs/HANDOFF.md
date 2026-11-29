@@ -448,3 +448,5 @@ cd /home/user/synes-online && git status && git log --oneline -10
 npm install && npm test && npm run build && npm run server
 ```
 อ่าน `docs/OWNERSHIP.md` ก่อนแก้ไฟล์ของสายงานอื่น
+
+- 2026-11-30 (ทีม B): สกิลกว้างขึ้น (เงา 0.45→0.6, ปม 2.5→3.2, ทอ 2.8→3.6), เข็ม Echo Needle ภาพใหม่, อัลติเต็มตลอดในโหมดออฟไลน์ของ Seyrin (`?ult=0` ปิด) · `894930f` บน `claude/seyrin-engine-0af27e` · ทดสอบบน PC แล้ว, Android/iPhone ยังไม่ได้ทดสอบ · ขนาดสกิลทีม B เลือกเอง รอทีม A ตรวจ
