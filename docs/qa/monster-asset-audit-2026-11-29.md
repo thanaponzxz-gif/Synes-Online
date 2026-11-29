@@ -12,7 +12,7 @@
 | 1 | ตรวจ asset ทุกชุดในเครื่อง | **PASS** | สแกนไดรฟ์ C ทั้งไดรฟ์ (เครื่องมีไดรฟ์เดียว) หาไฟล์ `.glb .gltf .fbx .blend .unitypackage .uasset .vrm .dae` ได้ 3,208 ไฟล์ + เปิดรายการไฟล์ใน zip ทุกไฟล์ของ `Downloads` และ `C:\SYNES_ASSETS` · ที่ไม่ได้ค้นอยู่ในหมวด 1 |
 | 2 | ค้นหา Monster / Creature / Enemy / Golem / Slime / Beast / Forest Spirit | **PASS** | พบชุดมอนสเตอร์ 2 ชุด (Quaternius Ultimate Monsters 50 ตัว, KayKit Skeletons 4 ตัว) + ไฟล์ AI gen 3 ไฟล์ · **ไม่พบ** Golem ตัวใหญ่, Beast สี่ขา หรือ Forest Spirit สำเร็จรูปที่มี rig |
 | 3 | License และสิทธิ์ดัดแปลง/ใช้ในเกม | **PASS** สำหรับชุดที่มีไฟล์ license · **BLOCKED** สำหรับไฟล์เดี่ยว | ชุดหลักเป็น CC0 ตามไฟล์ `License.txt` ในชุด · ไฟล์เดี่ยว AI gen ไม่มีหลักฐานสิทธิ์ · **การใช้ในเกมติดนโยบาย** (หมวด 3.3) |
-| 4 | Rig / Skeleton / Animation / Texture / Polygon / Engine | **PASS** (ข้อมูลไฟล์) · **NOT TESTED** (ในเอนจินจริง) | อ่านจากไฟล์จริงทุกตัวด้วยสคริปต์อ่าน glTF + Blender 5.3 headless · ยังไม่ได้โหลดในเกม เพราะบรีฟห้าม integrate |
+| 4 | Rig / Skeleton / Animation / Texture / Polygon / Engine | **PASS** (ข้อมูลไฟล์ + โหลดใน three.js r187 บน PC แบบแยก หมวด 11) · **NOT TESTED** (ในเกมจริง, Android, iPhone) | อ่านจากไฟล์จริงทุกตัวด้วยสคริปต์อ่าน glTF + Blender 5.3 headless · ยังไม่ได้โหลดในเกม เพราะบรีฟห้าม integrate |
 | 5 | คะแนนเต็ม 100 | **PASS** | 65 โมเดล หมวด 5 |
 | 6 | Contact Sheet | **PASS** | 4 แผ่น 68 โมเดล ใน `docs/qa/monster-audit/` เป็นภาพ render จากไฟล์จริง |
 | 7 | คัด 10–15 ตัว | **PASS** | 13 ตัว + 2 ตัวพิเศษที่ติดเงื่อนไข หมวด 7 |
@@ -291,3 +291,33 @@ KayKit Skeletons ไม่ได้คัด: ภาพสวย (22–23/30) �
 - ภาพ: `blender.exe --background --factory-startup --disable-autoexec --python render_one.py -- <ไฟล์> <ภาพ> 448` ทีละไฟล์ (ไฟล์ละ 7–20 วินาที) · Blender 5.3.0
 - สคริปต์อยู่ในโฟลเดอร์ชั่วคราวของเซสชัน ไม่ได้ commit · ไฟล์ที่แตกจาก zip อยู่ในโฟลเดอร์ชั่วคราวเช่นกัน
 - ขั้นถัดไปควรใช้โมเดล: ทีม A (Codex) ตัดสินสไตล์และเขียนบรีฟ · Opus ตรวจรับและเขียนใบขอออกแบบ · Sonnet ทำการทดลอง T1 และวัด perf
+
+## 11. งานต่อหลังเจ้าของสั่ง "ให้ทีมลุยหน้าต่อ" (2026-11-29)
+
+ทำเฉพาะงานที่ไม่ต้องรอคำตัดสินเรื่องกฎ "ศัตรูต้องเป็นต้นฉบับ" · ยังไม่ได้นำ asset เข้าเกม ไม่ได้แก้โค้ดเกม ไม่ได้ push
+
+**11.1 License บนหน้าเว็บ Quaternius (เปิดอ่าน 2026-11-29) · ปิดข้อ 4 ของหมวด 9 ได้บางส่วน**
+- หน้าชุด `quaternius.com/packs/ultimatemonsters.html` แสดง "License CC0" ตรงกับ `License.txt` ในชุด
+- หน้า `quaternius.com/license.html` คือ "Quaternius Asset License (QAL) v1.0" ปรับล่าสุด 8/28/2026: ใช้ ดัดแปลง และใส่ในเกมเชิงพาณิชย์ได้ ไม่ต้องให้เครดิต · ห้ามแจกต่อหรือขายตัว asset แบบแยกไฟล์ แม้ดัดแปลงแล้ว · ข้อ 7: ฉบับที่มีผลคือฉบับ ณ เวลาที่ได้ asset มา
+- **ยังไม่ทราบ:** หน้าเว็บไม่ได้เขียนว่าชุดใดอยู่ใต้ QAL และชุดใดยังเป็น CC0 · ทั้งสองกรณีอนุญาตให้ใช้ในเกมได้ ส่วนที่ต่างกันคือการวางไฟล์ต้นทางใน repo สาธารณะ ซึ่งรายงานนี้ไม่ได้ทำ
+
+**11.2 ทดสอบโหลดแบบแยกในเครื่อง (T1) · PC เท่านั้น**
+- วิธี: หน้า HTML ชั่วคราวนอก repo, three.js r187 จาก `node_modules`, เสิร์ฟไฟล์จากโฟลเดอร์ชุดโดยตรงผ่าน `127.0.0.1` (อ่านอย่างเดียว) · canvas 844×390 · Chrome 156 ในแอป, WebGL2, RTX 3060 Ti
+- ย่อโมเดลให้กว้าง 1.1 หน่วย (ใกล้รัศมีชน 0.55 ของมอนปัจจุบัน) ที่ node ราก
+
+| การทดสอบ | ผล |
+|---|---|
+| โหลด 13 ตัวที่คัดไว้ด้วย `GLTFLoader` | **PASS** ทุกตัว ไม่มี error · 10–62 ms ต่อไฟล์ · ได้ `MeshStandardMaterial` |
+| `SkeletonUtils.clone` + `AnimationMixer` เล่น Walk / Flying_Idle | **PASS** ทุกตัว |
+| 13 ตัวพร้อมกัน | 20 draw calls · 43,758 tris · เฉลี่ย 1.57 ms, p95 1.70 ms ต่อเฟรม |
+| Blob/Mushnub ×30 | 30 draw calls · 37,440 tris · เฉลี่ย 0.47 ms, p95 1.0 ms |
+| Big/MushroomKing ×10 | 20 draw calls · 60,440 tris · เฉลี่ย 0.68 ms, p95 1.4 ms |
+| Flying/Hywirl ×10 | 10 draw calls · 32,960 tris · เฉลี่ย 0.46 ms, p95 1.0 ms |
+| Android / iPhone | **NOT TESTED** |
+| ในเกมจริง (ร่วมกับฉาก ตัวละคร VFX) | **NOT TESTED** |
+
+- เวลาต่อเฟรมคือ CPU ของการอัปเดตท่า + `render` + `gl.finish` ในหน้าทดสอบเปล่า ไม่ใช่ FPS ของเกม และใช้แทนมือถือไม่ได้
+- มอนแต่ละตัวใช้ 1 draw call ต่อ mesh (Mushnub 1, MushroomKing 2) มอนมีกระดูกรวม batch กันไม่ได้ จำนวน draw calls จึงเพิ่มตามจำนวนตัว
+
+**11.3 ใบขอออกแบบถึงทีม A**
+- `docs/design/REQ-014-stage1-monsters-from-library.md` (Q1–Q9 + 3 เรื่องที่รอเจ้าของ) · Codex ติดลิมิตถึง 2026-12-01 22:33 จึงยังไม่ได้ส่ง
