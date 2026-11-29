@@ -8,7 +8,7 @@ import { View } from './render/view.ts';
 import { loadKit, kitLoaded, loadKitExtra, loadEnvLib } from './render/models.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
-import { toneById } from './render/tones.ts';
+import { toneById, CANYON_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
 import { Hud } from './ui/hud.ts';
@@ -76,7 +76,7 @@ let pref: QualityPref = loadPref();
 let tierName = pref === 'auto' ? guessTier() : pref;
 let adaptive = new AdaptiveResolution(TIERS[tierName].maxPixelRatio);
 view.setQuality(TIERS[tierName]);
-view.applyTone(toneById(Q.get('tone')));
+view.applyTone(!Q.get('tone') && ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : toneById(Q.get('tone'))); // DES-018: stage 3 has its own warm tone
 hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out) }, tierName); // DES-008
 
 let world: World | null = null;

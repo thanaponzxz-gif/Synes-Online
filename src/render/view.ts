@@ -1,5 +1,6 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
+import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, CanvasTexture,
   Group, Object3D, Vector3, Box3, Fog, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Euler, SRGBColorSpace, MeshLambertMaterial,
@@ -178,6 +179,8 @@ export class View {
     setTimeout(() => { this.prepaintQueued = false; if (this.envGen === 0) this.paintedGround(7); }, 0);
   }
   /** REQ-017 (owner 2026-11-30): stage 1 (ninja-roam-1) only: worn-earth trails + rock ledges outside the meadow; `?worn=0` = before */
+  /** DES-018 stage 3 canyon look (owner 2026-11-30 "ด่านใหม่ทำไมรู้สึกเหมือนเดิม"): dry ground paint, rock walls, warm rock tint */
+  private get canyon() { return this.L === NINJA_STAGE3_LEVEL; }
   private get worn() { return this.L === NINJA_LEVEL && !!this.envArt && this.flags.get('worn') !== '0'; }
   private groundKey(seed: number) { return `${seed}|${this.q.groundRes}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}`; }
   /** The painted ground canvas (cached; the caller must not draw on it). */
@@ -198,7 +201,7 @@ export class View {
     const V = (z: number) => (z - BOUNDS.z0) * sz, arena = this.L.walkable.find((shape) => shape.id === 'arena' && shape.type === 'circle');
     return {
       g, W, H, sx, sz, U: (x: number) => (x - BOUNDS.x0) * sx, V, bounds: BOUNDS, tone: t, walkable: this.L.paths, sdf: this.pathSDF, seed,
-      pathFill: this.opening ? openingPathFill(g, this.opening, V) : hex(t.path), arena: arena?.type === 'circle' ? arena : null, worn: this.worn,
+      pathFill: this.opening ? openingPathFill(g, this.opening, V) : hex(t.path), arena: arena?.type === 'circle' ? arena : null, worn: this.worn, arid: this.canyon,
     };
   }
 
@@ -332,7 +335,7 @@ export class View {
     const dens = this.q.decoDensity;
     const tries = Math.round(2600 * dens);
     // free roam: obstacle models at the sim's collision circles + forest/cliff edge + walk-through small props (roam.ts)
-    if (roam) roamScatter({ L, bounds: BOUNDS, dens, rnd, add, field: this.fieldSDF, path: this.pathSDF, treeMix: t.treeMix });
+    if (roam) roamScatter({ L, bounds: BOUNDS, dens, rnd, add, field: this.fieldSDF, path: this.pathSDF, treeMix: t.treeMix, canyon: this.canyon });
     for (let i = 0; i < (roam ? 0 : tries); i++) {
       const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (BOUNDS.z1 - BOUNDS.z0);
       const d = walkSDF(x, z, L.walkable), r = rnd(), rot = rnd() * 6.28;
@@ -430,7 +433,7 @@ export class View {
       const im = new InstancedMesh(part.geometry, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, new Matrix4().multiplyMatrices(m, part.matrix)));
       if (env) { // every batch gets an instance colour (white = unchanged) so all of them share one shader program
-        const tk = tintKind(name); mats.forEach((_, i) => im.setColorAt(i, tk ? instanceTint(tk, i, TMP_C) : TMP_C.setRGB(1, 1, 1)));
+        const tk = tintKind(name); mats.forEach((_, i) => { const c = tk ? instanceTint(tk, i, TMP_C) : TMP_C.setRGB(1, 1, 1); if (tk === 'rock' && this.canyon) c.multiply(CANYON_ROCK); im.setColorAt(i, c); });
         const sa = solidOf.get(name); if (sa) part.geometry.setAttribute('aSolid', sa);
         const base = baseN.get(name) ?? 0; if (base < mats.length) this.extraBatches.push({ im, base });
       }
@@ -1007,6 +1010,7 @@ const ENV_BOX = new Box3();
 const TMP_C = new Color();
 const TMP_M = new Matrix4();
 const TMP_C2 = new Vector3();
+const CANYON_ROCK = new Color(0xf2d6b2); // DES-018: warm sandstone over the grey-lilac rock
 const CAM_P = new Vector3(), PULL_P = new Vector3(), PULL_T = new Vector3();
 /** DES-006 §1 camera pull-back: max extra scale of the camera offset, and the viewport safe area in NDC (bottom margin leaves room for the HUD buttons / joystick) */
 const PULL_MAX = 1.2, PULL_SAFE_X = 0.94, PULL_SAFE_TOP = 0.94, PULL_SAFE_BOTTOM = -0.86;

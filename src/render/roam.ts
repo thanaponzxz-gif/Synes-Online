@@ -12,6 +12,8 @@ type Add = (name: string, x: number, z: number, s: number, rot: number) => void;
 export function roamScatter(o: {
   L: LevelDef; bounds: { x0: number; x1: number; z0: number; z1: number }; dens: number; rnd: () => number; add: Add;
   field: (x: number, z: number) => number; path: (x: number, z: number) => number; treeMix: string[];
+  /** DES-018 stage 3: the edge rows are rock walls with crystal veins instead of a forest wall */
+  canyon?: boolean;
 }) {
   const { L, bounds: B, rnd, add, field, path } = o;
   // 1. solid obstacles: model on the collision circle
@@ -41,11 +43,19 @@ export function roamScatter(o: {
       const g = jz > southZ ? gapSouth : gap;
       if (trees.some(([tx, tz]) => Math.hypot(jx - tx, jz - tz) < g)) continue;
       trees.push([jx, jz]);
+      if (o.canyon) { // a boulder no wider than its distance to the walkable edge (it has no collision), crystals on some
+        const s = Math.min(sc + rnd() * 1.1, (d - 0.3) / 0.75); add('rock_a', jx, jz, s, rnd() * 6.28);
+        if (rnd() < 0.2) add('crystal_cluster', jx + (rnd() - 0.5) * s * 0.6, jz + (rnd() - 0.5) * s * 0.6, 0.9 + rnd() * 0.6, rnd() * 6.28);
+        continue;
+      }
       add(o.treeMix[Math.floor(rnd() * o.treeMix.length)], jx, jz, sc + rnd() * 0.45, rnd() * 6.28);
     }
   };
+  if (o.canyon) { row(1.9, 3.3, 2.1, 2.6, 1.9); row(3.9, 6.2, 2.8, 4, 2.8); }
+  else {
   row(1.3, 2.6, 2.5, 4.5, 1.05);
   row(3.8, 5.4, 3.1, 9, 1.15);
+  }
   // 4. sparse forest behind + walk-through props inside the meadow
   const tries = Math.round(2600 * o.dens);
   for (let i = 0; i < tries; i++) {

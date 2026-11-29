@@ -13,6 +13,14 @@ export const DEFAULT_TONE: Tone = {
   grassA: 0x86c95f, grassB: 0x6fb85a, path: 0xead1a4, pathEdge: 0xc9a77a, rune: 0x5cf2e6, treeMix: ['tree_round', 'tree_round', 'tree_pine', 'tree_round_b'],
 };
 
+/** DES-018 stage 3 "หุบผาลมกระดิ่ง" (team B, owner 2026-11-30 "ด่านใหม่ทำไมรู้สึกเหมือนเดิม"): warm sand and stone, gold accents.
+ *  Not in the TONES gallery; the stage picks it unless ?tone= is given. Tan and cream only: no orange near #FF7A1A, no red. */
+export const CANYON_TONE: Tone = {
+  id: 'canyon', nameTh: 'หุบผาลมกระดิ่ง', nameEn: 'Chime-wind Canyon', noteTh: 'ทรายและหินโทนอุ่น ทองอ่อน ฟ้าใสอมครีม',
+  fog: 0xeedfc6, fogNear: 24, fogFar: 66, hemiSky: 0xfff1da, hemiGround: 0xa88f6c, hemiI: 1.65, sun: 0xffe9c8, sunI: 2.3,
+  grassA: 0xcdb791, grassB: 0xbba27c, path: 0xf0e0bf, pathEdge: 0xc3a57f, rune: 0xffc857, treeMix: ['tree_pine'],
+};
+
 export const TONES: Tone[] = [
   DEFAULT_TONE,
   { id: 'blossom', nameTh: 'กลีบบุปผาล่องลม', nameEn: 'Blossom Drift', noteTh: 'ต้นไม้ชมพู ทางเดินลาเวนเดอร์ แสงนุ่ม เหมาะกับเมืองริมน้ำ',

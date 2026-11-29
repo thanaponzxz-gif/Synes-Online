@@ -58,6 +58,8 @@ export interface GroundCtx {
   pathFill: string | CanvasGradient; arena: { x: number; z: number; r: number } | null; seed: number;
   /** REQ-017 (owner 2026-11-30, stage 1): paint the trails as worn earth (patches, worn middle, ruts, dry grass islands) */
   worn?: boolean;
+  /** DES-018 stage 3 canyon: sand and stone patches, dry strokes and dry creep instead of the meadow greens */
+  arid?: boolean;
 }
 
 /** Outline of a walkable shape grown by `pad` m, with a smooth wobble of `amp` m (irregular, hand-painted edge). */
@@ -111,7 +113,9 @@ export function paintGround(c: GroundCtx) {
   const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, rgba(t.grassB, 1)); grad.addColorStop(1, rgba(t.grassA, 1));
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
   // macro value/hue patches: sunlit yellow-green, lush blue-green, olive, cool dark (sizes in metres, independent of groundRes)
-  const lightG = mix(t.grassA, 0xd8eb8a, 0.55), lushG = mix(t.grassB, 0x2f8a63, 0.5), olive = mix(t.grassA, 0x9c9a4e, 0.55), coolD = mix(t.grassB, 0x3d7468, 0.6);
+  const A = !!c.arid;
+  const lightG = A ? mix(t.grassA, 0xf6e6c4, 0.5) : mix(t.grassA, 0xd8eb8a, 0.55), lushG = A ? mix(t.grassB, 0x96805f, 0.45) : mix(t.grassB, 0x2f8a63, 0.5);
+  const olive = A ? mix(t.grassA, 0xa39a64, 0.4) : mix(t.grassA, 0x9c9a4e, 0.55), coolD = A ? mix(t.grassB, 0x7c706a, 0.5) : mix(t.grassB, 0x3d7468, 0.6);
   const macro = [lightG, lushG, olive, coolD, lightG];
   const T0 = performance.now();
   // r2 (load time): detail counts scale with the canvas resolution (low = half), the canvas has fewer pixels to fill anyway
@@ -126,7 +130,7 @@ export function paintGround(c: GroundCtx) {
     g.fillStyle = grove; g.fillRect(0, 0, W, H);
   }
   // painted blade strokes: short near-vertical (in world -z, i.e. "up" on screen) marks, light tips and dark gaps, batched per colour
-  const strokes: [number, number][] = [[0xe9ffb0, 0.16], [0x245f34, 0.17], [0xbfe48a, 0.14], [0x1d4f3c, 0.12]];
+  const strokes: [number, number][] = A ? [[0xfaedd0, 0.12], [0x6f5a42, 0.1], [0xb9ab6c, 0.1], [0x54473a, 0.07]] : [[0xe9ffb0, 0.16], [0x245f34, 0.17], [0xbfe48a, 0.14], [0x1d4f3c, 0.12]];
   const nStroke = Math.round(W * H / 14);
   g.lineWidth = Math.max(1, sx * 0.09); g.lineCap = 'round';
   for (const [col, a] of strokes) {
@@ -192,7 +196,7 @@ export function paintGround(c: GroundCtx) {
   for (let i = 0; i < pebs.length; i += 3) { const [px, py, r] = [pebs[i], pebs[i + 1], pebs[i + 2]]; g.fillRect(px - r * 0.6, py - r * 0.7, Math.max(1, r * 0.7), Math.max(1, r * 0.5)); }
   paintProf.pebbles = performance.now() - T0;
   // grass creeping in over the path edge: small green tongues and blobs
-  const creep = mix(t.grassA, t.grassB, 0.5), creepD = mix(t.grassB, 0x2f6b42, 0.35);
+  const creep = A ? mix(t.grassA, 0xa9a25a, 0.45) : mix(t.grassA, t.grassB, 0.5), creepD = A ? mix(t.grassB, 0x8a7d52, 0.4) : mix(t.grassB, 0x2f6b42, 0.35);
   for (let i = 0, n = Math.round(8000 * k); i < n; i++) {
     const x = rx(), z = rz(), d = sdf(x, z); if (d < -0.6 || d > 0.2) continue;
     const r = 0.12 + rnd() * 0.3; spot(c, x, z, r, rnd() < 0.6 ? creep : creepD, 0.3 + rnd() * 0.3);
