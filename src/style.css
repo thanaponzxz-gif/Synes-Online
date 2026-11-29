@@ -281,3 +281,22 @@ label:has(> #chk-sound) { min-height: 44px; }
 .ap-none { align-self: center; opacity: 0.6; font-size: 12px; }
 #btn-auto-close { margin-top: 8px; min-height: 44px; }
 @media (max-width: 560px) { .ap-grid { grid-template-columns: 1fr; } }
+
+/* ---------- DES-013 step A: bronze / glass button frames + painted icons (Seyrin review page only, body.hud2). Layout, sizes and hit boxes unchanged ----------
+   Frame PNGs are square. ui_btn_frame_v02: the ring's outer edge is 232/256 of the image, so the image is drawn 256/232 = 110.3% of the button
+   (ring == the button diameter, the top/bottom studs overflow, footprint <= the DES-002 frame's 114.04%). The attack frame's ring is 325/384 of
+   its image; it is drawn at the old 114.04% so its footprint does not grow (ring = 96.5% of the button). */
+body.hud2 .act { --ring: 110.3%; padding: 0; } /* padding 0: the icon's 66% is of the button diameter (DES-013 5.2); the default button padding made it ~50% */
+body.hud2 #btn-attack { --ring: 114.04%; }
+body.hud2 .act::before { height: var(--ring); background-image: url('/assets/ui/ui_btn_frame_v02.png'); }
+body.hud2 #btn-attack::before { background-image: url('/assets/ui/ui_btn_attack_frame_v01.png'); }
+body.hud2 .act img.ico { width: 66%; height: 66%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+body.hud2 .act.ult img.ico { width: 62%; height: 62%; }
+body.hud2 .act.skill .slot, body.hud2 .act.ult .lbl, body.hud2 #btn-potion .count { color: #f7f1da; background: #231d35; border-color: #b88750; }
+/* ult meter: 4 pips from the sim; not ready = icon desaturated, the meter stays readable */
+body.hud2 .act.ult .meter { position: absolute; z-index: 2; top: -7%; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; pointer-events: none; transition: opacity 0.15s; }
+body.hud2 .act.ult .meter i { display: block; width: max(6px, calc(var(--d) * var(--s) * 0.14px)); height: max(4px, calc(var(--d) * var(--s) * 0.09px)); border-radius: 2px; background: #231d35; border: 1px solid #bfa9c7; box-sizing: border-box; }
+body.hud2 .act.ult .meter i.full { background: #5cf2e6; }
+body.hud2 .act.ult.notready img.ico { filter: saturate(0.25); opacity: 0.55; }
+body.hud2 .act.seethru .meter { opacity: 0.35; }
+body.hud2 .act.ult.notready.seethru img.ico { opacity: 0.5; }
