@@ -40,7 +40,10 @@ export const LFX = {
     burst: 16, burstLife: 16, burstSpeed: 3.2, leafLen: [0.3, 0.18], ringLife: 11, ringW: 0.14, flashLife: 7, flashAlpha: 0.32, segs: 22, scar: { w: 0.7, alpha: 0.75 } },
   loom: { sigilIn: 9, sigilW: [0.09, 0.04, 0.045, 0.035, 0.03], sigilAlpha: 0.9, glowAlpha: [0.1, 0.22], petalsPerPulse: [5, 5, 8], petalLen: [1.3, 1.3, 1.9], petalWid: 0.32,
     petalLife: 12, ringLife: 9, ringW: [0.13, 0.13, 0.2], beamLife: 14, beamW: 1.1, beamH: 6, beamAlpha: 0.7, fade: 10 },
-  shadow: { life: 14, streakW: 0.8, petals: 6, lift: 0.9 },
+  shadow: { life: 14, streakW: NINJA.shadow.halfWidth * 2, petals: 6, lift: 0.9 },
+  // skill 1 Echo Needle (owner 2026-11-30 "สกิล1 ปรับใหม่เอาสวยๆหน่อย"): launch flash, prism comet trail, crystal head, shatter on hit
+  needle: { y: 1.0, trailLife: 8, trailW: [0.48, 0.3, 0.12], headLen: 0.85, headWid: 0.22, launchLife: 7, launchR: [0.25, 1.0],
+    motes: 2, moteLife: 12, impactLife: 11, impactShards: 9, impactR: [0.25, 1.3], impactSpeed: 2.6 },
 } as const;
 
 interface Arc { x: number; z: number; fx: number; fz: number; }
@@ -54,6 +57,9 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   let loom: (Arc & { id: number; start: number; pulses: number[]; end: number }) | null = null;
   const segs: { x0: number; z0: number; x1: number; z1: number; at: number; n: number }[] = [];
   let segN = 0;
+  const needles = new Map<number, { pts: { x: number; z: number; at: number }[]; dx: number; dz: number; end: number; n: number }>();
+  const launches: { x: number; z: number; dx: number; dz: number; at: number }[] = [], impacts: { x: number; z: number; dx: number; dz: number; at: number; n: number }[] = [];
+  let needleN = 0;
   const last = { tris: 0 };
 
   // ---------- drawing helpers (all into the one batch) ----------
@@ -251,6 +257,68 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     }
   }
 
+  function drawNeedles() {
+    const N = LFX.needle, y = N.y;
+    // launch: a small ring opening on the ground and a 4-point flash at hand height
+    while (launches.length && t - launches[0].at > N.launchLife) launches.shift();
+    for (const l of launches) {
+      const k = sat((t - l.at) / N.launchLife); if (k <= 0 && t < l.at) continue;
+      const a = 1 - k, r = N.launchR[0] + (N.launchR[1] - N.launchR[0]) * eo(k);
+      ring(l.x, l.z, r, 0.07, C.teal, a * 0.5); ring(l.x, l.z, r * 0.92, 0.04, C.lumen, a * 0.9);
+      glint([l.x + l.dx * 0.5, y, l.z + l.dz * 0.5], 0.55 * (1 - k * 0.5), C.lumen, a, k * 2);
+    }
+    for (const [id, nd] of needles) {
+      if (t > nd.end + N.trailLife) { needles.delete(id); continue; }
+      const P = nd.pts; if (P.length < 1) continue;
+      // head: between the last two sim positions
+      const last = P[P.length - 1], prev = P.length > 1 ? P[P.length - 2] : last, u = sat(t - (last.at - 1));
+      const hx = prev.x + (last.x - prev.x) * u, hz = prev.z + (last.z - prev.z) * u, alive = t <= nd.end;
+      // trail: three ribbons (wide teal under-layer, violet, bright lumen core) from the head back over the recent points
+      const pts = [...P.filter((p) => p.at < last.at || u >= 1), { x: hx, z: hz, at: t }].filter((p) => t - p.at <= N.trailLife);
+      const layers: [number, V3, number][] = [[N.trailW[0], C.teal, 0.45], [N.trailW[1], C.violet, 0.75], [N.trailW[2], C.hi, 1]];
+      for (const [w, c, al] of layers) {
+        if (low && w === N.trailW[0]) continue;
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1], p1 = pts[i], dx = p1.x - p0.x, dz = p1.z - p0.z, l = Math.hypot(dx, dz); if (l < 1e-4) continue;
+          const a0 = al * sat(1 - (t - p0.at) / N.trailLife), a1 = al * sat(1 - (t - p1.at) / N.trailLife) * (alive ? 1 : 0.6);
+          const w0 = w * (0.35 + 0.65 * a0 / al), w1 = w * (0.35 + 0.65 * a1 / al), sx = -dz / l, sz = dx / l;
+          q([p0.x - sx * w0, y, p0.z - sz * w0], [p1.x - sx * w1, y, p1.z - sz * w1], [p1.x, y, p1.z], [p0.x, y, p0.z], col(c, 0), col(c, 0), col(c, a1), col(c, a0));
+          q([p0.x, y, p0.z], [p1.x, y, p1.z], [p1.x + sx * w1, y, p1.z + sz * w1], [p0.x + sx * w0, y, p0.z + sz * w0], col(c, a0), col(c, a1), col(c, 0), col(c, 0));
+          if (!low && c === C.hi) { // a faint streak on the ground so the line reads from above
+            const g = 0.04, gw = 0.22;
+            q([p0.x - sx * gw, g, p0.z - sz * gw], [p1.x - sx * gw, g, p1.z - sz * gw], [p1.x, g, p1.z], [p0.x, g, p0.z], col(C.lumen, 0), col(C.lumen, 0), col(C.lumen, a1 * 0.35), col(C.lumen, a0 * 0.35));
+            q([p0.x, g, p0.z], [p1.x, g, p1.z], [p1.x + sx * gw, g, p1.z + sz * gw], [p0.x + sx * gw, g, p0.z + sz * gw], col(C.lumen, a0 * 0.35), col(C.lumen, a1 * 0.35), col(C.lumen, 0), col(C.lumen, 0));
+          }
+        }
+      }
+      if (!alive) continue;
+      // head: a crystal shard along the flight, a spinning glint on its tip, prism motes shed behind
+      const d: V3 = [nd.dx, 0, nd.dz], s: V3 = [-nd.dz, 0, nd.dx], base: V3 = [hx - nd.dx * N.headLen * 0.55, y, hz - nd.dz * N.headLen * 0.55];
+      leaf(base, d, s, N.headLen, N.headWid, C.lumen, 1); leaf(base, d, [0, 1, 0], N.headLen * 0.9, N.headWid * 0.8, C.violet, 0.8);
+      glint([hx + nd.dx * 0.12, y, hz + nd.dz * 0.12], 0.46, C.lumen, 1, t * 0.9);
+      if (!low && !still) for (const p of P) for (let i = 0; i < N.motes; i++) {
+        const age = t - p.at; if (age < 0 || age > N.moteLife) continue;
+        const sd = nd.n * 31 + p.at * 7 + i, off = (H(sd, 50) - 0.5) * 0.5;
+        tumble([p.x + s[0] * off, y - 0.55 * (age / N.moteLife) + 0.1 * H(sd, 51), p.z + s[2] * off], sd + 300, age, 0.13, prism(H(sd, 52)), sat(1 - age / N.moteLife) * 0.9);
+      }
+    }
+    // impact: a shatter of crystal shards, an opening ring and a flash
+    while (impacts.length && t - impacts[0].at > N.impactLife) impacts.shift();
+    for (const im of impacts) {
+      const age = t - im.at; if (age < 0) continue;
+      const k = sat(age / N.impactLife), a = 1 - k, r = N.impactR[0] + (N.impactR[1] - N.impactR[0]) * eo(k);
+      ring(im.x, im.z, r, 0.09, C.teal, a * 0.5); ring(im.x, im.z, r * 0.95, 0.05, C.lumen, a);
+      disc(im.x, im.z, r * 0.7, C.hi, a * 0.25, C.lumen, a * 0.1);
+      glint([im.x, y, im.z], 0.8 * (1 - k * 0.6), C.violet, a * 1.1, k * 3);
+      if (low || still) continue;
+      for (let i = 0; i < N.impactShards; i++) {
+        const th = (i / N.impactShards) * TAU + H(im.n, 60 + i) * 0.5, sp = N.impactSpeed * (0.6 + 0.6 * H(im.n, 70 + i)), dd = sp * eo(k) * 0.45;
+        const dir: V3 = [Math.cos(th), 0.25 + 0.5 * H(im.n, 80 + i), Math.sin(th)], side: V3 = [-Math.sin(th), 0, Math.cos(th)];
+        leaf([im.x + dir[0] * dd, y + dir[1] * dd - 0.6 * k * k, im.z + dir[2] * dd], dir, side, 0.32 * (1 - k * 0.5), 0.09, prism(H(im.n, 90 + i)), a);
+      }
+    }
+  }
+
   const before = view.scene.onBeforeRender;
   view.scene.onBeforeRender = (...args) => {
     before.apply(view.scene, args);
@@ -260,6 +328,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
       if (knot) drawKnot();
       if (loom) drawLoom();
       if (segs.length) drawShadow();
+      if (needles.size || launches.length || impacts.length) drawNeedles();
     }
     last.tris = buf.n;
     buf.end();
@@ -278,7 +347,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
 
   return {
     blade: () => inner.blade?.() ?? null,
-    onRun(w) { world = w; knot = null; loom = null; segs.length = 0; inner.onRun(w); },
+    onRun(w) { world = w; knot = null; loom = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; inner.onRun(w); },
     afterStep(w, events: readonly SimEvent[]) {
       inner.afterStep(w, events);
       for (const e of events) {
@@ -300,7 +369,19 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
             if (loom && loom.end === Infinity) loom.end = w.tick - 1;
             if (knot && knot.hit === Infinity) knot.cancel = Math.min(knot.cancel, w.tick - 1);
             break;
-          case 'respawn': knot = null; loom = null; segs.length = 0; break;
+          case 'needle-spawn':
+            needles.set(e.id, { pts: [{ x: e.x, z: e.z, at: e.tick }], dx: e.dx, dz: e.dz, end: Infinity, n: needleN++ });
+            launches.push({ x: w.player.x, z: w.player.z, dx: e.dx, dz: e.dz, at: e.tick });
+            break;
+          case 'needle-move': { const nd = needles.get(e.id); if (nd) nd.pts.push({ x: e.x, z: e.z, at: w.tick - 1 }); break; }
+          case 'needle-despawn': {
+            const nd = needles.get(e.id); if (!nd) break;
+            nd.end = w.tick - 1;
+            const p = nd.pts[nd.pts.length - 1];
+            if (e.reason === 'hit' || e.reason === 'scene') impacts.push({ x: p.x, z: p.z, dx: nd.dx, dz: nd.dz, at: w.tick - 1, n: nd.n });
+            break;
+          }
+          case 'respawn': knot = null; loom = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; break;
         }
       }
     },

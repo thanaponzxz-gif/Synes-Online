@@ -334,8 +334,8 @@ describe('skill 2, shadow thread', () => {
     until(w, 149); expect(of(step(w, S2), 'action-start')).toEqual([]);
     step(w); expect(of(step(w, S2), 'action-start').length).toBe(1);
   });
-  it('hits everything on the walked corridor once each for 18 (half width 0.45 + radius)', () => {
-    const w = lab(), inLane = dummy(w, 'puffcap', 0.99, -1.5, { active: false }), outLane = dummy(w, 'puffcap', -1.01, -1.5, { active: false });
+  it('hits everything on the walked corridor once each for 18 (half width 0.6 + radius; owner 2026-11-30 widened it from 0.45)', () => {
+    const w = lab(), inLane = dummy(w, 'puffcap', 1.14, -1.5, { active: false }), outLane = dummy(w, 'puffcap', -1.16, -1.5, { active: false });
     const r = [...step(w, S2), ...until(w, 20)];
     expect(dealt(r).map((h) => [h[1], h[2]])).toEqual([[inLane.id, 18]]);
     expect(dealt(r).some((h) => h[1] === outLane.id)).toBe(false);
@@ -389,8 +389,8 @@ describe('skill 3, resonant knot', () => {
     until(w, 209); expect(of(step(w, S3), 'action-start')).toEqual([]);
     step(w); expect(of(step(w, S3), 'action-start').length).toBe(1);
   });
-  it('reaches 2.5 m + radius in a 45 degree half arc', () => {
-    for (const [deg, d, hit] of [[0, 3.04, true], [0, 3.06, false], [44.5, 2.5, true], [45.5, 2.5, false]] as const) {
+  it('reaches 3.2 m + radius in a 45 degree half arc (owner 2026-11-30 widened it from 2.5)', () => {
+    for (const [deg, d, hit] of [[0, 3.74, true], [0, 3.76, false], [44.5, 3.2, true], [45.5, 3.2, false]] as const) {
       const w = lab(), rad = (deg * Math.PI) / 180;
       dummy(w, 'puffcap', d * Math.sin(rad), -d * Math.cos(rad), { active: false });
       expect(dealt([...step(w, S3), ...until(w, 24)]).length, `${deg}/${d}`).toBe(hit ? 1 : 0);

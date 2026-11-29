@@ -37,6 +37,8 @@ let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a publi
 let ninjaFx = false;
 let hudSkin2: { update(w: World): void } | null = null; // DES-013 step A (Seyrin review page only)
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
+const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') !== '0';
+const NINJA_METER_MAX = 4; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q); // ?dodgecd=0.87 &start=boss ; invalid -> default
 for (const h of ['debug', 'offline']) if (location.hash === '#' + h) Q.set(h, '1');
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -200,6 +202,7 @@ function simStep() {
   view.beforeTick();
   const inp = input.sample();
   log.push(inp);
+  if (FREE_ULT && !ticket) { const ns = (world as unknown as { ns?: { meter: number } }).ns; if (ns) ns.meter = NINJA_METER_MAX; } // owner 2026-11-30: ult always ready offline (?ult=0 = normal meter)
   const evts = world!.step(inp);
   seyrin?.afterStep(world!, evts);
   handleEvents(evts);

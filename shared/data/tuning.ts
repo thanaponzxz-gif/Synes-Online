@@ -100,9 +100,9 @@ export const NINJA = {
   counterEcho: { ticks: 90, mul: 1.5 },
   potion: { charges: 2, heal: 45, healTick: 18, end: 19, moveMul: 0.4 },
   needle: { id: 'echo_needle', slot: 1, releaseTick: 5, end: 18, cdTicks: 90, dmg: 16, radius: 0.12, stepM: 0.5, moves: 12 },
-  shadow: { id: 'shadow_thread', slot: 2, firstDashTick: 3, lastDashTick: 8, stepM: 0.5, end: 18, cdTicks: 150, halfWidth: 0.45, dmg: 18 },
-  knot: { id: 'resonant_knot', slot: 3, hit: 14, end: 24, cdTicks: 210, dmg: 32, stunnedBonus: 12, range: 2.5, cosHalf: 0.70710678 },
-  loom: { id: 'lumen_loom', meterCost: 4, end: 33, hits: [9, 15, 21], dmg: [18, 18, 36], range: 2.8, cosHalf: 0.5 },
+  shadow: { id: 'shadow_thread', slot: 2, firstDashTick: 3, lastDashTick: 8, stepM: 0.5, end: 18, cdTicks: 150, halfWidth: 0.6, dmg: 18 }, // owner 2026-11-30: wider (was 0.45)
+  knot: { id: 'resonant_knot', slot: 3, hit: 14, end: 24, cdTicks: 210, dmg: 32, stunnedBonus: 12, range: 3.2, cosHalf: 0.70710678 }, // owner 2026-11-30: wider (was 2.5)
+  loom: { id: 'lumen_loom', meterCost: 4, end: 33, hits: [9, 15, 21], dmg: [18, 18, 36], range: 3.6, cosHalf: 0.5 }, // owner 2026-11-30: wider (was 2.8)
   mark: { ticks: 90, bonus: 8 },
   meter: { max: 4, perfect: 1, stunnedHit: 1, pillar: 2 },
   bossStunMul: 1.5,
