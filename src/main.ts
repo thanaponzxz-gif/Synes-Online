@@ -18,7 +18,7 @@ import { Sfx } from './audio.ts';
 import { Net } from './net.ts';
 import { rewardHtml } from './rewardText.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_STAGE2_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed, heroChoiceFor } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -37,7 +37,7 @@ const Q = new URLSearchParams(location.search);
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let ninjaFx = false;
 let hudSkin2: { update(w: World): void } | null = null; // DES-013 step A (Seyrin review page only)
-const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
+const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') !== '0';
 const NINJA_METER_MAX = 4; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q); // ?dodgecd=0.87 &start=boss ; invalid -> default

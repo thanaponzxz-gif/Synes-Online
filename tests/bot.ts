@@ -4,8 +4,9 @@ import { BTN, quantize, type TickInput } from '../shared/sim/input.ts';
 import { len, norm } from '../shared/sim/math.ts';
 import { SKILLS } from '../shared/data/tuning.ts';
 import { STAGE2_ROUTE } from '../shared/data/ninjaStage2.ts';
+import { STAGE3_ROUTE } from '../shared/data/ninjaStage3.ts';
 
-const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE };
+const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE, 'chimewind-canyon-graybox': STAGE3_ROUTE };
 const ROUTE1: [number, number][] = [[0, -4], [1.5, -15], [3, -28], [3, -37], [3, -44], [-0.4, -52], [-2, -60], [-2, -70]];
 
 export class Bot {
