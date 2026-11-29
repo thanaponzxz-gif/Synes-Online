@@ -9,7 +9,8 @@ type Kind = 'puffcap' | 'thornling';
 interface Mk { mkActor(kind: Kind, x: number, z: number, r: number, hp: number, group: string): unknown }
 
 const MEADOWS = ['meadowS', 'meadowE', 'meadowW', 'meadowC', 'clearing', 'meadowEE', 'meadowSW', 'meadowN'];
-const LEVELS = { 1: { groups: 1, size: 4 }, 2: { groups: 2, size: 5 }, 3: { groups: 3, size: 6 } } as const;
+// owner 2026-11-29 "เยอะเกินลดลงครึ่งนึง": half the first try. `groups` = groups on the 8 meadows in total (4 = every other meadow, 12 = one each + a second on every other)
+const LEVELS = { 1: { groups: 4, size: 4 }, 2: { groups: 8, size: 5 }, 3: { groups: 12, size: 6 } } as const;
 
 export function addDense(world: World, levelRaw: number): { added: number; groups: number } {
   const lv = LEVELS[(levelRaw === 2 || levelRaw === 3 ? levelRaw : 1) as 1 | 2 | 3];
@@ -23,8 +24,9 @@ export function addDense(world: World, levelRaw: number): { added: number; group
   MEADOWS.forEach((id, mi) => {
     const s = L.walkable.find((w) => w.id === id);
     if (!s || s.type !== 'circle') return;
-    for (let g = 0; g < lv.groups; g++) {
-      const ga = mi * 1.9 + (g * Math.PI * 2) / lv.groups, gr = lv.groups === 1 ? 0 : s.r * 0.5;
+    const here = lv.groups === 4 ? (mi % 2 === 0 ? 1 : 0) : lv.groups === 8 ? 1 : mi % 2 === 0 ? 2 : 1;
+    for (let g = 0; g < here; g++) {
+      const ga = mi * 1.9 + (g * Math.PI * 2) / here, gr = here === 1 ? 0 : s.r * 0.5;
       const cx = s.x + Math.cos(ga) * gr, cz = s.z + Math.sin(ga) * gr, name = `dense-${id}-${g}`;
       let n = 0;
       for (let k = 0; k < lv.size * 3 && n < lv.size; k++) { // ring of members round the group centre; skip spots on scenery / off the meadow
