@@ -1,0 +1,152 @@
+{
+  "date": "2026-11-29",
+  "tool": "image_gen.imagegen",
+  "model": "unknown",
+  "license": "unknown",
+  "stoppedReason": "katana edit was rejected by the image tool: moderation_blocked / violence; stopped further generation, no substitute artwork",
+  "jobs": [
+    {
+      "name": "ui_btn_frame_v02",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA circular bronze action-button frame, including its empty dark plum glass center. Three chunky beveled bronze bands with cream highlights, restrained hand-painted wear, two tiny mint crystal rivets at the top and bottom only. Original Synes geometry, not a replica of any reference. Strong upper-left lighting; no dense filigree. At 256 pixels, the main circular rim is centered at (128,128) with outer radius 112; small ornaments must fit radius 122; inner glass radius 80. Keep all outer padding transparent. The glass center is part of the frame and remains opaque. No symbol, character, lettering, number or cooldown indicator.\nCanvas 256 by 256 pixels.",
+      "size": 256,
+      "maxBytes": 65536,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA circular bronze action-button frame, including its empty dark plum glass center. Three chunky beveled bronze bands with cream highlights, restrained hand-painted wear, two tiny mint crystal rivets at the top and bottom only. Original Synes geometry, not a replica of any reference. Strong upper-left lighting; no dense filigree. At 256 pixels, the main circular rim is centered at (128,128) with outer radius 112; small ornaments must fit radius 122; inner glass radius 80. Keep all outer padding transparent. The glass center is part of the frame and remains opaque. No symbol, character, lettering, number or cooldown indicator.\nCanvas 256 by 256 pixels.",
+          "rawFile": "ui_btn_frame_raw_try01_v02.png",
+          "parentAttempt": null
+        }
+      ],
+      "selectedAttempt": 1,
+      "rawFile": "ui_btn_frame_raw_v02.png"
+    },
+    {
+      "name": "ui_btn_attack_frame_v01",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA large circular primary attack-button frame with an empty warm honey-gold glass center, thicker bronze-gold bevels than secondary buttons. One small violet teardrop crystal above and one smaller mint rivet below, asymmetrical original engraving. No sword baked into the frame. Upper-left illumination with three clear tonal steps, no bloom. In a 384-pixel square, main circle centered (192,192), radius 168; every ornament within radius 183; clear center radius 120. Transparent outer padding, opaque golden center. No writing, numbers or UI overlays.\nCanvas 384 by 384 pixels.",
+      "size": 384,
+      "maxBytes": 98304,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA large circular primary attack-button frame with an empty warm honey-gold glass center, thicker bronze-gold bevels than secondary buttons. One small violet teardrop crystal above and one smaller mint rivet below, asymmetrical original engraving. No sword baked into the frame. Upper-left illumination with three clear tonal steps, no bloom. In a 384-pixel square, main circle centered (192,192), radius 168; every ornament within radius 183; clear center radius 120. Transparent outer padding, opaque golden center. No writing, numbers or UI overlays.\nCanvas 384 by 384 pixels.",
+          "rawFile": "ui_btn_attack_frame_raw_try01_v01.png",
+          "parentAttempt": null
+        },
+        {
+          "attempt": 2,
+          "prompt": "Edit this generated Synes attack button frame only. Keep the existing hand-painted 2?3-tone cel shading, dark plum contour and transparent exterior. Correct it to a perfectly front-facing circular disc (orthographic, no perspective tilt, no oval). REMOVE both side gemstones and the excessive side curls; replace those places with plain continuous bronze bevel. Exactly TWO accent gems total: one SMALL violet teardrop centered at twelve o'clock and one SMALL mint rivet centered at six o'clock. No other gems, stars or studs. Make the center muted honey gold #D3AC59, not vivid orange, with only a soft upper-left reflection. Preserve an EMPTY opaque center, no sword/icon/text. On a 384px square, main circular rim centered at (192,192), radius168; all ornaments inside radius183; inner clear glass radius120. Transparent outer padding on all four sides. No lettering, numerals, watermark, glow, #FF3355 or #FF7A1A.",
+          "rawFile": "ui_btn_attack_frame_raw_try02_v01.png",
+          "parentAttempt": 1
+        }
+      ],
+      "selectedAttempt": 2,
+      "rawFile": "ui_btn_attack_frame_raw_v01.png"
+    },
+    {
+      "name": "ui_icon_attack_katana_v01",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nOne original compact katana icon, handle at lower left and curved blade pointing upper right. A pale ivory blade, restrained mint reflection, deep violet wrapped grip and a small bronze guard. Thick readable forms, not a hairline outline. No character, duplicate sword, energy explosion, circle or button frame.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+      "size": 256,
+      "maxBytes": 49152,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nOne original compact katana icon, handle at lower left and curved blade pointing upper right. A pale ivory blade, restrained mint reflection, deep violet wrapped grip and a small bronze guard. Thick readable forms, not a hairline outline. No character, duplicate sword, energy explosion, circle or button frame.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+          "rawFile": "ui_icon_attack_katana_raw_try01_v01.png",
+          "parentAttempt": null
+        },
+        {
+          "attempt": 2,
+          "kind": "edit",
+          "parentAttempt": 1,
+          "blocked": true,
+          "errorCode": "moderation_blocked",
+          "category": "violence",
+          "prompt": "Edit this generated Synes sword icon, preserving its soft hand-painted 2?3-tone shading, ivory blade, violet wrapped grip, upper-left highlights, thick dark plum silhouette edge and genuinely transparent background. Correct the weapon into ONE compact Japanese-style KATANA: a nearly straight slender single-edged blade with only a subtle gentle curve near its pointed upper-right tip. Do NOT make a scimitar, cutlass or exaggerated curved blade. Replace the ornate curled guard with one small simple bronze oval guard; remove large jewels and excessive gold curls. Handle at lower left, tip at upper right. Keep the sword thick enough to read at 28px. No other objects, lettering, numbers, circle, button frame, glow, #FF3355 or #FF7A1A. 256px square, one sword centered inside 224px safe box with16px transparent margin."
+        }
+      ],
+      "selectedAttempt": 1,
+      "rawFile": "ui_icon_attack_katana_raw_v01.png"
+    },
+    {
+      "name": "ui_icon_dodge_v01",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA chunky mint-cyan silhouette of a small agile figure taking a low evasive step toward the right, with two short horizontal motion streaks behind. Clearly separated bent legs and arms, simple rounded shapes. It represents dodge, not a weapon attack. No sword, knot, projectile, face detail or circular border.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+      "size": 256,
+      "maxBytes": 49152,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA chunky mint-cyan silhouette of a small agile figure taking a low evasive step toward the right, with two short horizontal motion streaks behind. Clearly separated bent legs and arms, simple rounded shapes. It represents dodge, not a weapon attack. No sword, knot, projectile, face detail or circular border.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+          "rawFile": "ui_icon_dodge_raw_try01_v01.png",
+          "parentAttempt": null
+        }
+      ],
+      "selectedAttempt": 1,
+      "rawFile": "ui_icon_dodge_raw_v01.png"
+    },
+    {
+      "name": "ui_icon_echo_needle_v01",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nOne luminous mint needle projectile pointing diagonally upper right, a short violet faceted tail and two small separated echo strokes behind it. The needle is a single substantial tapered shape that reads clearly when tiny. No flame, ice cluster, leaves, bell, target ring or button frame. Original non-elemental ninja skill icon.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+      "size": 256,
+      "maxBytes": 49152,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nOne luminous mint needle projectile pointing diagonally upper right, a short violet faceted tail and two small separated echo strokes behind it. The needle is a single substantial tapered shape that reads clearly when tiny. No flame, ice cluster, leaves, bell, target ring or button frame. Original non-elemental ninja skill icon.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+          "rawFile": "ui_icon_echo_needle_raw_try01_v01.png",
+          "parentAttempt": null
+        }
+      ],
+      "selectedAttempt": 1,
+      "rawFile": "ui_icon_echo_needle_raw_v01.png"
+    },
+    {
+      "name": "ui_icon_shadow_thread_v01",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA short ivory blade slashing diagonally toward the right above two broad violet angular stepping marks joined by a single mint thread. Three readable masses, emphasizing an attacking dash. No running-person silhouette, crescent moon, target ring, lightning bolt or button frame. Keep the two stepping marks broad enough to survive downscaling.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+      "size": 256,
+      "maxBytes": 49152,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA short ivory blade slashing diagonally toward the right above two broad violet angular stepping marks joined by a single mint thread. Three readable masses, emphasizing an attacking dash. No running-person silhouette, crescent moon, target ring, lightning bolt or button frame. Keep the two stepping marks broad enough to survive downscaling.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+          "rawFile": "ui_icon_shadow_thread_raw_try01_v01.png",
+          "parentAttempt": null
+        }
+      ],
+      "selectedAttempt": 1,
+      "rawFile": "ui_icon_shadow_thread_raw_v01.png"
+    },
+    {
+      "name": "ui_icon_resonant_knot_v01",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA large original two-loop violet thread knot crossed by one short ivory-gold blade, with two small mint echo accents. The two open loop holes must remain distinct at small size. Solid hand-painted masses rather than thin line art. No stun star, leaves, flower, crystal burst, bell or circular frame.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+      "size": 256,
+      "maxBytes": 49152,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nA large original two-loop violet thread knot crossed by one short ivory-gold blade, with two small mint echo accents. The two open loop holes must remain distinct at small size. Solid hand-painted masses rather than thin line art. No stun star, leaves, flower, crystal burst, bell or circular frame.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+          "rawFile": "ui_icon_resonant_knot_raw_try01_v01.png",
+          "parentAttempt": null
+        }
+      ],
+      "selectedAttempt": 1,
+      "rawFile": "ui_icon_resonant_knot_raw_v01.png"
+    },
+    {
+      "name": "ui_icon_lumen_loom_v01",
+      "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nFour broad luminous mint and violet thread ribbons weaving together into one upright ivory-gold cutting edge. Keep four separate ribbon roots visible and the central blade dominant. A compact original weaving motif, not a star, flower or elemental spell. No lock, padlock, numeral, meter segments, text or button border; readiness is overlaid by the game.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+      "size": 256,
+      "maxBytes": 49152,
+      "attempts": [
+        {
+          "attempt": 1,
+          "prompt": "Original Synes mobile fantasy HUD artwork. Chunky hand-painted solid-color forms, soft 2?3-step cel shading, upper-left highlights, clean dark plum silhouette edging, restrained bronze and crystal materials. Mint #5CF2E6, violet #A78BFA, warm gold #FFC857, teal #2BB3A3 and ivory #F7F1DA. No saturated red or orange; specifically never #FF3355 or #FF7A1A. No existing game's symbols, copied layout, writing, numbers, watermark or baked cooldown/quantity state. RGBA PNG, genuine transparent exterior, no checkerboard or matte halo.\nFour broad luminous mint and violet thread ribbons weaving together into one upright ivory-gold cutting edge. Keep four separate ribbon roots visible and the central blade dominant. A compact original weaving motif, not a star, flower or elemental spell. No lock, padlock, numeral, meter segments, text or button border; readiness is overlaid by the game.\nExactly 256 by 256 pixels. Center one icon inside a 224 by 224 pixel safe box, with at least 16 transparent pixels around it. Main silhouette outline 8?12 source pixels. Keep all negative spaces broad; do not include a button frame.",
+          "rawFile": "ui_icon_lumen_loom_raw_try01_v01.png",
+          "parentAttempt": null
+        }
+      ],
+      "selectedAttempt": 1,
+      "rawFile": "ui_icon_lumen_loom_raw_v01.png"
+    }
+  ]
+}
