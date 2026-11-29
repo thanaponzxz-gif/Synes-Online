@@ -25,7 +25,7 @@ export function addDense(world: World, levelRaw: number): { added: number; group
   MEADOWS.forEach((id, mi) => {
     const s = L.walkable.find((w) => w.id === id);
     if (!s || s.type !== 'circle') return;
-    const here = lv.groups;
+    const here = lv.groups === 2 ? (mi % 2 === 0 ? 2 : 1) : lv.groups; // owner 2026-11-30 "ปรับลดจำนวนมอนลงอีกนิดนึง": level 2 (the default) = 12 pairs, was 16
     for (let g = 0; g < here; g++) {
       const ga = mi * 1.9 + (g * Math.PI * 2) / here, gr = here === 1 ? 0 : s.r * 0.6;
       const cx = s.x + Math.cos(ga) * gr, cz = s.z + Math.sin(ga) * gr, name = `dense-${id}-${g}`;
