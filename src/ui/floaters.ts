@@ -33,8 +33,7 @@ interface Batch { run: number; tick: number; eventMs: number; list: FIn[] }
 /** transitions that never move a HUD element's box */
 const STILL = new Set(['opacity', 'filter', 'box-shadow', 'background', 'background-color', 'color', 'visibility']);
 const HUD: { sel: string; on?: string }[] = [
-  { sel: '.act' }, { sel: 'body:not(.stick2) #stick-base', on: 'on' }, { sel: '#stick-cue', on: 'on' }, { sel: '#move-hint', on: 'show' }, // DES-012: only the painted cue / hint, and only while it has alpha
-   { sel: '#top-left' }, { sel: '#top-right' }, { sel: '#boss', on: 'show' },
+  { sel: '.act' }, { sel: '#stick-base', on: 'on' }, { sel: '#top-left' }, { sel: '#top-right' }, { sel: '#boss', on: 'show' },
   { sel: '#hint', on: 'show' }, { sel: '#banner', on: 'show' }, { sel: '#auto-bar' }, { sel: '.overlay', on: 'show' },
 ];
 

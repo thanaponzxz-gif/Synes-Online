@@ -5,8 +5,6 @@ import { BTN, quantize, type TickInput, type AutoCmd } from '../shared/sim/input
 type BtnName = 'attack' | 'dodge' | 'skill' | 'skill2' | 'skill3' | 'potion' | 'retry' | 'ult';
 const BIT: Record<BtnName, number> = { attack: BTN.ATTACK, dodge: BTN.DODGE, skill: BTN.SKILL, skill2: BTN.SKILL2, skill3: BTN.SKILL3, potion: BTN.POTION, retry: BTN.RETRY, ult: BTN.ULT };
 
-const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
-
 export class Input {
   private pending: Record<BtnName, number> = { attack: 0, dodge: 0, skill: 0, skill2: 0, skill3: 0, potion: 0, retry: 0, ult: 0 };
   private held: Record<BtnName, boolean> = { attack: false, dodge: false, skill: false, skill2: false, skill3: false, potion: false, retry: false, ult: false };
@@ -19,20 +17,6 @@ export class Input {
   autoPending: AutoCmd | null = null;
   enabled = true;
   usedStick = false; usedAttack = false; usedDodge = false;
-  // DES-012 (read by src/ui/stickCue.ts; nothing here changes what a pointer trace samples to)
-  /** true = this pointerdown may not start the stick (AUTO group, non-primary mouse button). null on the pages that keep the DES-002 stick. */
-  stickBlock: ((e: PointerEvent) => boolean) | null = null;
-  /** last drag offset from the stick origin (already clamped to stickR), and the input radius it was clamped to */
-  stickDx = 0; stickDy = 0; stickR = 0;
-  /** how the last stick hold ended: false = the finger lifted, true = it was cut (cancel, lost capture, blur, pause, releaseAll) */
-  stickEndCut = false;
-  /** what last asked to move: a touch drag, a mouse drag, or the keyboard ('' = nothing yet) */
-  lastDevice: '' | 'touch' | 'mouse' | 'key' = '';
-  get stickHeld() { return this.stickId !== null; }
-  get stickOx() { return this.ox; } get stickOy() { return this.oy; }
-  /** 0..1 size of the player's own move input right now (stick or keys; a bot does not count) */
-  manualMove() { if (this.bot || !this.enabled) return 0; return this.moveKeys() ? 1 : Math.hypot(this.sx, this.sy); }
-  private moveKeys() { for (const k of MOVE_KEYS) if (this.keys.has(k)) return true; return false; }
 
   private zone: HTMLElement; private base: HTMLElement; private knob: HTMLElement;
   constructor(zone: HTMLElement, base: HTMLElement, knob: HTMLElement) {
@@ -40,11 +24,9 @@ export class Input {
     let radius = 58;
     zone.addEventListener('pointerdown', (e) => {
       if (this.stickId !== null) return;
-      if (this.stickBlock?.(e)) return;
-      this.lastDevice = e.pointerType === 'mouse' ? 'mouse' : 'touch'; this.stickDx = this.stickDy = 0;
       this.stickId = e.pointerId; zone.setPointerCapture(e.pointerId);
       radius = base.clientWidth * (58 / 124);
-      this.ox = e.clientX; this.oy = e.clientY; this.stickR = radius;
+      this.ox = e.clientX; this.oy = e.clientY;
       base.style.left = `${e.clientX}px`; base.style.top = `${e.clientY}px`; base.classList.add('on');
       knob.style.transform = 'translate(-50%,-50%)';
     });
@@ -56,17 +38,16 @@ export class Input {
         this.ox += (dx / l) * (l - radius); this.oy += (dy / l) * (l - radius); dx = (dx / l) * radius; dy = (dy / l) * radius;
         base.style.left = `${this.ox}px`; base.style.top = `${this.oy}px`;
       }
-      this.stickDx = dx; this.stickDy = dy; this.stickR = radius;
       const dead = 8; const m = Math.max(0, Math.hypot(dx, dy) - dead) / (radius - dead);
       const n = Math.hypot(dx, dy) || 1;
       this.sx = (dx / n) * m; this.sy = (dy / n) * m;
       if (m > 0.3) this.usedStick = true;
       knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
     });
-    const end = (e: PointerEvent) => { if (e.pointerId !== this.stickId) return; this.stickEndCut = e.type !== 'pointerup'; this.stickId = null; this.sx = this.sy = 0; this.resetStick(); };
+    const end = (e: PointerEvent) => { if (e.pointerId !== this.stickId) return; this.stickId = null; this.sx = this.sy = 0; this.resetStick(); };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); zone.addEventListener('lostpointercapture', end);
     addEventListener('keydown', (e) => {
-      if (e.repeat) return; this.keys.add(e.code); if (MOVE_KEYS.includes(e.code)) this.lastDevice = 'key';
+      if (e.repeat) return; this.keys.add(e.code);
       const map: Record<string, BtnName> = { KeyJ: 'attack', KeyZ: 'attack', KeyK: 'dodge', KeyX: 'dodge', Space: 'dodge', KeyL: 'skill', KeyC: 'skill', Digit1: 'skill', Digit2: 'skill2', Digit3: 'skill3', KeyQ: 'potion', KeyH: 'potion', KeyR: 'retry', Enter: 'retry' };
       const b = map[e.code]; if (b) { this.press(b); e.preventDefault(); }
     });
@@ -81,7 +62,7 @@ export class Input {
   }
   queueAuto(c: AutoCmd) { this.autoPending = c; }
   press(name: BtnName) { this.pending[name] = Math.min(2, this.pending[name] + 1); if (name === 'attack') this.usedAttack = true; if (name === 'dodge') this.usedDodge = true; }
-  releaseAll() { for (const k of Object.keys(this.held) as BtnName[]) this.held[k] = false; this.stickEndCut = true; this.stickId = null; this.sx = this.sy = 0; this.resetStick(); }
+  releaseAll() { for (const k of Object.keys(this.held) as BtnName[]) this.held[k] = false; this.stickId = null; this.sx = this.sy = 0; this.resetStick(); }
 
   private resetStick() {
     this.base.classList.remove('on');

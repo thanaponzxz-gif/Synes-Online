@@ -164,9 +164,7 @@ export class Hud {
     this.banner.textContent = text; this.banner.className = big ? 'show big' : 'show';
     clearTimeout((this.banner as any)._t); (this.banner as any)._t = setTimeout(() => (this.banner.className = ''), secs * 1000);
   }
-  /** DES-012 §4: the move hint is drawn by src/ui/stickCue.ts on the pages that hide the resting stick */
-  noMoveHint = false;
-  queueHint(id: string) { if (id === 'move' && this.noMoveHint) return; if (!HINTS[id] || this.hintQueue.includes(id) || this.hintCur === id) return; this.hintQueue.push(id); }
+  queueHint(id: string) { if (!HINTS[id] || this.hintQueue.includes(id) || this.hintCur === id) return; this.hintQueue.push(id); }
   /** One hint at a time, short gap between them, and context hints wait until what they describe is visible. Urgent ones cut a hint that has been read for 1.5 s;
    *  a low (secondary) hint waits behind every other ready hint and is cut by any of them after 1.5 s. */
   private tickHints(w: World, dt: number) {
