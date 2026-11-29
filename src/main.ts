@@ -13,6 +13,7 @@ import { Input } from './input.ts';
 import { Hud } from './ui/hud.ts';
 import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
+import { StickCue } from './ui/stickCue.ts';
 import { Sfx } from './audio.ts';
 import { Net } from './net.ts';
 import { rewardHtml } from './rewardText.ts';
@@ -36,6 +37,8 @@ const Q = new URLSearchParams(location.search);
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let ninjaFx = false;
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? NINJA_RULESET : rulesetFromQuery(Q);
+const STICK2 = NINJA_OK && isNinja(ruleset); // DES-012: no stick picture at rest (Seyrin review page / ninja-roam-1 only); set before the HUD is built
+if (STICK2) document.body.classList.add('stick2');
 const variant = variantFromQuery(Q); // ?dodgecd=0.87 &start=boss ; invalid -> default
 for (const h of ['debug', 'offline']) if (location.hash === '#' + h) Q.set(h, '1');
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -47,6 +50,8 @@ const view = new View(canvas);
 const hud = new Hud();
 const btnFade = new ButtonFade((x, y, z, out) => view.project(x, y, z, out));
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
+const stickCue = STICK2 ? new StickCue(input, btnFade, (id, out) => view.actorRect(id, out)) : null;
+hud.noMoveHint = STICK2;
 input.bindButton($('#btn-attack'), 'attack', true);
 input.bindButton($('#btn-dodge'), 'dodge');
 input.bindButton($('#btn-skill'), 'skill');
@@ -222,6 +227,7 @@ function frame(now: number) {
     alpha: state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : null, dt: state === 'paused' || qaFrozen ? 0 : dt,
   });
   if (state === 'playing') btnFade.update(world);
+  stickCue?.update(world, state === 'playing' && !qaFrozen, dt);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (Q.has('debug')) {

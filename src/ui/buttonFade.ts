@@ -28,10 +28,13 @@ export class ButtonFade {
   private G = new Float64Array(9); private gOk = false; private gSign = 1;
   private A = new Float64Array(8 * 9); private src = new Float64Array(8); private dst = new Float64Array(8);
   constructor(project: Project) { this.project = project; }
+  /** DES-012 §3.3: one extra screen rect (the drag cue), tested in the calling frame by covers() */
+  private one = { l: 0, t: 0, r: 0, b: 0, ok: false }; private oneHit = false;
 
   private test(x: number, y: number, z: number) {
     this.project(x, y, z, this.out);
     const o = this.out; if (!o.vis) return;
+    const c = this.one; if (c.ok && o.x >= c.l && o.x <= c.r && o.y >= c.t && o.y <= c.b) this.oneHit = true;
     for (let i = 0; i < this.rects.length; i++) {
       const q = this.rects[i];
       if (q.ok && o.x >= q.l && o.x <= q.r && o.y >= q.t && o.y <= q.b) this.hit[i] = true;
@@ -97,6 +100,32 @@ export class ButtonFade {
     this.gSign = Math.sign(this.G[6] * this.src[0] + this.G[7] * this.src[1] + 1) || 1;
   }
 
+  private bodies(w: World) {
+    if (w.bossStarted && w.boss.alive) { const B = w.boss; this.test(B.x, 0.5, B.z); this.test(B.x, 1.6, B.z); this.test(B.x - 1.2, 0.8, B.z); this.test(B.x + 1.2, 0.8, B.z); this.test(B.x, 3, B.z); }
+    for (const pl of w.pillars) if (pl.alive) { this.test(pl.x, 0.2, pl.z); this.test(pl.x, 1.5, pl.z); this.test(pl.x, 3, pl.z); this.test(pl.x - pl.r, 1, pl.z); this.test(pl.x + pl.r, 1, pl.z); }
+  }
+
+  /** DES-012 §3.3: does a screen circle (CSS px) lie over an active telegraph, the boss or a living pillar right now? Same two tests as the
+   *  buttons, run at once for this one circle. A warning that cannot be mapped onto the ground counts as covered (the cue hides while it is up). */
+  covers(w: World, cx: number, cy: number, rad: number): boolean {
+    const c = this.one; c.l = cx - rad; c.r = cx + rad; c.t = cy - rad; c.b = cy + rad; c.ok = true; this.oneHit = false;
+    for (const t of w.tele) this.tele(t);
+    if (!this.oneHit && w.tele.length) {
+      this.fitGround(w.player.x, w.player.z);
+      const G = this.G;
+      if (!this.gOk) this.oneHit = true;
+      else for (let s = 0; s < SAMPLES.length && !this.oneHit; s += 2) {
+        const u = cx + SAMPLES[s] * rad, v = cy + SAMPLES[s + 1] * rad, den = G[6] * u + G[7] * v + 1;
+        if (den * this.gSign <= 1e-12) continue;
+        const gx = (G[0] * u + G[1] * v + G[2]) / den, gz = (G[3] * u + G[4] * v + G[5]) / den;
+        for (const t of w.tele) if (ButtonFade.inside(t, gx, gz)) { this.oneHit = true; break; }
+      }
+    }
+    if (!this.oneHit) this.bodies(w);
+    c.ok = false;
+    return this.oneHit;
+  }
+
   /** Call every frame; does the work every EVERY-th frame. */
   update(w: World, project?: Project) {
     if (project) this.project = project;
@@ -124,8 +153,7 @@ export class ButtonFade {
         }
       }
     }
-    if (w.bossStarted && w.boss.alive) { const B = w.boss; this.test(B.x, 0.5, B.z); this.test(B.x, 1.6, B.z); this.test(B.x - 1.2, 0.8, B.z); this.test(B.x + 1.2, 0.8, B.z); this.test(B.x, 3, B.z); }
-    for (const pl of w.pillars) if (pl.alive) { this.test(pl.x, 0.2, pl.z); this.test(pl.x, 1.5, pl.z); this.test(pl.x, 3, pl.z); this.test(pl.x - pl.r, 1, pl.z); this.test(pl.x + pl.r, 1, pl.z); }
+    this.bodies(w);
     for (let i = 0; i < this.els.length; i++) if (this.els[i].classList.contains('seethru') !== this.hit[i]) this.els[i].classList.toggle('seethru', this.hit[i]);
   }
 }
