@@ -143,7 +143,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* DES-006 Q33: "ล็อก" uses the slot-number badge (DES-002 look) so it reads at >= 12 px under the lock icon */
 .act.ult .lbl { position: absolute; z-index: 2; bottom: -6%; padding: 0 4px; border: 1px solid #ebca93; border-radius: 6px; background: #211830; color: #fff2d8;
   font-size: max(12px, calc(var(--d) * var(--s) * 0.25px)); font-weight: 800; line-height: 1.15; pointer-events: none; }
-#btn-potion .count { position: absolute; right: -6px; bottom: -6px; background: #211830; border: 1px solid #ebca93; color: #fff; font-size: 14px; font-weight: 800; line-height: 1.15; border-radius: 99px; padding: 0 5px; } /* DES-006 Q41: 14 px */
+#btn-potion .count, #btn-skill .count { position: absolute; right: -6px; bottom: -6px; background: #211830; border: 1px solid #ebca93; color: #fff; font-size: 14px; font-weight: 800; line-height: 1.15; border-radius: 99px; padding: 0 5px; } /* DES-006 Q41: 14 px */
+#btn-skill .count { bottom: auto; top: -6px; } /* needles ready (owner 2026-11-30): top corner, apart from the slot number */
 #btn-potion.empty { opacity: 0.35; }
 .act.cooling::after { content: ''; position: absolute; inset: 2.4%; border-radius: 50%; background: conic-gradient(var(--lumen) calc(var(--cd) * 1turn), transparent 0); -webkit-mask-image: radial-gradient(farthest-side, transparent 84%, #000 88%); mask-image: radial-gradient(farthest-side, transparent 84%, #000 88%); pointer-events: none; }
 .act.empowered { box-shadow: 0 0 16px 4px rgba(255, 200, 87, 0.7); }
@@ -292,7 +293,7 @@ body.hud2 .act::before { height: var(--ring); background-image: url('/assets/ui/
 body.hud2 #btn-attack::before { background-image: url('/assets/ui/ui_btn_attack_frame_v01.png'); }
 body.hud2 .act img.ico { width: 66%; height: 66%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
 body.hud2 .act.ult img.ico { width: 62%; height: 62%; }
-body.hud2 .act.skill .slot, body.hud2 .act.ult .lbl, body.hud2 #btn-potion .count { color: #f7f1da; background: #231d35; border-color: #b88750; }
+body.hud2 .act.skill .slot, body.hud2 .act.ult .lbl, body.hud2 #btn-potion .count, body.hud2 #btn-skill .count { color: #f7f1da; background: #231d35; border-color: #b88750; }
 /* ult meter: 4 pips from the sim; not ready = icon desaturated, the meter stays readable */
 body.hud2 .act.ult .meter { position: absolute; z-index: 2; top: -7%; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; pointer-events: none; transition: opacity 0.15s; }
 body.hud2 .act.ult .meter i { display: block; width: max(6px, calc(var(--d) * var(--s) * 0.14px)); height: max(4px, calc(var(--d) * var(--s) * 0.09px)); border-radius: 2px; background: #231d35; border: 1px solid #bfa9c7; box-sizing: border-box; }

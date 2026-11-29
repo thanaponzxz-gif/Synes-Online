@@ -267,9 +267,15 @@ describe('skill 1, echo needle', () => {
     step(b, S1); until(b, 8);
     expect(dealt([...step(b, D, 1, 0), ...until(b, 30)])).toEqual([[14, t.id, 16]]);
   });
-  it('cooldown 90 from the accepted press, spent even when cancelled', () => {
+  it('three needles, each on its own 90-tick cooldown from its own throw, spent even when cancelled', () => {
     const w = lab();
-    step(w, S1); until(w, 3); step(w, D); until(w, 89);
+    expect(w.skillCharges(1)).toEqual({ ready: 3, max: 3 });
+    step(w, S1); until(w, 3); step(w, D); until(w, 30); // needle 1 at tick 0 (cancelled by the dodge)
+    expect(of(step(w, S1), 'action-start').map((x) => x.e.kind)).toEqual(['echo_needle']); // needle 2 at tick 30
+    until(w, 60); expect(w.skillCharges(1)).toEqual({ ready: 1, max: 3 });
+    expect(of(step(w, S1), 'action-start').map((x) => x.e.kind)).toEqual(['echo_needle']); // needle 3 at tick 60
+    until(w, 89); expect(w.skillCharges(1)).toEqual({ ready: 0, max: 3 });
+    expect(w.skillCooldown(1).remaining).toBeCloseTo(1 * TICK, 9);
     expect(of(step(w, S1), 'action-start')).toEqual([]);
     expect(of(step(w, S1 | 0), 'action-start')).toEqual([]); // held button is not a new press
     step(w);
@@ -568,7 +574,9 @@ describe('what the renderer and HUD read stays consistent', () => {
     expect(w.ps.dodgeCd).toBeGreaterThan(0);
     until(w, 80); expect(w.ps.dodgeCd).toBeLessThanOrEqual(0);
     step(w, S1); expect([w.ps.cast, w.skillCooldown(1).total]).toEqual([null, 90 * TICK]);
-    expect(w.skillCooldown(1).remaining).toBeCloseTo(89 * TICK, 9);
+    expect(w.skillCooldown(1).remaining).toBeLessThanOrEqual(0); // two needles still in hand
+    until(w, w.tick + 20); step(w, S1); until(w, w.tick + 20); step(w, S1);
+    expect(w.skillCooldown(1).remaining).toBeCloseTo(47 * TICK, 9); // the first of the three comes back 90 ticks after its throw
   });
 });
 

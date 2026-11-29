@@ -158,6 +158,12 @@ export class Hud {
     const rem = Math.max(0, c.remaining), sec = Math.ceil(rem - 1e-6);
     const el = this.skillBtns[slot - 1];
     cd(el, c.total > 0 ? rem / c.total : 0);
+    const ch = (w as unknown as ChargeApi).skillCharges?.call(w, slot); // skill 1 needles (owner 2026-11-30): ready count badge
+    if (ch && ch.max > 1) {
+      let b = el.querySelector('.count') as HTMLElement | null;
+      if (!b) { b = document.createElement('span'); b.className = 'count'; b.setAttribute('aria-hidden', 'true'); el.appendChild(b); }
+      if (b.textContent !== String(ch.ready)) b.textContent = String(ch.ready);
+    }
     if (this.skillShown[slot - 1] !== sec) { this.skillShown[slot - 1] = sec; this.skillNums[slot - 1].textContent = sec > 0 ? String(sec) : ''; }
   }
   showBanner(text: string, secs: number, big = false) {
@@ -227,6 +233,7 @@ function rankInfo(rank: string, s: { damageTaken: number; deaths: number; second
 
 /** Contract with the sim lane (World.skillCooldown); optional until that lane is merged. */
 interface SkillApi { skillCooldown?: (slot: 1 | 2 | 3) => { remaining: number; total: number } }
+interface ChargeApi { skillCharges?: (slot: 1 | 2 | 3) => { ready: number; max: number } }
 
 function cd(el: HTMLElement, frac: number) {
   el.style.setProperty('--cd', String(frac));

@@ -20,6 +20,7 @@ import { NinjaAuto } from './ninjaAuto.ts';
 
 const N = NINJA;
 const SKILL_CD = [N.needle.cdTicks, N.shadow.cdTicks, N.knot.cdTicks] as const;
+const freshNeedles = (): number[] => Array.from({ length: N.needle.charges }, () => 0);
 const DASH_TICKS = N.shadow.lastDashTick - N.shadow.firstDashTick + 1;
 
 export interface NinjaAction {
@@ -51,8 +52,10 @@ export class NinjaWorld extends World {
     needles: [] as Needle[],
     down: false, downTick: 0,
     dodgeReadyAt: 0,
-    /** skill 1..3 are ready when tick >= readyAt[slot - 1] */
+    /** skill 1..3 are ready when tick >= readyAt[slot - 1]; for skill 1 that is the earliest of needleAt */
     readyAt: [0, 0, 0] as number[],
+    /** skill 1 needles: each one is ready again when tick >= its own entry (cdTicks from its own throw) */
+    needleAt: freshNeedles(),
     /** last combo step started (-1 none) and the tick before which the next press continues the combo */
     lastStep: -1, chainUntil: 0,
     /** tick of the stored attack press (one press, valid for bufferTicks) */
@@ -118,6 +121,11 @@ export class NinjaWorld extends World {
   }
   /** a press of skill `slot` would be accepted on the next tick (when nothing else is running) */
   ready(slot: 1 | 2 | 3): boolean { return this.tick >= this.ns.readyAt[slot - 1]; }
+  /** skill 1 needles ready for a press on the next tick, out of N.needle.charges; other slots have one charge */
+  skillCharges(slot: 1 | 2 | 3): { ready: number; max: number } {
+    if (slot !== 1) return { ready: this.ready(slot) ? 1 : 0, max: 1 };
+    return { ready: this.ns.needleAt.filter((t) => this.tick >= t).length, max: N.needle.charges };
+  }
 
   // ---------------------------------------------------------------- 1. ends
   protected expire(now: number) {
@@ -150,7 +158,8 @@ export class NinjaWorld extends World {
       ns.readyAt[1] = now + N.shadow.cdTicks;
       this.face(aim); this.begin('shadow_thread', 0, N.shadow.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) {
-      ns.readyAt[0] = now + N.needle.cdTicks;
+      const i = ns.needleAt.indexOf(Math.min(...ns.needleAt)); // the needle that has been ready longest
+      ns.needleAt[i] = now + N.needle.cdTicks; ns.readyAt[0] = Math.min(...ns.needleAt);
       this.face(aim); this.begin('echo_needle', 0, N.needle.end, aim[0], aim[1], now);
     } else if (now - ns.bufAttack < N.combo.bufferTicks) {
       const step = ns.lastStep >= 0 && ns.lastStep < 2 && now < ns.chainUntil ? ns.lastStep + 1 : 0, S = N.combo.steps[step];
@@ -491,7 +500,7 @@ export class NinjaWorld extends World {
   protected override respawn() {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
     super.respawn();
-    Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], lastStep: -1, chainUntil: 0, bufAttack: -1e9 });
+    Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], needleAt: freshNeedles(), lastStep: -1, chainUntil: 0, bufAttack: -1e9 });
     this.setMeter(0);
   }
 
