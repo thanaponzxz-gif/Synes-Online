@@ -111,6 +111,9 @@ export class View {
   private water: RoamWater | null = null;
   private camTarget = new Vector3(); private camPos = new Vector3(); private shake = 0;
   /** DES-006 §1 pull-back: smoothed base pose (camBase), current pull amount (0 = low angle), hold timer, scratch camera for the visibility test */
+  /** owner 2026-11-30: the player turns (camYaw, radians, about the player) and zooms (camZoom, 1 = the designed framing) the camera
+   *  by dragging / pinching empty screen (ui/camGesture.ts). Both 0 / 1 by default, so the designed framing is unchanged until touched. */
+  camYaw = 0; camZoom = 1; private viewTarget = new Vector3();
   private camBase = new Vector3(); private camPull = 0; private camPullHold = 0; private noPull = /[?&]nopull\b/.test(location.search); /* QA only: ?nopull = the pre-pull-back camera, for before/after */ private pullCam = new PerspectiveCamera(48, 16 / 9, 0.5, 90); private pullPts: number[] = [];
   time = 0;
   pixelRatio = 1;
@@ -631,7 +634,7 @@ export class View {
     this.arenaDeco?.update(this.time);
     this.updateCamera(world, dt);
     // after the camera: the stage VFX read this frame's camera and target (they were one frame behind while this ran before updateCamera)
-    if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.camTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
+    if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.viewTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
     if (this.envArt) this.updateEnvArt(world);
     this.updateOccluders(world, dt);
     const fr0 = this.firstRenderT0 < 0 ? performance.now() : 0;
@@ -833,11 +836,12 @@ export class View {
     }
     // a paused / frozen frame (dt 0) keeps the last shake offset: the shake does not decay then, and re-rolling it made the paused picture tremble
     if (dt > 0 || s === 0) { this.shakeX = (Math.random() - 0.5) * s; this.shakeY = (Math.random() - 0.5) * s; }
-    this.camera.position.set(this.camPos.x + this.shakeX, this.camPos.y + this.shakeY, this.camPos.z);
-    this.camera.lookAt(this.camTarget);
-    this.nearFadeU.value = Math.hypot(this.camPos.y, this.camPos.z - this.camTarget.z) * 0.72;
+    this.place(this.camPos, this.camTarget, px, pz, CAM_P, this.viewTarget);
+    this.camera.position.set(CAM_P.x + this.shakeX, CAM_P.y + this.shakeY, CAM_P.z);
+    this.camera.lookAt(this.viewTarget);
+    this.nearFadeU.value = Math.hypot(CAM_P.y, Math.hypot(CAM_P.x - this.viewTarget.x, CAM_P.z - this.viewTarget.z)) * 0.72;
     const so = this.sunOffset;
-    if (this.q.shadows) { this.sun.position.set(this.camTarget.x + so.x, so.y, this.camTarget.z + so.z); this.sun.target.position.set(this.camTarget.x, 0, this.camTarget.z); }
+    if (this.q.shadows) { this.sun.position.set(this.viewTarget.x + so.x, so.y, this.viewTarget.z + so.z); this.sun.target.position.set(this.viewTarget.x, 0, this.viewTarget.z); }
     else { this.sun.position.copy(so); this.sun.target.position.set(0, 0, 0); }
   }
 
@@ -870,8 +874,9 @@ export class View {
     const cam = this.pullCam, P = this.camera.projectionMatrix.elements, off = TMP_C2.copy(this.camBase).sub(this.camTarget);
     cam.near = this.camera.near;
     for (let p = 0; p <= PULL_MAX + 1e-6; p += 0.1) {
-      cam.position.copy(this.camTarget).addScaledVector(off, 1 + p);
-      cam.lookAt(this.camTarget); cam.updateMatrixWorld(true);
+      PULL_P.copy(this.camTarget).addScaledVector(off, 1 + p);
+      this.place(PULL_P, this.camTarget, px, pz, cam.position, PULL_T); // the same turn and zoom as the real camera
+      cam.lookAt(PULL_T); cam.updateMatrixWorld(true);
       const m = cam.matrixWorldInverse.elements;
       let ok = true;
       for (let i = 0; i < pts.length && ok; i += 3) {
@@ -905,10 +910,11 @@ export class View {
     // On a shallower sightline, tall props can hide the player from farther away.
     const slope = Math.max(0.86, Math.min(1.8, (this.camPos.z - pz) / Math.max(1, this.camPos.y - 1)));
     if (this.playerMark) { this.playerMark.position.set(px, 0.05, pz); this.playerMark.visible = !world.ps.down; }
+    const yc = Math.cos(this.camYaw), ys = Math.sin(this.camYaw);
     for (const o of this.occluders) {
-      const ox = o.obj.position.x, oz = o.obj.position.z, dz = oz - pz;
+      const rx = o.obj.position.x - px, rz = o.obj.position.z - pz, dz = rx * ys + rz * yc, dx = rx * yc - rz * ys; // in the turned camera's frame
       const reach = o.h * slope + o.r + 0.6;
-      const hides = o.obj.visible && dz > -0.6 && dz < reach && Math.abs(ox - px) < o.r + 0.8;
+      const hides = o.obj.visible && dz > -0.6 && dz < reach && Math.abs(dx) < o.r + 0.8;
       const target = hides ? 0.28 : 1;
       o.f += (target - o.f) * Math.min(1, dt * 10);
       if (Math.abs(o.f - target) < 0.01) o.f = target;
@@ -919,6 +925,15 @@ export class View {
         m.opacity = o.f;
       }
     }
+  }
+
+  /** camera P and look target T as designed (looking along -z) -> turned by camYaw about the player and zoomed by camZoom about
+   *  (player, target height): a uniform scale, so the player keeps its spot on screen at every zoom */
+  private place(P: Vector3, T: Vector3, px: number, pz: number, outP: Vector3, outT: Vector3) {
+    const z = this.camZoom, c = Math.cos(this.camYaw), s = Math.sin(this.camYaw);
+    const tx = (T.x - px) * z, tz = (T.z - pz) * z, cx = (P.x - px) * z, cz = (P.z - pz) * z;
+    outT.set(px + tx * c + tz * s, T.y, pz - tx * s + tz * c);
+    outP.set(px + cx * c + cz * s, T.y + (P.y - T.y) * z, pz - cx * s + cz * c);
   }
 
   /** World → CSS pixel coordinates (for DOM overlays). */
@@ -975,6 +990,7 @@ const ENV_BOX = new Box3();
 const TMP_C = new Color();
 const TMP_M = new Matrix4();
 const TMP_C2 = new Vector3();
+const CAM_P = new Vector3(), PULL_P = new Vector3(), PULL_T = new Vector3();
 /** DES-006 §1 camera pull-back: max extra scale of the camera offset, and the viewport safe area in NDC (bottom margin leaves room for the HUD buttons / joystick) */
 const PULL_MAX = 1.2, PULL_SAFE_X = 0.94, PULL_SAFE_TOP = 0.94, PULL_SAFE_BOTTOM = -0.86;
 function dist2(a: Actor, b: Actor) { return (a.x - b.x) ** 2 + (a.z - b.z) ** 2; }

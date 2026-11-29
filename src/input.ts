@@ -17,6 +17,8 @@ export class Input {
   autoPending: AutoCmd | null = null;
   enabled = true;
   usedStick = false; usedAttack = false; usedDodge = false;
+  /** the camera's turn (View.camYaw): the stick and keys move relative to the screen, so they turn with it */
+  camYaw: () => number = () => 0;
 
   private zone: HTMLElement; private base: HTMLElement; private knob: HTMLElement;
   constructor(zone: HTMLElement, base: HTMLElement, knob: HTMLElement) {
@@ -92,7 +94,9 @@ export class Input {
     const kx = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
     const ky = (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0);
     if (kx || ky) { const l = Math.hypot(kx, ky); x = kx / l; y = ky / l; this.usedStick = true; }
-    // camera looks toward −Z with no yaw, so screen-down maps to +Z
+    // camera looks toward −Z when camYaw is 0, so screen-down maps to +Z; a turned camera turns the stick the same way
+    const a = this.camYaw();
+    if (a) { const c = Math.cos(a), s = Math.sin(a); const rx = x * c + y * s; y = -x * s + y * c; x = rx; }
     return quantize(x, y, bits);
   }
 }

@@ -10,6 +10,7 @@ import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { toneById } from './render/tones.ts';
 import { Input } from './input.ts';
+import { attachCamGestures } from './ui/camGesture.ts';
 import { Hud } from './ui/hud.ts';
 import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
@@ -50,6 +51,7 @@ const view = new View(canvas);
 const hud = new Hud();
 const btnFade = new ButtonFade((x, y, z, out) => view.project(x, y, z, out));
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
+attachCamGestures(canvas, view); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
 input.bindButton($('#btn-attack'), 'attack', true);
 input.bindButton($('#btn-dodge'), 'dodge');
 input.bindButton($('#btn-skill'), 'skill');
