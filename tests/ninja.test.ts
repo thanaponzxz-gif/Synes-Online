@@ -328,59 +328,43 @@ describe('the sound mark', () => {
   });
 });
 
-describe('skill 2, shadow thread', () => {
-  it('dashes 0.5 m per tick on ticks 3-8 (3 m) facing the dash, without walking, cd 150, end 18', () => {
+describe('skill 2, chime storm (owner 2026-11-30: the magic circle replaced the shadow thread)', () => {
+  const R = NINJA.storm.radius, PULSES = [28, 37, 46, 55, 64, 73, 82];
+  it('casts 18 ticks without walking; the circle appears on tick 10 where the player stood, outlives the cast, ends on tick 106; cd 210', () => {
     const w = lab();
-    step(w, S2, 1, 0);
+    const r = [...step(w, S2, 1, 0), ...until(w, 18, 1, 0)];
     expect([w.player.fx, w.player.fz]).toEqual([1, 0]);
-    until(w, 3, 0, 1); expect([w.player.x, w.player.z]).toEqual([x0, z0]);
-    for (let k = 3; k <= 8; k++) { step(w, 0, 0, 1); expect(w.player.x - x0).toBeCloseTo((k - 2) * 0.5, 9); }
-    until(w, 18, 0, 1); expect(w.player.x - x0).toBeCloseTo(3, 9); expect(w.player.z).toBe(z0);
-    expect([w.player.fx, w.player.fz]).toEqual([1, 0]);
-    until(w, 149); expect(of(step(w, S2), 'action-start')).toEqual([]);
-    step(w); expect(of(step(w, S2), 'action-start').length).toBe(1);
+    expect([w.player.x, w.player.z]).toEqual([x0, z0]);
+    expect(of(r, 'field-spawn').map((x) => [x.tick, x.e.x, x.e.z, x.e.r])).toEqual([[10, x0, z0, R]]);
+    until(w, 40, 1, 0);
+    expect(w.player.x).toBeGreaterThan(x0 + 2); // walked off after the cast; the circle stays
+    expect(w.ns.fields.map((f) => [f.x, f.z])).toEqual([[x0, z0]]);
+    const later = until(w, 209);
+    expect(of(later, 'field-end').map((x) => [x.tick, x.e.reason])).toEqual([[106, 'time']]);
+    expect(w.ns.fields).toEqual([]);
+    expect(of(step(w, S2), 'action-start')).toEqual([]);
+    step(w); expect(of(step(w, S2), 'action-start').map((x) => x.e.kind)).toEqual(['chime_storm']);
   });
-  it('hits everything on the walked corridor once each for 18 (half width 0.6 + radius; owner 2026-11-30 widened it from 0.45)', () => {
-    const w = lab(), inLane = dummy(w, 'puffcap', 1.14, -1.5, { active: false }), outLane = dummy(w, 'puffcap', -1.16, -1.5, { active: false });
-    const r = [...step(w, S2), ...until(w, 20)];
-    expect(dealt(r).map((h) => [h[1], h[2]])).toEqual([[inLane.id, 18]]);
-    expect(dealt(r).some((h) => h[1] === outLane.id)).toBe(false);
+  it('rains 7 pulses of 6, 9 ticks apart from tick 28, on every enemy whose circle touches the 4.5 m radius', () => {
+    const w = lab(), near = dummy(w, 'puffcap', 0, -2), edge = dummy(w, 'puffcap', R + 0.55 - 0.01, 0), out = dummy(w, 'puffcap', -(R + 0.55 + 0.01), 0);
+    const r = [...step(w, S2), ...until(w, 120)];
+    expect(of(r, 'attack-pulse').map((x) => [x.tick, x.e.kind, x.e.pulseIndex])).toEqual(PULSES.map((t, i) => [t, 'chime_storm', i]));
+    for (const e of [near, edge]) expect(dealt(r).filter((h) => h[1] === e.id).map((h) => [h[0], h[2]])).toEqual(PULSES.map((t) => [t, 6]));
+    expect(dealt(r).some((h) => h[1] === out.id)).toBe(false);
   });
-  it('stops at an enemy in the way (which it does hit) and nothing beyond it is hit', () => {
-    const w = lab(), blocker = dummy(w, 'puffcap', 0, -1.8), behind = dummy(w, 'puffcap', 0, -3.2, { active: false });
-    const r = [...step(w, S2), ...until(w, 9)];
-    expect(w.player.z).toBeCloseTo(z0 - (1.8 - 0.97), 6);
-    expect(dealt(r).map((h) => h[1])).toEqual([blocker.id]);
-    expect(blocker.hp).toBe(1000 - 18);
-    expect(behind.hp).toBe(1000);
+  it('a dodge during the cast, before tick 10, leaves no circle; the cooldown is spent', () => {
+    const w = lab();
+    const r = [...step(w, S2), ...until(w, 5), ...step(w, D), ...until(w, 120)];
+    expect(of(r, 'field-spawn')).toEqual([]);
+    expect(w.skillCooldown(2).remaining).toBeGreaterThan(0);
   });
-  it('stops at a pillar and at the edge of the walkable area', () => {
-    const w = lab(); Object.assign(w.player, { x: -8.2, z: -73, fx: 0, fz: 1 });
-    step(w, S2); until(w, 18);
-    expect(w.player.z).toBeCloseTo(-70.5 - (0.85 + 0.42), 6);
-    const edge = lab(); edge.player.z = -86.9;
-    step(edge, S2); until(edge, 18);
-    expect(edge.player.z).toBeCloseTo(-76 - (11.5 - 0.42), 5);
-    expect(edge.player.x).toBeCloseTo(x0, 9);
-  });
-  it('has no i-frames, and a dodge in the middle stops the rest of the dash', () => {
-    const w = lab(); enemyHit(w, 5, 9);
-    expect(taken([...step(w, S2), ...until(w, 8)])).toEqual([[5, 9]]);
-    const c = lab(); step(c, S2); until(c, 5);
-    step(c, D, 1, 0); until(c, 40);
-    expect(c.player.z).toBeCloseTo(z0 - 1.0, 9);
-    expect(c.player.x - x0).toBeCloseTo(3.6, 9);
-  });
-  it('does not reach a target hidden right behind the enemy that stopped it, even inside the corridor width', () => {
-    const w = lab(), blocker = dummy(w, 'puffcap', 0, -1.8), hidden = dummy(w, 'puffcap', 0.1, -1.82, { active: false });
-    const r = [...step(w, S2), ...until(w, 18)];
-    expect(Math.hypot(hidden.x - w.player.x, hidden.z - w.player.z)).toBeLessThanOrEqual(0.45 + 0.55); // within reach of the path end
-    expect(dealt(r).map((h) => h[1])).toEqual([blocker.id]);
-  });
-  it('line of sight: a target on the far side of a solid is not reached', () => {
-    expect(segmentCrossesCircle(0, 0, 2, 0, { x: 1, z: 0.1, r: 0.3 })).toBe(true);
-    expect(segmentCrossesCircle(0, 0, 2, 0, { x: 1, z: 0.4, r: 0.3 })).toBe(false);
-    expect(segmentCrossesCircle(0, 0, 2, 0, { x: 3, z: 0, r: 0.5 })).toBe(false);
+  it('the circle keeps raining while the player swings the combo, and it is cleared when the player gets up again', () => {
+    const w = lab(), t = dummy(w, 'puffcap', 0, -2);
+    const r = [...step(w, S2), ...until(w, 30), ...step(w, A), ...until(w, 50)];
+    expect(dealt(r).filter((h) => h[1] === t.id).map((h) => h[0])).toEqual(expect.arrayContaining([28, 37, 46]));
+    expect(w.ns.fields.length).toBe(1);
+    (w as unknown as { respawn(): void }).respawn();
+    expect(w.ns.fields).toEqual([]);
   });
 });
 
@@ -447,7 +431,7 @@ describe('the meter', () => {
     step(w, A); until(w, 12);
     expect(w.ns.meter).toBe(1);
     const s2 = lab(); stunnedBoss(s2, 0, -2.4);
-    step(s2, S2); until(s2, 18);
+    step(s2, S2); until(s2, 60); // two pulses on the stunned boss: still +1 once
     expect(s2.ns.meter).toBe(1);
     const plain = lab(); dummy(plain, 'puffcap', 0, -2);
     step(plain, A); until(plain, 12);
@@ -487,7 +471,7 @@ describe('the pillar windows', () => {
 
 describe('input priority and cancels', () => {
   it('accepts one action per tick: dodge > potion > ult > skill 3 > skill 2 > skill 1 > attack', () => {
-    const order = [D, P, ULT, S3, S2, S1, A], kinds = ['dodge', 'potion', 'lumen_loom', 'resonant_knot', 'shadow_thread', 'echo_needle', 'attack'];
+    const order = [D, P, ULT, S3, S2, S1, A], kinds = ['dodge', 'potion', 'lumen_loom', 'resonant_knot', 'chime_storm', 'echo_needle', 'attack'];
     for (let i = 0; i < order.length; i++) {
       const w = lab(); w.ns.meter = 4; w.player.hp = 60;
       const b = order.slice(i).reduce((x, y) => x | y, 0);
@@ -593,14 +577,6 @@ describe('team A review, round 1', () => {
   const tele = (w: NinjaWorld, t: Partial<Telegraph>) => w.tele.push({ id: 7000 + w.tele.length, owner: 0, atk: { id: 'lab', nameTh: 'lab', shape: 'circle', windup: 1, dmg: 1, r: 1, tipTh: '' },
     enemyTh: 'lab', shape: 'circle', x: 0, z: 0, dx: 0, dz: 1, r: 1, w: 0, cos: 0, t: 1, total: 1, area: true, ...t });
 
-  it('the shadow thread does not cross ground it could not stand on, even when the end of the step is open again', () => {
-    const w = lab(); twoCircles(w, 103.2);
-    Object.assign(w.player, { x: 101.4, z: 100 });
-    step(w, S2, 1, 0); until(w, 4, 1, 0); // first dash tick: 101.4 -> 101.9 would jump the strip 101.58..101.62
-    expect(w.player.x).toBeCloseTo(101.58, 9);
-    until(w, 18, 1, 0);
-    expect(w.player.x).toBeCloseTo(101.58, 9);
-  });
   it('a needle stops at the same kind of strip (scene) instead of flying through it', () => {
     const w = lab(); twoCircles(w, 104);
     Object.assign(w.player, { x: 101.2, z: 100, fx: 1, fz: 0 });
@@ -682,49 +658,6 @@ describe('team A review, round 1', () => {
     (s as unknown as { level: LevelDef }).level = { ...s.level, obstacles: [{ kind: 'rock', x: boss.x, z: boss.z - 0.5e-9, r: boss.r }] }; // the rock 0.5e-9 m farther
     const r = [...step(s, S1), ...until(s, 30)];
     expect([dealt(r), of(r, 'needle-despawn').map((x) => x.e.reason)]).toEqual([[], ['scene']]);
-  });
-  /** two open discs with a 0.02 m strip of no ground between them; `bridge` adds a gated disc over the strip */
-  const strip = (w: NinjaWorld, bridge: boolean | null) => {
-    (w as unknown as { level: LevelDef }).level = { ...w.level, obstacles: [], walkable: [
-      { id: 'a', type: 'circle', x: 100, z: 100, r: 2 }, { id: 'c', type: 'circle', x: 104.02, z: 100, r: 2 },
-      ...(bridge === null ? [] : [{ id: 'g', type: 'circle' as const, x: 102.01, z: 100, r: 0.1, gate: 'g' }])] };
-    if (bridge !== null) w.gates.g = bridge;
-    Object.assign(w.player, { x: 101.4, z: 100 });
-    const t = dummy(w, 'puffcap', 1.17, 0, { active: false }); // centre at 102.57, across the strip
-    return { t, r: [...step(w, S2, 1, 0), ...until(w, 18, 1, 0)] };
-  };
-  it('shadow thread line of sight: ground that is not there, or a closed gate, between the path and a target blocks it (Q10)', () => {
-    const gap = strip(lab(), null);
-    expect(dealt(gap.r)).toEqual([]);
-    const closed = strip(lab(), false);
-    expect(dealt(closed.r)).toEqual([]);
-    const open = strip(lab(), true); // the 0.1 m bridge is too narrow for the body but carries the line of sight
-    expect(dealt(open.r).map((h) => [h[1], h[2]])).toEqual([[open.t.id, 18]]);
-  });
-  it('a hopping puffcap still stops the shadow thread (living enemies block, no exception for the hop)', () => {
-    const w = lab(), h = dummy(w, 'puffcap', 0, -1.8);
-    Object.assign(h, { state: 'hop', st: 1e9, ox: h.x, oz: h.z, tx: h.x, tz: h.z });
-    const r = [...step(w, S2), ...until(w, 9)];
-    expect(w.player.z).toBeCloseTo(z0 - (1.8 - 0.97), 6);
-    expect(dealt(r).map((x) => x[1])).toEqual([h.id]);
-  });
-  it('Auto calls a shadow-thread path clear only when the whole 3 m sweep of a 0.42 m body misses every telegraph and enemy', () => {
-    const clear = (setup: (w: NinjaWorld) => void) => { const w = lab(); setup(w); return w.shadowPathClear(0, -1); };
-    expect(clear(() => {})).toBe(true);
-    // circle between the old sample points (every 0.25 m): touches the swept body at 0.46 - 0.05 <= 0.42, misses at 0.48 - 0.05
-    expect(clear((w) => tele(w, { shape: 'circle', x: x0 + 0.46, z: z0 - 0.125, r: 0.05 }))).toBe(false);
-    expect(clear((w) => tele(w, { shape: 'circle', x: x0 + 0.48, z: z0 - 0.125, r: 0.05 }))).toBe(true);
-    // a thin band beside the path: its near edge at 0.415 m touches the body, at 0.425 m it does not
-    expect(clear((w) => tele(w, { shape: 'line', x: x0 + 0.425, z: z0, dx: 0, dz: -1, r: 3, w: 0.02 }))).toBe(false);
-    expect(clear((w) => tele(w, { shape: 'line', x: x0 + 0.435, z: z0, dx: 0, dz: -1, r: 3, w: 0.02 }))).toBe(true);
-    // a cone pointing at the path from 2 m away: 1.6 m reaches within 0.4 m, 1.5 m leaves 0.5 m; pointing away only its 1.2 m core counts
-    expect(clear((w) => tele(w, { shape: 'cone', x: x0 + 2, z: z0 - 1.5, dx: -1, dz: 0, r: 1.6, cos: 0.5 }))).toBe(false);
-    expect(clear((w) => tele(w, { shape: 'cone', x: x0 + 2, z: z0 - 1.5, dx: -1, dz: 0, r: 1.5, cos: 0.5 }))).toBe(true);
-    expect(clear((w) => tele(w, { shape: 'cone', x: x0 + 2, z: z0 - 1.5, dx: 1, dz: 0, r: 1.6, cos: 0.5 }))).toBe(true);
-    // living enemies on the way, hopping or not; a dead one does not count
-    expect(clear((w) => dummy(w, 'puffcap', 0.5, -2))).toBe(false);
-    expect(clear((w) => { const h = dummy(w, 'puffcap', 0.5, -2); h.state = 'hop'; })).toBe(false);
-    expect(clear((w) => { dummy(w, 'puffcap', 0.5, -2).alive = false; })).toBe(true);
   });
   it('Auto chooses after this tick\'s ends: an expired mark or a finished action is already gone when it looks', () => {
     const w = lab(), t = dummy(w, 'puffcap', 8, 0, { active: false });

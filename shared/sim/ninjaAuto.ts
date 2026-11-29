@@ -1,11 +1,10 @@
 // Auto for `ninja-roam-1` (DES-007 §3.3): the same controller as auto.ts (zones, targets, walking, manual input wins, off in the boss
 // area) with the ninja's skill rule: knot (3) when a stunned target is inside its arc -> needle (1) when a target is on the needle's
-// line and no mark is out -> shadow thread (2, only when the player switched it on) when its whole path is clear of scenery and
-// telegraphs and a target is in its corridor -> combo. Dodge, potion and the ult stay manual.
+// line and no mark is out -> chime storm (2, only when the player switched it on) when a target stands well inside its circle
+// (owner 2026-11-30; team B in team A's place, ADR-016) -> combo. Dodge, potion and the ult stay manual.
 import { NINJA } from '../data/tuning.ts';
 import { BTN } from './input.ts';
 import { len } from './math.ts';
-import { segDist2 } from './ninjaGeom.ts';
 import { AutoState } from './auto.ts';
 import type { World, Actor } from './world.ts';
 import type { NinjaWorld } from './ninjaWorld.ts';
@@ -21,9 +20,8 @@ export class NinjaAuto extends AutoState {
     if (sk[2] && nw.ready(3) && foes.some((e) => e.state === 'stunned' && inArc(p, fx, fz, N.knot.range, N.knot.cosHalf, e))) return BTN.SKILL3;
     if (sk[0] && nw.ready(1) && !nw.ns.mark && foes.some((e) => onLine(p, fx, fz, N.needle.stepM * N.needle.moves, N.needle.radius, e))) return BTN.SKILL;
     if (sk[1] && nw.ready(2)) {
-      const L = N.shadow.stepM * (N.shadow.lastDashTick - N.shadow.firstDashTick + 1);
-      const inLane = (e: Actor) => { const R = N.shadow.halfWidth + e.r; return segDist2(p.x, p.z, p.x + fx * L, p.z + fz * L, e.x, e.z) <= R * R; };
-      if (foes.some(inLane) && nw.shadowPathClear(fx, fz)) return BTN.SKILL2;
+      const R = N.storm.radius * 0.6; // inside 60 % of the radius: it will most likely stay in the rain a few pulses
+      if (foes.some((e) => len(e.x - p.x, e.z - p.z) <= R + e.r)) return BTN.SKILL2;
     }
     return 0;
   }

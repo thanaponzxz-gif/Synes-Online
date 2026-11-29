@@ -50,7 +50,7 @@ describe('whole ninja runs', () => {
 });
 
 describe('Auto with the ninja', () => {
-  it('fights with the combo and the needle; never dodges, drinks, uses the ult, or the shadow thread while it is off', () => {
+  it('fights with the combo and the needle; never dodges, drinks, uses the ult, or the chime storm while it is off', () => {
     const w = createWorld(3, undefined, NINJA_RULESET) as NinjaWorld, kinds = new Set<string>();
     const ev: SimEvent[] = [];
     for (let i = 0; i < 30 * 40 && !w.finished; i++) {
@@ -59,7 +59,7 @@ describe('Auto with the ninja', () => {
     }
     expect(kinds.has('attack')).toBe(true);
     expect(kinds.has('echo_needle')).toBe(true);
-    for (const k of ['dodge', 'potion', 'lumen_loom', 'shadow_thread']) expect(kinds.has(k), k).toBe(false);
+    for (const k of ['dodge', 'potion', 'lumen_loom', 'chime_storm']) expect(kinds.has(k), k).toBe(false);
     expect(ev.some((e) => e.t === 'death')).toBe(true);
   });
 });

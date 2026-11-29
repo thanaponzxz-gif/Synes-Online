@@ -12,7 +12,7 @@ import { DEFAULT_RULESET, comboFor, levelFor, enemiesFor, isNinja, type Ruleset,
 export interface DefeatCause { enemyTh: string; attackTh: string; tipTh: string; attackId: string; }
 
 /** `ninja-roam-1` actions (DES-007 §3) */
-export type NinjaActionKind = 'attack' | 'dodge' | 'potion' | 'echo_needle' | 'shadow_thread' | 'resonant_knot' | 'lumen_loom';
+export type NinjaActionKind = 'attack' | 'dodge' | 'potion' | 'echo_needle' | 'shadow_thread' | 'chime_storm' | 'resonant_knot' | 'lumen_loom';
 
 /** What a `ninja-roam-1` hit came from (DES-007 §8.3): the renderer picks sparks / camera from these, never from the pose. */
 export interface HitSource {
@@ -48,6 +48,9 @@ export type SimEvent =
   | { t: 'action-start'; id: number; kind: NinjaActionKind; step: number; startTick: number; x: number; z: number; fx: number; fz: number }
   | { t: 'action-cancel'; id: number; kind: NinjaActionKind; tick: number }
   /** a damage moment of an action, sent even when it hits nothing (x,z = origin; shadow_thread: the walked segment x,z -> ex,ez) */
+  /** skill 2 chime_storm: its magic circle appeared (centre x,z, radius r) / is gone */
+  | { t: 'field-spawn'; id: number; actionId: number; tick: number; x: number; z: number; r: number }
+  | { t: 'field-end'; id: number; tick: number; reason: 'time' | 'respawn' }
   | { t: 'attack-pulse'; actionId: number; kind: NinjaActionKind; pulseIndex: number; tick: number; x: number; z: number; fx: number; fz: number; ex?: number; ez?: number }
   | { t: 'needle-spawn'; id: number; actionId: number; tick: number; x: number; z: number; dx: number; dz: number }
   | { t: 'needle-move'; id: number; x: number; z: number }

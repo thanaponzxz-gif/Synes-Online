@@ -9,31 +9,30 @@
 // enemy damage on the player (by source actor id; a source killed this tick does nothing) -> meter, triggers.
 //
 // The fields the renderer / HUD / Auto / test bot already read (`ps`) are mirrored from `ns` at the end of every tick.
-import { NINJA, TICK, CONE_INNER_R, type AttackDef } from '../data/tuning.ts';
+import { NINJA, TICK, type AttackDef } from '../data/tuning.ts';
 import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph } from './world.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
 import { len, norm, dist, dist2 } from './math.ts';
 import { NINJA_RULESET, type NinjaRuleset } from './ruleset.ts';
-import { rayCircle, segClosest, segDist2, segmentCrossesCircle, walkReach, sweepTouchesTele } from './ninjaGeom.ts';
+import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
 
 const N = NINJA;
-const SKILL_CD = [N.needle.cdTicks, N.shadow.cdTicks, N.knot.cdTicks] as const;
+const SKILL_CD = [N.needle.cdTicks, N.storm.cdTicks, N.knot.cdTicks] as const;
 const freshNeedles = (): number[] => Array.from({ length: N.needle.charges }, () => 0);
-const DASH_TICKS = N.shadow.lastDashTick - N.shadow.firstDashTick + 1;
 
 export interface NinjaAction {
   id: number; kind: NinjaActionKind; step: number; start: number; end: number;
-  /** where it started, and the direction it is locked to (dodge / shadow_thread: the dash direction) */
+  /** where it started, and the direction it is locked to (dodge: the dash direction) */
   x: number; z: number; fx: number; fz: number;
   /** dodge: a perfect was already given for this dodge */
   perfect: boolean;
-  /** shadow_thread: the path hit something and the dash is over; targets already hit; the segment walked this tick */
-  blocked: boolean; hit: number[]; seg: { x0: number; z0: number; x1: number; z1: number; blocker: number } | null;
   /** the meter already gave its +1 for this action hitting a stunned target */
   stunGain: boolean;
 }
+/** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
+export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
 export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; }
 interface Hurt { src: number; dmg: number; enemyTh: string; atk: AttackDef; token: number | null; }
 
@@ -50,6 +49,7 @@ export class NinjaWorld extends World {
     /** one sound mark per player */
     mark: null as { target: number; at: number } | null,
     needles: [] as Needle[],
+    fields: [] as Field[],
     down: false, downTick: 0,
     dodgeReadyAt: 0,
     /** skill 1..3 are ready when tick >= readyAt[slot - 1]; for skill 1 that is the earliest of needleAt */
@@ -88,7 +88,7 @@ export class NinjaWorld extends World {
     this.hurtQ = []; this.meterGain = 0; this.died = false;
     if (ns.down) { // the world waits; needles already flying go on (damage only)
       if (edges & BTN.RETRY && now - ns.downTick >= N.retryTicks) this.respawn();
-      else for (const n of ns.needles.slice()) this.moveNeedle(n, now);
+      else this.sources(null, now);
       this.mirror(now); this.tick++;
       return this.events;
     }
@@ -155,8 +155,8 @@ export class NinjaWorld extends World {
       ns.readyAt[2] = now + N.knot.cdTicks;
       this.face(aim); this.begin('resonant_knot', 0, N.knot.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL2 && now >= ns.readyAt[1]) {
-      ns.readyAt[1] = now + N.shadow.cdTicks;
-      this.face(aim); this.begin('shadow_thread', 0, N.shadow.end, aim[0], aim[1], now);
+      ns.readyAt[1] = now + N.storm.cdTicks;
+      this.face(aim); this.begin('chime_storm', 0, N.storm.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) {
       const i = ns.needleAt.indexOf(Math.min(...ns.needleAt)); // the needle that has been ready longest
       ns.needleAt[i] = now + N.needle.cdTicks; ns.readyAt[0] = Math.min(...ns.needleAt);
@@ -186,7 +186,7 @@ export class NinjaWorld extends World {
 
   protected begin(kind: NinjaActionKind, step: number, end: number, fx: number, fz: number, now: number): NinjaAction {
     const p = this.player;
-    const a: NinjaAction = { id: this.ns.seq++, kind, step, start: now, end, x: p.x, z: p.z, fx, fz, perfect: false, blocked: false, hit: [], seg: null, stunGain: false };
+    const a: NinjaAction = { id: this.ns.seq++, kind, step, start: now, end, x: p.x, z: p.z, fx, fz, perfect: false, stunGain: false };
     this.ns.action = a;
     this.events.push({ t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz });
     return a;
@@ -221,35 +221,13 @@ export class NinjaWorld extends World {
     ps.moving = ml > 0.15;
     if (a?.kind === 'dodge') {
       if (now - a.start <= N.dodge.lastMoveTick) { p.x += a.fx * N.dodge.stepM; p.z += a.fz * N.dodge.stepM; }
-    } else if (a?.kind === 'shadow_thread') {
-      a.seg = null;
-      const k = now - a.start;
-      if (!a.blocked && k >= N.shadow.firstDashTick && k <= N.shadow.lastDashTick) this.shadowStep(a);
     } else if (!a || a.kind === 'attack' || a.kind === 'potion') {
       const sp = N.speed * (!a ? 1 : a.kind === 'attack' ? N.combo.moveMul : N.potion.moveMul);
       p.x += mx * sp * TICK; p.z += mz * sp * TICK;
       if (!a && ps.moving) this.face(norm(mx, mz));
-    } // skills 1 / 3 and the ult: no walking
+    } // skills 1-3 and the ult: no walking
     this.pushFromPillars(p); this.pushFromObstacles(p);
     [p.x, p.z] = this.clampWalk(p.x, p.z, p.r);
-  }
-
-  /** shadow_thread, one dash tick: sweep the player's circle along the locked direction; scenery, pillars, the edge of the walkable
-   *  ground and living enemies stop it (ties: scenery first). Once stopped the dash is over. */
-  protected shadowStep(a: NinjaAction) {
-    const p = this.player, sx = p.x, sz = p.z, L: number = N.shadow.stepM;
-    let t = L, blocker = 0;
-    for (const o of this.level.obstacles) t = Math.min(t, rayCircle(sx, sz, a.fx, a.fz, o.x, o.z, o.r + p.r));
-    for (const pl of this.pillars) if (pl.alive) t = Math.min(t, rayCircle(sx, sz, a.fx, a.fz, pl.x, pl.z, pl.r + p.r));
-    t = this.walkLimit(sx, sz, a.fx, a.fz, t, p.r);
-    for (const e of this.actors) {
-      if (e.kind === 'player' || !e.alive) continue; // every living enemy blocks, a hopping puffcap too (team A, DES-009 §10.5)
-      const te = rayCircle(sx, sz, a.fx, a.fz, e.x, e.z, e.r + p.r);
-      if (te < t) { t = te; blocker = e.id; }
-    }
-    if (t < L) a.blocked = true;
-    p.x = sx + a.fx * t; p.z = sz + a.fz * t;
-    a.seg = { x0: sx, z0: sz, x1: p.x, z1: p.z, blocker };
   }
 
   /** how far (<= L) a circle of radius r can go from (sx,sz) along (dx,dz) and stand on open walkable ground all the way */
@@ -290,12 +268,17 @@ export class NinjaWorld extends World {
   }
 
   // ---------------------------------------------------------------- 5. player pulses and needles
-  protected pulses(now: number) {
-    const a = this.ns.action, flying = this.ns.needles.slice(); // a needle released this tick first moves next tick
-    let i = 0;
-    while (i < flying.length && (!a || flying[i].id < a.id)) this.moveNeedle(flying[i++], now);
-    if (a) this.actionPulse(a, now);
-    while (i < flying.length) this.moveNeedle(flying[i++], now);
+  protected pulses(now: number) { this.sources(this.ns.action, now); }
+
+  /** flying needles, standing fields and the running action, older source (lower id) first; a needle or a field made this tick
+   *  first acts next tick */
+  protected sources(a: NinjaAction | null, now: number) {
+    const src: { id: number; run: () => void }[] = [];
+    for (const n of this.ns.needles) src.push({ id: n.id, run: () => this.moveNeedle(n, now) });
+    for (const f of this.ns.fields) src.push({ id: f.id, run: () => this.fieldPulse(f, now) });
+    if (a) src.push({ id: a.id, run: () => this.actionPulse(a, now) });
+    src.sort((x, y) => x.id - y.id);
+    for (const q of src) q.run();
   }
 
   protected actionPulse(a: NinjaAction, now: number) {
@@ -313,9 +296,14 @@ export class NinjaWorld extends World {
           this.events.push({ t: 'needle-spawn', id: n.id, actionId: a.id, tick: now, x: n.x, z: n.z, dx: n.dx, dz: n.dz });
         }
         break;
-      case 'shadow_thread':
-        if (a.seg) this.corridorPulse(a, k - N.shadow.firstDashTick, now);
+      case 'chime_storm':
+        if (k === N.storm.spawnTick) {
+          const f: Field = { id: this.ns.seq++, actionId: a.id, x: a.x, z: a.z, at: now, stunGain: false };
+          this.ns.fields.push(f);
+          this.events.push({ t: 'field-spawn', id: f.id, actionId: a.id, tick: now, x: f.x, z: f.z, r: N.storm.radius });
+        }
         break;
+      case 'shadow_thread': break;
       case 'resonant_knot':
         if (k === N.knot.hit) this.areaPulse(a, 0, a.x, a.z, N.knot.range, N.knot.cosHalf, N.knot.dmg, now);
         break;
@@ -347,22 +335,21 @@ export class NinjaWorld extends World {
     this.deal(a.id, a.kind, idx, targets, base, true, a, now);
   }
 
-  /** shadow_thread: the segment walked this tick, widened by halfWidth + the target's radius; each target once per action; nothing
-   *  is reached through scenery, a pillar, the enemy that stopped the dash, or across ground that is not there (lineBlocked) */
-  protected corridorPulse(a: NinjaAction, idx: number, now: number) {
-    const s = a.seg!;
-    this.events.push({ t: 'attack-pulse', actionId: a.id, kind: a.kind, pulseIndex: idx, tick: now, x: s.x0, z: s.z0, fx: a.fx, fz: a.fz, ex: s.x1, ez: s.z1 });
-    const targets: Actor[] = [];
-    for (const e of this.actors) {
-      if (!this.hittable(e) || a.hit.includes(e.id)) continue;
-      const R = N.shadow.halfWidth + e.r;
-      if (segDist2(s.x0, s.z0, s.x1, s.z1, e.x, e.z) > R * R) continue;
-      const [qx, qz] = segClosest(s.x0, s.z0, s.x1, s.z1, e.x, e.z);
-      if (this.lineBlocked(qx, qz, e.x, e.z, s.blocker !== e.id ? s.blocker : 0)) continue;
-      targets.push(e);
-    }
-    for (const e of targets) a.hit.push(e.id);
-    this.deal(a.id, a.kind, idx, targets, N.shadow.dmg, true, a, now);
+  /** chime_storm field: on pulse ticks every enemy whose circle touches the radius takes a hit (the rain falls from above: no line
+   *  of sight); after the owner fell it still hurts but gives no meter; gone `life` ticks after it appeared */
+  protected fieldPulse(f: Field, now: number) {
+    const S = N.storm, k = now - f.at, j = k - S.firstPulse;
+    if (k >= S.life) { this.removeField(f, 'time', now); return; }
+    if (j < 0 || j % S.every !== 0 || j / S.every >= S.pulses) return;
+    const idx = j / S.every, R = S.radius;
+    this.events.push({ t: 'attack-pulse', actionId: f.actionId, kind: 'chime_storm', pulseIndex: idx, tick: now, x: f.x, z: f.z, fx: 0, fz: 0 });
+    const targets = this.actors.filter((e) => this.hittable(e) && dist2(e.x, e.z, f.x, f.z) <= (R + e.r) * (R + e.r));
+    this.deal(f.actionId, 'chime_storm', idx, targets, S.dmg, true, this.ns.down ? null : f, now);
+  }
+
+  protected removeField(f: Field, reason: 'time' | 'respawn', now: number) {
+    this.ns.fields = this.ns.fields.filter((x) => x !== f);
+    this.events.push({ t: 'field-end', id: f.id, tick: now, reason });
   }
 
   /** a straight line (radius 0) is blocked: it leaves open ground on the way (the walkable edge, a closed gate; team A Q10, DES-009
@@ -499,6 +486,7 @@ export class NinjaWorld extends World {
 
   protected override respawn() {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
+    for (const f of this.ns.fields.slice()) this.removeField(f, 'respawn', this.tick);
     super.respawn();
     Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], needleAt: freshNeedles(), lastStep: -1, chainUntil: 0, bufAttack: -1e9 });
     this.setMeter(0);
@@ -507,19 +495,6 @@ export class NinjaWorld extends World {
   protected override refillAtSpring() { this.ns.potions = N.potion.charges; }
 
   // ---------------------------------------------------------------- Auto helper
-  /** Auto (DES-007 §3.3; team A, DES-009 §10.5): would a shadow_thread from here along (fx,fz) run its whole 3 m past scenery,
-   *  pillars, the ground's edge and every living enemy, with the player's whole body (0.42 m) never touching the drawn shape of a
-   *  telegraph that is up, anywhere along the way (continuous, not sampled)? */
-  shadowPathClear(fx: number, fz: number): boolean {
-    const p = this.player, L = N.shadow.stepM * DASH_TICKS, ex = p.x + fx * L, ez = p.z + fz * L;
-    for (const o of this.level.obstacles) if (rayCircle(p.x, p.z, fx, fz, o.x, o.z, o.r + p.r) < L) return false;
-    for (const pl of this.pillars) if (pl.alive && rayCircle(p.x, p.z, fx, fz, pl.x, pl.z, pl.r + p.r) < L) return false;
-    if (this.walkLimit(p.x, p.z, fx, fz, L, p.r) < L) return false;
-    for (const e of this.actors) if (e.kind !== 'player' && e.alive && rayCircle(p.x, p.z, fx, fz, e.x, e.z, e.r + p.r) < L) return false;
-    for (const t of this.tele) if (sweepTouchesTele(p.x, p.z, ex, ez, p.r, t, CONE_INNER_R)) return false;
-    return true;
-  }
-
   // ---------------------------------------------------------------- the mirror for old readers
   /** `ps` as the renderer, HUD, Auto and the test bot read it. `now` = the tick just simulated (-1 before the first). */
   protected mirror(now: number) {

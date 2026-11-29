@@ -78,7 +78,7 @@ function hitMask(clip: string, k: number): number {
 }
 
 const SKILL_CLIP: Record<string, string> = {
-  echo_needle: 'skill_echo_needle', shadow_thread: 'skill_shadow_thread', resonant_knot: 'skill_resonant_knot', lumen_loom: 'ult_lumen_loom', potion: 'potion',
+  echo_needle: 'skill_echo_needle', shadow_thread: 'skill_shadow_thread', chime_storm: 'skill_echo_needle', resonant_knot: 'skill_resonant_knot', lumen_loom: 'ult_lumen_loom', potion: 'potion',
 };
 const STAND = ['idle', 'ready', 'walk', 'run'] as const;
 type Weights = [number, number, number, number];

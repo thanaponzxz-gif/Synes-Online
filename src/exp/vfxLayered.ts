@@ -5,7 +5,11 @@
 // events and from NINJA in tuning.ts. Every size / count / time / alpha below is team B's temporary choice (REQ-016, for team A).
 //   resonant_knot  -> "Prismatic Wind Slash": gather ring + orbiting leaves (prep), layered crescent on the sim's arc, leaf burst, ground ring
 //   lumen_loom     -> "Astral Bloom": ground sigil of the sim's range, a shock ring + crystal petals in the sim's cone per pulse, a beam on the last
-//   shadow_thread  -> "Petalstep": a soft streak on each walked piece and petals that lift from it
+//   shadow_thread  -> "Petalstep": a soft streak on each walked piece and petals that lift from it (no button casts it since 2026-11-30)
+//   chime_storm    -> "Chime Tempest" (skill 2 since owner 2026-11-30, after a fire-rain concept recoloured to Synes): gather ring
+//                     while casting, the circle grows to the sim's radius, a turning rune ring, a halo above, crystal rain landing
+//                     on each pulse with a wave ring, then it fades. Everything on the ground is lumen / violet / lumen-white so it never reads as a warning (gold looked
+//                     like the orange warning ring next to it in the 2026-11-30 check); blossom only on the crystals in the air.
 // ONE pre-allocated batch (normal alpha blending: additive light washed out on the bright sand and grass of the meadow) = +1 draw call (DES-007 §3.4 ceiling +5 / +3, ninjaFx uses 1). renderOrder 4 with depth test: under the
 // DES-007 VFX (5) and under every telegraph (10, no depth test), so a warning always draws over it (ADR-005).
 // Low tier: rings / arcs / sigil / beam only, no particles, no soft ground glows. Reduced motion: no particles and no growing rings.
@@ -20,7 +24,7 @@ import { NINJA } from '../../shared/data/tuning.ts';
 type V3 = [number, number, number];
 type C4 = [number, number, number, number];
 const rgb = (hex: number): V3 => { const c = new Color(hex); return [c.r, c.g, c.b]; };
-const C = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), teal: rgb(0x2bb3a3), hi: rgb(0xc6faf6), orchid: rgb(0xd395e2) };
+const C = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), teal: rgb(0x2bb3a3), hi: rgb(0xc6faf6), orchid: rgb(0xd395e2), gold: rgb(0xffc857), blossom: rgb(0xff9ec7) };
 const PRISM: V3[] = [C.lumen, C.violet, C.orchid, C.hi, C.violet, C.lumen];
 const prism = (k: number): V3 => { const x = (((k % 1) + 1) % 1) * (PRISM.length - 1), i = Math.floor(x), f = x - i, a = PRISM[i], b = PRISM[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
 /** GAIN: team B, temporary, alpha boost so the layers read on the bright meadow */
@@ -44,6 +48,9 @@ export const LFX = {
   // skill 1 Echo Needle (owner 2026-11-30 "สกิล1 ปรับใหม่เอาสวยๆหน่อย"): launch flash, prism comet trail, crystal head, shatter on hit
   needle: { y: 1.0, trailLife: 8, trailW: [0.48, 0.3, 0.12], headLen: 0.85, headWid: 0.22, launchLife: 7, launchR: [0.25, 1.0],
     motes: 2, moteLife: 12, impactLife: 11, impactShards: 9, impactR: [0.25, 1.3], impactSpeed: 2.6 },
+  // skill 2 Chime Tempest (owner 2026-11-30 "ปรับจากสกิล2 เป็นเวทวง"): times in ticks, sizes in m, team B temporary
+  storm: { gather: [1.7, 0.45], ringW: 0.13, rune: [0.7, 0.46], runeSpin: 0.012, skyY: 5.2, skyR: 0.72, shards: 11, fall: 7, jitter: 5,
+    shardLen: 0.9, shardWid: 0.13, impactLife: 9, impactR: 0.55, waveLife: 9, fade: 6 },
 } as const;
 
 interface Arc { x: number; z: number; fx: number; fz: number; }
@@ -60,6 +67,8 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   const needles = new Map<number, { pts: { x: number; z: number; at: number }[]; dx: number; dz: number; end: number; n: number }>();
   const launches: { x: number; z: number; dx: number; dz: number; at: number }[] = [], impacts: { x: number; z: number; dx: number; dz: number; at: number; n: number }[] = [];
   let needleN = 0;
+  let cast: { id: number; x: number; z: number; start: number; end: number } | null = null;
+  let storm: { id: number; x: number; z: number; at: number; end: number; pulses: number[] } | null = null;
   const last = { tris: 0 };
 
   // ---------- drawing helpers (all into the one batch) ----------
@@ -257,6 +266,55 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     }
   }
 
+  function drawStorm() {
+    const S = LFX.storm, NS = NINJA.storm, R = NS.radius;
+    if (cast) {
+      const k = (t - cast.start) / NS.spawnTick;
+      if (t >= cast.end || k >= 1) cast = null;
+      else if (k >= 0) {
+        const r = still ? S.gather[1] : S.gather[0] + (S.gather[1] - S.gather[0]) * k, a = 0.4 + 0.5 * k;
+        ring(cast.x, cast.z, r, 0.1, C.violet, a);
+        ring(cast.x, cast.z, r * 0.6, 0.05, C.hi, a * 0.7);
+        if (!low && !still) for (let i = 0; i < 5; i++) glint([cast.x + Math.cos(i * 1.257 + k * 3) * r, 0.3 + 1.4 * k + 0.2 * H(i, 60), cast.z + Math.sin(i * 1.257 + k * 3) * r], 0.16, C.lumen, a);
+      }
+    }
+    if (!storm) return;
+    const o = storm, age = t - o.at, lastPulse = NS.firstPulse + NS.every * (NS.pulses - 1);
+    if (age < 0) return;
+    if (t >= o.end || age >= NS.life) { storm = null; return; }
+    const form = sat(age / NS.firstPulse), grow = still ? 1 : 1 - (1 - form) * (1 - form), out = sat(1 - (age - lastPulse) / (NS.life - lastPulse));
+    const a = Math.min(still ? form : 1, out) * (age < 2 ? age / 2 : 1);
+    // the ground: soft fill, the boundary at the sim's radius, a thin inner edge
+    disc(o.x, o.z, R * grow, C.violet, 0.08 * a, C.lumen, 0.16 * a);
+    ring(o.x, o.z, R * grow, S.ringW, C.lumen, 0.85 * a);
+    ring(o.x, o.z, R * grow - 0.28, 0.04, C.hi, 0.5 * a);
+    // the rune ring: two turning curves and six rune glints
+    const spin = age * S.runeSpin * (still ? 0 : 1) * TAU;
+    polar(o.x, o.z, spin, 0.045, C.violet, 0.75 * a * form, (th) => R * S.rune[0] * grow * (1 + 0.07 * Math.cos(6 * th)));
+    polar(o.x, o.z, -spin * 1.6, 0.035, C.hi, 0.7 * a * form, (th) => R * S.rune[1] * grow * (1 + 0.1 * Math.cos(9 * th)), 64);
+    if (!low) for (let i = 0; i < 6; i++) { const th = spin + i * TAU / 6, rr = R * S.rune[0] * grow; glint([o.x + Math.cos(th) * rr, 0.12, o.z + Math.sin(th) * rr], 0.28, C.lumen, 0.8 * a * form, spin); }
+    // the halo the rain falls from
+    ring(o.x, o.z, R * S.skyR * grow, 0.1, C.violet, 0.4 * a, S.skyY, low ? 24 : 32);
+    // each pulse: a wave ring, crystals landing around the pulse tick, a glint where each lands
+    for (let j = 0; j < NS.pulses; j++) {
+      const P = o.at + NS.firstPulse + NS.every * j, wk = (t - P) / S.waveLife;
+      if (wk >= 0 && wk < 1) ring(o.x, o.z, still ? R * 0.9 : R * (0.25 + 0.75 * wk), 0.16, wk < 0.4 ? C.hi : C.violet, 0.7 * (1 - wk) * out);
+      if (low || still) continue;
+      for (let i = 0; i < S.shards; i++) {
+        const sd = j * 31 + i, u = R * 0.94 * Math.sqrt(H(sd, 50)), th = TAU * H(sd, 51), land = P + (H(sd, 52) - 0.5) * S.jitter;
+        const lx = o.x + Math.cos(th) * u, lz = o.z + Math.sin(th) * u, fk = (t - (land - S.fall)) / S.fall;
+        const c = i % 3 === 0 ? C.blossom : i % 3 === 1 ? C.violet : C.lumen;
+        if (fk >= 0 && fk < 1) {
+          const y = S.skyY * (1 - fk * fk);
+          leaf([lx, y + S.shardLen, lz], [0, -1, 0], [F.r.x, F.r.y, F.r.z], S.shardLen, S.shardWid, c, 0.85 * out);
+        } else if (fk >= 1) {
+          const ik = (t - land) / S.impactLife;
+          if (ik < 1) glint([lx, 0.15, lz], S.impactR * (1 - ik * 0.5), c === C.blossom ? C.violet : c, 0.9 * (1 - ik) * out, sd);
+        }
+      }
+    }
+  }
+
   function drawNeedles() {
     const N = LFX.needle, y = N.y;
     // launch: a small ring opening on the ground and a 4-point flash at hand height
@@ -328,6 +386,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
       if (knot) drawKnot();
       if (loom) drawLoom();
       if (segs.length) drawShadow();
+      if (cast || storm) drawStorm();
       if (needles.size || launches.length || impacts.length) drawNeedles();
     }
     last.tris = buf.n;
@@ -335,7 +394,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   };
   let on = true;
   (window as unknown as Record<string, unknown>).__layeredFx = {
-    snapshot: () => ({ tris: last.tris, cap: LFX.maxTris, knot: !!knot, loom: !!loom, segs: segs.length, low, still }),
+    snapshot: () => ({ tris: last.tris, cap: LFX.maxTris, knot: !!knot, loom: !!loom, segs: segs.length, storm: !!storm, low, still }),
     /** QA: draw calls of this very frame with and without the layered batch */
     calls: () => {
       const r = view.renderer, n = () => { r.render(view.scene, view.camera); return r.info.render.calls; };
@@ -347,7 +406,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
 
   return {
     blade: () => inner.blade?.() ?? null,
-    onRun(w) { world = w; knot = null; loom = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; inner.onRun(w); },
+    onRun(w) { world = w; knot = null; loom = null; cast = null; storm = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; inner.onRun(w); },
     afterStep(w, events: readonly SimEvent[]) {
       inner.afterStep(w, events);
       for (const e of events) {
@@ -355,10 +414,14 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
           case 'action-start':
             if (e.kind === 'resonant_knot') knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, cancel: Infinity };
             if (e.kind === 'lumen_loom') loom = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, pulses: [], end: Infinity };
+            if (e.kind === 'chime_storm') cast = { id: e.id, x: e.x, z: e.z, start: e.startTick, end: Infinity };
             break;
+          case 'field-spawn': storm = { id: e.id, x: e.x, z: e.z, at: e.tick, end: Infinity, pulses: [] }; break;
+          case 'field-end': if (storm && storm.id === e.id && e.reason === 'respawn') storm = null; break;
           case 'action-cancel':
             if (knot && knot.id === e.id && knot.hit === Infinity) knot.cancel = e.tick;
             if (loom && loom.id === e.id) loom.end = Math.min(loom.end, e.tick);
+            if (cast && cast.id === e.id) cast = null;
             break;
           case 'attack-pulse':
             if (e.kind === 'shadow_thread' && e.ex !== undefined && e.ez !== undefined) { if (Math.hypot(e.ex - e.x, e.ez - e.z) > 1e-6) segs.push({ x0: e.x, z0: e.z, x1: e.ex, z1: e.ez, at: e.tick, n: segN++ }); }
@@ -381,7 +444,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
             if (e.reason === 'hit' || e.reason === 'scene') impacts.push({ x: p.x, z: p.z, dx: nd.dx, dz: nd.dz, at: w.tick - 1, n: nd.n });
             break;
           }
-          case 'respawn': knot = null; loom = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; break;
+          case 'respawn': knot = null; loom = null; cast = null; storm = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; break;
         }
       }
     },
