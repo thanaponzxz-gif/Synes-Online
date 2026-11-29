@@ -146,7 +146,7 @@ const qaLog: { t: number; e: string }[] = [];
     if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=1 = the DES-002 buttons, for before/after
     if (!Q.has('placeholder')) seyrin = await (await import('./seyrin/ninjaHero.ts')).loadSeyrinHero(view, say, heroChoiceFor(import.meta.env.DEV, __SEYRIN_PUBLIC__, Q)); // ?hero=hero002: DES-011 trial, dev server only
     if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
-    if (seyrin && Q.get('vfx3d') === '1') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // exp REQ-016: layered skill VFX, opt-in, render only
+    if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
   }
   if (Q.has('bot') || Q.has('autostart')) startGame();
@@ -172,8 +172,11 @@ async function newRun() {
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it
   world = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset) : new World(seed, variant, ruleset);
-  if (!ticket && Q.has('dense')) {
-    (await import('./exp/denseMonsters.ts')).addDense(world, +Q.get('dense')!);
+  // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
+  // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
+  const dense = Q.has('dense') ? +Q.get('dense')! : NINJA_OK && isNinja(ruleset) ? 2 : 0;
+  if (!ticket && dense > 0) {
+    (await import('./exp/denseMonsters.ts')).addDense(world, dense);
     if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib()) ? lib.makeMonlib : null; } // ?monlib=0 = the current models
   } // EXPERIMENT REQ-015: offline only, off by default
   log = new InputLog();
