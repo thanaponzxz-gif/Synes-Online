@@ -124,11 +124,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (min-width: 1300px) and (min-height: 720px) { :root { --s: 1.65; } }
 @media (min-width: 1600px) and (min-height: 860px) { :root { --s: 2; } }
 .act { width: calc(var(--d) * var(--s) * 1px); height: calc(var(--d) * var(--s) * 1px); right: calc(var(--sr) + var(--r) * var(--s) * 1px); bottom: calc(var(--sb) + var(--b) * var(--s) * 1px); }
-#btn-attack { --d: 86; --r: 49; --b: 54; }
-#btn-skill { --d: 57; --r: 342; --b: 15; }
-#btn-skill2 { --d: 57; --r: 276; --b: 15; }
-#btn-skill3 { --d: 57; --r: 210; --b: 15; }
-#btn-ult { --d: 52; --r: 147; --b: 17; }
+/* owner 2026-11-30 "ปรับให้ใหญ่ขึ้นหน่อย พวก ui สกิล และตี" (team B sizes, landscape only): attack 86 -> 100 (same centre), skills 57 -> 64,
+   ult 52 -> 58, 8 apart; skill 1's left edge moves 25 units left (471 px on 844 wide, clear of the player). Portrait keeps the old sizes below. */
+#btn-attack { --d: 100; --r: 42; --b: 47; }
+#btn-skill { --d: 64; --r: 360; --b: 11; }
+#btn-skill2 { --d: 64; --r: 288; --b: 11; }
+#btn-skill3 { --d: 64; --r: 216; --b: 11; }
+#btn-ult { --d: 58; --r: 150; --b: 14; }
+/* narrow landscape phones (667 x 375 measured): the bigger row reached the player's feet, so they keep the old sizes */
+@media (orientation: landscape) and (max-width: 759px) {
+  #btn-attack { --d: 86; --r: 49; --b: 54; } #btn-skill { --d: 57; --r: 342; --b: 15; } #btn-skill2 { --d: 57; --r: 276; --b: 15; }
+  #btn-skill3 { --d: 57; --r: 210; --b: 15; } #btn-ult { --d: 52; --r: 147; --b: 17; }
+}
+/* PC-size screens (1366 x 768 measured, --s 1.65): the 64 row reached the player's feet ring, so a tighter row whose left edge stays where the old one was */
+@media (min-width: 1000px) and (min-height: 540px) {
+  #btn-skill { --d: 60; --r: 340; } #btn-skill2 { --d: 60; --r: 274; } #btn-skill3 { --d: 60; --r: 208; } #btn-ult { --d: 54; --r: 148; }
+}
 #btn-dodge { --d: 59; --r: 55; --b: 151; }
 #btn-potion { --d: 50; --r: 42; --b: 219; }
 .act.skill .slot { position: absolute; z-index: 2; bottom: -5%; min-width: 42%; padding: 0 4px;
@@ -220,13 +231,13 @@ label:has(> #chk-sound) { min-height: 44px; }
   #boss { top: calc(56px + var(--st)); width: 57vw; transform: translate(-50%, calc(-100% - 64px - var(--st))); } /* hidden = fully above the screen (it peeked in at y 0-17) */
   #hint { top: calc(104px + var(--st)); max-width: 58vw; } /* was 92: below the boss bar, which moved down to clear the top-right row */
   #stick-base { left: calc(var(--sl) + 58px); top: calc(100% - var(--sb) - 59px); }
-  #btn-attack { --r: 18; --b: 22; }
+  #btn-attack { --d: 86; --r: 18; --b: 22; }
   #btn-dodge { --r: 112; --b: 26; }
   #btn-potion { --r: 177; --b: 32; }
-  #btn-skill { --r: 139; --b: 100; }
-  #btn-skill2 { --r: 78; --b: 116; }
-  #btn-skill3 { --r: 16; --b: 115; }
-  #btn-ult { --r: 12; --b: 177; }
+  #btn-skill { --d: 57; --r: 139; --b: 100; }
+  #btn-skill2 { --d: 57; --r: 78; --b: 116; }
+  #btn-skill3 { --d: 57; --r: 16; --b: 115; }
+  #btn-ult { --d: 52; --r: 12; --b: 177; }
 }
 /* controls fade while a telegraph / boss / pillar is drawn underneath (see ui/buttonFade.ts); still fully tappable */
 .act, #stick-base { transition: opacity 0.15s; }
