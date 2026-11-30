@@ -6,7 +6,7 @@
 // reviews it afterwards and the owner approves each asset before it counts as final (CLAUDE.md 5.2).
 //   ?player=knight|barbarian|mage|ranger|rogue|rogue_hooded  the player is drawn with that adventurer (default: Seyrin)
 //   ?party=0  no companions (default: 2 adventurers follow the player)   ?kkmon=0  no skeleton monsters
-import { AnimationAction, AnimationClip, AnimationMixer, Box3, Group, LoopRepeat, Vector3, type BufferGeometry, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { AnimationAction, AnimationClip, AnimationMixer, Box3, Group, LoopRepeat, Object3D, Vector3, type BufferGeometry, type Material, type Mesh, type SkinnedMesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -21,6 +21,15 @@ const BASE = './assets/models/kaykit/';
 const ANIM_FILES = ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Rig_Medium_MovementAdvanced', 'Rig_Medium_CombatMelee', 'Rig_Medium_Special', 'Rig_Medium_Simulation'];
 export const ADVENTURERS = ['Knight', 'Barbarian', 'Mage', 'Ranger', 'Rogue', 'Rogue_Hooded'] as const;
 export const SKELETONS = ['Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'] as const;
+/** owner 2026-12-01 "ไม่มีอาวุธให้หรอ": the weapons of the same two packs (CC0), packed gltf -> glb without changes in gear/.
+ *  [right hand, left hand] on the rig's handslot.r / handslot.l bones, as the packs are made to be used. Team B picked the loadouts
+ *  in team A's place (ADR-016). Picture only: every character still plays Seyrin's moves and numbers. */
+const GEAR: Record<string, readonly string[]> = {
+  Knight: ['sword_1handed', 'shield_badge_color'], Barbarian: ['axe_1handed', 'shield_round_barbarian'], Mage: ['staff'],
+  Ranger: ['dagger', 'bow_withString'], Rogue: ['dagger', 'dagger'], Rogue_Hooded: ['dagger', 'crossbow_1handed'],
+  Skeleton_Warrior: ['Skeleton_Blade', 'Skeleton_Shield_Large_A'], Skeleton_Minion: ['Skeleton_Axe'],
+  Skeleton_Rogue: ['Skeleton_Blade', 'Skeleton_Shield_Small_A'], Skeleton_Mage: ['Skeleton_Staff'],
+};
 
 /** Seyrin's 20 clip names (spec.ts) -> the KayKit clip drawn for it */
 const HERO_MAP: Record<string, string> = {
@@ -41,6 +50,31 @@ const ACTOR_SCALE = 1.22;
 const loader = new GLTFLoader();
 let clipsP: Promise<Map<string, AnimationClip>> | null = null;
 const charP = new Map<string, Promise<KKModel | null>>();
+const gearP = new Map<string, Promise<Object3D | null>>();
+/** one weapon file, loaded once; null = missing (the character is then drawn without it) */
+function gearModel(name: string): Promise<Object3D | null> {
+  if (!gearP.has(name)) gearP.set(name, loader.loadAsync(`${BASE}gear/${name}.glb`).then((g) => {
+    g.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
+    return g.scene;
+  }).catch(() => null));
+  return gearP.get(name)!;
+}
+/** the weapons in the hands (before the copies are made, so every copy carries them); the right-hand one gets two empty markers at
+ *  its grip and its far end, for the combo trail */
+async function attachGear(scene: Object3D, name: string) {
+  const list = GEAR[name]; if (!list) return;
+  const slots = ['r', 'l'].map((s) => { let b: Object3D | undefined; scene.traverse((o) => { if (!b && /^handslot\.?/i.test(o.name) && o.name.toLowerCase().endsWith(s)) b = o; }); return b; });
+  const ws = await Promise.all(list.map(gearModel));
+  ws.forEach((w, i) => {
+    const bone = slots[i]; if (!w || !bone) return;
+    const c = w.clone(true); c.name = `kk_gear_${i ? 'l' : 'r'}`; bone.add(c);
+    if (i) return;
+    const box = new Box3().setFromObject(w), size = box.getSize(new Vector3()), ax = size.x >= size.y && size.x >= size.z ? 'x' : size.y >= size.z ? 'y' : 'z';
+    const far = Math.abs(box.max[ax]) >= Math.abs(box.min[ax]) ? box.max[ax] : box.min[ax];
+    const base = new Object3D(), tip = new Object3D(); base.name = 'kk_blade_base'; tip.name = 'kk_blade_tip';
+    tip.position[ax] = far; c.add(base, tip);
+  });
+}
 interface KKModel { name: string; scene: Object3D; height: number }
 
 /** every clip of the six animation files, by name; loaded once (a missing file is skipped) */
@@ -66,6 +100,7 @@ export function kayKitModel(dir: 'adv' | 'skel', name: string): Promise<KKModel 
       if (!(height > 0)) return null;
       g.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
       mergeSkinned(g.scene);
+      await attachGear(g.scene, name); // after the height is measured: a staff must not shrink its holder
       return { name, scene: g.scene, height };
     } catch { return null; }
   })());
@@ -119,6 +154,11 @@ export class KKPuppet {
     return a;
   }
   duration(name: string) { return this.clips.get(name)?.duration ?? 0; }
+  /** grip and far end of the right-hand weapon (combo trail); null = no weapon */
+  blade(): readonly [Object3D, Object3D] | null {
+    const b = this.body.getObjectByName('kk_blade_base'), t = this.body.getObjectByName('kk_blade_tip');
+    return b && t ? [b, t] : null;
+  }
   /** draw this blend: clip name -> [fraction 0..1 of the clip, weight]; every other clip gets weight 0 */
   pose(blend: ReadonlyMap<string, readonly [number, number]>) {
     for (const [n, a] of this.acts) if (!blend.has(n)) a.setEffectiveWeight(0);
@@ -163,12 +203,13 @@ export const PLAYER_PICKS: readonly { id: string; th: string }[] = [
 /** the player drawn as a KayKit adventurer, driven by the same animation plan as Seyrin; null = files missing */
 export async function loadKayKitPlayer(view: View, who: (typeof ADVENTURERS)[number], say: (t: string, fallback?: boolean) => void): Promise<SeyrinHero | null> {
   const [m, clips] = await Promise.all([kayKitModel('adv', who), kayKitClips()]);
-  if (!m || !clips.size) { say(`KayKit · ไม่พบไฟล์ ${who} · ใช้ตัวสำรอง`, true); return null; }
-  say(`ตัวผู้เล่น KayKit ${who} (CC0) · REVIEW ยังไม่อนุมัติ`);
+  const th = PLAYER_PICKS.find((p) => p.id === who.toLowerCase())?.th ?? who;
+  if (!m || !clips.size) { say(`ไม่พบไฟล์ตัวละคร${th} · ใช้ตัวสำรอง`, true); return null; }
+  say(`ตัวผู้เล่น: ${th} (KayKit, CC0) · REVIEW ยังไม่อนุมัติ`);
   const animator = new HeroAnimator();
   let pup: KKPuppet | null = null, holder: Group | null = null, fall = 0;
   const api: SeyrinHero = {
-    blade: () => null,
+    blade: () => pup?.blade() ?? null,
     onRun(world) {
       holder?.removeFromParent();
       pup = new KKPuppet(m, clips, HERO_H);
