@@ -35,6 +35,7 @@ const NINJA_OK = import.meta.env.DEV || __SEYRIN_PUBLIC__; // false in the norma
 const Q = new URLSearchParams(location.search);
 // ?combo=A|B|C, ?combo=1 = old combat-1 (default combat-2 = owner pick A); ?ruleset=ninja-roam-1 = dev server on this machine only
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
+let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
 let ninjaFx = false;
 let hudSkin2: { update(w: World): void } | null = null; // DES-013 step A (Seyrin review page only)
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
@@ -146,17 +147,46 @@ const qaLog: { t: number; e: string }[] = [];
     if (await startSeyrinPreview(view, location.hostname, Q)) return;
   }
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
+    btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
     if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=1 = the DES-002 buttons, for before/after
-    if (!Q.has('placeholder')) seyrin = await (await import('./seyrin/ninjaHero.ts')).loadSeyrinHero(view, say, heroChoiceFor(import.meta.env.DEV, __SEYRIN_PUBLIC__, Q)); // ?hero=hero002: DES-011 trial, dev server only
-    { // owner 2026-12-01: KayKit adventurers (CC0) as the player (?player=knight|barbarian|mage|ranger|rogue|rogue_hooded) and 2 companions (?party=0 = none)
-      const kk = await import('./exp/kaykit.ts'), who = kk.playerChoice(Q);
-      if (who && !Q.has('placeholder')) seyrin = (await kk.loadKayKitPlayer(view, who, say)) ?? seyrin;
-      if (Q.get('party') !== '0') seyrin = kk.withKayKitParty(view, seyrin, who, Math.max(0, Math.min(3, +(Q.get('party') ?? 2) || 2)));
+    { // owner 2026-12-01: pick the character on the title card (Seyrin or a KayKit CC0 adventurer; ?player= presets it) + 2 KayKit
+      // companions (?party=0 = none). The wrappers below hold one slot; the picker swaps the body inside it before the first round.
+      const kk = await import('./exp/kaykit.ts');
+      const bodies = new Map<string, Promise<SeyrinHero | null>>();
+      const seyrinBody = () => (bodies.get('seyrin') ?? bodies.set('seyrin', import('./seyrin/ninjaHero.ts').then((m) => m.loadSeyrinHero(view, say, heroChoiceFor(import.meta.env.DEV, __SEYRIN_PUBLIC__, Q)))).get('seyrin')!); // ?hero=hero002: DES-011 trial, dev server only
+      const bodyFor = (id: string): Promise<SeyrinHero | null> => {
+        if (Q.has('placeholder')) return Promise.resolve(null);
+        const who = kk.playerChoice(id);
+        if (!who) return seyrinBody();
+        if (!bodies.has(id)) bodies.set(id, kk.loadKayKitPlayer(view, who, say).then((b) => b ?? seyrinBody()));
+        return bodies.get(id)!;
+      };
+      let pickId = kk.playerChoice(Q)?.toLowerCase() ?? (() => { try { return localStorage.getItem('synes.player'); } catch { return null; } })() ?? 'seyrin';
+      if (!kk.PLAYER_PICKS.some((p) => p.id === pickId)) pickId = 'seyrin';
+      let body: SeyrinHero | null = null;
+      const slot: SeyrinHero = {
+        blade: () => body?.blade?.() ?? null,
+        onRun: (w) => body?.onRun(w), afterStep: (w, e) => body?.afterStep(w, e), beforeRender: (w, a, dt) => body?.beforeRender(w, a, dt),
+      };
+      heroReady = () => bodyFor(pickId).then((b) => { body = b; }); // startGame waits for it (the first round only: the card is gone after)
+      void bodyFor(pickId); // load the remembered pick while the card is up
+      const row = $('#pick');
+      const draw = () => row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.id === pickId)));
+      row.innerHTML = kk.PLAYER_PICKS.map((p) => `<button type="button" role="radio" data-id="${p.id}">${p.th}</button>`).join('');
+      row.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest('button'); if (!b?.dataset.id) return;
+        pickId = b.dataset.id; draw(); void bodyFor(pickId);
+        try { localStorage.setItem('synes.player', pickId); } catch { /* private mode */ }
+      });
+      draw(); $('#pick-wrap').classList.remove('hidden');
+      seyrin = slot;
+      if (Q.get('party') !== '0') seyrin = kk.withKayKitParty(view, seyrin, () => kk.playerChoice(pickId), Math.max(0, Math.min(3, +(Q.get('party') ?? 2) || 2)));
     }
     if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
     if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
+    btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
   }
   if (Q.has('bot') || Q.has('autostart')) startGame();
 })();
@@ -170,6 +200,7 @@ async function startGame() {
     try { await (el.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()); } catch { /* iOS Safari / in-app browsers */ }
     try { await (screen.orientation as any)?.lock?.('landscape'); } catch { /* unsupported */ }
   }
+  if (heroReady) { const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = true; btn.textContent = 'กำลังโหลดตัวละคร…'; await heroReady(); heroReady = null; }
   $('#start').classList.add('hidden');
   $('#hud').classList.remove('hidden');
   if (Q.has('debug')) $('#debug').style.display = 'block';

@@ -148,10 +148,17 @@ function toBlend(poses: readonly ClipPose[]): Map<string, [number, number]> {
   return out;
 }
 
-export function playerChoice(q: URLSearchParams): (typeof ADVENTURERS)[number] | null {
-  const v = (q.get('player') ?? '').toLowerCase();
+export function playerChoice(q: URLSearchParams | string | null): (typeof ADVENTURERS)[number] | null {
+  const v = ((typeof q === 'string' || q === null ? q : q.get('player')) ?? '').toLowerCase();
   return ADVENTURERS.find((a) => a.toLowerCase() === v) ?? null;
 }
+
+/** the title-screen picker (owner 2026-12-01 "เพิ่มตอนแรกให้เลือกตัวละครได้หลายตัว"): Seyrin first, then the six adventurers.
+ *  Picture only: every character plays with the same sim, moves and numbers. */
+export const PLAYER_PICKS: readonly { id: string; th: string }[] = [
+  { id: 'seyrin', th: 'เซย์ริน' }, { id: 'knight', th: 'อัศวิน' }, { id: 'barbarian', th: 'นักรบเถื่อน' }, { id: 'mage', th: 'นักเวท' },
+  { id: 'ranger', th: 'นักธนู' }, { id: 'rogue', th: 'นักย่อง' }, { id: 'rogue_hooded', th: 'นักย่องฮู้ด' },
+];
 
 /** the player drawn as a KayKit adventurer, driven by the same animation plan as Seyrin; null = files missing */
 export async function loadKayKitPlayer(view: View, who: (typeof ADVENTURERS)[number], say: (t: string, fallback?: boolean) => void): Promise<SeyrinHero | null> {
@@ -190,21 +197,25 @@ export async function loadKayKitPlayer(view: View, who: (typeof ADVENTURERS)[num
 }
 
 /** companions: adventurers that follow the player (picture only, not in the sim: they never hit, block or take damage) */
-export function withKayKitParty(view: View, inner: SeyrinHero | null, exclude: string | null, count = 2): SeyrinHero {
-  const names = ADVENTURERS.filter((a) => a !== exclude).slice(0, count);
-  interface Mate { pup: KKPuppet; g: Group; x: number; z: number; ry: number; phase: number; speed: number }
-  let mates: Mate[] = [], ready = false;
+export function withKayKitParty(view: View, inner: SeyrinHero | null, exclude: string | null | (() => string | null), count = 2): SeyrinHero {
+  // exclude as a function (title-screen picker): the player's character is known only when a round starts, so one spare is loaded and
+  // the members are picked again at every round
+  const live = typeof exclude === 'function', ex = live ? exclude : () => exclude;
+  const names = ADVENTURERS.filter((a) => live || a !== exclude).slice(0, count + (live ? 1 : 0));
+  interface Mate { name: string; pup: KKPuppet; g: Group; x: number; z: number; ry: number; phase: number; speed: number }
+  let all: Mate[] = [], mates: Mate[] = [], ready = false;
+  const pick = () => { const e = ex(); mates = all.filter((m) => m.name !== e).slice(0, count); for (const m of all) if (!mates.includes(m)) m.g.removeFromParent(); };
   void Promise.all([kayKitClips(), ...names.map((n) => kayKitModel('adv', n))]).then(([clips, ...ms]) => {
-    const models = ms.filter((x): x is KKModel => !!x);
     if (!clips.size) return;
-    mates = models.map((m) => { const pup = new KKPuppet(m, clips, MATE_H), g = new Group(); g.name = 'kaykit-mate'; g.add(pup.body); return { pup, g, x: NaN, z: 0, ry: 0, phase: 0, speed: 0 }; });
+    all = ms.flatMap((m, k) => { if (!m) return []; const pup = new KKPuppet(m, clips, MATE_H), g = new Group(); g.name = 'kaykit-mate'; g.add(pup.body); return [{ name: names[k], pup, g, x: NaN, z: 0, ry: 0, phase: 0, speed: 0 }]; });
+    pick();
     ready = true;
   });
   /** slots beside the player, in the player's facing frame (not behind: the camera looks from behind, a mate there would hide the player) */
   const SLOT: [number, number][] = [[-1.7, 0.6], [1.7, 0.6], [0, 2.0]];
   return {
     blade: () => inner?.blade?.() ?? null,
-    onRun(world) { inner?.onRun(world); for (const m of mates) m.x = NaN; },
+    onRun(world) { inner?.onRun(world); if (ready) pick(); for (const m of mates) m.x = NaN; },
     afterStep(world, events) { inner?.afterStep(world, events); },
     beforeRender(world: World, alpha, dt) {
       inner?.beforeRender(world, alpha, dt);
