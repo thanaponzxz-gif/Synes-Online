@@ -119,7 +119,11 @@ export class View {
   /** owner 2026-11-30: the player turns (camYaw, radians, about the player) and zooms (camZoom, 1 = the designed framing) the camera
    *  by dragging / pinching empty screen (ui/camGesture.ts). Both 0 / 1 by default, so the designed framing is unchanged until touched. */
   camYaw = 0; camZoom = 1; private viewTarget = new Vector3();
-  private camBase = new Vector3(); private camPull = 0; private camPullHold = 0; private noPull = /[?&]nopull\b/.test(location.search); /* QA only: ?nopull = the pre-pull-back camera, for before/after */ private pullCam = new PerspectiveCamera(48, 16 / 9, 0.5, 90); private pullPts: number[] = [];
+  private camBase = new Vector3(); private camPull = 0; private camPullHold = 0; private noPull = /[?&]nopull\b/.test(location.search); /* QA only: ?nopull = the pre-pull-back camera, for before/after */
+  /** ?cam=high (owner 2026-12-01 "ทำกล้องสูงไว้เทียบ", team B in team A's place, ADR-016): a high 3/4 view in landscape for a
+   *  side-by-side look against the low over-the-shoulder camera the owner chose on 2026-11-21. Comparison only: the default is
+   *  unchanged, render only (the sim and the controls never see it). */
+  readonly camHigh = /[?&]cam=high\b/.test(location.search); private pullCam = new PerspectiveCamera(48, 16 / 9, 0.5, 90); private pullPts: number[] = [];
   time = 0;
   pixelRatio = 1;
   /** shared uniform: decoration closer than this (m) to the camera dithers out so it never hides the action */
@@ -136,7 +140,7 @@ export class View {
     this.hemi = new HemisphereLight(0xcfeaff, 0x7fae6a, 1.6);
     this.sun = new DirectionalLight(0xfff1d6, 2.2);
     this.sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+    { const e = this.camHigh ? 20 : 14; Object.assign(this.sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 50 }); } // ?cam=high sees more ground
     this.sun.shadow.bias = -0.0015;
     this.scene.add(this.hemi, this.sun, this.sun.target, this.env);
     this.resize();
@@ -835,13 +839,20 @@ export class View {
     const dist = (boss ? 1.18 + Math.min(0.22, Math.max(0, bd - 5) * 0.03) : 0.86) * (portrait ? 1.35 : 1);
     const wide = boss ? Math.min(2, Math.max(0, -bdz - 10) * 0.2) : 0;
     const back = boss && !portrait ? Math.min(7, Math.max(0, bdz + 2.5) + Math.max(0, Math.abs(bdx) - 4) * 0.5) : 0;
-    const tx = px + bdx * (0.18 + 0.16 * low);
-    const ty = 0.6 - 0.45 * low;
-    const tz = portrait
+    let tx = px + bdx * (0.18 + 0.16 * low);
+    let ty = 0.6 - 0.45 * low;
+    let tz = portrait
       ? pz - (boss ? 2.6 + 2.4 * low : 2.4) + Math.max(0, bdz) * 0.6
       : pz - 5 + back * 0.55;
-    const oy = 10.5 * dist * (1 - low) + (4.5 + wide + back * 0.42) * low;
-    const cz = (tz + 9 * dist) * (1 - low) + (pz + 5.5 + wide + back) * low;
+    let oy = 10.5 * dist * (1 - low) + (4.5 + wide + back * 0.42) * low;
+    let cz = (tz + 9 * dist) * (1 - low) + (pz + 5.5 + wide + back) * low;
+    if (this.camHigh && !portrait) {
+      // about 52 degrees down, about 14 m from a point just ahead of the player (the player stands a little below the middle of
+      // the screen, about 7% of its height); in the boss fight the view leans toward the boss and backs off as it gets farther
+      const far = boss ? 1 + Math.min(0.35, Math.max(0, bd - 6) * 0.03) : 1;
+      tx = px + (boss ? bdx * 0.35 : 0); ty = 0.3; tz = pz - 1 + (boss ? bdz * 0.35 : 0);
+      oy = ty + 11 * far; cz = tz + 8.6 * far;
+    }
     const k = 1 - Math.exp(-dt * 6);
     if (this.camBase.lengthSq() === 0) { this.camTarget.set(tx, ty, tz); this.camBase.set(tx, oy, cz); }
     this.camTarget.lerp(TMP.set(tx, ty, tz), k);

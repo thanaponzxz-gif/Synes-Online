@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Compare</title>
+<style>
+  :root { --bg: #14122b; --fg: #f1eefc; --dim: #b9b3d6; --low: #5cf2e6; --high: #ffc857; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.4 system-ui, sans-serif; }
+  .pair { padding: 10px 10px 16px; }
+  h2 { margin: 0 0 6px; font-size: 16px; }
+  .row { display: flex; flex-direction: column; gap: 6px; }
+  figure { margin: 0; position: relative; }
+  img { display: block; width: 100%; max-width: 800px; border-radius: 6px; }
+  figcaption { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 4px; background: rgba(20,18,43,.85); font-weight: 700; }
+  .low figcaption { color: var(--low); } .high figcaption { color: var(--high); }
+  p { margin: 4px 0 0; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<!-- QA comparison sheet (2026-12-01): the same frozen sim state drawn with the current low camera and with ?cam=high.
+     844x390 phone-landscape viewport, PC dev server, seed 3, scripted player. ?pair=N shows one pair (for a screenshot). -->
+<div id="all"></div>
+<script>
+const P = [
+  ['s5-1-camp', 'ด่าน 5 · ค่าย (ทางแยก)'],
+  ['s5-2-ford', 'ด่าน 5 · ลุยลำธาร'],
+  ['s5-3-glade', 'ด่าน 5 · ลานดอกไม้ (สู้กับฝูง + วงเตือน)'],
+  ['s5-4-boss', 'ด่าน 5 · สู้บอส'],
+  ['s1-meadow', 'ด่าน 1 · ทุ่งหน้าค่าย'],
+];
+const want = new URLSearchParams(location.search).get('pair');
+document.getElementById('all').innerHTML = P.map(([f, t], i) => want !== null && +want !== i + 1 ? '' :
+  `<section class="pair"><h2>${i + 1}. ${t}</h2><div class="row">
+   <figure class="low"><img src="${f}-low.jpg" alt=""><figcaption>กล้องปัจจุบัน (ต่ำ)</figcaption></figure>
+   <figure class="high"><img src="${f}-high.jpg" alt=""><figcaption>?cam=high</figcaption></figure></div></section>`).join('');
+</script>
+</body>
+</html>
