@@ -6,7 +6,8 @@
 // reviews it afterwards and the owner approves each asset before it counts as final (CLAUDE.md 5.2).
 //   ?player=knight|barbarian|mage|ranger|rogue|rogue_hooded  the player is drawn with that adventurer (default: Seyrin)
 //   ?party=0  no companions (default: 2 adventurers follow the player)   ?kkmon=0  no skeleton monsters
-import { AnimationAction, AnimationClip, AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Vector3, type Mesh, type Object3D } from 'three';
+import { AnimationAction, AnimationClip, AnimationMixer, Box3, Group, LoopRepeat, Vector3, type BufferGeometry, type Material, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { World } from '../../shared/sim/world.ts';
@@ -64,10 +65,35 @@ export function kayKitModel(dir: 'adv' | 'skel', name: string): Promise<KKModel 
       const height = new Box3().setFromObject(g.scene).getSize(new Vector3()).y;
       if (!(height > 0)) return null;
       g.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
+      mergeSkinned(g.scene);
       return { name, scene: g.scene, height };
     } catch { return null; }
   })());
   return charP.get(key)!;
+}
+
+/** Draw-call cut (perf only, the picture is the same): a KayKit character is 7-10 skinned meshes on one skeleton, mostly with one
+ *  material. Meshes that share skeleton, material, bind matrix and transform are merged into one, so a copy costs one draw call
+ *  per material instead of one per part. Meshes that do not match (or whose attributes differ) are left as they are. */
+function mergeSkinned(root: Object3D) {
+  root.updateMatrixWorld(true);
+  const groups = new Map<string, SkinnedMesh[]>();
+  root.traverse((o) => {
+    const m = o as SkinnedMesh;
+    if (!m.isSkinnedMesh || Array.isArray(m.material)) return;
+    const key = `${m.skeleton.uuid}|${(m.material as Material).uuid}|${m.parent?.uuid}|${m.bindMatrix.elements.map((v) => v.toFixed(5)).join(',')}|${m.matrix.elements.map((v) => v.toFixed(5)).join(',')}`;
+    (groups.get(key) ?? groups.set(key, []).get(key)!).push(m);
+  });
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const names = Object.keys(list[0].geometry.attributes).sort().join();
+    if (list.some((m) => Object.keys(m.geometry.attributes).sort().join() !== names || !!m.geometry.index !== !!list[0].geometry.index)) continue;
+    const merged: BufferGeometry | null = mergeGeometries(list.map((m) => m.geometry), false);
+    if (!merged) continue;
+    const keep = list[0];
+    for (const m of list.slice(1)) { m.removeFromParent(); m.geometry.dispose(); }
+    keep.geometry.dispose(); keep.geometry = merged; keep.name = 'kaykit_body';
+  }
 }
 
 /** one animated copy of a KayKit character; clips are set by weight and time each frame (no mixer clock of its own) */
