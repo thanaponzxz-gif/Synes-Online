@@ -5,7 +5,7 @@
 import { buildInfo, reviewTagStyle, whoName, type ReviewState } from './reviewInfo.ts';
 import { liveScreenS } from './screenFactor.ts';
 
-export interface ReviewHud { hero(text: string, fallback?: boolean): void; boss(text: string, fallback?: boolean): void }
+export interface ReviewHud { hero(text: string, fallback?: boolean): void; boss(text: string, fallback?: boolean): void; name(th: string): void }
 
 let made: ReviewHud | null = null;
 
@@ -60,6 +60,7 @@ export function reviewHud(): ReviewHud {
   made = {
     hero(text, fallback = false) { state.hero = { text, fallback }; show(); },
     boss(text, fallback = false) { state.boss = { text, fallback }; show(); },
+    name(th) { state.name = th; show(); },
   };
   return made;
 }

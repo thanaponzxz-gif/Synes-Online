@@ -11,6 +11,9 @@ describe('REVIEW label (DES-010 §11.4)', () => {
   it('the name slot says "เซย์ริน" for the real file and "สำรอง" when any stand-in file is on screen', () => {
     expect(whoName({ hero: { text: 'a', fallback: false }, boss: { text: 'b', fallback: false } })).toBe('เซย์ริน');
     expect(whoName({ hero: { text: 'a', fallback: true }, boss: null })).toBe('สำรอง');
+    // the title-card pick names the row; a stand-in still never shows under a real name
+    expect(whoName({ hero: { text: 'a', fallback: false }, boss: null, name: 'นักเวท' })).toBe('นักเวท');
+    expect(whoName({ hero: { text: 'a', fallback: true }, boss: null, name: 'นักเวท' })).toBe('สำรอง');
     expect(whoName({ hero: { text: 'a', fallback: false }, boss: { text: 'b', fallback: true } })).toBe('สำรอง');
     expect(whoName({ hero: null, boss: null })).toBe('เซย์ริน');
   });

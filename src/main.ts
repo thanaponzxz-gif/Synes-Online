@@ -169,7 +169,8 @@ const qaLog: { t: number; e: string }[] = [];
         blade: () => body?.blade?.() ?? null,
         onRun: (w) => body?.onRun(w), afterStep: (w, e) => body?.afterStep(w, e), beforeRender: (w, a, dt) => body?.beforeRender(w, a, dt),
       };
-      heroReady = () => bodyFor(pickId).then((b) => { body = b; }); // startGame waits for it (the first round only: the card is gone after)
+      const nameRow = (await import('./seyrin/reviewLabel.ts')).reviewHud();
+      heroReady = () => bodyFor(pickId).then((b) => { body = b; nameRow.name(kk.PLAYER_PICKS.find((p) => p.id === pickId)?.th ?? 'เซย์ริน'); }); // startGame waits for it (the first round only: the card is gone after)
       void bodyFor(pickId); // load the remembered pick while the card is up
       const row = $('#pick');
       const draw = () => row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.id === pickId)));
