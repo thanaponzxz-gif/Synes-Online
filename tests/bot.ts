@@ -6,17 +6,19 @@ import { SKILLS } from '../shared/data/tuning.ts';
 import { STAGE2_ROUTE } from '../shared/data/ninjaStage2.ts';
 import { STAGE3_ROUTE } from '../shared/data/ninjaStage3.ts';
 import { STAGE4_ROUTE } from '../shared/data/ninjaStage4.ts';
+import { STAGE5_ROUTE } from '../shared/data/ninjaStage5.ts';
 
-const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE, 'chimewind-canyon-graybox': STAGE3_ROUTE, 'goldbell-outskirts-graybox': STAGE4_ROUTE };
+const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE, 'chimewind-canyon-graybox': STAGE3_ROUTE, 'goldbell-outskirts-graybox': STAGE4_ROUTE, 'sunbloom-woods-graybox': STAGE5_ROUTE };
 const ROUTE1: [number, number][] = [[0, -4], [1.5, -15], [3, -28], [3, -37], [3, -44], [-0.4, -52], [-2, -60], [-2, -70]];
 
 export class Bot {
-  wp = -1; t = 0; skill: number; useSkills: boolean;
+  wp = -1; t = 0; skill: number; useSkills: boolean; route?: [number, number][];
   /** skill<1 = slower reactions. useSkills (default off) also fires slots 2-3 when a target is inside their hit area (demo clips). */
-  constructor(skill = 1, opts: { useSkills?: boolean } = {}) { this.skill = skill; this.useSkills = !!opts.useSkills; }
+  /** route overrides the level's default route (e.g. the east fork of stage 5) */
+  constructor(skill = 1, opts: { useSkills?: boolean; route?: [number, number][] } = {}) { this.skill = skill; this.useSkills = !!opts.useSkills; this.route = opts.route; }
   think(w: World): TickInput {
     this.t++;
-    const WAYPOINTS = ROUTES[w.level.id] ?? ROUTE1;
+    const WAYPOINTS = this.route ?? ROUTES[w.level.id] ?? ROUTE1;
     const p = w.player, ps = w.ps;
     if (ps.down) { this.wp = -1; return quantize(0, 0, this.t % 2 ? BTN.RETRY : 0); }
     if (this.wp < 0) { let bi = 0, bd = 1e9; WAYPOINTS.forEach(([x, z], i) => { const d = len(x - p.x, z - p.z); if (d < bd) { bd = d; bi = i; } }); this.wp = bi; }

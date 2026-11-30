@@ -29,6 +29,14 @@ export const GOLDBELL_TONE: Tone = {
   grassA: 0x8fb653, grassB: 0x7aa64c, path: 0xe9d2a6, pathEdge: 0xbf9f74, rune: 0xffc857, treeMix: ['tree_round_b', 'tree_round', 'tree_round_b'],
 };
 
+/** DES-020 stage 5 "ป่าตะวันระฆังดอก" (team B in team A's place, ADR-016): bright midday woods, saturated leaf greens, warm sun,
+ *  a long clear view down the trail. Not in the TONES gallery; the stage picks it unless ?tone= is given. No orange near #FF7A1A, no red. */
+export const SUNBLOOM_TONE: Tone = {
+  id: 'sunbloom', nameTh: 'ป่าตะวันระฆังดอก', nameEn: 'Sunbloom Woods', noteTh: 'เที่ยงแดดจ้า ใบไม้เขียวสด ทางดินอุ่น มองไกลตามทาง',
+  fog: 0xd9f0e4, fogNear: 30, fogFar: 84, hemiSky: 0xf2fbff, hemiGround: 0x6f9a4a, hemiI: 1.6, sun: 0xfff1d0, sunI: 2.6, exposure: 1.05,
+  grassA: 0x7cbf4a, grassB: 0x66ad42, path: 0xe3c491, pathEdge: 0xb89466, rune: 0x5cf2e6, treeMix: ['tree_round', 'tree_round_b', 'tree_round', 'tree_round_b', 'tree_pine'],
+};
+
 export const TONES: Tone[] = [
   DEFAULT_TONE,
   { id: 'blossom', nameTh: 'กลีบบุปผาล่องลม', nameEn: 'Blossom Drift', noteTh: 'ต้นไม้ชมพู ทางเดินลาเวนเดอร์ แสงนุ่ม เหมาะกับเมืองริมน้ำ',

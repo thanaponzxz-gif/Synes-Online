@@ -427,3 +427,9 @@ npm install && npm test && npm run build && npm run server
 - โครงกระดูก 4 ตัวรวมเข้าคลังมอน monlib (ค่าเริ่มต้น, `?kkmon=0` ปิด) ใช้ท่า Skeletons_Idle/Walking/Death + Melee_1H_Attack_Chop + Hit_A
 **ผลทดสอบ:** typecheck ผ่าน · `npm test` 651/651 · PC (dev server, `?ruleset=ninja-roam-1&offline&player=knight&bot=1`): ไฟล์ KayKit 14 ไฟล์โหลด 200 ทั้งหมด ไม่มี 404 อัศวิน + เพื่อน 2 ตัว + โครงกระดูกขึ้นจอ · lifecycle QA ยังไม่ได้รัน · Android/iPhone ยังไม่ได้ทดสอบ
 **ยังค้าง/ข้อจำกัด:** ไม่มีรอยดาบ (blade sockets) สำหรับตัว KayKit · ท่า ready ใช้ Idle_B · ทีม A ตรวจย้อนหลัง (ADR-016) · เจ้าของยังไม่ APPROVED ทีละชิ้น · ยังไม่ขึ้นหน้า /seyrin/
+
+## 2026-12-01 · ทีมดูคลิป + ด่าน 5 graybox (PM ทีม B แทนทีม A, ADR-016)
+**เจ้าของสั่ง:** ให้ทีมพิจารณาคลิปเกมเว็บอีกเกมว่าทำไมดูน่าสนใจกว่า (ระบบ, asset) แล้ว "ทดลองทำแมพ 5 ก็ได้" และส่งภาพผังแมพ 8 แบบเป็นไอเดีย
+**ทำแล้ว:** ผลทีม 4 ฝ่าย `docs/team/2026-12-01-clip-review.md` · ด่าน 5 `?stage=5` (ruleset `ninja-stage5-1`, `shared/data/ninjaStage5.ts`, โทน `SUNBLOOM_TONE`, ป่าทึบ `roam.ts` `lush`) ทางแยกสองสาย + ลำธาร + ศาลไม่บังคับ · ดีไซน์ `docs/design/DES-020-stage5-draft.md` · บอทมีตัวเลือก `route` (ทดสอบทางตะวันออก)
+**ผลทดสอบ:** typecheck ผ่าน · `npm test` 657/657 · PC dev server: บอทเดินถึงลานบอส, draw calls 80–135, triangles 390k–485k · lifecycle QA ยังไม่ได้รัน · Android/iPhone ยังไม่ได้ทดสอบ
+**ยังค้าง:** ลำธารต่อเนื่อง/สะพาน, จุดเด่นสูง, รางวัลศาล, แผนที่/เข็มทิศ, ลด tris บนมือถือ · ทีม A ตรวจย้อนหลังหลัง 22:33 · ข้อเสนอจากคลิป (กล้อง `?cam=high`, ตัวนับเป้าหมาย, Forest Nature Pack) รอเจ้าของเลือก

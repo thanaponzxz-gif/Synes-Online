@@ -14,15 +14,22 @@ export function roamScatter(o: {
   field: (x: number, z: number) => number; path: (x: number, z: number) => number; treeMix: string[];
   /** DES-018 stage 3: the edge rows are rock walls with crystal veins instead of a forest wall */
   canyon?: boolean;
+  /** DES-020 stage 5 (team B in team A's place): thick sunny woods; an understory of bushes and mossy rocks right at the walkable
+   *  edge, a denser forest wall, and more walk-through flowers and small bushes on the open ground. Instanced: no new draw calls. */
+  lush?: boolean;
 }) {
   const { L, bounds: B, rnd, add, field, path } = o;
   // 1. solid obstacles: model on the collision circle
   for (const ob of L.obstacles) if (ob.model) add(ob.model, ob.x, ob.z, ob.s ?? 1, ob.rot ?? 0);
   const nearObstacle = (x: number, z: number, pad: number) => L.obstacles.some((ob) => Math.hypot(x - ob.x, z - ob.z) < ob.r + pad);
+  // stage 5: the pools at the crossings reach past the walkable edge; keep trees and bushes out of the water (lush only, so the
+  // older stages look exactly as before)
+  const wet = (x: number, z: number, pad: number) => !!o.lush && L.obstacles.some((ob) => ob.kind === 'water' && Math.hypot(x - ob.x, z - ob.z) < ob.r + pad);
   // 2. cliffs: big rocks in a band just outside the edge at the north end of the meadow and both sides of the boss corridor
   const cliffs: [number, number][] = [];
   const corridor = (x: number, z: number) => z < -52 && z > -67 && x > -10 && x < 6;
-  for (let z = -36; z > -68; z -= 0.8) for (let x = B.x0 + 1; x < B.x1 - 1; x += 0.8) {
+  // (stage 5 lush woods: no rock band, the tree rows close the edge instead)
+  if (!o.lush) for (let z = -36; z > -68; z -= 0.8) for (let x = B.x0 + 1; x < B.x1 - 1; x += 0.8) {
     const d = field(x, z);
     if (d < 1.3 || d > 3.4 || (!corridor(x, z) && z > -38)) continue;
     if (cliffs.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 2.7)) continue;
@@ -39,7 +46,7 @@ export function roamScatter(o: {
   const row = (lo: number, hi: number, gap: number, gapSouth: number, sc: number) => {
     for (let z = B.z0 + 1; z < B.z1 - 0.5; z += 0.7) for (let x = B.x0 + 0.5; x < B.x1 - 0.5; x += 0.7) {
       const jx = x + (rnd() - 0.5) * 0.6, jz = z + (rnd() - 0.5) * 0.6, d = field(jx, jz);
-      if (d < lo || d > hi || cliffNear(jx, jz)) continue;
+      if (d < lo || d > hi || cliffNear(jx, jz) || wet(jx, jz, 1.3)) continue;
       const g = jz > southZ ? gapSouth : gap;
       if (trees.some(([tx, tz]) => Math.hypot(jx - tx, jz - tz) < g)) continue;
       trees.push([jx, jz]);
@@ -52,6 +59,21 @@ export function roamScatter(o: {
     }
   };
   if (o.canyon) { row(1.9, 3.3, 2.1, 2.6, 1.9); row(3.9, 6.2, 2.8, 4, 2.8); }
+  else if (o.lush) {
+    row(1.4, 2.6, 2.0, 4.5, 1.1); row(3.0, 4.6, 2.3, 6, 1.25); row(5.0, 8.5, 2.6, 9, 1.3);
+    // understory: bushes and a few mossy rocks between the walkable edge and the first tree row (they stand outside the
+    // walkable ground, so they need no collision)
+    const under: [number, number][] = [];
+    for (let z = B.z0 + 1; z < B.z1 - 0.5; z += 0.9) for (let x = B.x0 + 0.5; x < B.x1 - 0.5; x += 0.9) {
+      const jx = x + (rnd() - 0.5) * 0.7, jz = z + (rnd() - 0.5) * 0.7, d = field(jx, jz);
+      if (d < 0.35 || d > 1.5 || jz > southZ || wet(jx, jz, 0.9) || under.some(([ux, uz]) => Math.hypot(jx - ux, jz - uz) < 1.25)) continue;
+      under.push([jx, jz]);
+      const k = rnd();
+      if (k < 0.7) add('bush', jx, jz, 0.75 + rnd() * 0.55, rnd() * 6.28);
+      else if (k < 0.85) add('rock_b', jx, jz, 0.45 + rnd() * 0.35, rnd() * 6.28);
+      else add('flower_patch', jx, jz, 0.9 + rnd() * 0.5, rnd() * 6.28);
+    }
+  }
   else {
   row(1.3, 2.6, 2.5, 4.5, 1.05);
   row(3.8, 5.4, 3.1, 9, 1.15);
@@ -62,14 +84,15 @@ export function roamScatter(o: {
     const x = B.x0 + rnd() * (B.x1 - B.x0), z = B.z0 + rnd() * (B.z1 - B.z0), r = rnd(), rot = rnd() * 6.28, k = rnd();
     const d = field(x, z);
     if (d >= 1.1) {
-      if (cliffNear(x, z) || z > southZ) continue;
+      if (cliffNear(x, z) || z > southZ || wet(x, z, 1.3)) continue;
       if (d > 6.5 && r < (d < 14 ? 0.06 : 0.025)) add(d >= 14 ? 'tree_pine' : o.treeMix[Math.floor(k * o.treeMix.length)], x, z, 0.9 + rnd() * 0.5, rot);
       else if (d < 3.4 && r > 0.9) add('bush', x, z, 0.8 + k * 0.6, rot);
       continue;
     }
     if (d > -0.5 || path(x, z) < 0.6 || nearObstacle(x, z, 0.6)) continue;
-    if (r < 0.03) add('bush', x, z, 0.45 + k * 0.3, rot);
-    else if (r < 0.105) add('flower_patch', x, z, 0.8 + k * 0.6, rot);
+    const lushF = o.lush ? 1.8 : 1; // stage 5: more flowers and small bushes on the open ground
+    if (r < 0.03 * lushF) add('bush', x, z, 0.45 + k * 0.3, rot);
+    else if (r < 0.105 * lushF) add('flower_patch', x, z, 0.8 + k * 0.6, rot);
     else if (r < 0.12) add('crystal_cluster', x, z, 0.35 + k * 0.25, rot);
     else if (r < 0.14) add('mushroom_glow', x, z, 0.7 + k * 0.5, rot);
   }
