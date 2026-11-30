@@ -418,3 +418,12 @@ cd /home/user/synes-online && git status && git log --oneline -10
 npm install && npm test && npm run build && npm run server
 ```
 อ่าน `docs/OWNERSHIP.md` ก่อนแก้ไฟล์ของสายงานอื่น
+
+## 2026-12-01 · KayKit (CC0) ในบิลด์ Seyrin (PM ทีม B, เจ้าของสั่งตรง)
+**เจ้าของสั่ง:** "ไฟล์ตัวละครฟรีจาก Kaykit ที่มีกระดูกและอนิเมชั่นที่โหลดมา เอามาใช้" และเลือก: โครงกระดูก 4 ตัวเป็นมอน, นักผจญภัยเป็นตัวผู้เล่น, นักผจญภัยเป็น NPC/พวกพ้อง, ท่าทางใส่ให้ตัวเดิม · บิลด์ Seyrin
+**ทำแล้ว:** `src/exp/kaykit.ts` + `public/assets/models/kaykit/` (CC0, ลงทะเบียน `docs/ASSETS.md`)
+- `?player=knight|barbarian|mage|ranger|rogue|rogue_hooded` วาดผู้เล่นเป็นนักผจญภัย ใช้แผนท่าเดียวกับ Seyrin (`animPlan.ts`) แปลงชื่อท่าเป็นคลิป KayKit (ค่าเริ่มต้นยังเป็น Seyrin)
+- เพื่อนร่วมทาง 2 ตัว (ค่าเริ่มต้น, `?party=0` ปิด, `?party=1..3`) วาดอย่างเดียว ไม่อยู่ใน sim ยืนขนาบซ้าย-ขวาตามทิศกล้อง (ไม่บังผู้เล่น)
+- โครงกระดูก 4 ตัวรวมเข้าคลังมอน monlib (ค่าเริ่มต้น, `?kkmon=0` ปิด) ใช้ท่า Skeletons_Idle/Walking/Death + Melee_1H_Attack_Chop + Hit_A
+**ผลทดสอบ:** typecheck ผ่าน · `npm test` 651/651 · PC (dev server, `?ruleset=ninja-roam-1&offline&player=knight&bot=1`): ไฟล์ KayKit 14 ไฟล์โหลด 200 ทั้งหมด ไม่มี 404 อัศวิน + เพื่อน 2 ตัว + โครงกระดูกขึ้นจอ · lifecycle QA ยังไม่ได้รัน · Android/iPhone ยังไม่ได้ทดสอบ
+**ยังค้าง/ข้อจำกัด:** ไม่มีรอยดาบ (blade sockets) สำหรับตัว KayKit · ท่า ready ใช้ Idle_B · ทีม A ตรวจย้อนหลัง (ADR-016) · เจ้าของยังไม่ APPROVED ทีละชิ้น · ยังไม่ขึ้นหน้า /seyrin/

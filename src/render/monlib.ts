@@ -6,10 +6,12 @@
 import { AnimationAction, AnimationClip, AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Vector3, type Mesh, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { SKELETONS, SKELETON_CLIPS, kayKitClips, kayKitModel } from '../exp/kaykit.ts';
 
 type Slot = 'idle' | 'walk' | 'attack' | 'hit' | 'death';
 const SLOTS: Slot[] = ['idle', 'walk', 'attack', 'hit', 'death'];
-const CLIPS: Record<'Blob' | 'Big' | 'Flying', Record<Slot, string>> = {
+const CLIPS: Record<'Blob' | 'Big' | 'Flying' | 'Skel', Record<Slot, string>> = {
+  Skel: SKELETON_CLIPS, // KayKit Skeletons 1.1 + Character Animations 1.1 (CC0; owner 2026-12-01, src/exp/kaykit.ts)
   Blob: { idle: 'Idle', walk: 'Walk', attack: 'Bite_Front', hit: 'HitRecieve', death: 'Death' },
   Big: { idle: 'Idle', walk: 'Walk', attack: 'Punch', hit: 'HitReact', death: 'Death' },
   Flying: { idle: 'Flying_Idle', walk: 'Fast_Flying', attack: 'Headbutt', hit: 'HitReact', death: 'Death' },
@@ -18,7 +20,7 @@ const CLIPS: Record<'Blob' | 'Big' | 'Flying', Record<Slot, string>> = {
 const FILES = ['Blob_Mushnub', 'Blob_Mushnub_Evolved', 'Blob_GreenSpikyBlob', 'Big_MushroomKing', 'Blob_Alien', 'Blob_GreenBlob', 'Flying_Hywirl', 'Big_Alien',
   'Flying_Armabee_Evolved', 'Flying_Armabee', 'Flying_Goleling', 'Blob_PinkBlob', 'Flying_Ghost'];
 /** placeholder sizes: model extent (largest of w/h/d; height for Big) as a multiple of the enemy's hit radius */
-const SIZE = { Blob: 2.2, Big: 3.2, Flying: 2.4 } as const;
+const SIZE = { Blob: 2.2, Big: 3.2, Flying: 2.4, Skel: 3.4 } as const;
 const FADE = 0.12;
 
 interface Species { name: string; cat: keyof typeof CLIPS; scene: Object3D; clips: Record<Slot, AnimationClip | null>; unit: number; lift: number }
@@ -26,7 +28,7 @@ const species: Species[] = [];
 let loaded = false;
 
 /** Loads whatever files are present, once. Never throws. Returns how many species are usable. */
-export async function loadMonlib(base = './assets/models/monlib/'): Promise<number> {
+export async function loadMonlib(base = './assets/models/monlib/', skeletons = true): Promise<number> {
   if (loaded) return species.length;
   loaded = true;
   const loader = new GLTFLoader();
@@ -45,7 +47,18 @@ export async function loadMonlib(base = './assets/models/monlib/'): Promise<numb
       species.push({ name: f, cat, scene: gltf.scene, clips, unit: SIZE[cat] / ext, lift: cat === 'Flying' ? 0.55 : 0 });
     } catch { /* file not on this machine: that species is skipped */ }
   }));
-  species.sort((a, b) => FILES.indexOf(a.name) - FILES.indexOf(b.name)); // same pick for the same enemy id on every run
+  if (skeletons) { // owner 2026-12-01: the KayKit skeletons join the pool (?kkmon=0 = without them)
+    const clips = await kayKitClips();
+    await Promise.all(SKELETONS.map(async (f) => {
+      const m = await kayKitModel('skel', f);
+      if (!m || !clips.size) return;
+      const c = {} as Record<Slot, AnimationClip | null>;
+      for (const s of SLOTS) c[s] = clips.get(CLIPS.Skel[s]) ?? null;
+      if (c.idle) species.push({ name: f, cat: 'Skel', scene: m.scene, clips: c, unit: SIZE.Skel / m.height, lift: 0 });
+    }));
+  }
+  const order = [...FILES, ...SKELETONS] as string[];
+  species.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)); // same pick for the same enemy id on every run
   return species.length;
 }
 export const monlibSpecies = () => species.map((s) => s.name);

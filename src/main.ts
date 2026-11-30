@@ -149,6 +149,11 @@ const qaLog: { t: number; e: string }[] = [];
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
     if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=1 = the DES-002 buttons, for before/after
     if (!Q.has('placeholder')) seyrin = await (await import('./seyrin/ninjaHero.ts')).loadSeyrinHero(view, say, heroChoiceFor(import.meta.env.DEV, __SEYRIN_PUBLIC__, Q)); // ?hero=hero002: DES-011 trial, dev server only
+    { // owner 2026-12-01: KayKit adventurers (CC0) as the player (?player=knight|barbarian|mage|ranger|rogue|rogue_hooded) and 2 companions (?party=0 = none)
+      const kk = await import('./exp/kaykit.ts'), who = kk.playerChoice(Q);
+      if (who && !Q.has('placeholder')) seyrin = (await kk.loadKayKitPlayer(view, who, say)) ?? seyrin;
+      if (Q.get('party') !== '0') seyrin = kk.withKayKitParty(view, seyrin, who, Math.max(0, Math.min(3, +(Q.get('party') ?? 2) || 2)));
+    }
     if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
     if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
@@ -182,7 +187,7 @@ async function newRun() {
   const dense = Q.has('dense') ? +Q.get('dense')! : NINJA_OK && ruleset === NINJA_RULESET ? 2 : 0;
   if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(world, dense);
   if (!ticket && (dense > 0 || (NINJA_OK && isNinja(ruleset)))) {
-    if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib()) ? lib.makeMonlib : null; } // ?monlib=0 = the current models
+    if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib(undefined, Q.get('kkmon') !== '0')) ? lib.makeMonlib : null; } // ?monlib=0 = the current models
   } // EXPERIMENT REQ-015: offline only, off by default
   log = new InputLog();
   input.autoPending = null; autoSet.enabled = false;
