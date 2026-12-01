@@ -88,8 +88,10 @@ describe('layered skill VFX of each look', () => {
     g.window ??= globalThis; g.matchMedia ??= () => ({ matches: false });
     ({ withLayeredFx, LFX } = await import('../src/exp/vfxLayered.ts') as never);
   });
-  /** a scripted round (needle, storm, knot, ult) drawn by the module for one look; `cap` = another batch size, to measure demand */
-  const run = (who: string, tier: string, frame: (pos: ArrayLike<number>, col: ArrayLike<number>, n: number) => void, cap?: number) => {
+  /** a scripted round drawn by the module for one look: 'round' = needle, field, knot, ult one after the other; 'worst' = the field,
+   *  the knot, the ult and a needle all on screen at once. `cap` = another batch size, to measure demand */
+  const run = (who: string, tier: string, frame: (pos: ArrayLike<number>, col: ArrayLike<number>, n: number) => void, cap?: number, plan: 'round' | 'worst' = 'round') => {
+    const at = plan === 'worst' ? { needle: 150, storm: 115, knot: 130, loom: 140 } : { needle: 101, storm: 115, knot: 160, loom: 190 };
     const was = LFX.maxTris; if (cap) LFX.maxTris = cap;
     const scene = new Scene(), camera = new PerspectiveCamera(50, 1.6, 0.1, 100);
     camera.position.set(0, 9, -9); camera.lookAt(0, 0, 2); camera.updateMatrixWorld();
@@ -101,15 +103,16 @@ describe('layered skill VFX of each look', () => {
     for (let T = 100; T < 230; T++) {
       w.tick = T + 1;
       const ev: object[] = [];
-      if (T === 101) ev.push({ t: 'needle-spawn', id: 7, actionId: 1, tick: 101, x: 0, z: 0, dx: 0.6, dz: 0.8 });
-      if (T > 101 && T < 108) ev.push({ t: 'needle-move', id: 7, x: 0.3 * (T - 101), z: 0.4 * (T - 101) });
-      if (T === 108) ev.push({ t: 'needle-despawn', id: 7, reason: 'hit' });
-      if (T === 115) ev.push({ t: 'action-start', id: 115, kind: 'chime_storm', step: 0, startTick: 115, x: 0, z: 0, fx: 0, fz: 1 });
-      if (T === 115 + NINJA.storm.spawnTick) ev.push({ t: 'field-spawn', id: 9, tick: T, x: 0, z: 3 });
-      if (T === 160) ev.push({ t: 'action-start', id: 160, kind: 'resonant_knot', step: 0, startTick: 160, x: 0, z: 0, fx: 0, fz: 1 });
-      if (T === 174) ev.push({ t: 'attack-pulse', actionId: 160, kind: 'resonant_knot', pulseIndex: 0, tick: 174, x: 0, z: 0, fx: 0, fz: 1 });
-      if (T === 190) ev.push({ t: 'action-start', id: 190, kind: 'lumen_loom', step: 0, startTick: 190, x: 0, z: 0, fx: 0, fz: 1 });
-      for (const [i, k] of NINJA.loom.hits.entries()) if (T === 190 + k) ev.push({ t: 'attack-pulse', actionId: 190, kind: 'lumen_loom', pulseIndex: i, tick: T, x: 0, z: 0, fx: 0, fz: 1 });
+      const N = at.needle, K = at.knot, L = at.loom;
+      if (T === N) ev.push({ t: 'needle-spawn', id: 7, actionId: 1, tick: N, x: 0, z: 0, dx: 0.6, dz: 0.8 });
+      if (T > N && T < N + 7) ev.push({ t: 'needle-move', id: 7, x: 0.3 * (T - N), z: 0.4 * (T - N) });
+      if (T === N + 7) ev.push({ t: 'needle-despawn', id: 7, reason: 'hit' });
+      if (T === at.storm) ev.push({ t: 'action-start', id: 115, kind: 'chime_storm', step: 0, startTick: T, x: 0, z: 0, fx: 0, fz: 1 });
+      if (T === at.storm + NINJA.storm.spawnTick) ev.push({ t: 'field-spawn', id: 9, tick: T, x: 0, z: 3 });
+      if (T === K) ev.push({ t: 'action-start', id: 160, kind: 'resonant_knot', step: 0, startTick: K, x: 0, z: 0, fx: 0, fz: 1 });
+      if (T === K + NINJA.knot.hit) ev.push({ t: 'attack-pulse', actionId: 160, kind: 'resonant_knot', pulseIndex: 0, tick: T, x: 0, z: 0, fx: 0, fz: 1 });
+      if (T === L) ev.push({ t: 'action-start', id: 190, kind: 'lumen_loom', step: 0, startTick: L, x: 0, z: 0, fx: 0, fz: 1 });
+      for (const [i, k] of NINJA.loom.hits.entries()) if (T === L + k) ev.push({ t: 'attack-pulse', actionId: 190, kind: 'lumen_loom', pulseIndex: i, tick: T, x: 0, z: 0, fx: 0, fz: 1 });
       fx.afterStep(w as never, ev as never);
       for (const alpha of [0.25, 0.75]) {
         fx.beforeRender(w as never, alpha, 1 / 60);
@@ -118,10 +121,18 @@ describe('layered skill VFX of each look', () => {
       }
     }
   };
-  const GOLD = lin(0xffc857), WARN = [lin(0xff7a1a), lin(0xff3355)], CAP = 2600;
-  /** the most triangles a frame of the round asks for, with a batch big enough to hold them all. Seyrin's own storm + ult overlap
-   *  already asks for more than the batch holds on Medium (the last layers drawn are cut): a look may add at most 2 % to that */
-  const demand = (who: string, tier: string) => { let m = 0; run(who, tier, (_p, _c, k) => { m = Math.max(m, k); }, 8000); return m; };
+  const GOLD = lin(0xffc857), WARN = [lin(0xff7a1a), lin(0xff3355)];
+  /** the most triangles a frame asks for, with a batch big enough to hold them all; a look may add at most 2 % + 64 to Seyrin's
+   *  (the mage's pillar on every ult pulse: +42 on Low in the worst case) */
+  const demand = (who: string, tier: string, plan: 'round' | 'worst' = 'round') => { let m = 0; run(who, tier, (_p, _c, k) => { m = Math.max(m, k); }, 20000, plan); return m; };
+  it.each(Object.keys(LOOKS))('%s: the field, the knot, the ult and a needle all at once fit in the batch (nothing cut, Medium)', (who) => {
+    // owner 2026-12-01 "ขยายเพดาน": at 2600 this case cut the layers drawn last (the field's rain, the needle), Seyrin's too
+    const need = demand(who, 'medium', 'worst');
+    expect(need).toBeGreaterThan(2600);
+    expect(need).toBeLessThan(LFX.maxTris);
+    let most = 0; run(who, 'medium', (_p, _c, k) => { most = Math.max(most, k); }, undefined, 'worst');
+    expect(most).toBe(need);
+  });
   it.each(Object.keys(LOOKS).flatMap((w) => [[w, 'medium'], [w, 'low']]))('%s (%s)', (who, tier) => {
     let drawn = 0, most = 0, warn = 0, goldDown = 0;
     run(who, tier, (pos, col, n) => {
@@ -138,8 +149,8 @@ describe('layered skill VFX of each look', () => {
     expect(warn).toBe(0);
     expect(goldDown, `${who}: gold on the ground`).toBe(0);
     expect(drawn).toBeGreaterThan(0);
-    expect(most).toBeLessThanOrEqual(CAP);
-    if (tier === 'low') expect(demand(who, tier)).toBeLessThan(CAP); // Low never fills the batch
-    expect(demand(who, tier), `${who}: asks for more than Seyrin`).toBeLessThanOrEqual(demand('seyrin', tier) * 1.02);
+    expect(most, `${who}: the round fits in the batch`).toBeLessThan(LFX.maxTris);
+    expect(demand(who, tier), `${who}: asks for more than Seyrin`).toBeLessThanOrEqual(demand('seyrin', tier) * 1.02 + 64);
+    expect(demand(who, tier, 'worst'), `${who}: asks for more than Seyrin`).toBeLessThanOrEqual(demand('seyrin', tier, 'worst') * 1.02 + 64);
   });
 });
