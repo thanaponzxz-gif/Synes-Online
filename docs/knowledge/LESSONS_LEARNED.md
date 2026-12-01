@@ -30,6 +30,7 @@
 - **L-004** (2026-11-20) ไฟล์แนบจากเจ้าของบางครั้งไม่เข้ามาในเซสชัน (DES-001) ให้ตรวจโฟลเดอร์อัปโหลด, repo และ Drive ก่อน ถ้าไม่มีให้ขอให้ commit บน branch `design/*` หรือวางเป็นข้อความ — `docs/HANDOFF.md`
 - **L-014** (2026-11-20) การแยกเซสชัน/agent ไม่ได้เพิ่มโควตา token ได้แค่บริบทแยกและทำขนาน — PROJECT_SYNES ข้อ 1, code.claude.com/docs/en/costs
 - **L-016** (2026-11-21) พฤติกรรมเครื่องมือเปลี่ยนตามเวอร์ชัน: Explore subagent ใช้ Haiku มาก่อน แต่ตั้งแต่ Claude Code v2.1.198 ใช้โมเดลเดียวกับเซสชันหลัก ให้บันทึกเวอร์ชันทุกครั้งที่อ้างพฤติกรรมเครื่องมือ — code.claude.com/docs/en/sub-agents
+- **L-026** (2026-11-25) Agent `isolation: worktree` ตัด worktree จาก default branch (`main`) ไม่ใช่ branch ที่ PM ใช้อยู่ → ระบุฐานในพรอมป์ต์ให้ agent เช็กหรือ rebase ก่อนเริ่ม และตรวจ `git merge-base` ก่อนส่ง QA (SEC รอบ 2-G: ฐาน `3136fe0` แทน `art/env-polish`)
 
 ## E. ความปลอดภัย / license
 - **L-017** (2026-11-21) หน้าเว็บของผู้ให้บริการเดียวกันอาจขัดกันเอง (Tripo: บทความบอกแผนฟรีเป็น CC BY 4.0 แต่หน้า Help/ToS บอกว่าใช้เชิงพาณิชย์ไม่ได้) ให้ยึดหน้า ToS/Help และตีความแบบระวัง — `docs/knowledge/TOOL_REGISTRY.md`

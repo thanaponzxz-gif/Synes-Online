@@ -1,0 +1,1313 @@
+{
+ "static": {
+  "before": {
+   "/..%2fdist-spike/index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 17,
+    "leak": true
+   },
+   "/..%2f..%2fetc/passwd": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%5cdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%5c..%5cdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2e%2e/dist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2e%2e%2fdist-spike/secret.txt": {
+    "status": 200,
+    "ct": "application/octet-stream",
+    "cc": "no-cache",
+    "len": 17,
+    "leak": true
+   },
+   "/..%252fdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%252e%252e%252fdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2E%2E%2Fdist-spike%2Fsecret.txt": {
+    "status": 200,
+    "ct": "application/octet-stream",
+    "cc": "no-cache",
+    "len": 17,
+    "leak": true
+   },
+   "/a%00.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%00": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/index.html%00.png": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(len 5001)": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(len 200001)": {
+    "status": "ERR:ECONNRESET",
+    "len": 0,
+    "leak": false
+   },
+   "/..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2...(len 311)": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%2fdist-spike/": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 17,
+    "leak": true
+   },
+   "/..%2foutside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%zz": {
+    "status": 400,
+    "ct": "application/json",
+    "cc": "no-store",
+    "len": 25,
+    "leak": false
+   },
+   "/%": {
+    "status": 400,
+    "ct": "application/json",
+    "cc": "no-store",
+    "len": 25,
+    "leak": false
+   },
+   "/.%2e/outside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%2f": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/../outside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "//..%2foutside.txt": {
+    "status": "ERR:ECONNRESET",
+    "len": 0,
+    "leak": false,
+    "SERVER_DIED": true,
+    "stderrTail": [
+     "Synes server on :8152 (static: <path>/dist)",
+     "node:internal/url:818",
+     "      href = bindingUrl.parse(input, base, true);",
+     "                        ^"
+    ]
+   },
+   "/assets/..%2f..%2foutside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets/%2e%2e%2f%2e%2e%2foutside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%c0%ae%c0%ae/outside.txt": {
+    "status": 400,
+    "ct": "application/json",
+    "cc": "no-store",
+    "len": 25,
+    "leak": false
+   },
+   "/..%c0%afoutside.txt": {
+    "status": 400,
+    "ct": "application/json",
+    "cc": "no-store",
+    "len": 25,
+    "leak": false
+   },
+   "/..%2Fdist-spike%2Findex.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 17,
+    "leak": true
+   },
+   "/./index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/assets/../index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/dist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2e/index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "//index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/index.html/": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/?x=../..": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/nope.js": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets/": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/models": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/favicon.ico": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/robots.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets/index-RI4RgfN7.js [ae=-]": {
+    "status": 200,
+    "ct": "text/javascript",
+    "cc": "public, max-age=31536000, immutable",
+    "len": 866034,
+    "leak": false,
+    "sha": "058312b30abd5b05",
+    "ondisk": "058312b30abd5b05"
+   },
+   "/assets/index-RI4RgfN7.js [ae=gzip]": {
+    "status": 200,
+    "ct": "text/javascript",
+    "cc": "public, max-age=31536000, immutable",
+    "ce": "gzip",
+    "len": 240755,
+    "leak": false,
+    "sha": "058312b30abd5b05",
+    "ondisk": "058312b30abd5b05"
+   },
+   "/assets/index-D9P3iquo.css [ae=-]": {
+    "status": 200,
+    "ct": "text/css",
+    "cc": "public, max-age=31536000, immutable",
+    "len": 20141,
+    "leak": false,
+    "sha": "48070976504358d1",
+    "ondisk": "48070976504358d1"
+   },
+   "/assets/index-D9P3iquo.css [ae=gzip]": {
+    "status": 200,
+    "ct": "text/css",
+    "cc": "public, max-age=31536000, immutable",
+    "ce": "gzip",
+    "len": 5618,
+    "leak": false,
+    "sha": "48070976504358d1",
+    "ondisk": "48070976504358d1"
+   },
+   "/assets/models/spire_shrine_B.glb [ae=-]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "len": 56020,
+    "leak": false,
+    "sha": "37cf85a16bb1fcf2",
+    "ondisk": "37cf85a16bb1fcf2"
+   },
+   "/assets/models/spire_shrine_B.glb [ae=gzip]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "ce": "gzip",
+    "len": 23108,
+    "leak": false,
+    "sha": "37cf85a16bb1fcf2",
+    "ondisk": "37cf85a16bb1fcf2"
+   },
+   "/assets/models/synes_kit.glb [ae=-]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "len": 646964,
+    "leak": false,
+    "sha": "55d7b752bc34e005",
+    "ondisk": "55d7b752bc34e005"
+   },
+   "/assets/models/synes_kit.glb [ae=gzip]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "ce": "gzip",
+    "len": 225415,
+    "leak": false,
+    "sha": "55d7b752bc34e005",
+    "ondisk": "55d7b752bc34e005"
+   },
+   "/assets/ui/ui_btn_frame_v01.png [ae=-]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 66505,
+    "leak": false,
+    "sha": "05793cce5e3bdf43",
+    "ondisk": "05793cce5e3bdf43"
+   },
+   "/assets/ui/ui_btn_frame_v01.png [ae=gzip]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 66505,
+    "leak": false,
+    "sha": "05793cce5e3bdf43",
+    "ondisk": "05793cce5e3bdf43"
+   },
+   "/assets/ui/ui_hud_boss_frame_v01.png [ae=-]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 117194,
+    "leak": false,
+    "sha": "d13a74329484028c",
+    "ondisk": "d13a74329484028c"
+   },
+   "/assets/ui/ui_hud_boss_frame_v01.png [ae=gzip]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 117194,
+    "leak": false,
+    "sha": "d13a74329484028c",
+    "ondisk": "d13a74329484028c"
+   },
+   "/assets/ui/slices.json [ae=-]": {
+    "status": 200,
+    "ct": "application/json",
+    "cc": "no-cache",
+    "len": 1236,
+    "leak": false,
+    "sha": "af08c7165e69bfe4",
+    "ondisk": "af08c7165e69bfe4"
+   },
+   "/assets/ui/slices.json [ae=gzip]": {
+    "status": 200,
+    "ct": "application/json",
+    "cc": "no-cache",
+    "ce": "gzip",
+    "len": 354,
+    "leak": false,
+    "sha": "af08c7165e69bfe4",
+    "ondisk": "af08c7165e69bfe4"
+   }
+  },
+  "after": {
+   "/..%2fdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%2f..%2fetc/passwd": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%5cdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%5c..%5cdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2e%2e/dist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2e%2e%2fdist-spike/secret.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%252fdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%252e%252e%252fdist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2E%2E%2Fdist-spike%2Fsecret.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/a%00.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%00": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/index.html%00.png": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(len 5001)": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(len 200001)": {
+    "status": "ERR:ECONNRESET",
+    "len": 0,
+    "leak": false
+   },
+   "/..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2...(len 311)": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%2fdist-spike/": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%2foutside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%zz": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/.%2e/outside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%2f": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/../outside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "//..%2foutside.txt": {
+    "status": "ERR:ECONNRESET",
+    "len": 0,
+    "leak": false,
+    "SERVER_DIED": true,
+    "stderrTail": [
+     "Synes server on :8153 (static: <path>/dist)",
+     "node:internal/url:818",
+     "      href = bindingUrl.parse(input, base, true);",
+     "                        ^"
+    ]
+   },
+   "/assets/..%2f..%2foutside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets/%2e%2e%2f%2e%2e%2foutside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%c0%ae%c0%ae/outside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%c0%afoutside.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/..%2Fdist-spike%2Findex.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/./index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/assets/../index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/dist-spike/index.html": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/%2e/index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "//index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/index.html/": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/?x=../..": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/index.html": {
+    "status": 200,
+    "ct": "text/html; charset=utf-8",
+    "cc": "no-cache",
+    "len": 13327,
+    "leak": false
+   },
+   "/nope.js": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets/": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/models": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/favicon.ico": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/robots.txt": {
+    "status": 404,
+    "len": 9,
+    "leak": false
+   },
+   "/assets/index-RI4RgfN7.js [ae=-]": {
+    "status": 200,
+    "ct": "text/javascript",
+    "cc": "public, max-age=31536000, immutable",
+    "len": 866034,
+    "leak": false,
+    "sha": "058312b30abd5b05",
+    "ondisk": "058312b30abd5b05"
+   },
+   "/assets/index-RI4RgfN7.js [ae=gzip]": {
+    "status": 200,
+    "ct": "text/javascript",
+    "cc": "public, max-age=31536000, immutable",
+    "ce": "gzip",
+    "len": 240755,
+    "leak": false,
+    "sha": "058312b30abd5b05",
+    "ondisk": "058312b30abd5b05"
+   },
+   "/assets/index-D9P3iquo.css [ae=-]": {
+    "status": 200,
+    "ct": "text/css",
+    "cc": "public, max-age=31536000, immutable",
+    "len": 20141,
+    "leak": false,
+    "sha": "48070976504358d1",
+    "ondisk": "48070976504358d1"
+   },
+   "/assets/index-D9P3iquo.css [ae=gzip]": {
+    "status": 200,
+    "ct": "text/css",
+    "cc": "public, max-age=31536000, immutable",
+    "ce": "gzip",
+    "len": 5618,
+    "leak": false,
+    "sha": "48070976504358d1",
+    "ondisk": "48070976504358d1"
+   },
+   "/assets/models/spire_shrine_B.glb [ae=-]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "len": 56020,
+    "leak": false,
+    "sha": "37cf85a16bb1fcf2",
+    "ondisk": "37cf85a16bb1fcf2"
+   },
+   "/assets/models/spire_shrine_B.glb [ae=gzip]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "ce": "gzip",
+    "len": 23108,
+    "leak": false,
+    "sha": "37cf85a16bb1fcf2",
+    "ondisk": "37cf85a16bb1fcf2"
+   },
+   "/assets/models/synes_kit.glb [ae=-]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "len": 646964,
+    "leak": false,
+    "sha": "55d7b752bc34e005",
+    "ondisk": "55d7b752bc34e005"
+   },
+   "/assets/models/synes_kit.glb [ae=gzip]": {
+    "status": 200,
+    "ct": "model/gltf-binary",
+    "cc": "no-cache",
+    "ce": "gzip",
+    "len": 225415,
+    "leak": false,
+    "sha": "55d7b752bc34e005",
+    "ondisk": "55d7b752bc34e005"
+   },
+   "/assets/ui/ui_btn_frame_v01.png [ae=-]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 66505,
+    "leak": false,
+    "sha": "05793cce5e3bdf43",
+    "ondisk": "05793cce5e3bdf43"
+   },
+   "/assets/ui/ui_btn_frame_v01.png [ae=gzip]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 66505,
+    "leak": false,
+    "sha": "05793cce5e3bdf43",
+    "ondisk": "05793cce5e3bdf43"
+   },
+   "/assets/ui/ui_hud_boss_frame_v01.png [ae=-]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 117194,
+    "leak": false,
+    "sha": "d13a74329484028c",
+    "ondisk": "d13a74329484028c"
+   },
+   "/assets/ui/ui_hud_boss_frame_v01.png [ae=gzip]": {
+    "status": 200,
+    "ct": "image/png",
+    "cc": "no-cache",
+    "len": 117194,
+    "leak": false,
+    "sha": "d13a74329484028c",
+    "ondisk": "d13a74329484028c"
+   },
+   "/assets/ui/slices.json [ae=-]": {
+    "status": 200,
+    "ct": "application/json",
+    "cc": "no-cache",
+    "len": 1236,
+    "leak": false,
+    "sha": "af08c7165e69bfe4",
+    "ondisk": "af08c7165e69bfe4"
+   },
+   "/assets/ui/slices.json [ae=gzip]": {
+    "status": 200,
+    "ct": "application/json",
+    "cc": "no-cache",
+    "ce": "gzip",
+    "len": 354,
+    "leak": false,
+    "sha": "af08c7165e69bfe4",
+    "ondisk": "af08c7165e69bfe4"
+   }
+  }
+ },
+ "api": {
+  "before": {
+   "health": {
+    "status": 200,
+    "body": "{\"ok\":true,\"game\":\"synes-online\",\"build\":\"slice-1\"}"
+   },
+   "not-found GET /api/nope": {
+    "status": 404,
+    "body": "{\"error\":\"not-found\"}"
+   },
+   "not-found POST /api/nope": {
+    "status": 404,
+    "body": {
+     "error": "not-found"
+    }
+   },
+   "start bad-json": {
+    "status": 400,
+    "body": {
+     "error": "bad-json"
+    }
+   },
+   "start bad-variant": {
+    "status": 422,
+    "body": {
+     "error": "bad-variant"
+    }
+   },
+   "start bad-variant2": {
+    "status": 422,
+    "body": {
+     "error": "bad-variant"
+    }
+   },
+   "start bad-ruleset": {
+    "status": 422,
+    "body": {
+     "error": "bad-ruleset"
+    }
+   },
+   "start tuning-mismatch": {
+    "status": 422,
+    "body": {
+     "error": "tuning-mismatch"
+    }
+   },
+   "start body null": {
+    "status": 200,
+    "body": {
+     "runId": "4c8fb47c-242f-48db-adad-58ced326d4b7",
+     "seed": 1660918476,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "start body array": {
+    "status": 200,
+    "body": {
+     "runId": "05a17e2c-177e-4699-99b8-2408f40d0b6d",
+     "seed": 2536292167,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "start body string": {
+    "status": 200,
+    "body": {
+     "runId": "01669995-137c-44fe-86d9-e8a3176ae49b",
+     "seed": 2500122871,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "start body number": {
+    "status": 200,
+    "body": {
+     "runId": "5a1f9644-cd8a-4cd7-8921-6b7106a1ec2d",
+     "seed": 1125868707,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "finish body null (unexpected)": {
+    "status": 400,
+    "body": {
+     "error": "Cannot read properties of null (reading 'runId')"
+    }
+   },
+   "finish unknown-run": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "finish no runId": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "finish bad-json": {
+    "status": 400,
+    "body": {
+     "error": "bad-json"
+    }
+   },
+   "start ok (shape)": {
+    "status": 200,
+    "keys": [
+     "rulesetVersion",
+     "runId",
+     "seed",
+     "tuningHash",
+     "variant"
+    ]
+   },
+   "finish ruleset-mismatch": {
+    "status": 422,
+    "body": {
+     "error": "ruleset-mismatch"
+    }
+   },
+   "finish bad-log-shape": {
+    "status": 422,
+    "body": {
+     "error": "bad-log-shape"
+    }
+   },
+   "finish non-integer": {
+    "status": 422,
+    "body": {
+     "error": "non-integer"
+    }
+   },
+   "finish out-of-range": {
+    "status": 422,
+    "body": {
+     "error": "out-of-range"
+    }
+   },
+   "finish log missing": {
+    "status": 422,
+    "body": {
+     "error": "bad-log-shape"
+    }
+   },
+   "finish faster-than-real-time": {
+    "status": 422,
+    "body": {
+     "error": "faster-than-real-time"
+    }
+   },
+   "finish too-long": {
+    "status": 422,
+    "body": {
+     "error": "too-long"
+    }
+   },
+   "finish ok": {
+    "status": 200,
+    "verified": true,
+    "reward": {
+     "rank": "C",
+     "gold": 0,
+     "exp": 40,
+     "drop": null
+    },
+    "summary": {
+     "victory": false,
+     "ticks": 30,
+     "seconds": 1,
+     "damageTaken": 0,
+     "perfect": 0,
+     "deaths": 0,
+     "dodges": 0,
+     "potionsUsed": 0,
+     "hitsLanded": 0,
+     "bossHpLeft": 1000,
+     "phase": 1
+    }
+   },
+   "finish already-finished": {
+    "status": 409,
+    "body": {
+     "error": "already-finished"
+    }
+   },
+   "finish runId object (String coerce)": {
+    "status": 400,
+    "body": {
+     "error": "Cannot convert object to primitive value"
+    }
+   },
+   "finish runId array": {
+    "status": 409,
+    "body": {
+     "error": "already-finished"
+    }
+   },
+   "finish body string": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "finish body number": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "PUT /api/run/start (falls to static?)": {
+    "status": 404,
+    "body": "{\"error\":\"not-found\"}"
+   },
+   "__serverLog": [],
+   "too-large": {
+    "start 20KB (limit 10KB)": {
+     "status": "ERR:ECONNRESET",
+     "body": ""
+    },
+    "start 20KB (limit 10KB) -> server alive": 200,
+    "start 9KB json": {
+     "status": 200,
+     "body": "{\"runId\":\"a4d4ad45-ef0c-42a9-88a7-170dc6493393\",\"seed\":1505611911,\"variant\":{\"dodgeCdTicks\":17,\"star"
+    },
+    "start 9KB json -> server alive": 200,
+    "finish 2MB (limit 1MB)": {
+     "status": "ERR:ECONNRESET",
+     "body": ""
+    },
+    "finish 2MB (limit 1MB) -> server alive": 200,
+    "__serverLog": []
+   },
+   "rate": {
+    "no XFF": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+    "XFF varying, env off": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429"
+   }
+  },
+  "after": {
+   "health": {
+    "status": 200,
+    "body": "{\"ok\":true,\"game\":\"synes-online\",\"build\":\"slice-1\"}"
+   },
+   "not-found GET /api/nope": {
+    "status": 404,
+    "body": "{\"error\":\"not-found\"}"
+   },
+   "not-found POST /api/nope": {
+    "status": 404,
+    "body": {
+     "error": "not-found"
+    }
+   },
+   "start bad-json": {
+    "status": 400,
+    "body": {
+     "error": "bad-json"
+    }
+   },
+   "start bad-variant": {
+    "status": 422,
+    "body": {
+     "error": "bad-variant"
+    }
+   },
+   "start bad-variant2": {
+    "status": 422,
+    "body": {
+     "error": "bad-variant"
+    }
+   },
+   "start bad-ruleset": {
+    "status": 422,
+    "body": {
+     "error": "bad-ruleset"
+    }
+   },
+   "start tuning-mismatch": {
+    "status": 422,
+    "body": {
+     "error": "tuning-mismatch"
+    }
+   },
+   "start body null": {
+    "status": 200,
+    "body": {
+     "runId": "502bba6f-c18c-433a-87ba-9f394dd407e6",
+     "seed": 3233371859,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "start body array": {
+    "status": 200,
+    "body": {
+     "runId": "6ebc3a59-bc20-4e5f-83f6-62d2b4d31841",
+     "seed": 3956099119,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "start body string": {
+    "status": 200,
+    "body": {
+     "runId": "cbb4aa53-6d62-4ea6-bc1a-487148564e50",
+     "seed": 1176495315,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "start body number": {
+    "status": 200,
+    "body": {
+     "runId": "6e68a085-fa0d-4a25-8ce5-fb590698d3e7",
+     "seed": 3861869547,
+     "variant": {
+      "dodgeCdTicks": 17,
+      "start": "normal"
+     },
+     "rulesetVersion": "combat-1",
+     "tuningHash": "d9699b1bb707439f"
+    }
+   },
+   "finish body null (unexpected)": {
+    "status": 400,
+    "body": {
+     "error": "bad-request"
+    }
+   },
+   "finish unknown-run": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "finish no runId": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "finish bad-json": {
+    "status": 400,
+    "body": {
+     "error": "bad-json"
+    }
+   },
+   "start ok (shape)": {
+    "status": 200,
+    "keys": [
+     "rulesetVersion",
+     "runId",
+     "seed",
+     "tuningHash",
+     "variant"
+    ]
+   },
+   "finish ruleset-mismatch": {
+    "status": 422,
+    "body": {
+     "error": "ruleset-mismatch"
+    }
+   },
+   "finish bad-log-shape": {
+    "status": 422,
+    "body": {
+     "error": "bad-log-shape"
+    }
+   },
+   "finish non-integer": {
+    "status": 422,
+    "body": {
+     "error": "non-integer"
+    }
+   },
+   "finish out-of-range": {
+    "status": 422,
+    "body": {
+     "error": "out-of-range"
+    }
+   },
+   "finish log missing": {
+    "status": 422,
+    "body": {
+     "error": "bad-log-shape"
+    }
+   },
+   "finish faster-than-real-time": {
+    "status": 422,
+    "body": {
+     "error": "faster-than-real-time"
+    }
+   },
+   "finish too-long": {
+    "status": 422,
+    "body": {
+     "error": "too-long"
+    }
+   },
+   "finish ok": {
+    "status": 200,
+    "verified": true,
+    "reward": {
+     "rank": "C",
+     "gold": 0,
+     "exp": 40,
+     "drop": null
+    },
+    "summary": {
+     "victory": false,
+     "ticks": 30,
+     "seconds": 1,
+     "damageTaken": 0,
+     "perfect": 0,
+     "deaths": 0,
+     "dodges": 0,
+     "potionsUsed": 0,
+     "hitsLanded": 0,
+     "bossHpLeft": 1000,
+     "phase": 1
+    }
+   },
+   "finish already-finished": {
+    "status": 409,
+    "body": {
+     "error": "already-finished"
+    }
+   },
+   "finish runId object (String coerce)": {
+    "status": 400,
+    "body": {
+     "error": "bad-request"
+    }
+   },
+   "finish runId array": {
+    "status": 409,
+    "body": {
+     "error": "already-finished"
+    }
+   },
+   "finish body string": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "finish body number": {
+    "status": 404,
+    "body": {
+     "error": "unknown-run"
+    }
+   },
+   "PUT /api/run/start (falls to static?)": {
+    "status": 404,
+    "body": "{\"error\":\"not-found\"}"
+   },
+   "__serverLog": [
+    "[server] unexpected error POST /api/run/finish TypeError: Cannot read properties of null (reading 'runId')",
+    "    at Server.<anonymous> (file://<scratchpad>/wt/sec-after/server/index.ts:123:40)",
+    "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+    "[server] unexpected error POST /api/run/finish TypeError: Cannot convert object to primitive value",
+    "    at String (<anonymous>)",
+    "    at Server.<anonymous> (file://<scratchpad>/wt/sec-after/server/index.ts:123:28)",
+    "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+   ],
+   "too-large": {
+    "start 20KB (limit 10KB)": {
+     "status": "ERR:ECONNRESET",
+     "body": ""
+    },
+    "start 20KB (limit 10KB) -> server alive": 200,
+    "start 9KB json": {
+     "status": 200,
+     "body": "{\"runId\":\"f3b49a42-9d5f-4f33-a541-13fa425772c0\",\"seed\":1171929520,\"variant\":{\"dodgeCdTicks\":17,\"star"
+    },
+    "start 9KB json -> server alive": 200,
+    "finish 2MB (limit 1MB)": {
+     "status": "ERR:ECONNRESET",
+     "body": ""
+    },
+    "finish 2MB (limit 1MB) -> server alive": 200,
+    "__serverLog": []
+   },
+   "rate": {
+    "no XFF": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+    "XFF varying, env off": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429"
+   },
+   "trustOn": {
+    "TRUST=1 XFF varying": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200",
+    "TRUST=1 same XFF": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+    "TRUST=1 no XFF": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+    "TRUST=1 spoof first entry varying, last fixed (\"evil_i, 1.1.1.1\")": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+    "TRUST=1 single-entry client-supplied varying (no proxy => spoofable by design)": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200",
+    "TRUST=true (not \"1\")": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+    "TRUST=1 two XFF headers (node joins with \", \")": "(node merges duplicate XFF into one comma-joined string; covered by last-entry logic)"
+   }
+  }
+ },
+ "notes": {
+  "files": [
+   "/assets/index-RI4RgfN7.js",
+   "/assets/index-D9P3iquo.css",
+   "/assets/models/spire_shrine_B.glb",
+   "/assets/models/synes_kit.glb",
+   "/assets/ui/ui_btn_frame_v01.png",
+   "/assets/ui/ui_hud_boss_frame_v01.png",
+   "/assets/ui/slices.json"
+  ],
+  "rootFileCount": 15
+ }
+}

@@ -1,0 +1,82 @@
+files 7 rootFiles 15
+== static diffs / evil
+DIFF /..%2fdist-spike/index.html B 200 LEAK A 404 
+SAME /..%2f..%2fetc/passwd B 404  A 404 
+SAME /..%5cdist-spike/index.html B 404  A 404 
+SAME /%5c..%5cdist-spike/index.html B 404  A 404 
+DIFF /%2e%2e%2fdist-spike/secret.txt B 200 LEAK A 404 
+SAME /..%252fdist-spike/index.html B 404  A 404 
+DIFF /%2E%2E%2Fdist-spike%2Fsecret.txt B 200 LEAK A 404 
+SAME /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(len 50 B 404  A 404 
+SAME /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...(len 20 B ERR:ECONNRESET  A ERR:ECONNRESET 
+SAME /..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2...(len 31 B 404  A 404 
+DIFF /..%2fdist-spike/ B 200 LEAK A 404 
+SAME /..%2foutside.txt B 404  A 404 
+DIFF /%zz B 400  A 404 
+DIFF /% B 400  A 404 
+SAME /..%2f B 404  A 404 
+SAME /.. B 200  A 200 
+SAME /../outside.txt B 404  A 404 
+DIFF //..%2foutside.txt B ERR:ECONNRESET  A ERR:ECONNRESET 
+SAME /assets/..%2f..%2foutside.txt B 404  A 404 
+DIFF /%c0%ae%c0%ae/outside.txt B 400  A 404 
+DIFF /..%c0%afoutside.txt B 400  A 404 
+DIFF /..%2Fdist-spike%2Findex.html B 200 LEAK A 404 
+SAME /assets/../index.html B 200  A 200 
+SAME /?x=../.. B 200  A 200 
+== normal files all identical? true 14
+== api diffs
+SAME health |B {"status":200,"body":"{\"ok\":true,\"game\":\"synes-online\",\"build\":\"slice-1\"}"} 
+SAME not-found GET /api/nope |B {"status":404,"body":"{\"error\":\"not-found\"}"} 
+SAME not-found POST /api/nope |B {"status":404,"body":{"error":"not-found"}} 
+SAME start bad-json |B {"status":400,"body":{"error":"bad-json"}} 
+SAME start bad-variant |B {"status":422,"body":{"error":"bad-variant"}} 
+SAME start bad-variant2 |B {"status":422,"body":{"error":"bad-variant"}} 
+SAME start bad-ruleset |B {"status":422,"body":{"error":"bad-ruleset"}} 
+SAME start tuning-mismatch |B {"status":422,"body":{"error":"tuning-mismatch"}} 
+DIFF start body null |B {"status":200,"body":{"runId":"4c8fb47c-242f-48db-adad-58ced326d4b7","seed":1660918476,"variant":{"dodgeCdTick |A {"status":200,"body":{"runId":"502bba6f-c18c-433a-87ba-9f394dd407e6","seed":3233371859,"variant":{"dodgeCdTick
+DIFF start body array |B {"status":200,"body":{"runId":"05a17e2c-177e-4699-99b8-2408f40d0b6d","seed":2536292167,"variant":{"dodgeCdTick |A {"status":200,"body":{"runId":"6ebc3a59-bc20-4e5f-83f6-62d2b4d31841","seed":3956099119,"variant":{"dodgeCdTick
+DIFF start body string |B {"status":200,"body":{"runId":"01669995-137c-44fe-86d9-e8a3176ae49b","seed":2500122871,"variant":{"dodgeCdTick |A {"status":200,"body":{"runId":"cbb4aa53-6d62-4ea6-bc1a-487148564e50","seed":1176495315,"variant":{"dodgeCdTick
+DIFF start body number |B {"status":200,"body":{"runId":"5a1f9644-cd8a-4cd7-8921-6b7106a1ec2d","seed":1125868707,"variant":{"dodgeCdTick |A {"status":200,"body":{"runId":"6e68a085-fa0d-4a25-8ce5-fb590698d3e7","seed":3861869547,"variant":{"dodgeCdTick
+DIFF finish body null (unexpected) |B {"status":400,"body":{"error":"Cannot read properties of null (reading 'runId')"}} |A {"status":400,"body":{"error":"bad-request"}}
+SAME finish unknown-run |B {"status":404,"body":{"error":"unknown-run"}} 
+SAME finish no runId |B {"status":404,"body":{"error":"unknown-run"}} 
+SAME finish bad-json |B {"status":400,"body":{"error":"bad-json"}} 
+SAME start ok (shape) |B {"status":200,"keys":["rulesetVersion","runId","seed","tuningHash","variant"]} 
+SAME finish ruleset-mismatch |B {"status":422,"body":{"error":"ruleset-mismatch"}} 
+SAME finish bad-log-shape |B {"status":422,"body":{"error":"bad-log-shape"}} 
+SAME finish non-integer |B {"status":422,"body":{"error":"non-integer"}} 
+SAME finish out-of-range |B {"status":422,"body":{"error":"out-of-range"}} 
+SAME finish log missing |B {"status":422,"body":{"error":"bad-log-shape"}} 
+SAME finish faster-than-real-time |B {"status":422,"body":{"error":"faster-than-real-time"}} 
+SAME finish too-long |B {"status":422,"body":{"error":"too-long"}} 
+SAME finish ok |B {"status":200,"verified":true,"reward":{"rank":"C","gold":0,"exp":40,"drop":null},"summary":{"victory":false," 
+SAME finish already-finished |B {"status":409,"body":{"error":"already-finished"}} 
+DIFF finish runId object (String coerce) |B {"status":400,"body":{"error":"Cannot convert object to primitive value"}} |A {"status":400,"body":{"error":"bad-request"}}
+SAME finish runId array |B {"status":409,"body":{"error":"already-finished"}} 
+SAME finish body string |B {"status":404,"body":{"error":"unknown-run"}} 
+SAME finish body number |B {"status":404,"body":{"error":"unknown-run"}} 
+SAME PUT /api/run/start (falls to static?) |B {"status":404,"body":"{\"error\":\"not-found\"}"} 
+{"start 20KB (limit 10KB)":{"status":"ERR:ECONNRESET","body":""},"start 20KB (limit 10KB) -> server alive":200,"start 9KB json":{"status":200,"body":"{\"runId\":\"a4d4ad45-ef0c-42a9-88a7-170dc6493393\",\"seed\":1505611911,\"variant\":{\"dodgeCdTicks\":17,\"star"},"start 9KB json -> server alive":200,"finish 2MB (limit 1MB)":{"status":"ERR:ECONNRESET","body":""},"finish 2MB (limit 1MB) -> server alive":200,"__serverLog":[]} 
+ {"start 20KB (limit 10KB)":{"status":"ERR:ECONNRESET","body":""},"start 20KB (limit 10KB) -> server alive":200,"start 9KB json":{"status":200,"body":"{\"runId\":\"f3b49a42-9d5f-4f33-a541-13fa425772c0\",\"seed\":1171929520,\"variant\":{\"dodgeCdTicks\":17,\"star"},"start 9KB json -> server alive":200,"finish 2MB (limit 1MB)":{"status":"ERR:ECONNRESET","body":""},"finish 2MB (limit 1MB) -> server alive":200,"__serverLog":[]}
+{"no XFF":"200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429","XFF varying, env off":"200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429"} 
+ {"no XFF":"200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429","XFF varying, env off":"200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429"} 
+ {
+ "TRUST=1 XFF varying": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200",
+ "TRUST=1 same XFF": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+ "TRUST=1 no XFF": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+ "TRUST=1 spoof first entry varying, last fixed (\"evil_i, 1.1.1.1\")": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+ "TRUST=1 single-entry client-supplied varying (no proxy => spoofable by design)": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200",
+ "TRUST=true (not \"1\")": "200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,429,429,429",
+ "TRUST=1 two XFF headers (node joins with \", \")": "(node merges duplicate XFF into one comma-joined string; covered by last-entry logic)"
+}
+logs B [] 
+A [
+  "[server] unexpected error POST /api/run/finish TypeError: Cannot read properties of null (reading 'runId')",
+  '    at Server.<anonymous> (file://<scratchpad>/wt/sec-after/server/index.ts:123:40)',
+  '    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)',
+  '[server] unexpected error POST /api/run/finish TypeError: Cannot convert object to primitive value',
+  '    at String (<anonymous>)',
+  '    at Server.<anonymous> (file://<scratchpad>/wt/sec-after/server/index.ts:123:28)',
+  '    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)'
+]

@@ -1,0 +1,22 @@
+PASS  app switch pauses the sim  — state=paused ticks 14→14
+PASS  return shows tap-to-resume (no instant damage)
+PASS  resume continues the run
+PASS  no page errors (app switch)
+PASS  online run survives signal loss (sim is local)  — during="กำลังบันทึกผล…"
+PASS  result is verified after reconnect  — ✅ บันทึกผลแล้ว: อันดับ S💰 250 ทอง · ✨ 600 EXPได้รับ เศษน้ำค
+PASS  no page errors (offline)
+PASS  context loss shows recovery overlay
+PASS  context restore → game continues
+PASS  no page errors (context loss)
+PASS  starts without fullscreen (in-app browser UA)
+PASS  touch joystick moves the player  — z 1.50 → -4.56
+PASS  attack button registers a swing
+PASS  no page errors (in-app)
+PASS  layout 640x360: no overlaps/offscreen
+PASS  layout 760x360: no overlaps/offscreen
+PASS  layout 844x390: no overlaps/offscreen
+PASS  layout 932x430: no overlaps/offscreen
+PASS  layout 1280x720: no overlaps/offscreen
+PASS  layout 390x844: portrait shows rotate prompt
+
+20/20 passed

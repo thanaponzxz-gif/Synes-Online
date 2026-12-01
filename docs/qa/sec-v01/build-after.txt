@@ -1,0 +1,3 @@
+dist/assets/index-RI4RgfN7.js   866.03 kB │ gzip: 241.43 kB
+✓ built in 1.73s
+build exit=0

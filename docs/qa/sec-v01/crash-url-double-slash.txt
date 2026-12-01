@@ -1,0 +1,4 @@
+client err ECONNRESET
+sec-before result: {"code":1,"sig":null} TypeError: Invalid URL |   code: 'ERR_INVALID_URL', |   input: '//a%2fb',
+client err ECONNRESET
+sec-after result: {"code":1,"sig":null} TypeError: Invalid URL |   code: 'ERR_INVALID_URL', |   input: '//a%2fb',
