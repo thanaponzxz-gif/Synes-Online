@@ -85,3 +85,63 @@ describe('sfx v2 analysis helpers', () => {
     const re = new Float64Array(8), im = new Float64Array(8); re[0] = 1; fft(re, im); expect(Array.from(re).every((x) => Math.abs(x - 1) < 1e-9)).toBe(true);
   });
 });
+
+describe('QA-F regressions', () => {
+  it('cap is enforced over the whole interval (QA counterexample: 24 on [1,2] then 1 on [0,1.5])', () => {
+    const a: any[] = [];
+    for (let i = 0; i < 24; i++) expect(admit(a, 0, 1, 2, 1, 24)).toBe(true);
+    expect(admit(a, 0, 0, 1.5, 1, 24)).toBe(false);
+    expect(admit(a, 0, 0, 1, 1, 24)).toBe(true); // ends exactly where the 24 start
+  });
+  it('cap holds for a long run of random voices (never more than 24 alive at any start)', () => {
+    const a: any[] = [], ok: any[] = []; let seed = 1; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 400; i++) { const s = r() * 5, e = s + 0.05 + r() * 2; if (admit(a, 0, s, e, 1 + (r() < 0.3 ? 1 : 0), 24)) ok.push({ s, e }); }
+    for (const x of ok) expect(ok.filter((y: any) => y.s <= x.s && y.e > x.s).length).toBeLessThanOrEqual(24);
+  });
+  it('meteor with first impact at 0 / 0.1 s: no negative start, 1/5/12 impacts, variants A/B/C', () => {
+    for (const variant of ['A', 'B', 'C'] as const) for (const n of [1, 5, 12]) for (const first of [0, 0.1]) {
+      const imp = Array.from({ length: n }, (_, i) => first + i * 0.2), vs = meteorPlan({ impacts: imp, variant });
+      expect(vs.every((v) => v.t >= 0 && v.d > 0), `${variant}${n}@${first}`).toBe(true);
+      expect(phaseSpans(vs).impact![0]).toBeCloseTo(first, 5);
+      expect(vs.filter((v) => v.ph === 'impact' && v.fmR).length).toBe(n);
+    }
+  });
+});
+
+// fake WebAudio: AudioParam methods throw on negative times like the real RangeError; gain params are recorded
+function fakeCtx() {
+  const gains: any[] = [];
+  const param = (log?: any[]) => {
+    const chk = (t: number) => { if (t < 0) throw new RangeError('negative time'); };
+    const f = (n: string) => (...a: any[]) => { if (n !== 'cancelScheduledValues') chk(a[a.length - 1] ?? a[1]); log?.push([n, ...a]); };
+    return { value: 0, setValueAtTime: f('set'), exponentialRampToValueAtTime: f('exp'), linearRampToValueAtTime: f('lin'), setTargetAtTime: f('target'), cancelScheduledValues: f('cancelScheduledValues') };
+  };
+  const node = (): any => ({ connect() {}, disconnect() {}, start(t: number) { if (t < 0) throw new RangeError('neg'); }, stop(t: number) { if (t < 0) throw new RangeError('neg'); }, gain: param(), frequency: param(), Q: param(), threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, buffer: null });
+  const ctx: any = { currentTime: 0, sampleRate: 8000,
+    createGain: () => { const n = node(), log: any[] = []; n.gain = param(log); n.log = log; gains.push(n); return n; },
+    createOscillator: node, createBufferSource: node, createBiquadFilter: node, createConvolver: node, createDynamicsCompressor: node, createWaveShaper: node,
+    createBuffer: (c: number, l: number) => ({ getChannelData: () => new Float32Array(l) }) };
+  return { ctx, gains };
+}
+
+describe('QA-F regressions (runtime, fake WebAudio)', () => {
+  it('duck holds for the telegraph length, then releases; overlapping telegraphs hold until the latest', async () => {
+    const { SfxV2, TRIM } = await import('../src/exp/sfxV2.ts');
+    const { ctx, gains } = fakeCtx(), v = new SfxV2({ ctx, master: ctx.createGain(), muted: false });
+    v.duck(1500); // a 1.5 s telegraph
+    const out = gains.find((g) => g.log.some((l: any) => l[0] === 'target'))!;
+    const tg = out.log.filter((l: any) => l[0] === 'target');
+    expect(tg[0][1]).toBeCloseTo(TRIM * 0.55); expect(tg[0][3]).toBe(0.02);
+    expect(tg[1][1]).toBeCloseTo(TRIM); expect(tg[1][2]).toBeCloseTo(1.5); // release starts only after 1.5 s
+    ctx.currentTime = 0.5; out.log.length = 0; v.duck(380); // shorter telegraph overlaps: must not release before t=1.5
+    expect(out.log.filter((l: any) => l[0] === 'target')[1][2]).toBeCloseTo(1.5);
+  });
+  it('v2.meteor() with impacts at 0 and 0.1 s does not throw (1/5/12 impacts, A/B/C)', async () => {
+    const { SfxV2 } = await import('../src/exp/sfxV2.ts');
+    for (const variant of ['A', 'B', 'C'] as const) for (const n of [1, 5, 12]) for (const first of [0, 0.1]) {
+      const { ctx } = fakeCtx(), v = new SfxV2({ ctx, master: ctx.createGain(), muted: false });
+      expect(() => v.meteor({ impacts: Array.from({ length: n }, (_, i) => first + i * 0.15), variant }), `${variant}${n}@${first}`).not.toThrow();
+      expect(v.stats.scheduled).toBeGreaterThan(0);
+    }
+  });
+});

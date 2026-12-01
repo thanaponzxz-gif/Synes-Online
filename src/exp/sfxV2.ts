@@ -41,7 +41,7 @@ export function playVoices(ctx: BaseAudioContext, bus: Bus, voices: readonly Voi
   const order = voices.map((v, i) => ({ v, i })).sort((a, b) => (b.v.pri ?? 1) - (a.v.pri ?? 1) || a.v.t - b.v.t || a.i - b.i);
   const st: PlayStats = { scheduled: 0, dropped: 0 };
   for (const { v } of order) {
-    const s = t0 + v.t, e = s + v.d + 0.03, n = voiceCount(v);
+    const s = Math.max(t0 + v.t, ctx.currentTime), e = s + v.d + 0.03, n = voiceCount(v); // never schedule before 'now' (negative times throw RangeError)
     if (!admit(active, ctx.currentTime, s, e, n, cap)) { st.dropped++; continue; }
     const g = ctx.createGain(), pts = envPoints(v.shape ?? 'exp', v.v, v.d, v.atk);
     g.gain.setValueAtTime(pts[0][1], s);
@@ -77,7 +77,7 @@ type Host = { ctx: AudioContext | null; master: GainNode | null; muted: boolean 
 /** same method names as Sfx (audio.ts) where v2 replaces them, so main.ts can call `(v2 ?? sfx).swing(...)` */
 export class SfxV2 {
   stats = { calls: 0, scheduled: 0, dropped: 0 };
-  private lastStep = 0; private last: Record<string, number> = {}; private active: Interval[] = [];
+  private duckUntil = 0; private lastStep = 0; private last: Record<string, number> = {}; private active: Interval[] = [];
   private host: Host;
   constructor(host: Host) { this.host = host; }
   private bus(): Bus | null {
@@ -106,6 +106,7 @@ export class SfxV2 {
   /** a boss telegraph appeared: pull the v2 player sounds down for a moment so the (legacy) warning stays the clearest cue */
   duck(ms = 380) {
     const c = this.host.ctx, b = this.bus(); if (!c || !b) return;
-    const t = c.currentTime; b.out.gain.cancelScheduledValues(t); b.out.gain.setTargetAtTime(TRIM * 0.55, t, 0.02); b.out.gain.setTargetAtTime(TRIM, t + ms / 1000, 0.12);
+    const t = c.currentTime; ms = Math.max(ms, (this.duckUntil - t) * 1000); this.duckUntil = t + ms / 1000; // overlapping telegraphs: hold until the latest one ends
+    b.out.gain.cancelScheduledValues(t); b.out.gain.setTargetAtTime(TRIM * 0.55, t, 0.02); b.out.gain.setTargetAtTime(TRIM, t + ms / 1000, 0.12);
   }
 }

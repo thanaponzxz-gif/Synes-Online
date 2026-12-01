@@ -64,3 +64,11 @@
 | Android | NOT TESTED |
 | iPhone | NOT TESTED (Safari/WebKit มีข้อจำกัดเรื่อง AudioContext ต้อง gesture ปลดล็อก; ยังไม่ได้ลอง) |
 | PC | รันจริง: vitest 732/732 ผ่าน (มี 12 เทสต์ใหม่ใน `tests/sfxV2.test.ts`), `tsc --noEmit` สะอาด, render offline ใน Edge headless, เล่นเกมบอท `?sfx=v2` ใน Edge headless 20 วินาที ผลของ PC/headless **ไม่ใช่ผลบนมือถือ** และ headless ไม่ได้ให้คนฟัง |
+
+## แก้ไขหลัง QA-F (รายงาน `docs/qa/w2-f-audio-qa/README.md`, FAIL/hold ที่ 7d65cbd)
+เป็นการแก้บั๊กของต้นแบบ ไม่เปลี่ยนดีไซน์เสียง; warn() และระดับของมันไม่ถูกแตะ; ประเด็น "13/17 เสียง v2 peak สูงกว่า warn" ยังเป็นคำถามของทีม A
+1. **Voice cap** — `admit()` ตรวจจำนวน source ตลอดช่วงเวลาของ voice (ที่จุดเริ่มของมันและทุกจุดเริ่มของ voice อื่นที่อยู่ในช่วง) ไม่ใช่แค่ตอนเริ่ม; ตัวอย่างของ QA (24 ตัวบน [1,2] แล้ว 1 ตัวบน [0,1.5]) ถูกปฏิเสธ (เดิมได้ 25); voice ที่ถูกตัดคือ voice ที่เข้ามาทีหลังหรือ pri ต่ำ และยัง `console.warn` · เทสต์: counterexample + สุ่ม 400 voice ต้องไม่เกิน 24 ทุกจุด
+2. **Duck** — `duck()` รับความยาว telegraph จาก `world.tele` ตัวเดียวกับที่ main.ts อ่าน (`Math.max(380, t.t*1000)` ms) ลึกเท่าเดิม **TRIM x 0.55 = -5.19 dB** (attack 20 ms) แล้วค้างไว้ตลอด telegraph จึงค่อยคืน (release ~120 ms time-constant) · telegraph ซ้อนกันจะค้างจนถึงอันที่จบทีหลังสุด (เดิมคืนที่ 0.38 s) · เทสต์ด้วย WebAudio จำลอง: duck(1500) คืนที่ t=1.5 s, duck(380) ที่ 0.5 s ต่อมาไม่ทำให้คืนก่อน 1.5 s
+3. **Meteor** — impact แรกที่ 0 หรือ 0.1 s ไม่ throw RangeError แล้ว: riser เริ่มที่ 0 และจบที่ impact แรกพอดี (ถ้า impact แรก < 0.05 s ข้าม riser) และ `playVoices` ไม่ตั้งเวลาก่อน `currentTime` · เทสต์: A/B/C x 1/5/12 impact x เริ่ม 0/0.1 ทั้งแผนและ `v2.meteor()` กับ ctx จำลองที่ throw เมื่อเวลาติดลบ
+
+ผลหลังแก้: vitest 737/737 (เพิ่ม 5), tsc สะอาด, render ซ้ำ 17 เสียง peak/RMS เท่าเดิม (สูงสุด -18.1 dBFS) , เกมบอท `?sfx=v2` 20 วินาที: 51 การเล่น 190 voice ตัด 0 ไม่มี error · ตรวจซ้ำโดย QA อิสระยังรออยู่ (PC/headless เท่านั้น; Android/iPhone NOT TESTED)

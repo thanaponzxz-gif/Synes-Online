@@ -320,7 +320,7 @@ function handleEvents(evts: SimEvent[]) {
       // slots 2-3 reuse existing sounds (no new audio assets): Crescent = the heavy swing, Crystal = the skill chime (DES gives no sound spec)
       case 'skill-hit': if (v2) v2.skillHit(e.slot); else if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
       case 'heal': sfx.heal(); break;
-      case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) { v2?.duck(); sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge'); } break; }
+      case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) { v2?.duck(Math.max(380, t.t * 1000)); sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge'); } break; }
       case 'boss-start': case 'boss-phase': sfx.roar(); break;
       case 'stun': sfx.stun(); break;
       case 'gate': sfx.gate(); break;

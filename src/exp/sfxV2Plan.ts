@@ -65,9 +65,9 @@ export interface Interval { s: number; e: number; n: number; }
 /** voice-cap gate: admit a voice only if the sources alive at its start stay within cap (pure, so it can be tested) */
 export function admit(active: Interval[], now: number, s: number, e: number, n: number, cap: number): boolean {
   for (let i = active.length - 1; i >= 0; i--) if (active[i].e <= now) active.splice(i, 1);
-  let alive = 0;
-  for (const a of active) if (a.s <= s && a.e > s) alive += a.n;
-  if (alive + n > cap) return false;
+  // the count only changes where a voice starts, so checking s and every start inside (s, e) covers the whole interval
+  const pts = [s]; for (const a of active) if (a.s > s && a.s < e) pts.push(a.s);
+  for (const p of pts) { let alive = n; for (const a of active) if (a.s <= p && a.e > p) alive += a.n; if (alive > cap) return false; }
   active.push({ s, e, n });
   return true;
 }
@@ -159,12 +159,13 @@ export function meteorPlan(o: MeteorOpts): Voice[] {
   if (!imp.length) return out;
   const first = imp[0], last = imp[imp.length - 1], n = imp.length, sc = SCALES[V], rnd = mulberry32((o.seed ?? 5) * 17 + n);
   const lvl = Math.sqrt(Math.min(1, 6 / Math.max(n, 6))); // many impacts -> each one quieter, so the bus stays light
-  const rise = Math.max(0.25, first);
-  // anticipation + buildup riser (ends exactly at the first impact)
+  // anticipation + buildup riser from t=0 to exactly the first impact (an impact at 0 / <0.05 s has no room for a riser: it is skipped, never a negative start)
   out.push(bell('anticipation', 0, 0.3, V === 'B' ? 3136 : V === 'C' ? 880 : 1568, 0.03, { send: 0.5 }));
-  out.push(noise('buildup', first - rise, rise, V === 'C' ? 200 : 300, V === 'B' ? 0.035 : 0.05, { f2: V === 'C' ? 1800 : 3200, fq: 1.2, shape: 'swell' }));
-  out.push(osc('buildup', first - rise, rise, V === 'C' ? 165 : 220, 0.04, { f2: V === 'C' ? 660 : 880, shape: 'swell', w: 'triangle' }));
-  out.push(osc('release', Math.max(0, first - 0.1), 0.1, 1500, 0.04, { f2: 3500, shape: 'swell' }));
+  if (first >= 0.05) {
+    out.push(noise('buildup', 0, first, V === 'C' ? 200 : 300, V === 'B' ? 0.035 : 0.05, { f2: V === 'C' ? 1800 : 3200, fq: 1.2, shape: 'swell' }));
+    out.push(osc('buildup', 0, first, V === 'C' ? 165 : 220, 0.04, { f2: V === 'C' ? 660 : 880, shape: 'swell', w: 'triangle' }));
+    out.push(osc('release', Math.max(0, first - 0.1), Math.min(0.1, first), 1500, 0.04, { f2: 3500, shape: 'swell' }));
+  }
   // light impacts (no sub-bass: the body is a short 150-220 Hz tick)
   imp.forEach((t, i) => {
     const f = sc[(i * 3 + (i >> 1) + Math.floor(rnd() * 2)) % sc.length];
