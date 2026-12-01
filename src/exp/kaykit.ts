@@ -6,7 +6,7 @@
 // reviews it afterwards and the owner approves each asset before it counts as final (CLAUDE.md 5.2).
 //   ?player=knight|barbarian|mage|ranger|rogue|rogue_hooded  the player is drawn with that adventurer (default: Seyrin)
 //   ?party=0  no companions (default: 2 adventurers follow the player)   ?kkmon=0  no skeleton monsters
-import { AnimationAction, AnimationClip, AnimationMixer, Box3, Group, LoopRepeat, Object3D, Vector3, type BufferGeometry, type Material, type Mesh, type SkinnedMesh } from 'three';
+import { AdditiveAnimationBlendMode, AnimationAction, AnimationClip, AnimationMixer, AnimationUtils, Box3, Group, LoopRepeat, Object3D, Vector3, type BufferGeometry, type Material, type Mesh, type SkinnedMesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -31,14 +31,102 @@ const GEAR: Record<string, readonly string[]> = {
   Skeleton_Rogue: ['Skeleton_Blade', 'Skeleton_Shield_Small_A'], Skeleton_Mage: ['Skeleton_Staff'],
 };
 
-/** Seyrin's 20 clip names (spec.ts) -> the KayKit clip drawn for it */
+/** Seyrin's 20 clip names (spec.ts) -> the KayKit clip drawn for it: the companions' and the fallback moves */
 const HERO_MAP: Record<string, string> = {
   idle: 'Idle_A', ready: 'Idle_B', walk: 'Walking_A', run: 'Running_A',
   attack_01: 'Melee_1H_Attack_Slice_Diagonal', attack_02: 'Melee_1H_Attack_Slice_Horizontal', attack_03: 'Melee_1H_Attack_Jump_Chop',
   dodge_f: 'Dodge_Forward', dodge_b: 'Dodge_Backward', dodge_l: 'Dodge_Left', dodge_r: 'Dodge_Right',
-  skill_shadow_thread: 'Melee_1H_Attack_Stab', skill_echo_needle: 'Throw', skill_resonant_knot: 'Melee_2H_Attack_Spin',
+  skill_shadow_thread: 'Melee_1H_Attack_Stab', skill_echo_needle: 'Throw', skill_chime_storm: 'Throw', skill_resonant_knot: 'Melee_2H_Attack_Spin',
   ult_lumen_loom: 'Melee_2H_Attack_Spinning', potion: 'Interact', hit_add: 'Hit_A', down: 'Death_A', respawn: 'Spawn_Ground', victory: 'Cheering',
 };
+
+/** DES-021 option A (owner 2026-12-01 "แบบ A ก่อน"; team B in team A's place, ADR-016): every adventurer draws its own moves; the sim,
+ *  hit areas, timings and numbers stay Seyrin's. A move is one or more parts; a part maps the clip tick k of Seyrin's clip (0 = the
+ *  action's start tick) to a time in a KayKit clip:
+ *   - `hit` + `at`: the impact pose `at` (s; measured as the fastest hand of the clip) is on screen on Seyrin's hit / release tick
+ *     `hit` and held one tick (as Seyrin's poseHolds); before it the clip runs from `from` (default: at most MAX_SPEED x real time),
+ *     after it at `speed` (default POST_SPEED) until the clip ends
+ *   - otherwise the clip runs from `from` at `speed` (x real time)
+ *  `k0` = the clip tick a part starts on (a later part takes over with a one-tick blend). */
+export interface Part { clip: string; k0?: number; hit?: number; at?: number; from?: number; speed?: number; loop?: boolean }
+export type Move = Part | readonly Part[];
+const MAX_SPEED = 2.4, POST_SPEED = 1.4;
+/** the hit / release ticks the moves lead up to are Seyrin's (tuning.ts NINJA, spec.ts markers): combo 5 / 5 / 9, needle 5, storm
+ *  field 10, knot 14, ult 9 / 15 / 21. The chime storm has no clip of its own in the plan (it plays skill_echo_needle): the pose's
+ *  `act` tells them apart (slot skill_chime_storm). Moves every adventurer shares: */
+const SHARED: Record<string, Move> = {
+  potion: { clip: 'Use_Item', speed: 2.4 }, hit_add: { clip: 'Hit_A', speed: 1.5 },
+  respawn: { clip: 'Spawn_Air', from: 0.85, speed: 1.5 },
+};
+export const KIT: Record<string, Record<string, Move>> = {
+  Knight: { // sword and shield: straight cuts, a shield bash, a slam for the field
+    attack_01: { clip: 'Melee_1H_Attack_Slice_Diagonal', hit: 5, at: 0.42 }, attack_02: { clip: 'Melee_1H_Attack_Slice_Horizontal', hit: 5, at: 0.27 },
+    attack_03: { clip: 'Melee_1H_Attack_Chop', hit: 9, at: 0.58 },
+    skill_echo_needle: { clip: 'Melee_Block_Attack', hit: 5, at: 0.37 }, skill_chime_storm: { clip: 'Melee_1H_Attack_Jump_Chop', hit: 10, at: 0.73 },
+    skill_resonant_knot: { clip: 'Melee_2H_Attack_Slice', hit: 14, at: 0.38 },
+    ult_lumen_loom: [{ clip: 'Melee_1H_Attack_Slice_Diagonal', hit: 9, at: 0.42 }, { clip: 'Melee_1H_Attack_Slice_Horizontal', k0: 12, hit: 15, at: 0.27 }, { clip: 'Melee_1H_Attack_Jump_Chop', k0: 17, hit: 21, at: 0.73 }],
+  },
+  Barbarian: { // axe and round shield: heavy chops, a thrown axe, a spin for the field
+    attack_01: { clip: 'Melee_1H_Attack_Chop', hit: 5, at: 0.58 }, attack_02: { clip: 'Melee_1H_Attack_Slice_Horizontal', hit: 5, at: 0.27 },
+    attack_03: { clip: 'Melee_1H_Attack_Jump_Chop', hit: 9, at: 0.73 },
+    skill_echo_needle: { clip: 'Throw', hit: 5, at: 0.62 }, skill_chime_storm: { clip: 'Melee_2H_Attack_Spin', hit: 10, at: 1.17 },
+    skill_resonant_knot: { clip: 'Melee_2H_Attack_Chop', hit: 14, at: 0.82 },
+    ult_lumen_loom: [{ clip: 'Melee_2H_Attack_Spin', hit: 9, at: 1.17 }, { clip: 'Melee_2H_Attack_Spinning', k0: 12, speed: 1.6, loop: true }],
+  },
+  Mage: { // staff: swipes up close, a bolt, the staff struck down for the field, a raised charge then a blast
+    attack_01: { clip: 'Melee_2H_Attack_Slice', hit: 5, at: 0.38 }, attack_02: { clip: 'Melee_2H_Attack_Stab', hit: 5, at: 0.38 },
+    attack_03: { clip: 'Melee_2H_Attack_Chop', hit: 9, at: 0.82 },
+    skill_echo_needle: { clip: 'Ranged_Magic_Shoot', hit: 5, at: 0.08 }, skill_chime_storm: { clip: 'Ranged_Magic_Summon', hit: 10, at: 2.92 },
+    skill_resonant_knot: [{ clip: 'Ranged_Magic_Raise', speed: 1.5 }, { clip: 'Ranged_Magic_Shoot', k0: 12, hit: 14, at: 0.08 }],
+    ult_lumen_loom: { clip: 'Ranged_Magic_Spellcasting_Long', speed: 2.2 },
+  },
+  Ranger: { // dagger up close, the bow for the skills
+    run: { clip: 'Running_HoldingBow', loop: true },
+    attack_01: { clip: 'Melee_1H_Attack_Slice_Diagonal', hit: 5, at: 0.42 }, attack_02: { clip: 'Melee_1H_Attack_Stab', hit: 5, at: 0.40 },
+    attack_03: { clip: 'Ranged_Bow_Release', hit: 9, at: 0.07 },
+    skill_echo_needle: { clip: 'Ranged_Bow_Release', hit: 5, at: 0.07 }, skill_chime_storm: { clip: 'Ranged_Bow_Release_Up', hit: 10, at: 0.07 },
+    skill_resonant_knot: [{ clip: 'Ranged_Bow_Draw', speed: 2.4 }, { clip: 'Ranged_Bow_Release', k0: 12, hit: 14, at: 0.07 }],
+    ult_lumen_loom: [{ clip: 'Ranged_Bow_Release', hit: 9, at: 0.07 }, { clip: 'Ranged_Bow_Release', k0: 13, hit: 15, at: 0.07 }, { clip: 'Ranged_Bow_Release', k0: 19, hit: 21, at: 0.07 }],
+  },
+  Rogue: { // two daggers: quick stabs, a thrown blade, a spin
+    attack_01: { clip: 'Melee_1H_Attack_Stab', hit: 5, at: 0.40 }, attack_02: { clip: 'Melee_Dualwield_Attack_Slice', hit: 5, at: 0.55 },
+    attack_03: { clip: 'Melee_Dualwield_Attack_Stab', hit: 9, at: 0.38 },
+    skill_echo_needle: { clip: 'Throw', hit: 5, at: 0.62 }, skill_chime_storm: { clip: 'Melee_Dualwield_Attack_Chop', hit: 10, at: 0.55 },
+    skill_resonant_knot: { clip: 'Melee_2H_Attack_Spin', hit: 14, at: 1.17 },
+    ult_lumen_loom: [{ clip: 'Melee_Dualwield_Attack_Slice', hit: 9, at: 0.55 }, { clip: 'Melee_Dualwield_Attack_Chop', k0: 12, hit: 15, at: 0.55 }, { clip: 'Melee_Dualwield_Attack_Stab', k0: 18, hit: 21, at: 0.38 }],
+  },
+  Rogue_Hooded: { // dagger and crossbow (aimed with the bow clips: they hold the left hand forward, where the crossbow is), a trap set
+    attack_01: { clip: 'Melee_1H_Attack_Slice_Diagonal', hit: 5, at: 0.42 }, attack_02: { clip: 'Melee_1H_Attack_Slice_Horizontal', hit: 5, at: 0.27 },
+    attack_03: { clip: 'Melee_Unarmed_Attack_Kick', hit: 9, at: 0.33 },
+    skill_echo_needle: { clip: 'Ranged_Bow_Release', hit: 5, at: 0.07 }, skill_chime_storm: { clip: 'PickUp', hit: 10, at: 0.57 },
+    skill_resonant_knot: { clip: 'Ranged_Bow_Release', hit: 14, at: 0.07 },
+    ult_lumen_loom: [{ clip: 'Throw', hit: 9, at: 0.62 }, { clip: 'Throw', k0: 11, hit: 15, at: 0.62 }, { clip: 'Throw', k0: 17, hit: 21, at: 0.62 }],
+  },
+};
+/** adventurers whose moves need the bow / crossbow / magic clips */
+const RANGED = new Set(['Mage', 'Ranger', 'Rogue_Hooded']);
+
+/** clip time (s) of one part at Seyrin clip tick k */
+export function partTime(pt: Part, k: number, dur: number): number {
+  const k0 = pt.k0 ?? 0, end = Math.max(0, dur - 1e-3);
+  if (pt.hit !== undefined && pt.at !== undefined) {
+    const from = pt.from ?? Math.max(0, pt.at - (MAX_SPEED * (pt.hit - k0)) / FPS);
+    if (k <= pt.hit) return pt.hit > k0 ? from + ((pt.at - from) * Math.max(0, k - k0)) / (pt.hit - k0) : pt.at;
+    if (k <= pt.hit + 1) return pt.at;
+    return Math.min(end, pt.at + ((k - pt.hit - 1) / FPS) * (pt.speed ?? POST_SPEED));
+  }
+  const t = (pt.from ?? 0) + (Math.max(0, k - k0) / FPS) * (pt.speed ?? 1);
+  return pt.loop ? t : Math.min(end, t);
+}
+/** the part(s) a move shows at clip tick k, with weights; a later part takes over within one tick */
+export function movePartsAt(m: Move, k: number): [Part, number][] {
+  const parts: readonly Part[] = Array.isArray(m) ? m : [m as Part];
+  let i = 0;
+  while (i + 1 < parts.length && (parts[i + 1].k0 ?? 0) <= k) i++;
+  const u = k - (parts[i].k0 ?? 0);
+  return i > 0 && u < 1 ? [[parts[i - 1], 1 - u], [parts[i], u]] : [[parts[i], 1]];
+}
+
 /** clips that play once and hold their last pose */
 const HOLD = new Set(['Death_A', 'Death_B', 'Skeletons_Death']);
 const SPEC_S: Record<string, number> = Object.fromEntries(FULL_CLIPS.map((c) => [c.name, c.ticks / FPS]));
@@ -48,7 +136,19 @@ const HERO_H = 1.5, MATE_H = 1.35;
 const ACTOR_SCALE = 1.22;
 
 const loader = new GLTFLoader();
-let clipsP: Promise<Map<string, AnimationClip>> | null = null;
+const RANGED_FILE = 'Rig_Medium_CombatRanged';
+let clipsP: Promise<Map<string, AnimationClip>> | null = null, rangedP: Promise<Map<string, AnimationClip>> | null = null;
+/** the sim moves the body in a dodge: the dodge clips keep their hips over the feet (their own sideways / forward travel is cut) */
+function prepClips(clips: Map<string, AnimationClip>) {
+  for (const n of ['Dodge_Forward', 'Dodge_Backward', 'Dodge_Left', 'Dodge_Right']) {
+    const c = clips.get(n); if (!c) continue;
+    for (const t of c.tracks) {
+      if (!/^hips\.position$/i.test(t.name)) continue;
+      const v = t.values, x0 = v[0], z0 = v[2];
+      for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+    }
+  }
+}
 const charP = new Map<string, Promise<KKModel | null>>();
 const gearP = new Map<string, Promise<Object3D | null>>();
 /** one weapon file, loaded once; null = missing (the character is then drawn without it) */
@@ -77,17 +177,26 @@ async function attachGear(scene: Object3D, name: string) {
 }
 interface KKModel { name: string; scene: Object3D; height: number }
 
-/** every clip of the six animation files, by name; loaded once (a missing file is skipped) */
-export function kayKitClips(): Promise<Map<string, AnimationClip>> {
+/** every clip of the six animation files, by name; loaded once (a missing file is skipped). `ranged` adds the bow / crossbow / magic
+ *  clips of the same pack (1 MB), loaded only when a character that uses them is picked (DES-021 option A, owner 2026-12-01) */
+export function kayKitClips(ranged = false): Promise<Map<string, AnimationClip>> {
   clipsP ??= (async () => {
     const out = new Map<string, AnimationClip>();
     await Promise.all(ANIM_FILES.map(async (f) => {
       try { for (const c of (await loader.loadAsync(`${BASE}anim/${f}.glb`)).animations) if (!out.has(c.name)) out.set(c.name, c); }
       catch { /* not on this machine */ }
     }));
+    prepClips(out);
     return out;
   })();
-  return clipsP;
+  if (!ranged) return clipsP;
+  rangedP ??= clipsP.then(async (base) => {
+    const out = new Map(base);
+    try { for (const c of (await loader.loadAsync(`${BASE}anim/${RANGED_FILE}.glb`)).animations) if (!out.has(c.name)) out.set(c.name, c); }
+    catch { /* not on this machine: the moves fall back to the melee clips */ }
+    return out;
+  });
+  return rangedP;
 }
 /** one character file, loaded once; null = missing */
 export function kayKitModel(dir: 'adv' | 'skel', name: string): Promise<KKModel | null> {
@@ -131,6 +240,23 @@ function mergeSkinned(root: Object3D) {
   }
 }
 
+/** the legs (and hips) of the KayKit rig; the rest is the upper body. The flinch is added on spine, chest and head only. */
+const LOWER_TRACK = /^(root|hips|upperleg[lr]|lowerleg[lr]|foot[lr]|toes[lr])\./;
+const ADD_TRACK = /^(spine|chest|head)\./;
+type Grp = 'F' | 'U' | 'L' | 'A';
+const groupClips = new WeakMap<AnimationClip, Partial<Record<Grp, AnimationClip>>>();
+/** a clip cut to one body group: U = upper body, L = legs, A = the upper chain as an additive layer (relative to its first frame) */
+function groupClip(c: AnimationClip, g: Grp): AnimationClip {
+  if (g === 'F') return c;
+  const cache = groupClips.get(c) ?? (groupClips.set(c, {}), groupClips.get(c)!);
+  if (!cache[g]) {
+    const keep = (n: string) => g === 'L' ? LOWER_TRACK.test(n) : g === 'U' ? !LOWER_TRACK.test(n) : ADD_TRACK.test(n);
+    const sub = new AnimationClip(`${c.name}#${g}`, c.duration, c.tracks.filter((t) => keep(t.name)).map((t) => t.clone()));
+    cache[g] = g === 'A' ? AnimationUtils.makeClipAdditive(sub) : sub;
+  }
+  return cache[g]!;
+}
+
 /** one animated copy of a KayKit character; clips are set by weight and time each frame (no mixer clock of its own) */
 export class KKPuppet {
   readonly body: Object3D;
@@ -143,14 +269,16 @@ export class KKPuppet {
     this.body.scale.setScalar(height / m.height);
     this.mixer = new AnimationMixer(this.body);
   }
-  private act(name: string): AnimationAction | null {
-    let a = this.acts.get(name);
+  private act(name: string, g: Grp = 'F'): AnimationAction | null {
+    const key = g === 'F' ? name : `${name}#${g}`;
+    let a = this.acts.get(key);
     if (a) return a;
     const clip = this.clips.get(name);
     if (!clip) return null;
-    a = this.mixer.clipAction(clip);
+    a = this.mixer.clipAction(groupClip(clip, g));
+    if (g === 'A') a.blendMode = AdditiveAnimationBlendMode;
     a.setLoop(LoopRepeat, Infinity); a.play(); a.paused = true; a.setEffectiveWeight(0);
-    this.acts.set(name, a);
+    this.acts.set(key, a);
     return a;
   }
   duration(name: string) { return this.clips.get(name)?.duration ?? 0; }
@@ -159,15 +287,21 @@ export class KKPuppet {
     const b = this.body.getObjectByName('kk_blade_base'), t = this.body.getObjectByName('kk_blade_tip');
     return b && t ? [b, t] : null;
   }
-  /** draw this blend: clip name -> [fraction 0..1 of the clip, weight]; every other clip gets weight 0 */
-  pose(blend: ReadonlyMap<string, readonly [number, number]>) {
-    for (const [n, a] of this.acts) if (!blend.has(n)) a.setEffectiveWeight(0);
-    for (const [n, [f, w]] of blend) {
-      const a = this.act(n);
-      if (!a) continue;
-      const d = a.getClip().duration, q = HOLD.has(n) ? Math.min(1, f) : f - Math.floor(f);
-      a.time = Math.min(d - 1e-4, Math.max(0, q * d)); a.setEffectiveWeight(w);
+  /** draw this blend on the whole body: clip name -> [fraction 0..1 of the clip, weight]; every other clip gets weight 0 */
+  pose(blend: ReadonlyMap<string, readonly [number, number]>) { this.poseGroups([['F', blend]]); }
+  /** draw one blend per body group (U upper body, L legs, A additive flinch; F whole body) */
+  poseGroups(groups: readonly (readonly [Grp, ReadonlyMap<string, readonly [number, number]>])[]) {
+    const used = new Set<string>();
+    for (const [g, blend] of groups) {
+      for (const [n, [f, w]] of blend) {
+        const a = this.act(n, g);
+        if (!a) continue;
+        used.add(g === 'F' ? n : `${n}#${g}`);
+        const d = a.getClip().duration, q = HOLD.has(n) ? Math.min(1, f) : f - Math.floor(f);
+        a.time = Math.min(d - 1e-4, Math.max(0, q * d)); a.setEffectiveWeight(w);
+      }
     }
+    for (const [n, a] of this.acts) if (!used.has(n)) a.setEffectiveWeight(0);
     this.mixer.update(0);
   }
 }
@@ -175,15 +309,27 @@ export class KKPuppet {
 /** the clip a monster plays, and whether it loops (used by monlib.ts) */
 export const SKELETON_CLIPS = { idle: 'Skeletons_Idle', walk: 'Skeletons_Walking', attack: 'Melee_1H_Attack_Chop', hit: 'Hit_A', death: 'Skeletons_Death' } as const;
 
-/** a plan group (poses summing to 1) as KayKit clips: same-clip poses merge; the heaviest pose sets the time */
-function toBlend(poses: readonly ClipPose[]): Map<string, [number, number]> {
+/** a plan group (poses summing to 1) as KayKit clips of character `who` (null = the shared map): clip -> [fraction, weight];
+ *  same-clip poses merge and the heaviest one sets the time. A clip this machine lacks falls back to the shared map. */
+export function toBlend(poses: readonly ClipPose[], who: string | null = null, clips: ReadonlyMap<string, AnimationClip> | null = null): Map<string, [number, number]> {
   const out = new Map<string, [number, number]>(), best = new Map<string, number>();
+  const put = (clip: string, f: number, w: number) => {
+    if (w <= 0) return;
+    const cur = out.get(clip);
+    if (!cur) { out.set(clip, [f, w]); best.set(clip, w); return; }
+    cur[1] += w;
+    if (w > best.get(clip)!) { cur[0] = f; best.set(clip, w); }
+  };
   for (const p of poses) {
-    const k = HERO_MAP[p.clip]; if (!k) continue;
-    const f = SPEC_S[p.clip] ? p.time / SPEC_S[p.clip] : 0, cur = out.get(k);
-    if (!cur) { out.set(k, [f, p.weight]); best.set(k, p.weight); continue; }
-    cur[1] += p.weight;
-    if (p.weight > best.get(k)!) { cur[0] = f; best.set(k, p.weight); }
+    const slot = p.act === 'chime_storm' ? 'skill_chime_storm' : p.clip;
+    const move = (who && KIT[who]?.[slot]) || SHARED[slot];
+    const parts = move ? movePartsAt(move, p.time * FPS) : null;
+    if (parts && (!clips || parts.every(([pt]) => clips.has(pt.clip)))) {
+      for (const [pt, w] of parts) { const d = clips?.get(pt.clip)?.duration ?? 1; put(pt.clip, partTime(pt, p.time * FPS, d) / d, p.weight * w); }
+      continue;
+    }
+    const k = HERO_MAP[slot] ?? HERO_MAP[p.clip]; if (!k) continue;
+    put(k, SPEC_S[p.clip] ? p.time / SPEC_S[p.clip] : 0, p.weight); // loops and the moves with no part: the clip stretched to Seyrin's
   }
   return out;
 }
@@ -194,27 +340,42 @@ export function playerChoice(q: URLSearchParams | string | null): (typeof ADVENT
 }
 
 /** the title-screen picker (owner 2026-12-01 "เพิ่มตอนแรกให้เลือกตัวละครได้หลายตัว"): Seyrin first, then the six adventurers.
- *  Picture only: every character plays with the same sim, moves and numbers. */
-export const PLAYER_PICKS: readonly { id: string; th: string }[] = [
-  { id: 'seyrin', th: 'เซย์ริน' }, { id: 'knight', th: 'อัศวิน' }, { id: 'barbarian', th: 'นักรบเถื่อน' }, { id: 'mage', th: 'นักเวท' },
-  { id: 'ranger', th: 'นักธนู' }, { id: 'rogue', th: 'นักย่อง' }, { id: 'rogue_hooded', th: 'นักย่องฮู้ด' },
+ *  DES-021 option A: each draws its own moves and names them its own way, but plays with the same sim, areas and numbers, so a
+ *  skill slot does the same thing for everyone (1 = a straight shot with 3 charges, 2 = a field at the feet, 3 = a heavy hit in
+ *  front, ult = 3 hits when the meter is full). Names: team B in team A's place (ADR-016), for team A's review. */
+export interface PlayerPick { id: string; th: string; weapon: string; skills: readonly [string, string, string, string] }
+export const PLAYER_PICKS: readonly PlayerPick[] = [
+  { id: 'seyrin', th: 'เซย์ริน', weapon: 'ดาบ + เข็มแสง', skills: ['เข็มสะท้อน', 'วงเวทพายุระฆัง', 'ปมคมสะท้อน', 'ร้อยเงารวมคม'] },
+  { id: 'knight', th: 'อัศวิน', weapon: 'ดาบ + โล่', skills: ['กระแทกโล่', 'วงปฏิญาณ', 'ฟันตัดสิน', 'ระฆังปราการ'] },
+  { id: 'barbarian', th: 'นักรบเถื่อน', weapon: 'ขวาน + โล่กลม', skills: ['ขว้างขวานเสียง', 'หมุนขวาน', 'ผ่าผลึก', 'คำรามป่าลูเมน'] },
+  { id: 'mage', th: 'นักเวท', weapon: 'ไม้เท้า', skills: ['หอกเสียง', 'ม่านปริซึม', 'เสาแสง', 'คณะประสานดาว'] },
+  { id: 'ranger', th: 'นักธนู', weapon: 'มีดสั้น + ธนู', skills: ['ลูกศรตั้งเสียง', 'ห่าศรปักพื้น', 'ศรกระจาย', 'สายศรดาวหาง'] },
+  { id: 'rogue', th: 'นักย่อง', weapon: 'มีดสั้นสองเล่ม', skills: ['ขว้างมีดเงา', 'คมคู่', 'วงคมหมุน', 'ระฆังราตรีรัว'] },
+  { id: 'rogue_hooded', th: 'นักย่องฮู้ด', weapon: 'มีดสั้น + หน้าไม้', skills: ['ศรหน้าไม้', 'กับดักกระดิ่ง', 'ยิงจ่อ', 'ห่ามีดเงียบ'] },
+];
+/** what each skill slot does (the same for every character in option A; Seyrin's numbers in tuning.ts NINJA) */
+export const SLOT_TEXT: readonly string[] = [
+  'ยิงพลังเป็นเส้นตรง ใช้ได้ 3 ครั้ง แต่ละครั้งคูลดาวน์แยกกัน',
+  'วางวงพลังที่จุดที่ยืน ศัตรูในวงโดนต่อเนื่อง',
+  'ท่าหนักด้านหน้า แรงขึ้นเมื่อบอสมึน ✦',
+  'ใช้เมื่อเกจเต็ม 4 ช่อง โจมตีด้านหน้า 3 ครั้ง',
 ];
 
 /** the player drawn as a KayKit adventurer, driven by the same animation plan as Seyrin; null = files missing */
 export async function loadKayKitPlayer(view: View, who: (typeof ADVENTURERS)[number], say: (t: string, fallback?: boolean) => void): Promise<SeyrinHero | null> {
-  const [m, clips] = await Promise.all([kayKitModel('adv', who), kayKitClips()]);
+  const [m, clips] = await Promise.all([kayKitModel('adv', who), kayKitClips(RANGED.has(who))]);
   const th = PLAYER_PICKS.find((p) => p.id === who.toLowerCase())?.th ?? who;
   if (!m || !clips.size) { say(`ไม่พบไฟล์ตัวละคร${th} · ใช้ตัวสำรอง`, true); return null; }
   say(`ตัวผู้เล่น: ${th} (KayKit, CC0) · REVIEW ยังไม่อนุมัติ`);
   const animator = new HeroAnimator();
-  let pup: KKPuppet | null = null, holder: Group | null = null, fall = 0;
+  let pup: KKPuppet | null = null, holder: Group | null = null;
   const api: SeyrinHero = {
     blade: () => pup?.blade() ?? null,
     onRun(world) {
       holder?.removeFromParent();
       pup = new KKPuppet(m, clips, HERO_H);
       holder = new Group(); holder.name = 'kaykit-hero'; holder.add(pup.body);
-      animator.reset(); fall = 0;
+      animator.reset();
       animator.observe(heroTick(world as unknown as NinjaWorld, []));
     },
     afterStep(world, events) { animator.observe(heroTick(world as unknown as NinjaWorld, events)); },
@@ -224,11 +385,8 @@ export async function loadKayKitPlayer(view: View, who: (typeof ADVENTURERS)[num
       if (!pup || !holder || !model || !root) return;
       if (holder.parent !== root) root.add(holder);
       model.visible = false;
-      const plan = animator.sample(world.tick - 2 + alpha);
-      const down = (world as unknown as NinjaWorld).ns?.down ?? false;
-      const blend = toBlend(plan.upper);
-      if (down) { fall = Math.min(1, fall + dt * 1.6); blend.clear(); blend.set('Death_A', [fall, 1]); } else fall = 0;
-      pup.pose(blend);
+      const plan = animator.sample(world.tick - 2 + alpha); // the fall is the plan's `down` clip (sim ticks, held at its end)
+      pup.poseGroups([['U', toBlend(plan.upper, who, clips)], ['L', toBlend(plan.lower, who, clips)], ['A', toBlend(plan.additive, who, clips)]]);
       holder.rotation.set(0, model.rotation.y, 0);
       holder.position.y = plan.pelvisLift;
       holder.scale.setScalar(1 / ACTOR_SCALE);

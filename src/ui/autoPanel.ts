@@ -54,6 +54,14 @@ export class AutoPanel {
     root.addEventListener('click', redraw); root.addEventListener('input', redraw); root.addEventListener('change', redraw);
   }
 
+  /** the skill names on the three toggles (the Seyrin page: the picked character's names, not the Wayfarer ones of SKILLS) */
+  skillNames(names: readonly string[]) {
+    this.skillsEl.querySelectorAll('button').forEach((b) => {
+      const i = +(b as HTMLElement).dataset.slot!, s = b.querySelector('span');
+      if (s && names[i]) s.textContent = names[i];
+    });
+  }
+
   render() {
     const s = this.get();
     // enemy kinds near the player (plus any already selected)

@@ -37,7 +37,7 @@ const Q = new URLSearchParams(location.search);
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
 let ninjaFx = false;
-let hudSkin2: { update(w: World): void } | null = null; // DES-013 step A (Seyrin review page only)
+let hudSkin2: { update(w: World): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') !== '0';
 const NINJA_METER_MAX = 4; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
@@ -174,13 +174,22 @@ const qaLog: { t: number; e: string }[] = [];
       void bodyFor(pickId); // load the remembered pick while the card is up
       const row = $('#pick');
       const draw = () => row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.id === pickId)));
+      // DES-021 option A: the pick's weapon and skill names on the card, the how-to page, the Auto toggles and the buttons' labels
+      const showPick = () => {
+        const p = kk.PLAYER_PICKS.find((x) => x.id === pickId) ?? kk.PLAYER_PICKS[0], info = $('#pick-info');
+        const b = document.createElement('b'); b.textContent = p.th;
+        info.replaceChildren(b, ` · ${p.weapon} · สกิล ${p.skills[0]} / ${p.skills[1]} / ${p.skills[2]} · อัลติ ${p.skills[3]}`);
+        const how = $('#howto-skills'), slot = ['สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'], keys = ['1 / L', '2', '3', '4'];
+        how.replaceChildren(...p.skills.flatMap((n, i) => { const t = document.createElement('b'); t.textContent = `${slot[i]} · ${n}`; return [...(i ? [document.createElement('br')] : []), '✧ ', t, `: ${kk.SLOT_TEXT[i]} (${keys[i]})`]; }));
+        autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills);
+      };
       row.innerHTML = kk.PLAYER_PICKS.map((p) => `<button type="button" role="radio" data-id="${p.id}">${p.th}</button>`).join('');
       row.addEventListener('click', (e) => {
         const b = (e.target as HTMLElement).closest('button'); if (!b?.dataset.id) return;
-        pickId = b.dataset.id; draw(); void bodyFor(pickId);
+        pickId = b.dataset.id; draw(); showPick(); void bodyFor(pickId);
         try { localStorage.setItem('synes.player', pickId); } catch { /* private mode */ }
       });
-      draw(); $('#pick-wrap').classList.remove('hidden');
+      draw(); showPick(); $('#pick-wrap').classList.remove('hidden');
       seyrin = slot;
       if (Q.get('party') !== '0') seyrin = kk.withKayKitParty(view, seyrin, () => kk.playerChoice(pickId), Math.max(0, Math.min(3, +(Q.get('party') ?? 2) || 2)));
     }

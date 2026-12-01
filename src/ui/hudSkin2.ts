@@ -16,7 +16,13 @@ const ICONS: [sel: string, file: string, label: string][] = [
 ];
 
 export class HudSkin2 {
-  private ult: HTMLElement; private pips: HTMLElement[] = []; private last = -1;
+  private ult: HTMLElement; private pips: HTMLElement[] = []; private last = -1; private ultName = 'ร้อยเงารวมคม';
+
+  /** screen-reader names of the three skills and the ult (the picked character's, DES-021 option A) */
+  names(skills: readonly [string, string, string, string]) {
+    ['#btn-skill', '#btn-skill2', '#btn-skill3'].forEach((sel, i) => document.querySelector(sel)?.setAttribute('aria-label', `สกิล ${i + 1} ${skills[i]}`));
+    this.ultName = skills[3]; this.last = -1;
+  }
 
   constructor() {
     for (const [sel, file, label] of ICONS) {
@@ -41,6 +47,6 @@ export class HudSkin2 {
     for (let i = 0; i < this.pips.length; i++) this.pips[i].classList.toggle('full', i < m);
     const ready = m >= N.loom.meterCost;
     this.ult.classList.toggle('notready', !ready);
-    this.ult.setAttribute('aria-label', `อัลติ ร้อยเงารวมคม (มิเตอร์ ${m}/${N.meter.max}${ready ? ' พร้อม' : ''})`);
+    this.ult.setAttribute('aria-label', `อัลติ ${this.ultName} (มิเตอร์ ${m}/${N.meter.max}${ready ? ' พร้อม' : ''})`);
   }
 }

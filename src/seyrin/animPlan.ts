@@ -33,7 +33,9 @@ export interface HeroTick {
   hurt: boolean;
   won: boolean;
 }
-export interface ClipPose { clip: string; time: number; weight: number; }
+/** `act` = the sim action that drew this pose (set on action clips only): two actions can share one of Seyrin's clips (the chime
+ *  storm plays skill_echo_needle), and a KayKit character draws them with different moves (DES-021 option A) */
+export interface ClipPose { clip: string; time: number; weight: number; act?: string; }
 /** per body group the poses sum to weight 1; `additive` = hit_add on chest/neck/head; `pelvisLift` = metres to add to the pelvis */
 export interface AnimPlan { upper: ClipPose[]; lower: ClipPose[]; additive: ClipPose[]; pelvisLift: number; }
 
@@ -93,6 +95,8 @@ interface Seg {
   masked: boolean;
   /** presentation-only clips end by themselves on this tick */
   ends: number;
+  /** the sim action kind of an action segment */
+  act?: string;
 }
 
 function toward(w: Weights, target: Weights, step: number): Weights {
@@ -152,7 +156,7 @@ export class HeroAnimator {
         const chain = a.kind === 'attack' && a.step > 0;
         const clip = a.kind === 'attack' ? `attack_0${a.step + 1}` : a.kind === 'dodge' ? dodgeClip([s.fx, s.fz], [a.fx, a.fz]) : SKILL_CLIP[a.kind];
         const fade = a.kind === 'dodge' ? FADE.dodge : chain ? FADE.chain : FADE.enter;
-        this.push(this.seg('action', clip, a.start, fade, { masked: a.kind === 'attack' || a.kind === 'potion' }));
+        this.push(this.seg('action', clip, a.start, fade, { masked: a.kind === 'attack' || a.kind === 'potion', act: a.kind }));
         this.actId = a.id; this.actEnd = a.start + a.end; this.ready = true;
       } else if (!a && this.actId >= 0) { // ended by itself: back to the stance / the legs
         this.push(this.seg('loco', '', this.actEnd, FADE.back));
@@ -241,10 +245,10 @@ export class HeroAnimator {
   }
 
   private expand(g: Seg, W: number, t: number, rec: LocoRec, out: AnimPlan) {
-    const add = (group: ClipPose[], clip: string, time: number, weight: number) => {
+    const add = (group: ClipPose[], clip: string, time: number, weight: number, act?: string) => {
       if (weight <= 0) return;
-      const same = group.find((c) => c.clip === clip && Math.abs(c.time - time) < 1e-12);
-      if (same) same.weight += weight; else group.push({ clip, time, weight });
+      const same = group.find((c) => c.clip === clip && c.act === act && Math.abs(c.time - time) < 1e-12);
+      if (same) same.weight += weight; else group.push(act ? { clip, time, weight, act } : { clip, time, weight });
     };
     const locoTime = (i: number) => (i < 2 ? frac(t / TICKS[STAND[i]]) : frac(rec.phase)) * (TICKS[STAND[i]] / FPS);
     if (g.kind === 'loco') {
@@ -252,11 +256,11 @@ export class HeroAnimator {
       return;
     }
     const k = clipTick(g, t), time = k / FPS;
-    add(out.upper, g.clip, time, W);
-    if (!g.masked) { add(out.lower, g.clip, time, W); return; }
+    add(out.upper, g.clip, time, W, g.act);
+    if (!g.masked) { add(out.lower, g.clip, time, W, g.act); return; }
     const keep = 1 - (g.clip === 'attack_03' ? liftOverride(k) : 0); // share of the legs that may walk
     const walk = rec.w[2] * keep, run = rec.w[3] * keep;
-    add(out.lower, g.clip, time, W * (1 - walk - run));
+    add(out.lower, g.clip, time, W * (1 - walk - run), g.act);
     add(out.lower, 'walk', locoTime(2), W * walk);
     add(out.lower, 'run', locoTime(3), W * run);
   }

@@ -456,3 +456,23 @@ npm install && npm test && npm run build && npm run server
 - เพิ่มไฟล์ `Rig_Medium_CombatRanged.glb` (CC0)
 **รอทีม A:** ตรวจ DES-021 ทั้งฉบับ
 **ผลทดสอบ:** ไม่ได้รันเกม (งานเอกสาร) · Android / iPhone / PC: ยังไม่ได้ทดสอบ
+
+## 2026-12-01 · DES-021 แบบ A: ท่าแยกตามตัวละคร (PM ทีม B แทนทีม A, ADR-016)
+**เจ้าของตอบ:** "แบบ A ก่อน" (ต่างกันแค่ภาพ: sim, พื้นที่โดน, เวลา และตัวเลขเท่าเดิม)
+**ทำแล้ว:**
+- `src/exp/kaykit.ts` `KIT`: ท่าของ 6 ตัว ยึดท่ากระทบกับ tick ที่ sim ตีโดน (`hit`/`at`, `parts`)
+- ขาแยกจากท่อนบน, Hit_A แบบ additive, ท่าล้มอิง tick, หลบอยู่กับที่
+- `Rig_Medium_CombatRanged.glb` (CC0, 1 MB) โหลดเฉพาะนักเวท นักธนู และนักย่องฮู้ด ลงทะเบียนใน `docs/ASSETS.md` แล้ว
+- `src/seyrin/animPlan.ts` ส่ง `act` ให้แยกสกิล 2 ออกจากสกิล 1
+- ชื่อสกิลรายตัว (`PLAYER_PICKS`) บนการ์ดเริ่ม (`#pick-info`), หน้าวิธีเล่น, แผงตีอัตโนมัติ (`AutoPanel.skillNames`) และ aria ของปุ่ม (`HudSkin2.names`)
+- แก้บั๊ก: ชื่อสกิล Wayfarer และชิป 44px
+- รายละเอียดใน `docs/design/DES-021-class-moves-draft.md` §10
+**ผลทดสอบ:**
+- typecheck ผ่าน · `npm test` 665/665 (+ `tests/kaykitMoves.test.ts`)
+- PC dev server: ภาพ ณ tick ที่ตีโดนครบทุกช่องของอัศวิน นักธนู และนักเวท · บอทเล่นนักย่องฮู้ด 1800 tick ไม่มี error
+- lifecycle QA: ไม่ได้รัน (เครื่องนี้ไม่มี Playwright)
+- Android / iPhone: ยังไม่ได้ทดสอบ
+**ยังค้าง:**
+- VFX รายตัว (§4.2) และไอคอนรายตัว (บรีฟทีม A)
+- ตรวจด้วยตาว่าท่า "ดูกระทบ" จริงทุกท่า
+- เจ้าของยังไม่ตอบ §7 ข้อ 2–3 (บล็อก, ชื่อ "มือหน้าไม้")
