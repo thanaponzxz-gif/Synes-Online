@@ -60,3 +60,9 @@
 การใช้ Blender MCP สร้างหรือแก้งานศิลป์ยังต้องทำตาม ADR-006/007 (ทีม A ออกแบบหรือเขียนบรีฟก่อน และเจ้าของอนุมัติ asset ก่อนใช้จริง)
 
 Free Asset First Policy (2026-11-23, สาย `lane/env-assets`): ตรวจ license จากหน้าทางการของ Quaternius Stylized Nature MegaKit (CC0) และ Kenney Nature Kit (CC0) แล้ว แต่**ยังดาวน์โหลดไม่ได้** จึงยังไม่มี asset ภายนอกใน repo · ดู `docs/art/ENV_ASSET_LIBRARY.md`
+
+**AUD-1 (2026-12-02): ที่มาของ `env_library_v01.glb`** (อยู่เฉพาะ branch `art/env-r5-pilot` / `839c9c0` ไม่อยู่ใน build ของ `main`)
+- SHA256 `876f1aad…a3d3fb` · 361,000 byte · 8 node · ไม่มี texture
+- สร้างจากสคริปต์ procedural ของโปรเจค `build_env_r5.py` + `r5lib.py` (เก็บนอก repo ที่ `C:/SYNES_ASSETS/SYNES_OUTPUT/r5/pilot_fix1/blender/`) ไม่นำเข้าไฟล์ภายนอก
+- **ไม่มีชิ้นจาก MegaKit หรือแพ็กอื่น** จึงไม่เข้าข่าย ADR-018 · license: เป็นของโปรเจค · สถานะ: placeholder ยังไม่ APPROVED (QA ภาพรอบ 5 FAIL)
+- ขึ้น repo สาธารณะหรือไม่: รอเจ้าของ (OA-11) · รายงานเต็ม `docs/qa/aud1-env-library-2026-12-02.md`

@@ -700,3 +700,13 @@ npm install && npm test && npm run build && npm run server
 **commit:** `30c0b55` บน `claude/seyrin-engine-0af27e`
 **อัปเดต 2026-12-02:** เจ้าของตอบ OA-2 ว่า "Push เอกสารได้" → push commit เอกสาร (`1c28e13`, `30c0b55` และ commit บันทึกนี้) ขึ้น `main` แบบ fast-forward และขึ้นสายเซย์ริน · งานโค้ด, merge สายงาน, deploy และลบ branch ยัง HOLD ตามทีม A
 **อัปเดต 2026-12-02:** เจ้าของส่ง DES-022 + ชุดงาน PM ให้ทีม A แล้ว · รอคำตอบ (ค่า 11 ข้อใน DES-022 §11, ฉบับแก้ DES-007, เพดาน draw calls) และรอเจ้าของอนุมัติผลิต OA-1 · ระหว่างรอ งานที่ไม่เปลี่ยนภาพเริ่มได้: AUD-1 (Claude, อ่านอย่างเดียว) และ CX-1 (Codex, เจ้าของวาง prompt)
+
+## 2026-12-02 · เซสชัน PM ใหม่: เริ่มเซสชัน + AUD-1 ระหว่างรอทีม A (PM)
+**เริ่มเซสชัน:** `origin/main` = `bc4e606` · checkout หลักยังอยู่บน `lane/prismatic-graphics` (มีไฟล์ untracked ของงานอื่น ไม่แตะ) จึงทำงานเอกสารใน worktree ของ `main` ที่ `.claude/worktrees/pm-main` · `npm ci` + `npm test` 718/718 · typecheck ผ่าน
+- หมายเหตุเครื่อง: `node`/`npm` ไม่อยู่ใน PATH ของ shell ใช้ `%LOCALAPPDATA%/Programs/nodejs-v26` (ดูหมายเหตุ Node.js บรรทัด 88)
+**AUD-1 (อ่านอย่างเดียว, subagent Sonnet 5.5 + PM ตรวจซ้ำ):** `env_library_v01.glb` (`839c9c0`, SHA256 `876f1aad…`) **สร้างจากสคริปต์ procedural ทั้งหมด ไม่มีชิ้นจาก MegaKit**
+- หลักฐาน: GLB ใน `C:/SYNES_ASSETS/SYNES_OUTPUT/r5/pilot_fix1/` hash ตรงกับ commit · `build_env_r5.py` + `r5lib.py` ข้างไฟล์ใช้ bmesh ล้วน ไม่นำเข้าไฟล์ภายนอก · ชื่อ 8 node ไม่ตรงไฟล์ใดใน MegaKit · ไม่มี texture
+- แก้ `docs/art/ASSET_LIBRARY_STATUS.md` แถว MegaKit (เดิมเขียนผิดว่าอยู่ใน pilot R5) · บันทึกใน `docs/ASSETS.md`, ชุดงาน PM ข้อ 13, DES-022 ผลการทำ, AGENT_REGISTRY
+- ผล: CX-4 ไม่ติด AUD-1 แล้ว · OA-11 เจ้าของตัดสินได้ (ข้อเสนอ: ถ้าอนุมัติ ให้เก็บสคริปต์ทั้งสองไฟล์เข้า `tools/blender/` ด้วย)
+**ทดสอบ:** ไม่ได้แก้โค้ด · `npm test` 718/718 · typecheck ผ่าน (ที่ `bc4e606`) · lifecycle: ไม่ได้รัน (ไม่มี Playwright, รอ CX-1) · Android / iPhone: ยังไม่ได้ทดสอบ
+**รอ:** คำตอบทีม A ต่อ DES-022 (ค่า §11 ข้อ 1–11, ฉบับแก้ DES-007, เพดาน draw calls) · OA-1 อนุมัติผลิต · OA-3/4/5/11 · CX-1 (เจ้าของวาง prompt) · การลบ branch: HOLD
