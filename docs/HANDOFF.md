@@ -617,3 +617,14 @@ npm install && npm test && npm run build && npm run server
 **ยังไม่ได้แก้:** CLAUDE.md ข้อ 0 ยังเขียน "GPT Codex (ทีม A)" (หมายถึงทีม A ฝั่งออกแบบ) การแก้ต้องให้เจ้าของอนุมัติแยก · worktree ของ Codex ใน `C:/SYNES_ASSETS/_repo_worktrees/` ยังมี `AGENTS.md` ฉบับเก่าจนกว่าจะรวม branch
 **ทดสอบ:** เอกสารล้วน ไม่ได้แก้โค้ด (ตรวจ TOML/JSON ของฝั่ง Codex อ่านได้, ไม่มีข้อมูลส่วนตัว)
 **อัปเดต 2026-12-02:** เจ้าของ "แก้เลย" → CLAUDE.md ข้อ 0 และเอกสารที่ยังใช้งาน (PROJECT_SYNES, OWNERSHIP, ASSET_PIPELINE, design/README, knowledge, synes-pm) เรียกทีม A ว่า "ChatGPT (ทีม A)" แล้ว · ADR-007 คงข้อความเดิมตามวันที่บันทึก · `CLAUDE.md` ใน checkout หลัก (`lane/prismatic-graphics`) ยังเป็นฉบับเก่าจนกว่าจะรวม `main` (CL-2)
+
+## 2026-12-02 · รวมสาย + เป้าหมายในทุ่ง (PM)
+**เจ้าของเลือก "ก. เป้าหมายในทุ่ง"** (ผลประชุม `docs/team/2026-12-02-next-focus.md`) → `docs/design/REQ-018-field-objective.md` ส่งทีม A (ChatGPT) · Q1–Q7 · ทีม B ยังไม่เริ่มทำจนกว่าจะได้ DES
+- เลข REQ: `lane/free-roam` ใช้ REQ-010…017 ไปแล้ว ใบนี้จึงเป็น 018
+**รวมสาย (PM ตัดสินตาม ADR-017):**
+- push `lane/free-roam` 43 commit ขึ้น origin ก่อน (`75675cb`) · สแกนแล้ว: ไม่มีอีเมล/key, ไฟล์ binary 66 ชิ้นเป็นภาพ/คลิปเกมเราเองและแผ่นรวม asset CC0 (ใหญ่สุด 0.5 MB)
+- merge เข้าสายเซย์ริน `7dba91d`: ชนเฉพาะเอกสาร 5 ไฟล์ (DECISIONS: ADR-015/016 ก่อน 017 · PROJECT_SYNES: แถว 015/016/017 · design/README · HANDOFF: เก็บทั้งสองฝั่ง · DES-010-teamB: ใช้ฉบับของสายเซย์รินที่ยาวกว่า)
+- โค้ดจาก free-roam: นาฬิกาเลขดาเมจ (`src/ui/numberClock.ts`) + `tests/floatCaller.test.ts`
+- typecheck ผ่าน · `npm test` 718/718 · PC dev: 6 กลุ่ม × 3 ไม่มี error จากเกม · lifecycle QA: ไม่ได้รัน (ไม่มี Playwright, รอ CX-1)
+- **`main` = `7dba91d`** (fast-forward จาก `3136fe0` ของ 2026-11-21, ไม่มี workflow ที่ deploy เมื่อ push main) · Pages ไม่เปลี่ยน
+**ยังไม่ได้รวม (ต้องตรวจทีละสายก่อน):** `lane/prismatic-graphics` (checkout หลักอยู่บนนี้), `lane/stage1-v05-walk`, `art/env-polish`, `art/env-r5-pilot`, `docs/env-cc0-adr011`, `lane/codex-c2`, `lane/codex-c4`, `lane/codex-r5`, `claude/practical-franklin-a011aa`
