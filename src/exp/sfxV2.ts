@@ -4,6 +4,8 @@
 import { admit, attackPlan, dodgePlan, envPoints, meteorPlan, mulberry32, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
 import type { Interval, MeteorOpts, Voice } from './sfxV2Plan.ts';
 
+/** v2 bus trim: keeps every v2 player sound at or below its legacy counterpart's level (legacy warn peaks at about -27 dBFS, so it stays the clearest cue) */
+export const TRIM = 0.5;
 export const VOICE_CAP = 24; // sources (oscillators + noise sources) alive at once
 export interface Bus { input: GainNode; verb: GainNode; out: GainNode; comp: DynamicsCompressorNode; noiseBuf: AudioBuffer; }
 
@@ -26,7 +28,7 @@ export function makeBus(ctx: BaseAudioContext, dest: AudioNode): Bus {
   conv.buffer = makeImpulse(ctx); wet.gain.value = 0.5; verb.connect(conv); conv.connect(wet); wet.connect(input);
   comp.threshold.value = -16; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.12;
   const curve = new Float32Array(2049); for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 1024 - 1) * 1.0); // |y| < 0.77 for |x| <= 1, always < 1
-  clip.curve = curve; out.gain.value = 1;
+  clip.curve = curve; out.gain.value = TRIM;
   input.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
   const len = Math.floor(ctx.sampleRate * 2), noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate), d = noiseBuf.getChannelData(0), r = mulberry32(11);
   for (let i = 0; i < len; i++) d[i] = r() * 2 - 1;
@@ -104,6 +106,6 @@ export class SfxV2 {
   /** a boss telegraph appeared: pull the v2 player sounds down for a moment so the (legacy) warning stays the clearest cue */
   duck(ms = 380) {
     const c = this.host.ctx, b = this.bus(); if (!c || !b) return;
-    const t = c.currentTime; b.out.gain.cancelScheduledValues(t); b.out.gain.setTargetAtTime(0.55, t, 0.02); b.out.gain.setTargetAtTime(1, t + ms / 1000, 0.12);
+    const t = c.currentTime; b.out.gain.cancelScheduledValues(t); b.out.gain.setTargetAtTime(TRIM * 0.55, t, 0.02); b.out.gain.setTargetAtTime(TRIM, t + ms / 1000, 0.12);
   }
 }
