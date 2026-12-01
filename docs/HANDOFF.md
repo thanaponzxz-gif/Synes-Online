@@ -643,3 +643,28 @@ npm install && npm test && npm run build && npm run server
 - typecheck ผ่าน · `npm test` 718/718 · PC dev: 6 กลุ่ม × 3 ไม่มี error จากเกม · lifecycle QA: ไม่ได้รัน (ไม่มี Playwright, รอ CX-1)
 - **`main` = `7dba91d`** (fast-forward จาก `3136fe0` ของ 2026-11-21, ไม่มี workflow ที่ deploy เมื่อ push main) · Pages ไม่เปลี่ยน
 **ยังไม่ได้รวม (ต้องตรวจทีละสายก่อน):** `lane/prismatic-graphics` (checkout หลักอยู่บนนี้), `lane/stage1-v05-walk`, `art/env-polish`, `art/env-r5-pilot`, `docs/env-cc0-adr011`, `lane/codex-c2`, `lane/codex-c4`, `lane/codex-r5`, `claude/practical-franklin-a011aa`
+
+## 2026-12-02 · HR ตรวจ branch เก่า + ประชุมภาพสวยแบบภาพต้นแบบ (PM)
+**เจ้าของสั่ง:** "hr จัดการเลย" (branch เก่า 9 สาย) + "สามารถภาพสวยได้อย่างงี้มั้ย เปรียบเทียบและหาวิธี … นี้คือต้นแบบที่ฉันอยากได้ ถามทีม"
+**ผล branch เก่า (PM ตัดสินตาม ADR-017, รวมใน scratch worktree แล้ว fast-forward `main`):**
+| branch | ผล | เหตุผล |
+|---|---|---|
+| `lane/prismatic-graphics` | **รวมแล้ว** `aed70e8` | ทะเบียน Blender MCP 2.3.3 (Claude Code + Codex) ยังไม่อยู่ใน `main` · checkout หลักยังอยู่บน branch นี้ |
+| `art/env-polish` | **รวมแล้ว** `1bffd64` | นโยบาย CC0 ที่เจ้าของอนุมัติ 2026-11-25 → **ADR-018** (เดิมเลข 012 ซ้ำกับ roam-1) + คำตัดสิน 2-G + หลักฐาน SEC QA · บันทึกคำตัดสินภายหลัง (ADR-015 มอน T2, ตัวละคร KayKit 2026-12-01) ไว้ข้างนโยบาย ไม่ได้แก้ตัวนโยบาย |
+| `lane/env-assets` (บน GitHub, ไม่อยู่ใน 9 สาย) | **รวมแล้ว** `56fabce` | เครื่องมือแปลงชุด CC0 เป็นสี Synes (`tools/blender/build_env_library.py`) ต้องใช้กับงานภาพ · ไม่มีไฟล์ของชุดภายนอก |
+| `lane/codex-c2` | ซ้ำซ้อน | `main` แก้ leak ตอนเริ่มใหม่แล้วใน `5ab6ff6` (D3-B) |
+| `claude/practical-franklin-a011aa` | ซ้ำซ้อน | monlib ใน `main` (`8fa93bb`, `242baed`) ครอบคลุมกว่า |
+| `docs/env-cc0-adr011` | ซ้ำซ้อน | ADR-010 + ADR-018 แทนแล้ว และเลข 011 ซ้ำ |
+| `art/env-r5-pilot` = `lane/codex-r5` (commit เดียวกัน) | พักไว้ | `env_library_v01.glb` เจ้าของยังไม่อนุมัติให้ขึ้น repo สาธารณะ · ตัวโหลด `?envlib=1` อยู่ใน `main` แล้ว |
+| `lane/codex-c4` | พักไว้ | เครื่องมือตรวจ HUD ยังไม่เคยรัน, ค่าเริ่มต้นชี้ `envlib=1`, ต้องใช้ Playwright (Codex) |
+| `lane/stage1-v05-walk` | พักไว้ | หน้าเดินดูด่าน Stage 1 v05c ถูกแทนด้วยทุ่งเดินอิสระ · มี GLB ที่ยังไม่อนุมัติ · ส่วนวัดผลบนเครื่อง (`bench=1`) อาจใช้วัด FPS มือถือภายหลัง |
+- สำรองทั้ง 9 สายเป็น git bundle: `C:/SYNES_ASSETS/_archive/branches-2026-12-02/old-branches.bundle` (ตรวจ `git bundle verify` ผ่าน)
+- **ยังไม่ลบ branch ใด** (CLAUDE.md ข้อ 6) · เสนอลบ: `lane/codex-c2`, `claude/practical-franklin-a011aa`, `docs/env-cc0-adr011`, `lane/codex-r5`, `lane/prismatic-graphics` + `art/env-polish` + `lane/env-assets` (รวมแล้ว)
+- บน GitHub ยังมีสายเก่าที่ไม่ได้รวมอีก 4 สาย (2026-11-20 ถึง 11-23): `art/visual-pass-poc`, `claude/gifted-clarke-bbcgi2`, `claude/intelligent-dijkstra-83xra2`, `claude/plugin-skills-integration-3967pu` ยังไม่ได้ตรวจละเอียด (ฐานเก่ามาก เลข ADR/REQ ซ้ำ)
+- ทดสอบหลังรวม: typecheck ผ่าน · `npm test` 718/718 · เปลี่ยนเฉพาะเอกสารและ `tools/blender/**` ไม่แตะโค้ดเกม · Pages ไม่เปลี่ยน
+**ประชุมภาพ:** `docs/team/2026-12-02-visual-target.md` · ใบขอถึงทีม A `docs/design/REQ-019-visual-target.md`
+- ภาพต้นแบบ = ภาพจอเกมของเราที่ถูกแต่งด้วย AI (ไม่เก็บใน repo เพราะมีแท็บส่วนตัว) · ภาพเกมจริงมุมเดียวกัน `docs/team/visual-target-2026-12-02/current-default-cam-mage.jpg`
+- ตัวเลขในภาพของเจ้าของ = PC 174 fps, calls 165, tris 350k (PM วัดฉากเดียวกันได้ 167 / 351k)
+- ชิ้นทดลองที่เสนอ: L1 ฟ้า/ฉากไกล (Claude), L2 ชุดฉากค่าย CX-4 (Codex Sol), L3 คอมโบ 3 จังหวะ CX-5 (Codex 6.1+) ทั้งหมดรอทีม A ตอบ REQ-019
+- พบระหว่างตรวจ: ruleset นินจาไม่ส่ง event `swing` จึงไม่มีเสียงฟิ้วตอนตี (ส่งเป็นคำถามในข้อ 8 ของ REQ-019)
+**รอ:** เจ้าของส่ง REQ-019 ให้ทีม A · ยืนยันไฟล์ rig (CX-2/CX-5) · FPS มือถือจริง · อนุมัติลบ branch

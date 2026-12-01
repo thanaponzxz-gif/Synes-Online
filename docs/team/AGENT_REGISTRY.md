@@ -38,6 +38,10 @@
 ## 3. งานที่มอบ (ใหม่สุดอยู่บน)
 | ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
 |---|---|---|---|---|---|---|
+| MEET-2 | ประชุม "ภาพสวยแบบภาพต้นแบบ + ท่าแบบคลิป" (3 ตำแหน่ง) | subagent ×3 · Rendering: Sonnet 5.5 · Environment art, Animation/VFX: Opus 5.5 (กฎเจ้าของ 2026-11-21 ห้าม Sonnet ออกแบบกราฟิก) · อ่านอย่างเดียว | ใช้แล้วจบ | `docs/team/2026-12-02-visual-target.md` + `docs/design/REQ-019-visual-target.md` (PM) | เสร็จ 2026-12-02 · REQ-019 **รอทีม A** | PM ตรวจข้ออ้างหลักในโค้ดแล้วตรง · แก้ 2 ข้อ: ตัวเลข debug ในภาพต้นแบบใช้ได้ (ตรงกับที่ PM วัด), มุมกล้องใน prompt Codex · Rendering ~124k / Env ~210k token |
+| HR-2 | ตรวจ branch เก่า 9 สาย (+ เจอบน GitHub อีก 5) | Claude PM · Opus 5.5 | scratch worktree `pm/merge-old-branches` → `main` | เอกสาร + `tools/blender/**` | เสร็จ `56fabce` | รวม 3 สาย, ซ้ำซ้อน 3, พักไว้ 4 · สำรองทั้งหมดใน `C:/SYNES_ASSETS/_archive/branches-2026-12-02/old-branches.bundle` · 718/718 · การลบ branch รอเจ้าของ |
+| CX-4 | ชุดฉากค่าย `env_camp_v01.glb` (ชิ้นทดลองภาพ) | Codex Sol · medium–high | ใหม่ · นอก repo → `assets/_inbox/env_camp_v01/` | ไฟล์ใน inbox | **รอ:** ทีม A ตอบ REQ-019 → เจ้าของวาง prompt | – |
+| CX-5 | คอมโบตีปกติเซย์ริน (ชิ้นทดลองท่า) | Codex 6.1+ · high | ใหม่ · นอก repo → `assets/_inbox/seyrin_combo_v01/` | ไฟล์ใน inbox | **รอ:** ทีม A ตอบ REQ-019 ข้อ 8 + เจ้าของยืนยันไฟล์ rig (เหมือน CX-2) | – |
 | INT-1 | รวม `lane/free-roam` เข้าสายเซย์ริน + อัปเดต `main` | Claude PM · Opus 5.5 | เซสชันหลัก · `claude/seyrin-engine-0af27e` → `main` | เอกสารที่ชน 5 ไฟล์ | เสร็จ `7dba91d` (main) | 718/718 · ชนเฉพาะเอกสาร · ยังเหลือ 9 สายเก่าที่ยังไม่ได้รวม |
 | REQ-018 | ใบขอออกแบบ เป้าหมายในทุ่ง | Claude PM · Opus 5.5 → ทีม A (ChatGPT) | – | `docs/design/REQ-018-field-objective.md` | **รอทีม A** (เจ้าของส่งต่อ) | – |
 | MEET-1 | ประชุม "พัฒนาด้านไหนต่อ" (3 ตำแหน่ง) | subagent ×3 · Sonnet 5.5 · อ่านอย่างเดียว | ใช้แล้วจบ · ไม่แก้ไฟล์ | `docs/team/2026-12-02-next-focus.md` (PM สรุป) | เสร็จ 2026-12-02 | ข้อมูลผิด 1 ข้อ (Technical Art: "ยังไม่มีไฟล์ G1" แต่โมเดลอยู่ในเกมแล้ว) PM แก้ในสรุป · ราว 92–95k token ต่อตำแหน่ง |
@@ -49,7 +53,7 @@
 | CL-1 | มอนกลุ่มละ 3 ตัว ห่างกัน ≥ 8 ม. | Claude เซสชันย่อย · โมเดล: ไม่ได้บันทึก | `local_e7a241be` (ใช้ worktree เดียวกับ PM) · เดียวกัน | `src/exp/denseMonsters.ts`, `src/render/monlib.ts`, `src/render/view.ts`, `tests/denseMonsters.test.ts` | เสร็จ `242baed` · Pages `14aaa78` · รอทีม A ตรวจ P8 | 714/714 · PC ผ่าน · รอบแก้ 0 · พบ error ช่วงโหลดเดิม → FIX-LOAD |
 | FX-CAP | เพดาน `layered-fx` 2,600 → 4,000 | Claude PM · Opus 5.5 | เซสชันหลัก · เดียวกัน | `src/exp/vfxLayered.ts`, เทสต์ | เสร็จ `3a92e60` | 705/705 · ในเกมสูงสุด 2,994 ไม่ถูกตัด |
 | FX-LOOKS | VFX แยกตามตัวละคร (DES-021 §4.2) | Claude PM · Opus 5.5 | เซสชันหลัก · เดียวกัน | `src/exp/kaykitFx.ts`, `src/seyrin/ninjaFx*.ts`, `src/exp/vfxLayered.ts` | เสร็จ `6546bef` · รอทีม A ตรวจ P7 | 40 เทสต์ใหม่ · ภาพเซย์รินเหมือนเดิม (hash) |
-| C-2 / C-4 / R5 | dispose, HUD gate, ต้นไม้/หินนำร่อง (2026-11-24/25) | Codex | `lane/codex-c2`, `lane/codex-c4`, `lane/codex-r5` (ในเครื่อง ไม่ push) | – | **NOT ENOUGH DATA** (ไม่มีรายงานใน HANDOFF) | NOT ENOUGH DATA |
+| C-2 / C-4 / R5 | dispose, HUD gate, ต้นไม้/หินนำร่อง (2026-11-24/25) | Codex | `lane/codex-c2`, `lane/codex-c4`, `lane/codex-r5` (ในเครื่อง ไม่ push) | – | **ปิดบัญชี 2026-12-02 (HR-2):** C-2 ซ้ำซ้อน (`main` แก้ leak แล้วใน `5ab6ff6`) · C-4 พักไว้ (ยังไม่เคยรัน, ค่าเริ่มต้นชี้ `envlib=1` ที่ไม่มีใน `main`, ต้องใช้ Playwright) · R5 พักไว้ (GLB ยังไม่อนุมัติขึ้น repo สาธารณะ) | C-2 QA อิสระ PASS with notes (2026-11-24) · C-4/R5: ไม่มีผลรัน |
 
 prompt พร้อมใช้ของ CX-1/2/3 และรายละเอียดเต็มอยู่ใน `docs/team/2026-12-01-ai-hr-resource-plan.md` ข้อ 7–8
 
