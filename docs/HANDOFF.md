@@ -471,7 +471,9 @@ npm install && npm test && npm run build && npm run server
 - typecheck ผ่าน · `npm test` 665/665 (+ `tests/kaykitMoves.test.ts`)
 - PC dev server: ภาพ ณ tick ที่ตีโดนครบทุกช่องของอัศวิน นักธนู และนักเวท · บอทเล่นนักย่องฮู้ด 1800 tick ไม่มี error
 - lifecycle QA: ไม่ได้รัน (เครื่องนี้ไม่มี Playwright)
+- บิลด์สาธารณะ (vite preview): เลือกนักธนูแล้วเล่นได้ โหลดไฟล์ท่ายิง ไม่มี error
 - Android / iPhone: ยังไม่ได้ทดสอบ
+**GitHub Pages `/seyrin/` อัปเดตแล้ว:** `gh-pages` `916580a` = บิลด์ `2afdb51` (ไฟล์เซย์รินและปูเหมือนเดิมทุกไบต์)
 **ยังค้าง:**
 - VFX รายตัว (§4.2) และไอคอนรายตัว (บรีฟทีม A)
 - ตรวจด้วยตาว่าท่า "ดูกระทบ" จริงทุกท่า
