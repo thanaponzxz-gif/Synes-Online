@@ -49,3 +49,6 @@
 - **N-15 ชุดธรรมชาติ:** USN (ใหม่, 63 โมเดล, CC0) สำเนาเข้าคลังแล้ว · MegaKit ใน Downloads = ไฟล์เดียวกับที่มีในคลัง (SHA ตรง) · Codex ตรวจใน Blender ทีละชุด (USN-1 แล้ว MK-1) · ความเห็น 7 บทบาทอยู่ใน `roles/`
 - ไม่พบ "Master Visual Reference Pack" ของทีม A ในเครื่อง
 - ถัดไป: รอ Blender 2 ชุด + 7 บทบาท → `15-nature-packs-evaluation.md` → N-14 รายงานเช้า → commit เอกสารในเครื่อง 1 ครั้ง
+
+## หลังกะ (เจ้าของสั่ง "Merge + push" 2026-12-02 เช้า)
+- merge `lane/restart-texture-leak` เข้า `main` (`047b6b9`) · หลัง merge: test 720/720, typecheck, build, lifecycle 20/20, `restart-leak.mjs` PASS (PC, Edge + SwiftShader) · push ขึ้น `origin/main` แล้ว · Approval Board A1, A2 = APPROVE
