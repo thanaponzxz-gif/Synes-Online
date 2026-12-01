@@ -2,6 +2,17 @@
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
 
+## กะกลางคืน 2026-12-02 (PM · Claude Fable 5.2) · คำสั่ง Autonomous Night Shift + ประเมินชุดธรรมชาติ
+
+- **อ่านก่อน:** `docs/night-2026-12-02/MORNING_REPORT.md` (รายงานเช้า + Approval Board A1–A17) · checkpoint `docs/night-2026-12-02/QUEUE.md`
+- **ทำอะไรไป:** ศึกษา 13 หัวข้อ (N-01…N-13, ติด 1: case study) · สั่ง Codex เองผ่าน `codex exec` (CX-1, CX-3, ตรวจ Blender 2 ชุด) · แก้บั๊ก texture รั่วตอนเริ่มรอบใหม่ · ประเมินชุดธรรมชาติ 2 ชุด + ความเห็น 7 บทบาท (`15-nature-packs-evaluation.md`)
+- **ผลทดสอบ:** `main` 718/718 · `lane/restart-texture-leak` 720/720 + typecheck · lifecycle 20/20 (Codex, SwiftShader) · Android / iPhone: ยังไม่ได้ทดสอบ
+- **commit:** `6b06578` (`lane/restart-texture-leak`, ในเครื่อง) · commit เอกสารของกะนี้บน worktree `.claude/worktrees/pm-main` (ในเครื่อง) · **กะนี้ไม่ push/merge/deploy** ตามคำสั่ง
+- **งานค้าง:** คำตอบทีม A ต่อ DES-022 ยังไม่มา (กรอก §11, ตรวจ C1–C13, ฉบับแก้ DES-007) · merge + push หลังเจ้าของตอบ A1/A2 · CX-3 อยู่ใน inbox ของ worktree `C:/SYNES_ASSETS/_repo_worktrees/cx1-qa` (ยังไม่นำเข้า) · OA-4 บอสปูบน Pages
+- **ของนอก repo:** `C:/SYNES_ASSETS/_work/usn_eval_2026-12-02`, `…/megakit_eval_2026-12-02` (ผล Blender + ภาพ) · `C:/SYNES_ASSETS/_archive/hero001-rig-source-2026-12-02/` (สำรองต้นทาง rig)
+- **วิธีสั่ง Codex จาก Claude:** `codex exec -s workspace-write -C . -o <ไฟล์ผล> - < prompt.txt` (นอก repo เพิ่ม `--skip-git-repo-check`) · Blender MCP ฝั่ง Codex ถูกบล็อกที่ขั้นอนุมัติ จึงใช้ Blender headless
+- **โมเดลขั้นถัดไป:** Opus เขียนใบขอออกแบบงบ/วัสดุ asset ธรรมชาติ และตรวจคำตอบทีม A · Sonnet นำ CX-3 เข้า + เครื่องมือ dev · Fable เฉพาะ RIG-0/สถาปัตยกรรม
+
 ## แผนจันทร์ 2026-11-30 (รวมคำตอบทีม A + ทีม B สองสาย) · PM · 2026-11-29
 
 > **อัปเดต 2026-11-29 ค่ำ:** Codex (ทีม A) ติดลิมิตรายสัปดาห์ ใช้ได้อีกครั้ง 2026-12-01 22:33 (เจ้าของยืนยัน) ขั้นที่ต้องให้ทีม A ตอบหรือตรวจ (ข้อ 2 และการตรวจรับ DES-013) **เลื่อนไปหลังเวลานั้น** งานที่ทีม B ทำเองได้ทำต่อ

@@ -57,6 +57,7 @@
   - **เจ้าของอนุมัติแบบคงอยู่ 2026-12-02:** "อนุมัติจนกว่าจะถึงเรื่องที่เปลี่ยนทิศทางของเกม หรือเรื่องกราฟฟิค" → PM push โค้ด, merge สายงาน และอัปเดต `/seyrin/` สำหรับงานที่ไม่เปลี่ยนภาพได้เอง · งานภาพ (OA-1/8/9/11) และทิศเกม (OA-5/6, L4, L5) ยังถามเจ้าของ (ADR-019)
   - Android / iPhone: ยังไม่ได้ทดสอบ · PC: วัดได้เฉพาะ calls/tris (fps ในแอปถูกจำกัด)
   - **AUD-1 เสร็จ 2026-12-02:** `env_library_v01.glb` (`839c9c0`) เป็น procedural ทั้งหมด ไม่มีชิ้น MegaKit ไม่ติด license (`docs/qa/aud1-env-library-2026-12-02.md`) · CX-4 ไม่ติด AUD-1 แล้ว
+  - **กะกลางคืน 2026-12-02:** รายงาน + Approval Board ที่ `docs/night-2026-12-02/MORNING_REPORT.md` · CX-1 เสร็จ (718/718, lifecycle 20/20, พบ texture รั่วตอนเริ่มรอบใหม่ → แก้ที่ `6b06578` ยังไม่ merge) · CX-3 อยู่ในขั้น REVIEW (−30.8% / −76.9%) · พบไฟล์ต้นทาง rig เซย์ริน (raw + `.blend`) · คลังธรรมชาติเพิ่ม Ultimate Stylized Nature 63 โมเดล (CC0, T2) ผลประเมิน `docs/night-2026-12-02/15-nature-packs-evaluation.md` · มือถือ: ยังไม่ได้ทดสอบ
 - **รอบ 3-A (2026-11-27): เดินอิสระขั้น 1 เสร็จบน `lane/free-roam`** (ยังไม่ merge) · test 165/165, lifecycle 20/20 · tris +24% FPS ไม่ต่างใน SwiftShader · Android/iPhone ยังไม่ได้ทดสอบ · `docs/qa/roam-v01/` · ค่าด่านรอทีม A (REQ-006) · หญ้าพริ้วไหว r4 (`d7ff5c5`) ยังไม่อยู่บน remote · ลิงก์ลองเล่น https://claude.ai/artifact/T4LK7cJv8fKgAqtDNr45nE
 - **ด่านแรก stage1 merge เข้า `main` แล้ว (2026-11-21, เจ้าของอนุมัติ):** `main` `b46ca7f` · จังหวะตีชุด A เป็นค่าเริ่ม (ADR-009) · test 155/155, lifecycle 20/20 · Android/iPhone ยังไม่ได้ทดสอบ · รอทีม A ตอบคำถามใน DES-006-teamB, DES-004 §8, `docs/qa/*-v01` (รวม S1–S10 spire/ศาล)
 - **รอบ 1 เสร็จแล้ว:** vertical slice "ทุ่งน้ำค้างแสง" เล่นจบได้, test 16/16, QA lifecycle 20/20
@@ -90,6 +91,7 @@
 |---|---|
 | ส่ง REQ-019 (ภาพสวยแบบภาพต้นแบบ + ท่าแบบคลิป) ให้ทีม A แล้วนำดีไซน์กลับมา | **ได้ดีไซน์แล้ว 2026-12-02** → DES-022 |
 | **OA-1 อนุมัติเริ่มผลิตตาม DES-022** (L1, L2/CX-4, L3) | รอ (ห้ามเริ่มงานภาพก่อน) |
+| ตอบ Approval Board กะกลางคืน 2026-12-02 (A1–A17: merge แก้บั๊ก, push เอกสาร, CX-3, บอสปูบน Pages, ต้นทาง rig, ส่งรายการ asset ธรรมชาติให้ทีม A, ไฟล์ Master Visual Reference Pack, ทดสอบมือถือ) | รอ (`docs/night-2026-12-02/MORNING_REPORT.md`) |
 | **OA-2 นโยบาย push:** ให้ PM push commit เอกสาร (`1c28e13` + DES-022) หรือคง HOLD ตามทีม A (ขัดกับ ADR-017) | **ตอบแล้ว 2026-12-02:** "Push เอกสารได้" → push แล้ว · **ขยายแล้ว 2026-12-02:** "อนุมัติจนกว่าจะถึงเรื่องที่เปลี่ยนทิศทางของเกม หรือเรื่องกราฟฟิค" → โค้ด/merge/`/seyrin/` ที่ไม่เปลี่ยนภาพทำได้ (ADR-019) |
 | OA-3 ยืนยันไฟล์ rig ต้นทางของเซย์ริน · OA-4 ที่มา/license ของไฟล์ raw บอสปู · OA-5 แหล่งเสียง (สังเคราะห์ หรือแก้ ADR-003/018) · OA-6 ฉบับแก้ DES-007 · OA-7 วาง prompt Codex · OA-8 APPROVED asset รายชิ้น · OA-9 ขึ้นบิลด์มี flag ไป `/seyrin/` · OA-10 วัดบน iPhone/Android · OA-11 ขึ้น `env_library_v01.glb` สู่ repo (รายละเอียด `docs/team/2026-12-02-des022-pm-pack.md` ข้อ 3) | รอ · OA-11: AUD-1 ยืนยันแล้วว่าไม่ติด license (procedural) ตัดสินได้แล้ว |
 | อนุมัติลบ branch ที่รวมแล้ว/ซ้ำซ้อน 7 สาย (สำรอง bundle แล้ว, รายชื่อใน `docs/team/2026-12-02-teamA-info-pack.md` ข้อ 6) | **อยู่ในคำอนุมัติของเจ้าของ 2026-12-02** แต่ยังไม่ลบ: รอทีม A ตอบ DES-022 §9 (HOLD) และ 6 ใน 7 สายยังเปิดใน worktree ของ Codex/เซสชันอื่น |
@@ -133,6 +135,7 @@
 ## 7. บันทึกเซสชัน (ใหม่สุดอยู่บน)
 | วันที่ | เซสชัน | สิ่งที่ทำ | commit/branch |
 |---|---|---|---|
+| 2026-12-02 | PM กะกลางคืน (เซสชันย่อยของ MAIN บนเครื่องเจ้าของ) | AUD-1, อนุมัติถาวรของเจ้าของ (ADR-019), ศึกษา N-01…N-13, Codex CX-1/CX-3/ตรวจ Blender, แก้ texture รั่ว, ประเมินชุดธรรมชาติ 2 ชุด + 7 บทบาท, รายงานเช้า | `70a213e`, `093e39f` (push แล้ว) · `6b06578` + commit เอกสารกะกลางคืน (ในเครื่อง) |
 | 2026-11-25 | 🟡 MAIN · รอบ 2-G `session_01A1roa5SiRHs91xT3uQQqXP` | ปิดแชต 2-F, เตรียม WP C-6/SEC, กระทบยอด P1 (C-2 QA ทำแล้ว, C-4 Codex ทำแล้ว → QA-only), D1 รับ C-2, SEC-1/2a/3/5 (Sonnet) + QA อิสระ, คุ้มครอง worktree/Env R4 · **ไม่ push** (รออนุมัติ) | `art/env-polish` (commit ในเครื่อง), `lane/claude-sec` (ในเครื่อง) |
 | 2026-11-25 | 🟡 MAIN · รอบ 2-F `session_01A1roa4D5M2pZxQPQegFexE` | ปิดแชต 2-E, ข้อมูลประกอบการตัดสิน 8 ข้อ, PM รับ C-2, ชุดสั่งงาน D0–D8 + C-2b WP + แพ็ก REQ ทีม A, ตรวจ license meshopt, Master Handoff, แผน Claude-First (ADR-011) (ไม่ implement) · rollover ครั้งสุดท้าย → 2-G | `art/env-polish` `69299a1` (checkpoint) |
 | 2026-11-24/25 | 🟡 MAIN · รอบ 2-E `session_01A1roa3dorP6krBJf4hzHmZ` | ปิดแชต 2-D, ตรวจรับ R5 fix2, KPI-001, QA env คลาวด์ (`webgl2-probe`), QA อิสระ C-2 (PASS with notes), **โหมดกลางคืน**: วิเคราะห์ C-1 blocker (Fable), `c1-rotate`, audit, perf/KPI-001, ชุดงาน Codex, ความพร้อมรับศิลป์ + `glb-check`, REQ-004/005 → `docs/team/2026-11-25-morning-brief.md` | `art/env-polish` `60126d1`…รอบท้าย |
