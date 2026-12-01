@@ -140,7 +140,7 @@ export const LIB = {
   /** dust kicked up on the ground (cool grey-violet, alpha blended so it reads on sand) */
   dust: { frame: 'dirt_01', face: 'billboard', count: 5, life: [10, 14], shape: 'ring', radius: 0.25, dir: 'out', speed: [0.03, 0.06], drag: 0.12, rise: 0.012, size: [0.18, 0.42], rot: 3, spin: 0.02, alpha: 0.35, fadeIn: 0.1, fadeOut: 0.3, color: ['lavender', 'deep'], add: 0 } as Emit,
   /** smoke / mist (dissipation) */
-  smoke: { frame: 'smoke_07', face: 'billboard', count: 4, life: [14, 20], shape: 'disc', radius: 0.3, dir: 'up', speed: [0.015, 0.03], size: [0.25, 0.6], rot: 3, spin: 0.02, alpha: 0.28, fadeIn: 0.15, fadeOut: 0.35, color: ['lavender', 'violet'], add: 0.3 } as Emit,
+  smoke: { frame: 'smoke_07', face: 'billboard', count: 4, life: [14, 20], shape: 'disc', radius: 0.3, dir: 'up', speed: [0.015, 0.03], size: [0.25, 0.6], rot: 3, spin: 0.02, alpha: 0.28, fadeIn: 0.15, fadeOut: 0.35, color: ['violet', 'deep'], add: 0.3 } as Emit,
   /** shockwave: a sharp ring on the ground growing out */
   shockwave: { frame: 'circle_02', face: 'ground', life: 10, size: [0.3, 1.6], alpha: 0.95, fadeOut: 0.25, color: ['hi', 'lumen'], add: 0.7 } as Pulse,
   /** magic ring: the constellation ring turning on the ground */
@@ -162,7 +162,7 @@ export const LIB = {
   /** twinkle (small star) */
   twinkle: { frame: 'star_07', face: 'billboard', count: 6, life: [6, 10], shape: 'disc', radius: 0.5, dir: 'up', speed: [0.005, 0.02], size: [0.12, 0.02], rot: 0.5, alpha: 1, fadeIn: 0.2, fadeOut: 0.5, color: ['white', 'lumen'], add: 1 } as Emit,
   /** aura light on the ground (an environment light accent) */
-  groundLight: { frame: 'light_01', face: 'ground', life: 24, size: [1.0, 1.8], alpha: 0.45, fadeIn: 0.2, fadeOut: 0.6, spin: 0.01, color: ['lavender', 'lumen'], add: 1 } as Pulse,
+  groundLight: { frame: 'light_01', face: 'ground', life: 24, size: [1.0, 1.8], alpha: 0.3, fadeIn: 0.2, fadeOut: 0.6, spin: 0.01, color: ['lumen', 'hi'], add: 1 } as Pulse,
 } as const;
 export type LibKind = keyof typeof LIB;
 

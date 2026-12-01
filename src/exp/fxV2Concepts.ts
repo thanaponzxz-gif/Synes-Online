@@ -10,6 +10,7 @@ import {
   type RGB, type V2Sink, type V2Cam,
 } from './fxV2Prims.ts';
 import { LIB, emit, pulse, type Timeline, type Emit, type Pulse } from './fxV2Lib.ts';
+import { kit, kitArc, kitStamp, kitFacets } from './fxV2Kit.ts';
 
 export type V2TierId = 'low' | 'medium' | 'high';
 /** one quality tier of v2. cap = the v2 batch's triangle ceiling for this tier (its own documented cap; no existing cap is raised);
@@ -27,13 +28,13 @@ const AP = { x: 0, y: 0, z: 0, c: 0, s: 0 };
 /** layer variants of the library presets, built once (an effect makes no object while it plays) */
 const X = {
   chargeMotes: { ...LIB.dissipate, dir: 'in', shape: 'ring', radius: 1.6, speed: [0.06, 0.09], rise: 0.04, life: [8, 10], spread: 4, count: 10 } as Emit,
-  mist: { ...LIB.smoke, count: 6, radius: 3.6, life: [24, 32], spread: 66, size: [0.5, 1.0], alpha: 0.16 } as Emit,
+  mist: { ...LIB.smoke, count: 6, radius: 3.6, life: [24, 32], spread: 66, size: [0.5, 1.0], alpha: 0.14, color: ['hi', 'violet'], add: 0.5 } as Emit,
   skyStars: { ...LIB.twinkle, count: 10, radius: 3.2, shape: 'disc', life: [10, 16], spread: 76, size: [0.16, 0.04] } as Emit,
   fieldEnd: { ...LIB.dissipate, radius: 3.8, count: 14 } as Emit,
   ultShards: { ...LIB.crystals, count: 12, dir: 'out', speed: [0.12, 0.18], rise: 0.08, size: [0.22, 0.14] } as Emit,
   ultWave1: { ...LIB.shockwave, life: 12, size: [0.4, 3.6] } as Pulse,
   ultWave2: { ...LIB.shockwave, life: 12, size: [0.4, 3.2], color: ['lavender', 'violet'] } as Pulse,
-  ultStar: { ...LIB.critStar, life: 12, size: [0.6, 1.6] } as Pulse,
+  ultStar: { ...LIB.critStar, life: 12, size: [0.5, 1.1] } as Pulse,
   ultMotes: { ...LIB.dissipate, count: 14, radius: 1.8, life: [16, 22], spread: 10 } as Emit,
   ultSmoke: { ...LIB.smoke, count: 5, radius: 1.2 } as Emit,
   auraMotes: { ...LIB.dissipate, dir: 'in', shape: 'ring', radius: 1.4, speed: [0.05, 0.08], rise: 0.06, count: 12, spread: 4, life: [6, 9] } as Emit,
@@ -63,6 +64,8 @@ export interface SlashP {
   body: RGB; inner: RGB; echo: RGB | null; seed: number;
   /** DES-022 §4 intensity of the step (1.0 / 1.2 / 1.5); what it multiplies is open (§11 item 6): here rim width, glow, spark count */
   intensity: number;
+  /** the CX-V kit arc used for the body when the kit is loaded (a 120 / b 160 / c 200 deg profile, bent onto the sim's cone) */
+  arc?: 'slash_a' | 'slash_b' | 'slash_c';
 }
 export function slash(s: V2Sink, cam: V2Cam, T: V2Tier, p: SlashP, age: number) {
   if (age < -1) return;
@@ -73,13 +76,15 @@ export function slash(s: V2Sink, cam: V2Cam, T: V2Tier, p: SlashP, age: number) 
   const a = Math.pow(1 - f, 1.2), R = p.R + 0.3 * f, w = p.w * (1 - 0.45 * f), I = p.intensity, segs = T.segs;
   // 1. under-layer: a wide soft deep-violet band for contrast on the pale ground (not on Low)
   if (T.ground) crescent(s, p.x, p.z, p.face, p.half, p.dir, R + 0.04, p.y0 - 0.04, p.y1 - 0.04, w * 1.6, tail, head, PAL.deep, 0, PAL.deep, 0.3 * a * T.glow * I, segs, 0);
-  // 2. the body: inner colour soft, outer colour strong, a little light added
-  crescent(s, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, w, tail, head, p.inner, 0.35, p.body, 0.9 * a, segs, 0.2);
+  // 2. the body: inner colour soft, outer colour strong, a little light added (the kit arc's feathered band when loaded)
+  const km = kit(p.arc ?? 'slash_a');
+  if (km) { kitArc(s, km, p.x, p.z, p.face, p.half, p.dir, R - w * 0.3, p.y0 - 0.03, p.y1 - 0.03, w * 1.1, tail, head, p.inner, 0.55 * a, 0.1); kitArc(s, km, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, w * 0.8, tail, head, p.body, 0.95 * a, 0.3); }
+  else crescent(s, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, w, tail, head, p.inner, 0.35, p.body, 0.9 * a, segs, 0.2);
   // 3. the textured arc (Kenney slash_02) laid on the slash plane at the peak: the soft painted edge
   if (s.tex && age >= p.sweep - 1) {
     const k = sat((age - p.sweep + 1) / (p.life + 1)), fx = Math.cos(p.face), fz = Math.sin(p.face), sx = -fz * p.dir, sz = fx * p.dir, ym = (p.y0 + p.y1) / 2, tilt = (p.y1 - p.y0) * 0.5;
     const Ru = R * 1.15 * (1 + 0.15 * k), Rv = R * 0.95 * (1 + 0.15 * k);
-    spritePlane(s, p.heavy > 0 ? 'slash_04' : 'slash_02', p.x + fx * R * 0.05, ym + 0.05, p.z + fz * R * 0.05, sx * Ru, tilt, sz * Ru, -fx * Rv, 0.25, -fz * Rv, p.body, 0.95 * (1 - k) * I, 0.85);
+    spritePlane(s, p.heavy > 0 ? 'slash_04' : 'slash_02', p.x + fx * R * 0.05, ym + 0.05, p.z + fz * R * 0.05, sx * Ru, tilt, sz * Ru, -fx * Rv, 0.25, -fz * Rv, p.body, 0.75 * (1 - k) * Math.min(1.15, I), 0.85);
   }
   // 4. the echo: a thinner crescent inside, mostly light
   if (p.echo) crescent(s, p.x, p.z, p.face, p.half, p.dir, R - w * 0.55, p.y0 + 0.05, p.y1 + 0.05, w * 0.5, Math.max(0, tail - 0.05), head * 0.97, p.echo, 0.2, p.echo, 0.75 * a, segs, 0.6);
@@ -151,7 +156,9 @@ function crystalSpikes(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, a
     const th = (i / n) * TAU + hash01(seed, i + 410) * 0.5, r = (0.35 + 0.45 * hash01(seed, i + 420)) * scale * 1.4, lean = 0.45 + 0.35 * hash01(seed, i + 430);
     const grow = easeOut(sat(age / 3)), sink = sat((k - 0.6) / 0.4), L = (0.35 + 0.35 * hash01(seed, i + 440)) * scale * 1.6 * grow * (1 - sink * 0.6);
     const dx = Math.cos(th) * lean, dy = 1, dz = Math.sin(th) * lean, l = Math.hypot(dx, dy, dz);
-    shard(s, cam, x + Math.cos(th) * r, 0.02 + L * 0.3 - sink * 0.2, z + Math.sin(th) * r, dx / l, dy / l, dz / l, L, L * 0.28, i & 1 ? PAL.lavender : PAL.hi, PAL.deep, 0.95 * (1 - sink), 0.1);
+    const km = kit(i & 1 ? 'shard_b' : 'shard_a');
+    if (km) { const g = L * 1.9, q = L * 1.5; kitFacets(s, cam, km, x + Math.cos(th) * r, -sink * 0.2, z + Math.sin(th) * r, q, 0, 0, (dx / l) * g, (dy / l) * g, (dz / l) * g, 0, 0, q, i & 1 ? PAL.lavender : PAL.hi, PAL.deep, 0.95 * (1 - sink), 0.1); }
+    else shard(s, cam, x + Math.cos(th) * r, 0.02 + L * 0.3 - sink * 0.2, z + Math.sin(th) * r, dx / l, dy / l, dz / l, L, L * 0.28, i & 1 ? PAL.lavender : PAL.hi, PAL.deep, 0.95 * (1 - sink), 0.1);
   }
 }
 
@@ -175,11 +182,11 @@ export function crystalBurst(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: num
  *  a soft fill on Medium+ */
 export function runeCircle(s: V2Sink, T: V2Tier, x: number, z: number, R: number, rot: number, a: number, edge: RGB, rune: RGB, kind: 'lobes' | 'rose' | 'poly', k: number, amp: number) {
   if (a <= 0.01) return;
-  if (T.ground) disc(s, x, z, R, PAL.deep, 0.06 * a, PAL.violet, 0.14 * a, Math.round(T.ringN / 1.5), 0.025, 0);
+  if (T.ground) disc(s, x, z, R, PAL.teal, 0.04 * a, PAL.teal, 0.12 * a, Math.round(T.ringN / 1.5), 0.025, 0);
   ring(s, x, z, R, 0.12, PAL.deep, 0.45 * a, T.ringN, 0.04, 0); // dark under-line: the edge reads on pale sand
   ring(s, x, z, R, 0.07, edge, 0.95 * a, T.ringN, 0.05, 0.3);
   ring(s, x, z, R - 0.22, 0.025, PAL.white, 0.6 * a, T.ringN, 0.055, 1);
-  if (s.tex) spriteGround(s, 'magic_02', x, 0.058, z, R * 0.86, -rot * 0.7, PAL.lavender, 0.75 * a, 0.7);
+  if (s.tex) spriteGround(s, 'magic_02', x, 0.058, z, R * 0.86, -rot * 0.7, PAL.lumen, 0.5 * a, 0.25); // mostly alpha: on pale sand an additive tint washes toward yellow-white
   polar(s, x, z, rot, 0.035, rune, 0.8 * a, kind, R * 0.72, k, amp, T.runeN, 0.06, 0.4);
   polar(s, x, z, -rot * 1.6, 0.028, PAL.lumen, 0.65 * a, 'poly', R * 0.42, 6, 0, Math.max(12, Math.round(T.runeN / 2)), 0.065, 0.5);
 }
@@ -189,7 +196,7 @@ export function aoeCharge(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number
   if (age < 0 || age > len + 2) return;
   const k = sat(age / len), a = Math.min(1, age / 2) * (age > len ? 1 - (age - len) / 2 : 1);
   if (s.tex) {
-    spriteGround(s, 'magic_02', x, 0.06, z, 0.6 + 1.0 * easeOut(k), age * 0.06, PAL.lavender, 0.9 * a, 0.7);
+    spriteGround(s, 'magic_02', x, 0.06, z, 0.6 + 1.0 * easeOut(k), age * 0.06, PAL.hi, 0.75 * a, 0.7);
     spriteGround(s, 'twirl_02', x, 0.07, z, 1.4 * (1 - 0.5 * k), -age * 0.25, PAL.lumen, 0.7 * a, 0.8);
     sprite(s, cam, 'light_01', x, 1.0, z, 0.4 + 0.5 * k, age * 0.05, PAL.lavender, 0.5 * a * k, 1);
   }
@@ -212,6 +219,18 @@ export function aoeField(s: V2Sink, cam: V2Cam, T: V2Tier, v: AoeVariant, p: Aoe
   else if (v === 'B') runeCircle(s, T, p.x, p.z, R, age * 0.012, a, PAL.lavender, PAL.hi, 'poly', 8, 0);
   else runeCircle(s, T, p.x, p.z, R, -age * 0.025, a, PAL.lavender, PAL.lumen, 'rose', 6, 0.35);
   if (T.ground) emit(s, cam, T, X.mist, p.x, 0.15, p.z, 0, 0, age, p.seed + 9, R / 4.5, out);
+  // the boundary wall (kit ring_wall): low, and it flares up a little at every landing wave (the edge of the area stays readable)
+  const wall = kit('ring_wall');
+  if (wall) {
+    let env = 0; for (let j = 0; j < p.waves.length; j++) { const d = age - p.waves[j]; if (d >= 0 && d < 8) env = Math.max(env, 1 - d / 8); }
+    const h = (0.7 + 0.7 * env) * grow;
+    kitStamp(s, wall, p.x, 0, p.z, R, 0, 0, 0, h, 0, 0, 0, R, v === 'A' ? PAL.hi : PAL.lavender, (0.16 + 0.34 * env) * a, 0.4);
+  }
+  if (v === 'B' && kit('rune_ring_0')) for (let k2 = 0; k2 < 8; k2++) {
+    const m = kit('rune_ring_' + k2); if (!m) continue;
+    const ph = (k2 & 1 ? 1 : -1) * age * 0.02, rr = R * 0.62, c2 = Math.cos(ph) * rr, s2 = Math.sin(ph) * rr;
+    kitStamp(s, m, p.x, 0.07, p.z, c2, 0, -s2, 0, 1, 0, s2, 0, c2, k2 & 1 ? PAL.hi : PAL.lavender, 0.4 * a, 0.3);
+  }
   // the sky source of each variant
   if (v === 'A') ring(s, p.x, p.z, R * 0.6, 0.1, PAL.lavender, 0.35 * a, Math.round(T.ringN * 0.7), 6.2, 0.4);
   else if (v === 'B') emit(s, cam, T, X.skyStars, p.x, 5.2, p.z, 0, 0, age, p.seed + 11, R / 4.5, a);
@@ -230,7 +249,12 @@ export function aoeField(s: V2Sink, cam: V2Cam, T: V2Tier, v: AoeVariant, p: Aoe
           const dl = Math.hypot(ox, 1, oz), dx = -ox / dl, dy = -1 / dl, dz = -oz / dl;
           if (s.tex) spriteStreak(s, cam, 'trace_06', hx, hy, hz, dx, dy, dz, 2.0 + 0.8 * fk, 0.5, PAL.lumen, 0.9 * out, 1);
           else streak(s, cam, hx, hy, hz, dx, dy, dz, 1.4 + 0.6 * fk, 0.16, PAL.lumen, PAL.violet, 0.85 * out, 0.8);
-          shard(s, cam, hx, hy, hz, dx, dy, dz, 0.34, 0.11, j & 1 ? PAL.lavender : PAL.hi, PAL.deep, out, 0.2);
+          const km = kit('meteor');
+          if (km) { // tip at the head, its hollow tail (+Y) back along the fall
+            let ax = dy * 0 - dz * 1, ay = dz * 0 - dx * 0, az = dx * 1 - dy * 0; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al; // d x (0,1,0)
+            const cx2 = dy * az - dz * ay, cy2 = dz * ax - dx * az, cz2 = dx * ay - dy * ax, sc = 0.5;
+            kitStamp(s, km, hx, hy, hz, ax * sc * 0.8, ay * sc * 0.8, az * sc * 0.8, -dx * sc, -dy * sc, -dz * sc, cx2 * sc * 0.8, cy2 * sc * 0.8, cz2 * sc * 0.8, j & 1 ? PAL.lavender : PAL.hi, out, 0.5);
+          } else shard(s, cam, hx, hy, hz, dx, dy, dz, 0.34, 0.11, j & 1 ? PAL.lavender : PAL.hi, PAL.deep, out, 0.2);
           if (s.tex) sprite(s, cam, 'flare_01', hx, hy, hz, 0.45, 0, PAL.lavender, 0.8 * out, 1);
         } else { // B: straight-down stars that twinkle as they fall
           const hy = 6 * (1 - fk * fk);
@@ -240,7 +264,7 @@ export function aoeField(s: V2Sink, cam: V2Cam, T: V2Tier, v: AoeVariant, p: Aoe
       } else if (fk >= 1) {
         const ia = age - land, ik = ia / 12; if (ik >= 1) continue;
         // the landing: a ripple, a flash, fragments
-        if (s.tex) { spriteGround(s, 'circle_02', lx, 0.06, lz, 0.25 + 1.0 * easeOut(ik), 0, v === 'A' ? PAL.lumen : PAL.lavender, 0.9 * (1 - ik) * out, 0.7); if (ia < 4) sprite(s, cam, v === 'A' ? 'star_09' : 'magic_03', lx, 0.35, lz, 0.6 * (1 - ia / 4) + 0.2, sd, PAL.white, (1 - ia / 4) * out, 1); }
+        if (s.tex) { spriteGround(s, 'circle_02', lx, 0.06, lz, 0.25 + 1.0 * easeOut(ik), 0, v === 'A' ? PAL.lumen : PAL.lavender, 0.9 * (1 - ik) * out, 0.7); if (ia < 4) sprite(s, cam, v === 'A' ? 'star_09' : 'magic_03', lx, 0.35, lz, 0.38 * (1 - ia / 4) + 0.12, sd, PAL.white, 0.85 * (1 - ia / 4) * out, 1); }
         else ring(s, lx, lz, 0.2 + 0.9 * easeOut(ik), 0.07, PAL.lumen, 0.85 * (1 - ik) * out, Math.max(12, Math.round(T.ringN / 2)), 0.06, 0.4);
         if (v === 'B' && T.shards) crystalSpikes(s, cam, T, lx, lz, ia, 0.32, sd + p.seed, 3);
         else if (T.shards) emit(s, cam, T, LIB.crystals, lx, 0.15, lz, 0, 0, ia, sd + p.seed, 0.55, out, 3);
@@ -281,7 +305,9 @@ export function lumenVortex(s: V2Sink, cam: V2Cam, T: V2Tier, p: VortexP, age: n
   if (age < 0 || age > p.life) return;
   const k = age / p.life, a = Math.min(1, age / 3) * (k > 0.85 ? (1 - k) / 0.15 : 1), arms = T.id === 'low' ? 2 : 3, segs = T.id === 'low' ? 8 : 14;
   if (s.tex) { spriteGround(s, 'twirl_02', p.x, 0.06, p.z, p.R * (1.1 - 0.5 * k), -age * 0.3, PAL.lumen, 0.8 * a, 0.8); spriteGround(s, 'twirl_02', p.x, 0.065, p.z, p.R * (0.8 - 0.35 * k), -age * 0.45 + 1, PAL.lavender, 0.6 * a, 0.8); }
-  for (let m = 0; m < arms; m++) {
+  const kv = kit('vortex');
+  if (kv) { const ph = -age * 0.3, sc = p.R * (1 - 0.45 * k) / 1.2, c2 = Math.cos(ph) * sc, s2 = Math.sin(ph) * sc; kitStamp(s, kv, p.x, 0.05, p.z, c2, 0, -s2, 0, (p.y + 0.3) / 2, 0, s2, 0, c2, PAL.lumen, 0.75 * a, 0.6, -1, 0.35 + 0.75 * sat(age / 6)); }
+  for (let m = 0; m < (kv ? 0 : arms); m++) {
     const th0 = (m / arms) * TAU + age * 0.35 + p.seed;
     let px = 0, py = 0, pz = 0, pw = 0, pa = 0;
     for (let i = 0; i <= segs; i++) {
@@ -315,7 +341,7 @@ export function signatureBurst(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: n
   const open = easeOut(sat(age / 10));
   // environment light accents: soft lights laid on the ground around the bloom (they fade with it)
   if (s.tex && T.ground) for (let i = 0; i < 5; i++) { const th = i * 1.257 + seed, r = 2.2 + 0.8 * hash01(seed, i); pulse(s, cam, LIB.groundLight, x + Math.cos(th) * r, 0.04, z + Math.sin(th) * r, age - i, 0.8, out); }
-  if (s.tex) pulse(s, cam, LIB.groundLight, x, 0.05, z, age, 1.8, out);
+  if (s.tex) pulse(s, cam, LIB.groundLight, x, 0.05, z, age, 1.2, 0.6 * out);
   // petals: 8 large outer (lavender, white edge) and 8 inner (cyan), rising from the ground and opening
   const nOut = T.id === 'low' ? 6 : 8;
   for (let ring2 = 0; ring2 < 2; ring2++) {
@@ -324,15 +350,17 @@ export function signatureBurst(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: n
       const th = (i / n) * TAU + (ring2 ? TAU / (2 * n) : 0) + age * 0.01, lean = (ring2 ? 0.25 : 0.45) + (ring2 ? 0.35 : 0.65) * open;
       const dx = Math.cos(th) * lean, dy = 1, dz = Math.sin(th) * lean, l = Math.hypot(dx, dy, dz);
       const len = (ring2 ? 1.1 : 1.7) * (0.3 + 0.7 * open), r0 = ring2 ? 0.2 : 0.35;
-      petal(s, x + Math.cos(th) * r0, 0.04, z + Math.sin(th) * r0, dx / l, dy / l, dz / l, -Math.sin(th), 0, Math.cos(th), len, len * 0.34, ring2 ? PAL.lumen : PAL.lavender, PAL.white, 0.85 * out, ring2 ? 0.5 : 0.25);
+      petal(s, x + Math.cos(th) * r0, 0.04, z + Math.sin(th) * r0, dx / l, dy / l, dz / l, -Math.sin(th), 0, Math.cos(th), len, len * 0.34, ring2 ? PAL.lumen : PAL.lavender, PAL.white, 0.6 * out, ring2 ? 0.5 : 0.25);
     }
   }
-  // the column: narrow, fades from the bottom up
+  // the column: narrow, from above the head (1.8 m) up, so it never covers the body
   const ck = sat(age / 14);
-  if (ck < 1) {
-    const w = 0.35 * (0.5 + 0.5 * easeOut(sat(age / 3))), Hc = 4.5, rx = cam.rx * w, rz = cam.rz * w, ca = 0.55 * (1 - ck) * out;
-    quad(s, x - rx, 0, z - rz, x, 0, z, x, Hc, z, x - rx, Hc, z - rz, PAL.lumen, 0, PAL.white, ca, PAL.white, 0, PAL.lumen, 0, 1);
-    quad(s, x, 0, z, x + rx, 0, z + rz, x + rx, Hc, z + rz, x, Hc, z, PAL.white, ca, PAL.lumen, 0, PAL.lumen, 0, PAL.white, 0, 1);
+  const kp = kit('pillar');
+  if (kp && ck < 1) { const wk = 0.5 + 0.5 * easeOut(sat(age / 3)), r2 = 0.55 * wk; kitStamp(s, kp, x, 1.8, z, r2, 0, 0, 0, 1.25, 0, 0, 0, r2, PAL.lumen, 0.45 * (1 - ck) * out, 1, ck * 0.9 - 0.1, 2); }
+  else if (ck < 1) {
+    const w = 0.35 * (0.5 + 0.5 * easeOut(sat(age / 3))), H0 = 1.8, Hc = 5.5, rx = cam.rx * w, rz = cam.rz * w, ca = 0.45 * (1 - ck) * out;
+    quad(s, x - rx, H0, z - rz, x, H0, z, x, Hc, z, x - rx, Hc, z - rz, PAL.lumen, 0, PAL.white, ca, PAL.white, 0, PAL.lumen, 0, 1);
+    quad(s, x, H0, z, x + rx, H0, z + rz, x + rx, Hc, z + rz, x, Hc, z, PAL.white, ca, PAL.lumen, 0, PAL.lumen, 0, PAL.white, 0, 1);
   }
   // two crescents circling at waist height
   if (age < 26) for (let c = 0; c < 2; c++) {
@@ -341,7 +369,7 @@ export function signatureBurst(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: n
   }
   // shards flying out, shock rings, the crystal star at the heart
   if (T.shards) emit(s, cam, T, X.ultShards, x, 1.0, z, 0, 0, age - 1, seed);
-  if (s.tex) { pulse(s, cam, X.ultWave1, x, 0.05, z, age, 1); pulse(s, cam, X.ultWave2, x, 0.06, z, age - 6, 1); pulse(s, cam, X.ultStar, x, 1.3, z, age, 1); }
+  if (s.tex) { pulse(s, cam, X.ultWave1, x, 0.05, z, age, 1); pulse(s, cam, X.ultWave2, x, 0.06, z, age - 6, 1); pulse(s, cam, X.ultStar, x, 2.5, z, age, 1); }
   else for (let w2 = 0; w2 < 2; w2++) { const wk = sat((age - w2 * 6) / 12); if (wk > 0 && wk < 1) ring(s, x, z, 0.4 + 3.2 * easeOut(wk), 0.14, w2 ? PAL.lumen : PAL.lavender, 0.8 * (1 - wk) * out, T.ringN, 0.05, 0.3); }
   emit(s, cam, T, X.ultMotes, x, 0.3, z, 0, 0, age, seed + 3, 1, out);
   emit(s, cam, T, X.ultSmoke, x, 0.2, z, 0, 0, age - (fadeAt - 14), seed + 4, 1.4, 0.8);
@@ -355,7 +383,9 @@ export function lotusSigil(s: V2Sink, T: V2Tier, x: number, z: number, R: number
 export function ultAura(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, age: number, len: number, seed: number) {
   if (age < 0 || age > len + 4) return;
   const k = sat(age / len), a = Math.min(1, age / 2) * (age > len ? 1 - (age - len) / 4 : 1);
-  if (s.tex) { spriteGround(s, 'light_01', x, 0.05, z, 1.0 + 0.8 * k, age * 0.03, PAL.lavender, 0.6 * a, 1); sprite(s, cam, 'flare_01', x, 1.0 + 0.4 * k, z, 0.6 + 0.8 * k, age * 0.08, PAL.white, 0.7 * a, 1); }
+  if (s.tex) { spriteGround(s, 'light_01', x, 0.05, z, 1.0 + 0.8 * k, age * 0.03, PAL.lumen, 0.45 * a, 1); sprite(s, cam, 'flare_01', x, 2.3 + 0.3 * k, z, 0.5 + 0.6 * k, age * 0.08, PAL.white, 0.5 * a, 1); }
+  const kv = kit('vortex');
+  if (kv) { const ph = age * 0.28, c2 = Math.cos(ph), s2 = Math.sin(ph); kitStamp(s, kv, x, 0.05, z, c2, 0, -s2, 0, 1.05, 0, s2, 0, c2, PAL.lavender, 0.4 * a, 0.8, -1, 0.15 + 0.95 * k); }
   emit(s, cam, T, X.auraMotes, x, 0.1, z, 0, 0, age, seed);
   emit(s, cam, T, X.auraStars, x, 0.8, z, 0, 0, age, seed + 1, 1, a);
 }

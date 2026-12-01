@@ -22,6 +22,8 @@ import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { WHITE_U, WHITE_V, PAL, type RGB, type V2Sink, type V2Cam } from './fxV2Prims.ts';
 import { V2_TIERS, type V2TierId, type AoeVariant } from './fxV2Concepts.ts';
 import { FxV2Core, type PhaseHook } from './fxV2Core.ts';
+import { KIT, KIT_FILES, type KitMesh } from './fxV2Kit.ts';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const ATLAS_URL = './assets/exp/fx/vfx_prismatic_atlas_v01.png';
 /** linear-light gain of an alpha (sRGB-like curve): a premultiplied colour c * a^2.2 looks like c blended at alpha a after the
@@ -80,6 +82,38 @@ export async function loadAtlas(url = ATLAS_URL): Promise<Texture | null> {
   } catch (err) { console.warn('fx-v2: atlas not loaded, geometry only', err); return null; }
 }
 
+/** load the Codex CX-V mesh kit pieces the prototype uses into KIT (plain triangle lists; nothing is added to the scene). A file that
+ *  fails is skipped: its callers draw their geometric fallback. */
+export async function loadKit(dir = './assets/exp/fx/kit/'): Promise<number> {
+  const loader = new GLTFLoader();
+  const take = (o: Object3D): KitMesh | null => {
+    const g = (o as Mesh).geometry as BufferGeometry | undefined; if (!g) return null;
+    const pos = g.getAttribute('position'), col = g.getAttribute('color'), uv = g.getAttribute('uv'), idx = g.index;
+    if (!pos) return null;
+    const n = idx ? idx.count : pos.count, P = new Float32Array(n * 3), A = new Float32Array(n), U = new Float32Array(n), V = new Float32Array(n), v = new Vector3();
+    o.updateWorldMatrix(true, false);
+    for (let i = 0; i < n; i++) {
+      const j = idx ? idx.getX(i) : i;
+      v.fromBufferAttribute(pos as BufferAttribute, j).applyMatrix4(o.matrixWorld); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
+      A[i] = col ? (col.itemSize === 4 ? col.getW(j) : 1) * (0.2126 * col.getX(j) + 0.7152 * col.getY(j) + 0.0722 * col.getZ(j)) : 1;
+      U[i] = uv ? uv.getX(j) : 0; V[i] = uv ? uv.getY(j) : 0;
+    }
+    return { n, p: P, a: A, u: U, v: V };
+  };
+  let ok = 0;
+  await Promise.all(Object.entries(KIT_FILES).map(async ([key, file]) => {
+    try {
+      const gltf = await loader.loadAsync(dir + file + '.glb'), root = gltf.scene;
+      root.position.set(0, 0, 0); root.updateMatrixWorld(true);
+      const meshes: Object3D[] = []; root.traverse((o) => { if ((o as Mesh).isMesh) meshes.push(o); });
+      if (key === 'rune_ring') meshes.sort((a, b) => a.name.localeCompare(b.name)).forEach((o, i) => { const m = take(o); if (m) KIT['rune_ring_' + i] = m; });
+      else { const m = meshes[0] ? take(meshes[0]) : null; if (m) KIT[key] = m; }
+      ok++;
+    } catch (err) { console.warn('fx-v2: kit piece not loaded', file, err); }
+  }));
+  return ok;
+}
+
 // ------------------------------------------------------------------ afterimage (opt-in `&afterimage=1`)
 // DES-007 §3.4 forbids a copy of the whole character and "vanishing to show invulnerability"; owner P0 order (d) asks for
 // afterimages in the ult. This is the cheapest form: no mesh clone, no skinned copy, +0 draw calls. The world positions of the
@@ -128,14 +162,14 @@ class Ghosts {
   }
 }
 
-export interface FxV2Options { aoe: AoeVariant; style: 1 | 3; afterimage: boolean; hooks: boolean; }
+export interface FxV2Options { aoe: AoeVariant; style: 1 | 3; afterimage: boolean; hooks: boolean; kit: boolean; }
 export const optionsFrom = (Q: URLSearchParams): FxV2Options => ({
   aoe: (['A', 'B', 'C'] as const).find((v) => v === (Q.get('storm') ?? '').toUpperCase()) ?? 'A',
-  style: Q.get('fxstyle') === '1' ? 1 : 3, afterimage: Q.get('afterimage') === '1', hooks: Q.get('fxhooks') === '1',
+  style: Q.get('fxstyle') === '1' ? 1 : 3, afterimage: Q.get('afterimage') === '1', hooks: Q.get('fxhooks') === '1', kit: Q.get('fxkit') !== '0',
 });
 
 export async function withFxV2(view: View, inner: SeyrinHero, opt: FxV2Options): Promise<SeyrinHero> {
-  const atlas = opt.style === 3 ? await loadAtlas() : null;
+  const [atlas] = await Promise.all([opt.style === 3 ? loadAtlas() : null, opt.kit ? loadKit() : 0]);
   const tierOf = (): V2TierId => view.q.tier;
   const buf = new FxV2Batch(view.scene, V2_TIERS.high.cap, 4, atlas);
   const core = new FxV2Core(V2_TIERS[tierOf()]);
@@ -181,7 +215,7 @@ export async function withFxV2(view: View, inner: SeyrinHero, opt: FxV2Options):
   };
   const stats = { tris: 0, maxTris: 0, refused: 0 };
   (window as unknown as Record<string, unknown>).__fxV2 = {
-    snapshot: () => ({ tris: stats.tris, maxTris: stats.maxTris, refused: stats.refused, cap: buf.capTris, tier: core.tier.id, atlas: !!atlas, style: opt.style, aoe: core.aoe, afterimage: !!ghosts, last: { ...core.last }, visible: buf.mesh.visible }),
+    snapshot: () => ({ kit: Object.keys(KIT).length, tris: stats.tris, maxTris: stats.maxTris, refused: stats.refused, cap: buf.capTris, tier: core.tier.id, atlas: !!atlas, style: opt.style, aoe: core.aoe, afterimage: !!ghosts, last: { ...core.last }, visible: buf.mesh.visible }),
     /** QA: draw calls / triangles of this very frame with and without the v2 batch */
     calls: () => {
       const r = view.renderer, was = on, n = () => { r.render(view.scene, view.camera); return { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs?.length ?? 0, textures: r.info.memory.textures }; };
