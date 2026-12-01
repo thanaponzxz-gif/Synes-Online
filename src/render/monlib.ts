@@ -111,9 +111,37 @@ export class MonlibPuppet {
   }
 }
 
+/** which species draws an enemy: owner 2026-12-01 "ต้องการกรุ้ปตัวที่เหมือนกัน 3 ตัวต่อกลุ่ม" — every enemy of one sim group and one kind
+ *  looks the same (a group the level mixes keeps one look per kind); with no group, one per enemy id as before. Picture only */
+export function speciesIndex(n: number, id: number, group?: string, kind?: string): number {
+  if (n <= 0) return -1;
+  if (!group) return ((Math.imul(id ^ 0x9e3779b1, 0x85ebca6b) >>> 0) >>> 8) % n;
+  let h = 0x811c9dc5; // FNV-1a of "group/kind"
+  for (const ch of `${group}/${kind ?? ''}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return (Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0) % n;
+}
+
+/** one species per group + kind, and no two groups the same while an unused species is left (a hash alone gave two groups of six
+ *  the same look). Kept across rounds, so a group keeps its look; the enemies are added in the sim's order, so the picks are the same
+ *  on every run */
+export class GroupLooks {
+  private picks = new Map<string, number>();
+  pick(n: number, id: number, group?: string, kind?: string): number {
+    if (n <= 0 || !group) return speciesIndex(n, id, group, kind);
+    const key = `${group}/${kind ?? ''}`, had = this.picks.get(key);
+    if (had !== undefined && had < n) return had;
+    const used = new Set(this.picks.values()), start = speciesIndex(n, id, group, kind);
+    let i = start;
+    for (let k = 0; k < n && used.has(i); k++) i = (start + k + 1) % n;
+    if (used.has(i)) i = start; // every species is in use: share
+    this.picks.set(key, i);
+    return i;
+  }
+}
+const looks = new GroupLooks();
+
 /** a library picture for this enemy, or null when no file is available (the current model is used) */
-export function makeMonlib(id: number, radius: number): MonlibPuppet | null {
+export function makeMonlib(id: number, radius: number, group?: string, kind?: string): MonlibPuppet | null {
   if (!species.length) return null;
-  const h = Math.imul(id ^ 0x9e3779b1, 0x85ebca6b) >>> 0; // fixed pick per enemy id (picture only, not part of the sim)
-  return new MonlibPuppet(species[(h >>> 8) % species.length], radius);
+  return new MonlibPuppet(species[looks.pick(species.length, id, group, kind)], radius);
 }

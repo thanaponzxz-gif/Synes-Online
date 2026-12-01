@@ -518,10 +518,10 @@ export class View {
   }
 
   /** EXPERIMENT ?dense (monlib.ts): a library picture for a small enemy, or null = the current model. Set by main.ts; null by default. */
-  monlibPick: ((id: number, r: number) => import('./monlib.ts').MonlibPuppet | null) | null = null;
+  monlibPick: ((id: number, r: number, group?: string, kind?: string) => import('./monlib.ts').MonlibPuppet | null) | null = null;
 
   private addActor(a: Actor) {
-    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r) ?? undefined : undefined;
+    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r, a.group, a.kind) ?? undefined : undefined; // one look per group + kind
     const model = lib ? lib.model : a.kind === 'player' ? makeHero() : a.kind === 'puffcap' ? makePuffcap() : a.kind === 'thornling' ? makeThornling() : makePrismback();
     const root = new Group(); root.add(model);
     root.scale.setScalar(lib ? 1 : a.kind === 'prismback' ? 1.05 : 1.22); // render-only: chibi read on small screens (hitbox unchanged)
