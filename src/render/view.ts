@@ -14,6 +14,7 @@ import { LEVEL, type LevelDef, type Shape } from '../../shared/data/level.ts';
 import { makeRoamWater, roamScatter, type RoamWater } from './roam.ts';
 import { PLAYER, CONE_INNER_R } from '../../shared/data/tuning.ts';
 import { makeHero, makePuffcap, makeThornling, makePrismback, makeProp, flattenPropMerged, PAL } from './models.ts';
+import { disposeSkeletons } from './disposeSkins.ts';
 import { Particles, Rings, telegraphMaterial, blobShadow } from './fx.ts';
 import { TIERS, type QualitySettings } from './quality.ts';
 import { SkillFx, castPose } from './skillfx.ts';
@@ -491,7 +492,7 @@ export class View {
     if (this.opening) this.openingFx = addOpeningProps(this.env, this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
     // actors
     // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
-    for (const v of this.actors.values()) { this.scene.remove(v.root); v.shadow.geometry.dispose(); (v.shadow.material as Material).dispose(); }
+    for (const v of this.actors.values()) { this.scene.remove(v.root); disposeSkeletons(v.root); v.shadow.geometry.dispose(); (v.shadow.material as Material).dispose(); }
     this.actors.clear();
     for (const a of world.actors) this.addActor(a);
     // always-visible player marker (drawn over everything, so the player is findable behind any prop)
