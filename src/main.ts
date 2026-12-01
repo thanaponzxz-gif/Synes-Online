@@ -221,15 +221,19 @@ async function newRun() {
   ticket = await net.start(variant, ruleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it
-  world = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset) : new World(seed, variant, ruleset);
+  // the new world stays local until its level is built: the frame loop must never draw or step a world whose level is not there yet
+  // (the awaits below load the monster pictures: first run = 'reading update' every frame while they load; restart = the new world
+  // stepped on the old level, its inputs pushed into the old log)
+  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset) : new World(seed, variant, ruleset);
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
   // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures
   const dense = Q.has('dense') ? +Q.get('dense')! : NINJA_OK && ruleset === NINJA_RULESET ? 2 : 0;
-  if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(world, dense);
+  if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(w, dense);
   if (!ticket && (dense > 0 || (NINJA_OK && isNinja(ruleset)))) {
     if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib(undefined, Q.get('kkmon') !== '0')) ? lib.makeMonlib : null; } // ?monlib=0 = the current models
   } // EXPERIMENT REQ-015: offline only, off by default
+  world = w; // no await from here to the end of the run's setup
   log = new InputLog();
   input.autoPending = null; autoSet.enabled = false;
   view.buildLevel(world, 7);
