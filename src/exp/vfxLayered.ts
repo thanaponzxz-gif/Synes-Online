@@ -20,11 +20,12 @@ import type { View } from '../render/view.ts';
 import { FxBuf, Facing, star } from '../render/vfxskill.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { NINJA } from '../../shared/data/tuning.ts';
+import { LOOKS, lookOf, ground, type FxLook, type Hue } from './kaykitFx.ts';
 
 type V3 = [number, number, number];
 type C4 = [number, number, number, number];
 const rgb = (hex: number): V3 => { const c = new Color(hex); return [c.r, c.g, c.b]; };
-const C = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), teal: rgb(0x2bb3a3), hi: rgb(0xc6faf6), orchid: rgb(0xd395e2), gold: rgb(0xffc857), blossom: rgb(0xff9ec7) };
+const C: Record<Hue, V3> = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), teal: rgb(0x2bb3a3), hi: rgb(0xc6faf6), orchid: rgb(0xd395e2), gold: rgb(0xffc857), blossom: rgb(0xff9ec7) };
 const PRISM: V3[] = [C.lumen, C.violet, C.orchid, C.hi, C.violet, C.lumen];
 const prism = (k: number): V3 => { const x = (((k % 1) + 1) % 1) * (PRISM.length - 1), i = Math.floor(x), f = x - i, a = PRISM[i], b = PRISM[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
 /** GAIN: team B, temporary, alpha boost so the layers read on the bright meadow */
@@ -32,6 +33,7 @@ const GAIN = 1.5;
 const col = (c: V3, a: number): C4 => [c[0], c[1], c[2], Math.max(0, Math.min(0.95, a * GAIN))];
 const H = (i: number, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7 + 17.3) * 43758.5453; return x - Math.floor(x); };
 const sat = (x: number) => Math.min(1, Math.max(0, x));
+const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const eo = (x: number) => 1 - (1 - x) ** 3;
 const TAU = Math.PI * 2;
 
@@ -60,6 +62,8 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   buf.mesh.name = 'layered-fx';
   const F = new Facing(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let world: World | null = null, t = 0, low = false, still = false;
+  /** DES-021 §4.2: the look of the body on screen (kaykitFx.ts), read every frame; Seyrin's by default */
+  let look: FxLook = LOOKS.seyrin;
   let knot: (Arc & { id: number; start: number; hit: number; cancel: number }) | null = null;
   let loom: (Arc & { id: number; start: number; pulses: number[]; end: number }) | null = null;
   const segs: { x0: number; z0: number; x1: number; z1: number; at: number; n: number }[] = [];
@@ -154,6 +158,14 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     leaf([p[0] - d[0] * len / 2, p[1] - d[1] * len / 2, p[2] - d[2] * len / 2], d, s, len, len * 0.3, c, a);
   };
   const glint = (p: V3, r: number, c: V3, a: number, spin = 0) => { if (a > 0.01) star(buf, F, p, r, 4, spin, col(C.hi, a), col(c, a)); };
+  /** a closed outline of n corners around `o` in the plane of the unit vectors u, v (radius r, line w wide, soft outside) */
+  const hoop = (o: V3, u: V3, v: V3, r: number, w: number, n: number, rot: number, c: V3, a: number) => {
+    if (a <= 0.01) return;
+    const P = (k: number, rr: number): V3 => { const th = rot + (k / n) * TAU, cu = Math.cos(th) * rr, sv = Math.sin(th) * rr; return [o[0] + u[0] * cu + v[0] * sv, o[1] + u[1] * cu + v[1] * sv, o[2] + u[2] * cu + v[2] * sv]; };
+    for (let k = 0; k < n; k++) q(P(k, r - w / 2), P(k + 1, r - w / 2), P(k + 1, r + w / 2), P(k, r + w / 2), col(c, a), col(c, a), col(c, a * 0.4), col(c, a * 0.4));
+  };
+  /** a soft puff of dust (camera-facing, 8 short rays): the barbarian's look (DES-021 §4.2) */
+  const dust = (p: V3, r: number, c: V3, a: number, spin = 0) => { if (a > 0.01) star(buf, F, p, r, 8, spin, col(c, a * 0.6), col(C.teal, a * 0.25), 0.5, 0.35); };
 
   // ---------- the layers ----------
   function drawKnot() {
@@ -226,8 +238,22 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
       ring(m.x, m.z, pr * 0.95, pw * 1.4, C.teal, pa * 0.5);
       ring(m.x, m.z, pr, pw, i === 2 ? C.hi : C.lumen, pa * 0.9);
       // the last (heavy) pulse: a beam of light over the player. Not a particle: also on Low and with reduced motion (fixed width),
-      // and it lives its own beamLife (v02 cut it at petalLife because it sat after the petals' early return)
-      if (i === NINJA.loom.hits.length - 1 && age < L.beamLife) {
+      // and it lives its own beamLife (v02 cut it at petalLife because it sat after the petals' early return).
+      // The 'pillar' look (DES-021 §4.2): a white column on every pulse, the heavier the wider, with gold only high in the air
+      const pillar = look.ult === 'pillar';
+      if (pillar && age < L.beamLife) {
+        const ba = sat(1 - age / L.beamLife) * L.beamAlpha, heavy = NINJA.loom.dmg[i] / NINJA.loom.dmg[0], w = L.beamW * (0.55 + 0.25 * heavy) * (still ? 1 : 0.6 + 0.4 * eo(sat(age / 3)));
+        const r0: V3 = [F.r.x, 0, F.r.z], col3 = (y0: number, y1: number, ww: number, cMid: V3, cEdge: V3, aBot: number, aTop: number) => {
+          const B: V3 = [m.x, y0, m.z], T: V3 = [m.x, y1, m.z], o: V3 = [r0[0] * ww, 0, r0[2] * ww];
+          q([B[0] - o[0], y0, B[2] - o[2]], [B[0], y0, B[2]], [T[0], y1, T[2]], [T[0] - o[0], y1, T[2] - o[2]], col(cEdge, 0), col(cMid, aBot), col(cMid, aTop), col(cEdge, 0));
+          q([B[0], y0, B[2]], [B[0] + o[0], y0, B[2] + o[2]], [T[0] + o[0], y1, T[2] + o[2]], [T[0], y1, T[2]], col(cMid, aBot), col(cEdge, 0), col(cEdge, 0), col(cMid, aTop));
+        };
+        col3(0, L.beamH, w, C.hi, C.lumen, ba, 0);
+        if (i === NINJA.loom.hits.length - 1) col3(0, L.beamH, w * 0.3, C.hi, C.hi, ba, 0); // the white-hot core on the heavy pulse only
+        col3(1.8, L.beamH, w * 0.8, C.gold, C.gold, ba * 0.7, 0); // gold only from 1.8 m up, never on the ground
+        if (!low && !still && i === NINJA.loom.hits.length - 1) for (let j = 0; j < 6; j++) glint([m.x + Math.cos(j * 1.05 + i) * 0.6, 2.0 + 2.6 * H(j + i * 6, 33) + age * 0.06, m.z + Math.sin(j * 1.05 + i) * 0.6], 0.2, C.gold, ba * (0.5 + 0.5 * Math.sin(age + j)), j);
+      }
+      if (!pillar && i === NINJA.loom.hits.length - 1 && age < L.beamLife) {
         const ba = sat(1 - age / L.beamLife) * L.beamAlpha, B: V3 = [m.x, 0, m.z], T: V3 = [m.x, L.beamH, m.z];
         const beam = (w: number, cMid: V3, cEdge: V3, a: number) => { // a camera-facing column, bright up the middle, soft at the sides and top
           const r0: V3 = [F.r.x * w, 0, F.r.z * w];
@@ -289,41 +315,60 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     ring(o.x, o.z, R * grow, S.ringW, C.lumen, 0.85 * a);
     ring(o.x, o.z, R * grow - 0.28, 0.04, C.hi, 0.5 * a);
     // the rune ring: two turning curves and six rune glints
-    const spin = age * S.runeSpin * (still ? 0 : 1) * TAU;
-    polar(o.x, o.z, spin, 0.045, C.violet, 0.75 * a * form, (th) => R * S.rune[0] * grow * (1 + 0.07 * Math.cos(6 * th)));
-    polar(o.x, o.z, -spin * 1.6, 0.035, C.hi, 0.7 * a * form, (th) => R * S.rune[1] * grow * (1 + 0.1 * Math.cos(9 * th)), 64);
+    const spin = age * S.runeSpin * (still ? 0 : 1) * TAU, LS = look.storm;
+    // the look's rune: Seyrin's lobes, or hexagons (a hex of radius r: r * cos(30 deg) / cos(the angle from the nearest side's middle))
+    const hex = (th: number) => { const seg = TAU / 6; return Math.cos(seg / 2) / Math.cos((((th % seg) + seg) % seg) - seg / 2); };
+    polar(o.x, o.z, spin, 0.045, C.violet, 0.75 * a * form, LS.rune === 'hex' ? (th) => R * S.rune[0] * grow * hex(th) : (th) => R * S.rune[0] * grow * (1 + 0.07 * Math.cos(6 * th)));
+    polar(o.x, o.z, -spin * 1.6, 0.035, C.hi, 0.7 * a * form, LS.rune === 'hex' ? (th) => R * S.rune[1] * grow * hex(th + TAU / 12) : (th) => R * S.rune[1] * grow * (1 + 0.1 * Math.cos(9 * th)), 64);
     if (!low) for (let i = 0; i < 6; i++) { const th = spin + i * TAU / 6, rr = R * S.rune[0] * grow; glint([o.x + Math.cos(th) * rr, 0.12, o.z + Math.sin(th) * rr], 0.28, C.lumen, 0.8 * a * form, spin); }
-    // the halo the rain falls from
-    ring(o.x, o.z, R * S.skyR * grow, 0.1, C.violet, 0.4 * a, S.skyY, low ? 24 : 32);
+    // the halo the rain falls from (a spin has no rain)
+    if (LS.rain !== 'spin') ring(o.x, o.z, R * S.skyR * grow, 0.1, C.violet, 0.4 * a, S.skyY, low ? 24 : 32);
     // each pulse: a wave ring, crystals landing around the pulse tick, a glint where each lands
     for (let j = 0; j < NS.pulses; j++) {
       const P = o.at + NS.firstPulse + NS.every * j, wk = (t - P) / S.waveLife;
       if (wk >= 0 && wk < 1) ring(o.x, o.z, still ? R * 0.9 : R * (0.25 + 0.75 * wk), 0.16, wk < 0.4 ? C.hi : C.violet, 0.7 * (1 - wk) * out);
+      if (LS.rain === 'spin') { // two axe arcs sweeping round the field at waist height, dust thrown up at its edge
+        if (wk < 0 || wk >= 1) continue;
+        const ra = 0.85 * (1 - wk) * out;
+        for (let k = 0; k < 2; k++) {
+          const th0 = j * 1.3 + k * Math.PI + (still ? 0 : eo(wk) * TAU * 0.6), arcN = low ? 6 : 10, rr = R * 0.82;
+          let prev: [V3, V3, number] | null = null;
+          for (let i = 0; i <= arcN; i++) {
+            const u = i / arcN, th = th0 + u * 1.75, cx = Math.cos(th), cz = Math.sin(th), w = 0.12 + 0.5 * u, y = 0.9 + 0.15 * Math.sin(u * Math.PI);
+            const outer: V3 = [o.x + cx * rr, y, o.z + cz * rr], inner: V3 = [o.x + cx * (rr - w), y - 0.05, o.z + cz * (rr - w)], ua = ra * Math.min(1, u * 3);
+            if (prev) q(prev[1], inner, outer, prev[0], col(C[LS.hues[0]], prev[2] * 0.25), col(C[LS.hues[0]], ua * 0.25), col(C[LS.hues[1]], ua), col(C[LS.hues[1]], prev[2]));
+            prev = [outer, inner, ua];
+          }
+        }
+        if (low || still) continue;
+        for (let i = 0; i < 8; i++) { const th = TAU * H(j * 17 + i, 53), rr = R * (0.8 + 0.15 * H(j * 17 + i, 54)); dust([o.x + Math.cos(th) * rr, 0.15 + 0.55 * wk, o.z + Math.sin(th) * rr], 0.3 + 0.35 * wk, C[ground(LS.hues[1])], 0.7 * (1 - wk) * out, i); }
+        continue;
+      }
       if (low || still) continue;
       for (let i = 0; i < S.shards; i++) {
         const sd = j * 31 + i, u = R * 0.94 * Math.sqrt(H(sd, 50)), th = TAU * H(sd, 51), land = P + (H(sd, 52) - 0.5) * S.jitter;
         const lx = o.x + Math.cos(th) * u, lz = o.z + Math.sin(th) * u, fk = (t - (land - S.fall)) / S.fall;
-        const c = i % 3 === 0 ? C.blossom : i % 3 === 1 ? C.violet : C.lumen;
+        const h = LS.hues[i % 3], c = C[h], arrow = LS.rain === 'arrow', len = arrow ? S.shardLen * 1.5 : S.shardLen, wid = arrow ? S.shardWid * 0.35 : S.shardWid;
         if (fk >= 0 && fk < 1) {
           const y = S.skyY * (1 - fk * fk);
-          leaf([lx, y + S.shardLen, lz], [0, -1, 0], [F.r.x, F.r.y, F.r.z], S.shardLen, S.shardWid, c, 0.85 * out);
+          leaf([lx, y + len, lz], [0, -1, 0], [F.r.x, F.r.y, F.r.z], len, wid, c, 0.85 * out);
         } else if (fk >= 1) {
           const ik = (t - land) / S.impactLife;
-          if (ik < 1) glint([lx, 0.15, lz], S.impactR * (1 - ik * 0.5), c === C.blossom ? C.violet : c, 0.9 * (1 - ik) * out, sd);
+          if (ik < 1) glint([lx, 0.15, lz], S.impactR * (1 - ik * 0.5) * (arrow ? 0.6 : 1), C[ground(h === 'blossom' ? 'violet' : h)], 0.9 * (1 - ik) * out, sd);
         }
       }
     }
   }
 
   function drawNeedles() {
-    const N = LFX.needle, y = N.y;
+    const N = LFX.needle, y = N.y, SH = look.shot;
     // launch: a small ring opening on the ground and a 4-point flash at hand height
     while (launches.length && t - launches[0].at > N.launchLife) launches.shift();
     for (const l of launches) {
       const k = sat((t - l.at) / N.launchLife); if (k <= 0 && t < l.at) continue;
       const a = 1 - k, r = N.launchR[0] + (N.launchR[1] - N.launchR[0]) * eo(k);
-      ring(l.x, l.z, r, 0.07, C.teal, a * 0.5); ring(l.x, l.z, r * 0.92, 0.04, C.lumen, a * 0.9);
-      glint([l.x + l.dx * 0.5, y, l.z + l.dz * 0.5], 0.55 * (1 - k * 0.5), C.lumen, a, k * 2);
+      ring(l.x, l.z, r, 0.07, C.teal, a * 0.5); ring(l.x, l.z, r * 0.92, 0.04, C[ground(SH.ring)], a * 0.9);
+      glint([l.x + l.dx * 0.5, y, l.z + l.dz * 0.5], 0.55 * (1 - k * 0.5), C[SH.ring], a, k * 2);
     }
     for (const [id, nd] of needles) {
       if (t > nd.end + N.trailLife) { needles.delete(id); continue; }
@@ -333,27 +378,54 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
       const hx = prev.x + (last.x - prev.x) * u, hz = prev.z + (last.z - prev.z) * u, alive = t <= nd.end;
       // trail: three ribbons (wide teal under-layer, violet, bright lumen core) from the head back over the recent points
       const pts = [...P.filter((p) => p.at < last.at || u >= 1), { x: hx, z: hz, at: t }].filter((p) => t - p.at <= N.trailLife);
-      const layers: [number, V3, number][] = [[N.trailW[0], C.teal, 0.45], [N.trailW[1], C.violet, 0.75], [N.trailW[2], C.hi, 1]];
-      for (const [w, c, al] of layers) {
-        if (low && w === N.trailW[0]) continue;
+      // the look's three layers (Seyrin: wide teal under-layer, violet, bright lumen-white core) and their width
+      const layers: [number, V3, number][] = [[N.trailW[0] * SH.width, C[SH.hues[0]], 0.45], [N.trailW[1] * SH.width, C[SH.hues[1]], 0.75], [N.trailW[2] * SH.width, C[SH.hues[2]], 1]];
+      for (let li = 0; li < layers.length; li++) {
+        const [w, c, al] = layers[li];
+        if (low && li === 0) continue;
         for (let i = 1; i < pts.length; i++) {
           const p0 = pts[i - 1], p1 = pts[i], dx = p1.x - p0.x, dz = p1.z - p0.z, l = Math.hypot(dx, dz); if (l < 1e-4) continue;
           const a0 = al * sat(1 - (t - p0.at) / N.trailLife), a1 = al * sat(1 - (t - p1.at) / N.trailLife) * (alive ? 1 : 0.6);
           const w0 = w * (0.35 + 0.65 * a0 / al), w1 = w * (0.35 + 0.65 * a1 / al), sx = -dz / l, sz = dx / l;
           q([p0.x - sx * w0, y, p0.z - sz * w0], [p1.x - sx * w1, y, p1.z - sz * w1], [p1.x, y, p1.z], [p0.x, y, p0.z], col(c, 0), col(c, 0), col(c, a1), col(c, a0));
           q([p0.x, y, p0.z], [p1.x, y, p1.z], [p1.x + sx * w1, y, p1.z + sz * w1], [p0.x + sx * w0, y, p0.z + sz * w0], col(c, a0), col(c, a1), col(c, 0), col(c, 0));
-          if (!low && c === C.hi) { // a faint streak on the ground so the line reads from above
-            const g = 0.04, gw = 0.22;
-            q([p0.x - sx * gw, g, p0.z - sz * gw], [p1.x - sx * gw, g, p1.z - sz * gw], [p1.x, g, p1.z], [p0.x, g, p0.z], col(C.lumen, 0), col(C.lumen, 0), col(C.lumen, a1 * 0.35), col(C.lumen, a0 * 0.35));
-            q([p0.x, g, p0.z], [p1.x, g, p1.z], [p1.x + sx * gw, g, p1.z + sz * gw], [p0.x + sx * gw, g, p0.z + sz * gw], col(C.lumen, a0 * 0.35), col(C.lumen, a1 * 0.35), col(C.lumen, 0), col(C.lumen, 0));
+          if (!low && li === 2) { // a faint streak on the ground so the line reads from above
+            const g = 0.04, gw = 0.22, gc = C[ground(SH.ring)];
+            q([p0.x - sx * gw, g, p0.z - sz * gw], [p1.x - sx * gw, g, p1.z - sz * gw], [p1.x, g, p1.z], [p0.x, g, p0.z], col(gc, 0), col(gc, 0), col(gc, a1 * 0.35), col(gc, a0 * 0.35));
+            q([p0.x, g, p0.z], [p1.x, g, p1.z], [p1.x + sx * gw, g, p1.z + sz * gw], [p0.x + sx * gw, g, p0.z + sz * gw], col(gc, a0 * 0.35), col(gc, a1 * 0.35), col(gc, 0), col(gc, 0));
           }
         }
       }
       if (!alive) continue;
-      // head: a crystal shard along the flight, a spinning glint on its tip, prism motes shed behind
-      const d: V3 = [nd.dx, 0, nd.dz], s: V3 = [-nd.dz, 0, nd.dx], base: V3 = [hx - nd.dx * N.headLen * 0.55, y, hz - nd.dz * N.headLen * 0.55];
-      leaf(base, d, s, N.headLen, N.headWid, C.lumen, 1); leaf(base, d, [0, 1, 0], N.headLen * 0.9, N.headWid * 0.8, C.violet, 0.8);
-      glint([hx + nd.dx * 0.12, y, hz + nd.dz * 0.12], 0.46, C.lumen, 1, t * 0.9);
+      // head (the look's): Seyrin a crystal shard along the flight with a spinning glint on its tip; prism motes shed behind
+      const d: V3 = [nd.dx, 0, nd.dz], s: V3 = [-nd.dz, 0, nd.dx], up: V3 = [0, 1, 0], hc = C[SH.head], mid = C[SH.hues[1]], H0: V3 = [hx, y, hz];
+      if (SH.kind === 'shield') { // a hexagonal shield wave standing across the flight: lumen-white outline, a faint fill, a gold rim (in the air)
+        const r = 0.32;
+        for (let k = 0; k < 6; k++) { const a0 = (k / 6) * TAU, a1 = ((k + 1) / 6) * TAU; buf.tri(H0, [hx + s[0] * Math.cos(a0) * r, y + Math.sin(a0) * r, hz + s[2] * Math.cos(a0) * r], [hx + s[0] * Math.cos(a1) * r, y + Math.sin(a1) * r, hz + s[2] * Math.cos(a1) * r], col(C.lumen, 0.3), col(C.lumen, 0.12), col(C.lumen, 0.12)); }
+        hoop(H0, s, up, r, 0.07, 6, 0, hc, 1);
+        hoop(H0, s, up, r + 0.06, 0.03, 6, 0, C.gold, 0.8);
+        glint(add(H0, d, 0.1), 0.3, C.lumen, 0.8, t * 0.9);
+      } else if (SH.kind === 'axe') { // a crescent spinning flat at hand height, a lumen-white edge on its outside
+        const n = low ? 6 : 10, r = 0.38, th0 = still ? 0 : t * 0.9;
+        let prev: [V3, V3, number] | null = null;
+        for (let k = 0; k <= n; k++) {
+          const u = k / n, th = th0 + u * 3.5, w = 0.04 + 0.16 * Math.sin(u * Math.PI), cx = Math.cos(th), cz = Math.sin(th);
+          const o2: V3 = [hx + cx * r, y, hz + cz * r], i2: V3 = [hx + cx * (r - w), y, hz + cz * (r - w)], ua = Math.min(1, u * 2.5);
+          if (prev) q(prev[1], i2, o2, prev[0], col(hc, prev[2] * 0.6), col(hc, ua * 0.6), col(C.hi, ua), col(C.hi, prev[2]));
+          prev = [o2, i2, ua];
+        }
+        glint(H0, 0.22, hc, 0.7, -t * 0.9);
+      } else if (SH.kind === 'orb') { // a violet orb, its lumen head pointing the way it flies
+        glint(H0, 0.5, mid, 1, t * 0.6); glint(H0, 0.32, hc, 0.9, -t * 0.9);
+        leaf(add(H0, d, 0.05), d, s, N.headLen * 0.5, N.headWid * 0.7, C.lumen, 1);
+        glint(add(H0, d, 0.3), 0.24, C.lumen, 1, t * 0.9);
+      } else { // needle / arrow / quarrel: the shard at the look's length and width; an arrow gets fletching, a quarrel a violet hoop
+        const hl = N.headLen * SH.len, hw = N.headWid * SH.width, base: V3 = [hx - nd.dx * hl * 0.55, y, hz - nd.dz * hl * 0.55];
+        leaf(base, d, s, hl, hw, hc, 1); leaf(base, d, up, hl * 0.9, hw * 0.8, mid, 0.8);
+        glint([hx + nd.dx * 0.12, y, hz + nd.dz * 0.12], 0.46 * Math.min(1, SH.width), hc, 1, t * 0.9);
+        if (SH.kind === 'arrow') for (const sd of [1, -1]) leaf(add(base, d, 0.05), [-d[0] * 0.8 + s[0] * sd * 0.6, 0, -d[2] * 0.8 + s[2] * sd * 0.6], s, 0.22, 0.05, mid, 0.8);
+        if (SH.kind === 'quarrel') hoop(add(base, d, hl * 0.3), s, up, 0.2, 0.05, low ? 8 : 12, 0, C.violet, 0.85);
+      }
       if (!low && !still) for (const p of P) for (let i = 0; i < N.motes; i++) {
         const age = t - p.at; if (age < 0 || age > N.moteLife) continue;
         const sd = nd.n * 31 + p.at * 7 + i, off = (H(sd, 50) - 0.5) * 0.5;
@@ -365,10 +437,11 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     for (const im of impacts) {
       const age = t - im.at; if (age < 0) continue;
       const k = sat(age / N.impactLife), a = 1 - k, r = N.impactR[0] + (N.impactR[1] - N.impactR[0]) * eo(k);
-      ring(im.x, im.z, r, 0.09, C.teal, a * 0.5); ring(im.x, im.z, r * 0.95, 0.05, C.lumen, a);
-      disc(im.x, im.z, r * 0.7, C.hi, a * 0.25, C.lumen, a * 0.1);
-      glint([im.x, y, im.z], 0.8 * (1 - k * 0.6), C.violet, a * 1.1, k * 3);
+      ring(im.x, im.z, r, 0.09, C.teal, a * 0.5); ring(im.x, im.z, r * 0.95, 0.05, C[ground(SH.ring)], a);
+      disc(im.x, im.z, r * 0.7, C.hi, a * 0.25, C[ground(SH.ring)], a * 0.1);
+      glint([im.x, y, im.z], 0.8 * (1 - k * 0.6), C[SH.flash], a * 1.1, k * 3);
       if (low || still) continue;
+      if (SH.kind === 'axe') { for (let i = 0; i < 6; i++) { const th = (i / 6) * TAU + H(im.n, 60 + i), dd = 0.3 + 0.9 * eo(k); dust([im.x + Math.cos(th) * dd, 0.2 + 0.6 * k, im.z + Math.sin(th) * dd], 0.35 + 0.3 * k, C.hi, a, i); } continue; }
       for (let i = 0; i < N.impactShards; i++) {
         const th = (i / N.impactShards) * TAU + H(im.n, 60 + i) * 0.5, sp = N.impactSpeed * (0.6 + 0.6 * H(im.n, 70 + i)), dd = sp * eo(k) * 0.45;
         const dir: V3 = [Math.cos(th), 0.25 + 0.5 * H(im.n, 80 + i), Math.sin(th)], side: V3 = [-Math.sin(th), 0, Math.cos(th)];
@@ -382,7 +455,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     before.apply(view.scene, args);
     buf.begin();
     if (world && on) {
-      F.from(view.camera); low = view.q.tier === 'low'; still = reduced.matches;
+      F.from(view.camera); low = view.q.tier === 'low'; still = reduced.matches; look = lookOf(inner.look?.());
       if (knot) drawKnot();
       if (loom) drawLoom();
       if (segs.length) drawShadow();
@@ -394,7 +467,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   };
   let on = true;
   (window as unknown as Record<string, unknown>).__layeredFx = {
-    snapshot: () => ({ tris: last.tris, cap: LFX.maxTris, knot: !!knot, loom: !!loom, segs: segs.length, storm: !!storm, low, still }),
+    snapshot: () => ({ tris: last.tris, cap: LFX.maxTris, knot: !!knot, loom: !!loom, segs: segs.length, storm: !!storm, low, still, look: inner.look?.() ?? 'seyrin' }),
     /** QA: draw calls of this very frame with and without the layered batch */
     calls: () => {
       const r = view.renderer, n = () => { r.render(view.scene, view.camera); return r.info.render.calls; };
@@ -406,6 +479,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
 
   return {
     blade: () => inner.blade?.() ?? null,
+    look: () => inner.look?.() ?? null,
     onRun(w) { world = w; knot = null; loom = null; cast = null; storm = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; inner.onRun(w); },
     afterStep(w, events: readonly SimEvent[]) {
       inner.afterStep(w, events);

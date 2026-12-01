@@ -13,6 +13,7 @@ import { FxBuf, Facing } from '../render/vfxskill.ts';
 import type { Sfx } from '../audio.ts';
 import type { SeyrinHero } from './ninjaHero.ts';
 import { NinjaFxCore, type V3 } from './ninjaFxCore.ts';
+import { lookOf } from '../exp/kaykitFx.ts';
 import type { NinjaWorld } from '../../shared/sim/ninjaWorld.ts';
 import { CamImpulse, impulseOf } from './camImpulse.ts';
 import { liveScreenS } from './screenFactor.ts';
@@ -20,7 +21,7 @@ import { ninjaTones, playTones } from './ninjaSfx.ts';
 
 const rgb = (hex: number): V3 => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 /** Synes palette (PROJECT_SYNES §2); #FF7A1A / #FF3355 belong to the warnings and are not here */
-const PAL = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), gold: rgb(0xffc857), white: rgb(0xc6faf6) };
+const PAL = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), gold: rgb(0xffc857), white: rgb(0xc6faf6), teal: rgb(0x2bb3a3), blossom: rgb(0xff9ec7), orchid: rgb(0xd395e2) };
 const MAX_TRIS = 640, MAX_NOTE_TRIS = 32;
 
 export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): SeyrinHero {
@@ -29,7 +30,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
   buf.mesh.name = 'ninja-fx';
   const noteBuf = new FxBuf(view.scene, MAX_NOTE_TRIS, 8, false);
   noteBuf.mesh.name = 'ninja-fx-notes';
-  const F = new Facing(), tops = new WeakMap<Object3D, number>(), box = new Box3(), a = new Vector3(), b = new Vector3();
+  const F = new Facing(), tops = new WeakMap<Object3D, number>(), box = new Box3(), a = new Vector3(), b = new Vector3(), a2 = new Vector3(), b2 = new Vector3();
   const cam = { r: [1, 0, 0] as V3, u: [0, 1, 0] as V3, f: [0, 0, -1] as V3 };
   const at: { x: number; z: number; top: number; r?: number; box?: [number, number, number, number]; fx?: number; fz?: number } = { x: 0, z: 0, top: 0 };
   const shownBox = new Box3(), boxOut: [number, number, number, number] = [0, 0, 0, 0];
@@ -62,8 +63,13 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
     before.apply(view.scene, args);
     buf.begin(); noteBuf.begin();
     if (world && on) {
+      core.look = lookOf(hero?.look?.()); // DES-021 §4.2: the look of the body on screen (Seyrin's by default)
       const sockets = hero?.blade?.();
-      if (sockets) { sockets[0].getWorldPosition(a); sockets[1].getWorldPosition(b); core.blade(t, [a.x, a.y, a.z], [b.x, b.y, b.z]); }
+      if (sockets) {
+        sockets[0].getWorldPosition(a); sockets[1].getWorldPosition(b);
+        if (sockets.length === 4 && core.look.trail.two) { sockets[2].getWorldPosition(a2); sockets[3].getWorldPosition(b2); core.blade(t, [a.x, a.y, a.z], [b.x, b.y, b.z], [a2.x, a2.y, a2.z], [b2.x, b2.y, b2.z]); }
+        else core.blade(t, [a.x, a.y, a.z], [b.x, b.y, b.z]);
+      }
       F.from(view.camera);
       cam.r = [F.r.x, F.r.y, F.r.z]; cam.u = [F.u.x, F.u.y, F.u.z]; cam.f = [F.f.x, F.f.y, F.f.z];
       core.low = view.q.tier === 'low';
@@ -85,6 +91,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
   };
   return {
     blade: () => hero?.blade?.() ?? null,
+    look: () => hero?.look?.() ?? null,
     onRun(w) { world = w; core.reset(); imp.reset(); steps.clear(); view.impulsePx = 0; hero?.onRun(w); },
     afterStep(w, events: readonly SimEvent[]) {
       hero?.afterStep(w, events);

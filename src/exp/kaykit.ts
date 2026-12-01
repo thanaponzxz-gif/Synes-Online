@@ -159,8 +159,8 @@ function gearModel(name: string): Promise<Object3D | null> {
   }).catch(() => null));
   return gearP.get(name)!;
 }
-/** the weapons in the hands (before the copies are made, so every copy carries them); the right-hand one gets two empty markers at
- *  its grip and its far end, for the combo trail */
+/** the weapons in the hands (before the copies are made, so every copy carries them); each gets two empty markers at its grip and
+ *  its far end, for the combo trail (the left-hand pair only for a look with two trails, DES-021 §4.2) */
 async function attachGear(scene: Object3D, name: string) {
   const list = GEAR[name]; if (!list) return;
   const slots = ['r', 'l'].map((s) => { let b: Object3D | undefined; scene.traverse((o) => { if (!b && /^handslot\.?/i.test(o.name) && o.name.toLowerCase().endsWith(s)) b = o; }); return b; });
@@ -168,10 +168,9 @@ async function attachGear(scene: Object3D, name: string) {
   ws.forEach((w, i) => {
     const bone = slots[i]; if (!w || !bone) return;
     const c = w.clone(true); c.name = `kk_gear_${i ? 'l' : 'r'}`; bone.add(c);
-    if (i) return;
     const box = new Box3().setFromObject(w), size = box.getSize(new Vector3()), ax = size.x >= size.y && size.x >= size.z ? 'x' : size.y >= size.z ? 'y' : 'z';
     const far = Math.abs(box.max[ax]) >= Math.abs(box.min[ax]) ? box.max[ax] : box.min[ax];
-    const base = new Object3D(), tip = new Object3D(); base.name = 'kk_blade_base'; tip.name = 'kk_blade_tip';
+    const base = new Object3D(), tip = new Object3D(), k = i ? '2' : ''; base.name = `kk_blade${k}_base`; tip.name = `kk_blade${k}_tip`;
     tip.position[ax] = far; c.add(base, tip);
   });
 }
@@ -282,10 +281,11 @@ export class KKPuppet {
     return a;
   }
   duration(name: string) { return this.clips.get(name)?.duration ?? 0; }
-  /** grip and far end of the right-hand weapon (combo trail); null = no weapon */
-  blade(): readonly [Object3D, Object3D] | null {
+  /** grip and far end of the right-hand weapon (combo trail), then those of the left-hand one when there is one; null = no weapon */
+  blade(): readonly [Object3D, Object3D] | readonly [Object3D, Object3D, Object3D, Object3D] | null {
     const b = this.body.getObjectByName('kk_blade_base'), t = this.body.getObjectByName('kk_blade_tip');
-    return b && t ? [b, t] : null;
+    const b2 = this.body.getObjectByName('kk_blade2_base'), t2 = this.body.getObjectByName('kk_blade2_tip');
+    return b && t ? (b2 && t2 ? [b, t, b2, t2] : [b, t]) : null;
   }
   /** draw this blend on the whole body: clip name -> [fraction 0..1 of the clip, weight]; every other clip gets weight 0 */
   pose(blend: ReadonlyMap<string, readonly [number, number]>) { this.poseGroups([['F', blend]]); }
@@ -371,6 +371,7 @@ export async function loadKayKitPlayer(view: View, who: (typeof ADVENTURERS)[num
   let pup: KKPuppet | null = null, holder: Group | null = null;
   const api: SeyrinHero = {
     blade: () => pup?.blade() ?? null,
+    look: () => who.toLowerCase(),
     onRun(world) {
       holder?.removeFromParent();
       pup = new KKPuppet(m, clips, HERO_H);
@@ -414,6 +415,7 @@ export function withKayKitParty(view: View, inner: SeyrinHero | null, exclude: s
   const SLOT: [number, number][] = [[-1.7, 0.6], [1.7, 0.6], [0, 2.0]];
   return {
     blade: () => inner?.blade?.() ?? null,
+    look: () => inner?.look?.() ?? null,
     onRun(world) { inner?.onRun(world); if (ready) pick(); for (const m of mates) m.x = NaN; },
     afterStep(world, events) { inner?.afterStep(world, events); },
     beforeRender(world: World, alpha, dt) {

@@ -101,6 +101,7 @@ export async function withCrabBoss(view: View, inner: SeyrinHero | null): Promis
 
   const api: SeyrinHero = {
     blade: () => inner?.blade?.() ?? null,
+    look: () => inner?.look?.() ?? null,
     onRun(w) {
       inner?.onRun(w);
       free();

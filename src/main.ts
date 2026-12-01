@@ -166,7 +166,7 @@ const qaLog: { t: number; e: string }[] = [];
       if (!kk.PLAYER_PICKS.some((p) => p.id === pickId)) pickId = 'seyrin';
       let body: SeyrinHero | null = null;
       const slot: SeyrinHero = {
-        blade: () => body?.blade?.() ?? null,
+        blade: () => body?.blade?.() ?? null, look: () => body?.look?.() ?? null,
         onRun: (w) => body?.onRun(w), afterStep: (w, e) => body?.afterStep(w, e), beforeRender: (w, a, dt) => body?.beforeRender(w, a, dt),
       };
       const nameRow = (await import('./seyrin/reviewLabel.ts')).reviewHud();

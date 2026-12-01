@@ -6,13 +6,15 @@
 // All of it goes into ONE batch (ninjaFx.ts): +1 draw call on Medium and on Low, inside the §3.4 ceiling of +5 / +3.
 import { NINJA } from '../../shared/data/tuning.ts';
 import type { SimEvent } from '../../shared/sim/world.ts';
+import { LOOKS, type FxLook, type Hue } from '../exp/kaykitFx.ts';
 
 export type V3 = [number, number, number];
 export type C4 = [number, number, number, number];
 export interface FxSink { tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4): void; }
 /** the camera's right / up / forward unit vectors (world) */
 export interface FxCam { r: V3; u: V3; f: V3; }
-export interface FxPal { lumen: V3; violet: V3; gold: V3; /** #C6FAF6, the bright line of a damage spark (§8.4.5) */ white: V3; }
+export interface FxPal { lumen: V3; violet: V3; gold: V3; /** #C6FAF6, the bright line of a damage spark (§8.4.5) */ white: V3;
+  /** the other hues of the characters' looks (DES-021 §4.2); missing = lumen / violet */ teal?: V3; blossom?: V3; orchid?: V3; }
 /** where an actor is drawn now (interpolated) and the height of its top; null = not on screen. Optional, for the place of a damage
  *  spark (answers round 2, item 6): `box` = the world bounds of the pose shown [minX, maxX, minZ, maxZ], `r` = the sim radius of the
  *  target, `fx, fz` = the way it faces */
@@ -77,8 +79,9 @@ interface Arc { x: number; z: number; fx: number; fz: number; }
 export class NinjaFxCore {
   /** the sim tick the events being observed belong to (for the events that do not carry one) */
   private now = 0;
-  private combo: { start: number; last: number } | null = null;
-  private samples: { t: number; b: V3; p: V3 }[] = [];
+  private combo: { start: number; last: number; step: number } | null = null;
+  /** b / p: grip and far end of the right-hand weapon; b2 / p2: the left-hand one, for a look with two trails */
+  private samples: { t: number; b: V3; p: V3; b2?: V3; p2?: V3 }[] = [];
   private needles = new Map<number, { x0: number; z0: number; x1: number; z1: number; dx: number; dz: number; at: number; born: number; until: number }>();
   private marks: { target: number; from: number; until: number; broke: boolean; pos: V3 | null }[] = [];
   private segs: { x0: number; z0: number; x1: number; z1: number; at: number }[] = [];
@@ -94,6 +97,12 @@ export class NinjaFxCore {
   last = { sparks: 0, bits: 0, dots: 0, groove: 0, perfect: 0, counter: 0, notes: 0 };
 
   private pal: FxPal;
+  /** the character's look (DES-021 §4.2, kaykitFx.ts), set before each draw; Seyrin's by default */
+  look: FxLook = LOOKS.seyrin;
+  private hue(h: Hue): V3 {
+    const P = this.pal;
+    return h === 'lumen' ? P.lumen : h === 'hi' ? P.white : h === 'violet' ? P.violet : h === 'gold' ? P.gold : h === 'teal' ? P.teal ?? P.lumen : h === 'blossom' ? P.blossom ?? P.violet : P.orchid ?? P.violet;
+  }
   /** Low tier: one shadow line, the mark's dots do not spread */
   low: boolean;
   constructor(pal: FxPal, low: boolean) { this.pal = pal; this.low = low; }
@@ -118,7 +127,7 @@ export class NinjaFxCore {
       switch (e.t) {
         case 'action-start':
           this.now = Math.max(this.now, e.startTick);
-          this.combo = e.kind === 'attack' ? { start: e.startTick + (FX.trail.window[e.step] ?? [0, HIT[e.step]])[0], last: e.startTick + (FX.trail.window[e.step] ?? [0, HIT[e.step]])[1] } : null;
+          this.combo = e.kind === 'attack' ? { start: e.startTick + (FX.trail.window[e.step] ?? [0, HIT[e.step]])[0], last: e.startTick + (FX.trail.window[e.step] ?? [0, HIT[e.step]])[1], step: e.step } : null;
           if (e.kind === 'attack') { this.steps.set(e.id, e.step); if (this.steps.size > 8) this.steps.delete(this.steps.keys().next().value!); }
           if (e.kind === 'resonant_knot') this.knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, gold: false, cancel: Infinity };
           if (e.kind === 'lumen_loom') this.loom = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, pulses: [], end: Infinity };
@@ -175,12 +184,13 @@ export class NinjaFxCore {
     }
   }
 
-  /** once per rendered frame: where the blade is at render time t (world positions of socket_blade_base / socket_blade_tip) */
-  blade(t: number, base: V3, tip: V3) {
+  /** once per rendered frame: where the blade is at render time t (world positions of socket_blade_base / socket_blade_tip), and
+   *  where the left-hand weapon is when the body has one (a look with two trails draws it) */
+  blade(t: number, base: V3, tip: V3, base2?: V3, tip2?: V3) {
     const c = this.combo;
-    if (!c || t < c.start || t > c.last) return;
+    if (!c || t < c.start || t > c.last || this.look.trail.skip?.includes(c.step)) return;
     if (this.samples.length >= FX.trail.maxSamples) this.samples.shift();
-    this.samples.push({ t, b: [...base], p: [...tip] });
+    this.samples.push(base2 && tip2 ? { t, b: [...base], p: [...tip], b2: [...base2], p2: [...tip2] } : { t, b: [...base], p: [...tip] });
   }
 
   draw(main: FxSink, t: number, cam: FxCam, at: ActorAt, pl?: FxPlayer, screen?: FxScreen, notes?: FxNotes) {
@@ -213,30 +223,38 @@ export class NinjaFxCore {
       }
     };
 
-    // ---- combo trail
-    const S = this.samples;
+    // ---- combo trail (the look: its colour, the part of the weapon it spans, a rim, a second weapon; Seyrin: lumen, grip to tip)
+    const S = this.samples, TL = this.look.trail, tc = this.hue(TL.hue), rim = TL.rim ? this.hue(TL.rim) : null, RIM = 0.08;
+    const span = (b: V3, p: V3, k: number): V3 => (k === 0 ? b : k === 1 ? p : [b[0] + (p[0] - b[0]) * k, b[1] + (p[1] - b[1]) * k, b[2] + (p[2] - b[2]) * k]);
+    const band = (ab: V3, ap: V3, bb: V3, bp: V3, fa: number, fb: number) => {
+      // bright at the edge (tip), clear at the base
+      const a1 = span(ab, ap, TL.reach), b1 = span(bb, bp, TL.reach);
+      quad(span(ab, ap, TL.from), a1, b1, span(bb, bp, TL.from), col(tc, 0), col(tc, fa), col(tc, fb), col(tc, 0));
+      if (rim) quad(a1, span(ab, ap, TL.reach + RIM), span(bb, bp, TL.reach + RIM), b1, col(rim, fa), col(rim, fa * 0.6), col(rim, fb * 0.6), col(rim, fb));
+    };
     while (S.length && t - S[0].t >= FX.trail.fadeTicks && (S.length < 2 || t - S[1].t >= FX.trail.fadeTicks)) S.shift();
     for (let i = 0; i + 1 < S.length; i++) {
       const a = S[i], b = S[i + 1];
       if (b.t > t) break;
       const peak = this.low ? FX.trail.alphaLow : FX.trail.alpha, fa = fade(t - a.t, FX.trail.fadeTicks) * peak, fb = fade(t - b.t, FX.trail.fadeTicks) * peak;
       if (fa <= 0 && fb <= 0) continue;
-      // bright at the edge (tip), clear at the base
-      quad(a.b, a.p, b.p, b.b, col(lumen, 0), col(lumen, fa), col(lumen, fb), col(lumen, 0));
+      band(a.b, a.p, b.b, b.p, fa, fb);
+      if (TL.two && a.b2 && a.p2 && b.b2 && b.p2) band(a.b2, a.p2, b.b2, b.p2, fa, fb);
     }
 
-    // ---- needles
+    // ---- needles (the look: the head's colour and length; the width shown stays the sim's radius)
+    const shot = this.hue(this.look.shot.head), shotLen = this.look.shot.len;
     for (const [id, n] of this.needles) {
       if (t >= n.until) { this.needles.delete(id); continue; }
       if (t < n.born) continue;
       const k = Math.min(1, Math.max(0, t - (n.at - 1))), N = FX.needle;
       const c: V3 = [n.x0 + (n.x1 - n.x0) * k, N.y, n.z0 + (n.z1 - n.z0) * k], d: V3 = [n.dx, 0, n.dz];
       const side = unit(cross(d, cam.f)) ?? cam.r, A = N.alpha;
-      const head = add(c, d, N.halfLen), back = add(c, d, -N.halfLen), l = add(c, side, N.halfWidth), r = add(c, side, -N.halfWidth);
-      sink.tri(head, l, r, col(lumen, A), col(lumen, A), col(lumen, A));
-      sink.tri(back, r, l, col(lumen, A), col(lumen, A), col(lumen, A));
+      const head = add(c, d, N.halfLen * shotLen), back = add(c, d, -N.halfLen * shotLen), l = add(c, side, N.halfWidth), r = add(c, side, -N.halfWidth);
+      sink.tri(head, l, r, col(shot, A), col(shot, A), col(shot, A));
+      sink.tri(back, r, l, col(shot, A), col(shot, A), col(shot, A));
       const flown = Math.hypot(c[0] - n.x0, c[2] - n.z0) + (n.at - 1 - n.born) * NINJA.needle.stepM, tail = Math.min(N.tailM, Math.max(0, flown));
-      if (tail > 0.01) sink.tri(add(back, side, N.halfWidth * 0.5), add(back, side, -N.halfWidth * 0.5), add(back, d, -tail), col(lumen, A * 0.5), col(lumen, A * 0.5), col(lumen, 0));
+      if (tail > 0.01) sink.tri(add(back, side, N.halfWidth * 0.5), add(back, side, -N.halfWidth * 0.5), add(back, d, -tail), col(shot, A * 0.5), col(shot, A * 0.5), col(shot, 0));
     }
 
     // ---- sound mark: three strokes, then the dots when it is eaten
@@ -278,14 +296,14 @@ export class NinjaFxCore {
       if (age >= N2.dotTicks) { this.dots.splice(i, 1); continue; }
       if (age < 0) continue;
       const p = at(d.target);
-      diamond([d.x, p ? Math.min(N2.y, p.top) : N2.y, d.z], N2.dot / 2, lumen, N2.dotAlpha * (1 - age / N2.dotTicks)); this.last.dots++;
+      diamond([d.x, p ? Math.min(N2.y, p.top) : N2.y, d.z], N2.dot / 2, shot, N2.dotAlpha * (1 - age / N2.dotTicks)); this.last.dots++;
     }
 
     // ---- §8.4.5 damage sparks: only for a real hit of a melee step, a skill or the ult
     const SP = FX.spark;
     for (let i = this.sparks.length - 1; i >= 0; i--) if (t - this.sparks[i].at >= (this.sparks[i].big ? SP.big.ticks : SP.small.ticks)) this.sparks.splice(i, 1);
     const shown = this.sparks.filter((k) => t >= k.at).sort((a, b) => a.pri - b.pri).slice(0, this.low ? SP.pointsLow : SP.points);
-    const diag = unit(add(cam.r, cam.u))!, across = unit(add(cam.r, cam.u, -1))!;
+    const diag = unit(add(cam.r, cam.u))!, across = unit(add(cam.r, cam.u, -1))!, xMark = this.look.spark === 'cross';
     for (const k of shown) {
       const G = k.big ? SP.big : SP.small, age = t - k.at, u = age / G.ticks, a = SP.alpha * (1 - u), p = at(k.target);
       const y = Math.min(SP.hMax, Math.max(SP.hMin, SP.hK * (p?.top ?? 1)));
@@ -314,8 +332,10 @@ export class NinjaFxCore {
         ribbon(add(m, diag, (-len / 2) * sc), add(m, diag, (len / 2) * sc), across, w, cl, a, a);
       };
       line(G.len[0], 0, 0, this.pal.white);
+      // a look with crossing strokes (DES-021 §4.2): the second line as long as the first, across it through the same point (Low too)
+      if (xMark) ribbon(add(c, across, (-G.len[0] / 2) * sc), add(c, across, (G.len[0] / 2) * sc), diag, w, k.gold ? gold : violet, a, a);
       if (!this.low) {
-        line(G.len[1], SP.gap, SP.shift, k.gold ? gold : violet);
+        if (!xMark) line(G.len[1], SP.gap, SP.shift, k.gold ? gold : violet);
         const B = SP.bit;
         for (let j = 0; j < SP.bits; j++) { // thin pieces flying off along three fixed ways in the camera plane
           const dir = j === 0 ? diag : j === 1 ? across : unit(add(diag, across, -1))!, side = j === 0 ? across : j === 1 ? diag : unit(add(diag, across))!;

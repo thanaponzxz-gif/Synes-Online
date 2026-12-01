@@ -24,8 +24,11 @@ export interface SeyrinHero {
   onRun(world: World): void;
   afterStep(world: World, events: readonly SimEvent[]): void;
   beforeRender(world: World, alpha: number, dt: number): void;
-  /** the blade's two sockets (base, tip) of the instance on screen, for the combo trail (DES-007 §3.4); null = none */
-  blade?(): readonly [Object3D, Object3D] | null;
+  /** the blade's two sockets (base, tip) of the instance on screen, for the combo trail (DES-007 §3.4); null = none. A body with a
+   *  weapon in each hand adds the left one's (base, tip) after them (DES-021 §4.2: a look with two trails draws it) */
+  blade?(): readonly [Object3D, Object3D] | readonly [Object3D, Object3D, Object3D, Object3D] | null;
+  /** whose VFX look the body on screen wears (DES-021 §4.2, kaykitFx.ts): a KayKit adventurer's id; null / absent = Seyrin's */
+  look?(): string | null;
 }
 
 /** `which` = 'hero002': the private trial of DES-011 (dev server only, see gate.ts heroChoiceFor). Same body bone names, sockets, clips
