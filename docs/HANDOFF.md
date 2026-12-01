@@ -542,3 +542,16 @@ npm install && npm test && npm run build && npm run server
   - commit `ea150d7` · Pages `/seyrin/` `gh-pages` `382036a` = บิลด์ `ea150d7` · ลิงก์จริง: error ช่วงโหลด 0 (เดิมราว 500) · ไม่มีไฟล์ 4xx · ไฟล์เซย์รินและปูเหมือนเดิมทุกไบต์
 - **ไฟล์ต้นฉบับเซย์ริน + ปูสำหรับบิลด์หน้าเว็บ:** คัดลอกออกจาก Temp ไปไว้ที่ `C:/SYNES_ASSETS/seyrin/public-build-source/` แล้ว (md5 ตรงกับบน Pages) บิลด์ครั้งต่อไปให้ตั้ง `SYNES_SEYRIN_DIR` เป็นที่นี่
 **ยังค้าง:** ทีม A ตรวจ P8 · แก้ error ช่วงเริ่มรอบใน `main.ts` (ยังไม่ได้รับมอบ)
+
+## 2026-12-01 · ADR-017: โครงสร้างทีม, AI HR ใต้ PM, `AGENTS.md` ใหม่ (เจ้าของอนุมัติ A1 + A2)
+**ทำแล้ว:**
+- `AGENTS.md` เขียนใหม่ ทีม A = ChatGPT (ออกแบบ) · ทีม B = Claude (PM/Engineering) · Codex = Technical Art/asset/Specialized · QA อิสระ · HR ใต้ PM · มีข้อ "ถ้าคุณคือ Codex"
+- skill `synes-pm` หัวข้อ G "HR & Resource" (เรียกเมื่อจำเป็น) + ขั้นอัปเดตลิงก์ทดสอบ `/seyrin/` ในหัวข้อ F · agent `project-synes` ทำหัวข้อ G ได้ (อ่าน/เสนอ)
+- `docs/team/AGENT_REGISTRY.md`: ตำแหน่ง, ตารางเลือกโมเดล, งานที่มอบ (CX-1/2/3 รอเจ้าของวาง prompt), ช่องที่ต้องมี, ตัววัดผล
+- ฝั่ง Codex นำเข้า git: `.agents/skills/` (synes-pm ฝั่ง Codex = อ่าน/เสนอ, PM คือ Claude) และ `.codex/` (agent ตัวช่วย + hook หลังบีบอัด)
+- checkout หลัก (`lane/prismatic-graphics`): แทน `AGENTS.md`, `.agents/skills/synes-pm`, `.codex/agents` ที่ไม่อยู่ใน git ด้วยฉบับใหม่ ให้ Codex ที่เปิดจากโฟลเดอร์นั้นได้บทบาทที่ถูกทันที
+  - ฉบับเดิมเก็บไว้ที่ `C:/SYNES_ASSETS/_archive/codex-config-before-2026-12-01/`
+  - **ข้อควรระวัง:** ก่อนสลับ checkout หลักไป branch ที่มีไฟล์เหล่านี้ ให้ลบสำเนาที่ไม่อยู่ใน git ก่อน (เนื้อหาเหมือนกัน) ไม่งั้น git จะไม่ยอมสลับ
+- ADR-017 ใน `docs/DECISIONS.md` + แถวใน PROJECT_SYNES ข้อ 3 · OWNERSHIP เพิ่ม `.agents/**`, `.codex/**` เป็นของ PM
+**ยังไม่ได้แก้:** CLAUDE.md ข้อ 0 ยังเขียน "GPT Codex (ทีม A)" (หมายถึงทีม A ฝั่งออกแบบ) การแก้ต้องให้เจ้าของอนุมัติแยก · worktree ของ Codex ใน `C:/SYNES_ASSETS/_repo_worktrees/` ยังมี `AGENTS.md` ฉบับเก่าจนกว่าจะรวม branch
+**ทดสอบ:** เอกสารล้วน ไม่ได้แก้โค้ด (ตรวจ TOML/JSON ของฝั่ง Codex อ่านได้, ไม่มีข้อมูลส่วนตัว)

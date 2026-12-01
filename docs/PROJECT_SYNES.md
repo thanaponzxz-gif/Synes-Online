@@ -40,6 +40,7 @@
 | 012 | เดินอิสระ `roam-1` | ด่านผูกกับ ruleset · `roam-1` = ทุ่งเดินอิสระ + สิ่งกีดขวางวงกลม + ประตูลานบอส · ค่าด่านชั่วคราวรอทีม A (REQ-006) · `lane/free-roam` เปิดเป็นค่าเริ่ม (`?roam=0` = เดิม) |
 | 013 | **Codex ทำท่า/rig/texture** (กฎเหล็ก) | แอนิเมชัน, rig และรายละเอียด texture ของตัวละครและ asset เป็นงานของ Codex รุ่น 6.1 ขึ้นไป · Claude นำเข้าเกม (ตัวเล่นท่า three.js) ทดสอบ วัด perf · ใบงานแรก REQ-007 (นินจา) |
 | 014 | **ตัวหลัก = นินจา** | เจ้าของเลือก (REQ-007 Q1): นินจาแทน Wayfarer ทั้งหน้าตา ท่า สกิล · ทีม A กำหนดใน DES-007 · สกิลใหม่ = ruleset ใหม่ · เจนโมเดลเพิ่มผ่านเว็บ Hunyuan3D (เจ้าของเจนเอง 5/วัน) · ป้องกันการคัดลอกรอเจ้าของเลือก |
+| 017 | **ทีม + AI HR + อำนาจ git** | โครงสร้างของเจ้าของ: ทีม A = ChatGPT (ออกแบบ) · ทีม B = Claude (PM/Engineering) · Codex = Technical Art/asset/Specialized · QA อิสระ · HR อยู่ใต้ PM (`synes-pm` หัวข้อ G + `docs/team/AGENT_REGISTRY.md`, ไม่มี agent HR เปิดค้าง) · `AGENTS.md` เขียนใหม่ · git ประจำเป็นอำนาจ PM (CLAUDE.md ข้อ 6) · ADR-015/016 อยู่บน `lane/free-roam` |
 
 ## 4. สถานะปัจจุบัน (อัปเดตทุกครั้งที่จบรอบ)
 - **รอบ 3-A (2026-11-27): เดินอิสระขั้น 1 เสร็จบน `lane/free-roam`** (ยังไม่ merge) · test 165/165, lifecycle 20/20 · tris +24% FPS ไม่ต่างใน SwiftShader · Android/iPhone ยังไม่ได้ทดสอบ · `docs/qa/roam-v01/` · ค่าด่านรอทีม A (REQ-006) · หญ้าพริ้วไหว r4 (`d7ff5c5`) ยังไม่อยู่บน remote · ลิงก์ลองเล่น https://claude.ai/artifact/T4LK7cJv8fKgAqtDNr45nE

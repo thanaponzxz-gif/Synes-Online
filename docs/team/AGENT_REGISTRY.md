@@ -1,0 +1,59 @@
+# AGENT_REGISTRY: ทะเบียน agent และงานที่มอบ (PM ดูแล, ADR-017)
+
+> หน้าที่ HR อยู่ใน skill `synes-pm` หัวข้อ G (เรียกเมื่อจำเป็น) · ไฟล์นี้คือข้อมูลดิบสำหรับจัดคนและประเมินผล
+> ทุกงานที่มอบให้ agent, เซสชัน หรือ Codex ต้องมีแถวในข้อ 3 · ประเมินจากหลักฐานเท่านั้น ไม่มีข้อมูลให้เขียน `NOT ENOUGH DATA`
+
+## 1. ตำแหน่งที่มีอยู่
+| ตำแหน่ง | ตัวจริง | เรียกใช้เมื่อ | กำหนดไว้ที่ |
+|---|---|---|---|
+| PM | เซสชันหลักของ Claude Code (Opus 5.5) | ตลอด · merge `main` คนเดียว | `CLAUDE.md`, skill `synes-pm` |
+| AI HR | หน้าที่ของ PM | เริ่มรอบ, โควตา Codex รีเซ็ต, จะเปิดสาย/agent ใหม่, งานแก้ซ้ำเกิน 2 รอบ, เจ้าของสั่ง | `synes-pm` หัวข้อ G |
+| ตัวช่วย PM (Claude) | agent `project-synes` | ต้องการความเห็นที่ไม่ผูกกับเซสชันหลัก: สถานะ, backlog, HR (อ่าน/เสนอ) | `.claude/agents/project-synes.md` |
+| ตัวช่วย PM (Codex) | agent `project-synes` ฝั่ง Codex | เจ้าของสั่ง Codex ให้ตรวจสถานะ (อ่าน/เสนอ ส่งผลให้ PM) | `.codex/agents/project-synes.toml` |
+| สายงาน (SUB) | เซสชันแยกของ Claude Code ≤ 3 สาย | งานอิสระที่แก้ไฟล์คนละชุด · เขียนโค้ดต้องได้ worktree ของตัวเอง | `CLAUDE.md` ข้อ 4 |
+| subagent | Agent tool (ใช้แล้วจบ) | ร่าง, ค้น, ตรวจ ที่ผลต้องกลับมาในรอบเดียวกัน | – |
+| ผู้ทดสอบเล่น | skill `synes-playtest` | หลังแก้ gameplay, UI หรือภาพ | `.claude/skills/synes-playtest/` (+ สำเนา `.agents/`) |
+| Independent QA | agent ที่ไม่ใช่ผู้ผลิตงานนั้น | ก่อนรับงานสำคัญ · lifecycle/Playwright ใช้ Codex (เครื่อง Claude ไม่มี Playwright) | งานแต่ละชิ้น |
+| Codex Sol | Codex | Blender MCP, asset, texture/material, QA ที่ต้องใช้ Playwright | ADR-011 |
+| Codex Astra | Codex | วางแผน Technical Art, review ข้ามผู้ผลิต, Engineering เสี่ยงสูง | ADR-011 |
+| Codex 6.1+ | Codex | rig, skin weight, animation clip, รายละเอียด texture | ADR-013 |
+| ทีม A | ChatGPT | ออกแบบ/บรีฟทุกงาน, Art Direction, ตรวจผล | ADR-007, `AGENTS.md` |
+
+ชื่อรุ่น Codex ที่มีจริงตอนนี้: **ยังไม่ทราบ** (ให้เจ้าของยืนยันเมื่อเปิดงาน Codex ครั้งถัดไป)
+
+## 2. เลือกโมเดล
+| งาน | ผู้ทำ / โมเดล | reasoning |
+|---|---|---|
+| PM, ตัดสินใจ, ตรวจรับ, ใบขอออกแบบ, เอกสารกฎ | Claude Opus 5.5 | high |
+| ออกแบบกราฟิกที่เจ้าของสั่งทีม B ตรง | Claude Opus 5.5 (ห้าม Sonnet, เจ้าของ 2026-11-21) | high |
+| เขียนโค้ดตามดีไซน์, แก้บั๊ก, นำ asset เข้า, เทสต์ | Claude Sonnet 5.5 | medium (high ถ้าแตะ `shared/` หรือ server) |
+| สถาปัตยกรรมยาก, perf ลึก, บั๊กหาไม่เจอ | Claude Fable 5.2 | high, ≤ 2 รอบแล้วหยุดสรุป |
+| สำรวจอ่านอย่างเดียว (สแกนไฟล์, log) | Claude Haiku 5.5 | low |
+| Blender MCP, asset, Playwright QA | Codex Sol | medium–high |
+| rig, animation, texture | Codex 6.1+ | high |
+| review ข้ามผู้ผลิต, งานเสี่ยงสูง | Codex Astra | high |
+
+สัดส่วนงาน: Claude ~65% / Codex ~35% วัดจากขนาดงาน (ADR-011) · ปรับชั่วคราวได้เมื่อมีเหตุผลและวันสิ้นสุด · ห้ามสร้างงานเพื่อใช้โควตา
+
+## 3. งานที่มอบ (ใหม่สุดอยู่บน)
+| ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
+|---|---|---|---|---|---|---|
+| CX-2 | ท่าจริงของเซย์ริน (แทนท่าแทน 14 คลิป) | Codex 6.1+ · high | ใหม่ · นอก repo → `assets/_inbox/seyrin_anim_v01/` | ไฟล์ใน inbox | **รอ:** ทำหลัง CX-3 · เจ้าของระบุไฟล์ P1 และวาง prompt | – |
+| CX-3 | ลดไฟล์ท่า KayKit 6.03 MB เหลือเฉพาะคลิปที่ใช้ | Codex Sol · medium | ใหม่ · นอก repo → `assets/_inbox/kaykit_anim_trim_v01/` | ไฟล์ใน inbox | **รอ:** เจ้าของวาง prompt | – |
+| CX-1 | regression + lifecycle QA ของ `claude/seyrin-engine-0af27e` | Codex Sol · medium | ใหม่ · worktree detached | `docs/qa/cx1-2026-12-01/**` | **รอ:** เจ้าของวาง prompt | – |
+| HR-1 | รายงาน AI HR + ปรับบทบาท (A1, A2) | Claude PM · Opus 5.5 | เซสชันหลัก · `claude/seyrin-engine-0af27e` | `docs/team/**`, `AGENTS.md`, skill/agent | เสร็จ `0974928` + ADR-017 | เจ้าของอนุมัติ A1/A2 · รอบแก้ 0 |
+| FIX-LOAD | error `reading 'update'` ช่วงโหลด | Claude PM · Opus 5.5 | เซสชันหลัก · เดียวกัน | `src/main.ts` | เสร็จ `ea150d7` · Pages `382036a` | 714/714 · ลิงก์จริง error 0 (เดิม ~500) · regression: ไม่พบ |
+| CL-1 | มอนกลุ่มละ 3 ตัว ห่างกัน ≥ 8 ม. | Claude เซสชันย่อย · โมเดล: ไม่ได้บันทึก | `local_e7a241be` (ใช้ worktree เดียวกับ PM) · เดียวกัน | `src/exp/denseMonsters.ts`, `src/render/monlib.ts`, `src/render/view.ts`, `tests/denseMonsters.test.ts` | เสร็จ `242baed` · Pages `14aaa78` · รอทีม A ตรวจ P8 | 714/714 · PC ผ่าน · รอบแก้ 0 · พบ error ช่วงโหลดเดิม → FIX-LOAD |
+| FX-CAP | เพดาน `layered-fx` 2,600 → 4,000 | Claude PM · Opus 5.5 | เซสชันหลัก · เดียวกัน | `src/exp/vfxLayered.ts`, เทสต์ | เสร็จ `3a92e60` | 705/705 · ในเกมสูงสุด 2,994 ไม่ถูกตัด |
+| FX-LOOKS | VFX แยกตามตัวละคร (DES-021 §4.2) | Claude PM · Opus 5.5 | เซสชันหลัก · เดียวกัน | `src/exp/kaykitFx.ts`, `src/seyrin/ninjaFx*.ts`, `src/exp/vfxLayered.ts` | เสร็จ `6546bef` · รอทีม A ตรวจ P7 | 40 เทสต์ใหม่ · ภาพเซย์รินเหมือนเดิม (hash) |
+| C-2 / C-4 / R5 | dispose, HUD gate, ต้นไม้/หินนำร่อง (2026-11-24/25) | Codex | `lane/codex-c2`, `lane/codex-c4`, `lane/codex-r5` (ในเครื่อง ไม่ push) | – | **NOT ENOUGH DATA** (ไม่มีรายงานใน HANDOFF) | NOT ENOUGH DATA |
+
+prompt พร้อมใช้ของ CX-1/2/3 และรายละเอียดเต็มอยู่ใน `docs/team/2026-12-01-ai-hr-resource-plan.md` ข้อ 7–8
+
+## 4. ช่องที่ต้องมีเมื่อมอบงานใหม่
+Task ID · Priority · ผู้ทำ · โมเดล · reasoning · เซสชันใหม่/ต่อเซสชันเดิม · branch/worktree · ไฟล์ที่เป็นเจ้าของ · ขอบเขต · ขึ้นกับงานไหน ·
+เกณฑ์ว่าเสร็จ · QA · ทรัพยากรโดยประมาณ (S ≈ ครึ่งเซสชัน, M ≈ 1, L ≈ 2–3) · gate · วิธีถอยกลับ
+
+## 5. ตัววัดผล
+คุณภาพ (ทีม A / PM: รับ, รับบางส่วน, ไม่รับ) · AC ผ่านในการตรวจครั้งแรก · รอบแก้ซ้ำ · regression หลังงาน · ระยะเวลาเริ่มถึงรับ ·
+token เท่าที่ระบบรายงานได้ (ห้ามใช้เป็นตัววัดเดี่ยว) · ครั้งที่ผิดกฎ (ADR-007, gate, ไฟล์นอกงาน) · ข้อที่รายงานว่าผ่านแต่ตรวจซ้ำไม่ผ่าน

@@ -11,6 +11,7 @@
 | **ทีม A: GPT Codex** (ADR-007, เจ้าของส่งต่อ หรือ commit บน branch `design/<หัวข้อ>`) | `design/<หัวข้อ>` | `docs/design/DES-*.md` และบรีฟ asset ใน `docs/handoff/<asset>.md` (PM ดูแลเฉพาะ README และตารางสถานะ) |
 | inbox asset (เจ้าของ / GPT / Tripo วางไฟล์) | `main` | `assets/_inbox/**` (Claude ย้ายออกเมื่อ APPROVED) |
 | องค์ความรู้ร่วม (ADR-008) | `main` | `docs/knowledge/**`, `AGENTS.md` เป็นของ PM · สายอื่นเพิ่มบทเรียน/ผลทดลองของตัวเองได้ทีละบรรทัด แล้ว PM merge |
+| ฝั่ง Codex (ADR-017) | `main` | `.agents/skills/**`, `.codex/**` เป็นของ PM (สำเนากฎ/skill ให้ Codex) · ทะเบียนงาน `docs/team/AGENT_REGISTRY.md` เป็นของ PM · Codex แก้ได้เฉพาะไฟล์ที่ระบุในงานของตัวเอง |
 | การทดลอง (ADR-008) | `exp/<หัวข้อ>` | เฉพาะไฟล์ที่ระบุในแผน EXP ห้าม merge จนกว่าผ่าน QA และได้รับอนุมัติ |
 
 ไฟล์ที่ใช้ร่วมกัน (`docs/ASSETS.md`, `docs/HANDOFF.md`, `package.json`) ให้แก้เฉพาะส่วนของตัวเอง แล้ว merge เข้า `main` ทีละสายงาน
