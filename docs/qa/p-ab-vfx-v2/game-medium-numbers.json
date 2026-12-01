@@ -50,20 +50,20 @@
    "v2": {
     "k": 11,
     "calls": 118,
-    "tris": 186478,
+    "tris": 186486,
     "programs": 27,
     "textures": 64,
     "geometries": 85,
     "split": {
      "withFx": {
       "calls": 118,
-      "tris": 186478,
+      "tris": 186486,
       "programs": 27,
       "textures": 64
      },
      "without": {
       "calls": 117,
-      "tris": 185270,
+      "tris": 185278,
       "programs": 27,
       "textures": 64
      }
@@ -83,15 +83,15 @@
    },
    "v2": {
     "k": 13,
-    "calls": 115,
-    "tris": 178509,
+    "calls": 116,
+    "tris": 178537,
     "programs": 27,
     "textures": 64,
     "geometries": 86,
     "split": {
      "withFx": {
-      "calls": 115,
-      "tris": 178509,
+      "calls": 116,
+      "tris": 178537,
       "programs": 27,
       "textures": 64
      },
@@ -351,7 +351,7 @@
      {
       "k": 11,
       "calls": 117,
-      "tris": 185270,
+      "tris": 185254,
       "programs": 26,
       "textures": 63,
       "geometries": 84,
@@ -835,7 +835,7 @@
      {
       "k": 11,
       "calls": 118,
-      "tris": 186478,
+      "tris": 186486,
       "programs": 27,
       "textures": 64,
       "geometries": 85,
@@ -844,7 +844,7 @@
      {
       "k": 14,
       "calls": 115,
-      "tris": 185763,
+      "tris": 185787,
       "programs": 26,
       "textures": 64,
       "geometries": 84,
@@ -854,20 +854,20 @@
     "best": {
      "k": 11,
      "calls": 118,
-     "tris": 186478,
+     "tris": 186486,
      "programs": 27,
      "textures": 64,
      "geometries": 85,
      "split": {
       "withFx": {
        "calls": 118,
-       "tris": 186478,
+       "tris": 186486,
        "programs": 27,
        "textures": 64
       },
       "without": {
        "calls": 117,
-       "tris": 185270,
+       "tris": 185278,
        "programs": 27,
        "textures": 64
       }
@@ -878,70 +878,70 @@
     "numbers": [
      {
       "k": 1,
-      "calls": 103,
-      "tris": 176805,
+      "calls": 104,
+      "tris": 176827,
       "programs": 27,
       "textures": 64,
       "geometries": 86,
-      "fxTris": 0
+      "fxTris": 22
      },
      {
       "k": 3,
-      "calls": 103,
-      "tris": 176813,
+      "calls": 104,
+      "tris": 176839,
       "programs": 27,
       "textures": 64,
       "geometries": 86,
-      "fxTris": 0
+      "fxTris": 26
      },
      {
       "k": 5,
-      "calls": 103,
-      "tris": 176821,
+      "calls": 104,
+      "tris": 176859,
       "programs": 27,
       "textures": 64,
       "geometries": 86,
-      "fxTris": 0
+      "fxTris": 38
      },
      {
       "k": 7,
-      "calls": 103,
-      "tris": 176821,
+      "calls": 104,
+      "tris": 176863,
       "programs": 27,
       "textures": 64,
       "geometries": 86,
-      "fxTris": 0
+      "fxTris": 42
      },
      {
       "k": 9,
-      "calls": 106,
-      "tris": 177261,
+      "calls": 107,
+      "tris": 177299,
       "programs": 27,
       "textures": 64,
       "geometries": 86,
-      "fxTris": 0
+      "fxTris": 38
      },
      {
       "k": 13,
-      "calls": 115,
-      "tris": 178509,
+      "calls": 116,
+      "tris": 178537,
       "programs": 27,
       "textures": 64,
       "geometries": 86,
-      "fxTris": 0
+      "fxTris": 28
      }
     ],
     "best": {
      "k": 13,
-     "calls": 115,
-     "tris": 178509,
+     "calls": 116,
+     "tris": 178537,
      "programs": 27,
      "textures": 64,
      "geometries": 86,
      "split": {
       "withFx": {
-       "calls": 115,
-       "tris": 178509,
+       "calls": 116,
+       "tris": 178537,
        "programs": 27,
        "textures": 64
       },
