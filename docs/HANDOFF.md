@@ -671,3 +671,30 @@ npm install && npm test && npm run build && npm run server
 **อัปเดต 2026-12-02 (ทีม A Preliminary Response ผ่านเจ้าของ):** ทีม A สั่ง HOLD การลบ branch และ HOLD L1/L2/L3 จนกว่าจะตอบ REQ-019 · L4 (ขยายแผนที่ด่าน 1 เป็นกึ่งโลกเปิด) และ L5 (HUD ใหม่) = ขอบเขตที่เสนอเท่านั้น · ห้าม push/merge/deploy/ลบ branch เพิ่มจากข้อความนี้ · คง gameplay และตัวตนตัวละคร ห้ามแก้ DES-007 ที่ล็อกโดยไม่ผ่านการอนุมัติ ห้ามลดเกณฑ์ภาพหรือเพิ่มเพดาน perf เพื่อให้ผ่าน · สัดส่วน Claude 65 / Codex 35
 - ทีม B ตอบข้อมูล 7 ข้อใน `docs/team/2026-12-02-teamA-info-pack.md` + ภาพเกมสะอาด 5 ภาพ `docs/team/visual-target-2026-12-02/clean-0*.jpg` (844×390, ไม่มี debug)
 - commit ในเครื่องเท่านั้น **ยังไม่ push** (รอเจ้าของ/ทีม A อนุญาต)
+
+## 2026-12-02 · ทีม A ตอบ REQ-019 → DES-022 Prismatic Fantasy V2 (PM)
+**ทำแล้ว (เอกสารเท่านั้น ไม่แตะโค้ดเกม ไม่เริ่มผลิตงานภาพ):**
+- ดีไซน์ทางการ `docs/design/DES-022-prismatic-fantasy-v2.md` (ถอดจาก "TEAM A DESIGN RESPONSE TO REQ-019")
+  - L1 `?look=v2`, L2 `?camp=v2` (CX-4), L3 `?feel=1` (เซย์รินก่อน), Rig Gate, เกณฑ์รับงาน
+  - L4/L5 เป็น PROPOSED · ตาราง REQ-019 Q1–Q10 · ค่า 11 ข้อที่ทีม A ยังต้องให้ (§11)
+- ชุดงาน PM `docs/team/2026-12-02-des022-pm-pack.md`:
+  - ข้อขัด C1–C13 กับ DES-007/DES-021/ADR และสิ่งที่ต้องให้เจ้าของอนุมัติ OA-1 ถึง OA-11
+  - กราฟงาน (mermaid), ตารางโมเดล/reasoning/ลำดับ/นโยบายเซสชัน
+  - คำแนะนำ rig, ตาราง QA, ประเมิน REQ-018 และ L4 300×400 ม.
+  - prompt พร้อมวาง: P-CX-1, P-CX-3, P-AUD-1, P-L1, P-CX-4, P-L2, P-RIG-0 + CX-2/5, P-L3-prep, P-L3
+- ADR-019 ใน `docs/DECISIONS.md`: ทิศทาง + HOLD git ของทีม A + บันทึก commit
+  - push แล้ว: `aed70e8`, `1bffd64`, `56fabce`, `83d45e2`
+  - ในเครื่อง: `1c28e13` และ commit นี้
+- วัดฉากเริ่ม `/seyrin/` (บิลด์ `ea150d7`, PC, 844×390): low 105 / medium 106 / high 166 calls · 175k / 190k / 356k tris
+- ไฟล์ rig ตัวเลือก `char_hero001_ninja_preview_v01.glb`: SHA256 ตรงกับ manifest · ไม่พบไฟล์ raw hy3d และ `.blend`
+
+**ทดสอบ:** ไม่ได้แก้โค้ด จึงไม่ได้รันเทสต์รอบนี้ (ผลล่าสุด 718/718 ที่ `83d45e2`) · Android / iPhone: ยังไม่ได้ทดสอบ
+
+**รอ:**
+- OA-1 เจ้าของอนุมัติผลิต
+- OA-2 นโยบาย push (ทีม A HOLD ขัดกับ ADR-017)
+- ค่า 11 ข้อจากทีม A + ฉบับแก้ DES-007
+- OA-3 ไฟล์ rig, OA-5 แหล่งเสียง
+- การลบ branch: HOLD
+
+**commit:** ในเครื่องบน `claude/seyrin-engine-0af27e` · **ไม่ push ไม่ merge ไม่ deploy ไม่ลบ branch**
