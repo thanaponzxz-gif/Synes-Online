@@ -38,7 +38,7 @@
 ## 3. งานที่มอบ (ใหม่สุดอยู่บน)
 | ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
 |---|---|---|---|---|---|---|
-| PM-DES022 | ถอด DES-022 + ชุดงาน PM 10 ข้อ + ADR-019 | Claude PM · Opus 5.5 | เซสชันหลัก · `claude/seyrin-engine-0af27e` (ในเครื่อง) | `docs/design/DES-022-*`, `docs/team/2026-12-02-des022-pm-pack.md`, DECISIONS, HANDOFF, PROJECT_SYNES | เสร็จ 2026-12-02 · **ไม่ push** (HOLD ทีม A) | เอกสารเท่านั้น · วัด calls ฉากเริ่ม 105/106/166 · rig SHA ตรง manifest |
+| PM-DES022 | ถอด DES-022 + ชุดงาน PM 10 ข้อ + ADR-019 | Claude PM · Opus 5.5 | เซสชันหลัก · `claude/seyrin-engine-0af27e` (ในเครื่อง) | `docs/design/DES-022-*`, `docs/team/2026-12-02-des022-pm-pack.md`, DECISIONS, HANDOFF, PROJECT_SYNES | เสร็จ 2026-12-02 · push แล้ว (เจ้าของอนุญาต OA-2) | เอกสารเท่านั้น · วัด calls ฉากเริ่ม 105/106/166 · rig SHA ตรง manifest |
 | AUD-1 | ตรวจที่มา `env_library_v01.glb` (อ่านอย่างเดียว) | Claude · Sonnet 5.5 · medium | subagent หรือ SUB · ไม่แก้ repo | รายงานถึง PM | **รอ:** PM เปิดได้เอง (ไม่เปลี่ยนภาพ) | – |
 | L1 + L2 | ฟ้า/ฉากไกล `?look=v2` + นำเข้าค่าย `?camp=v2` | Claude · Sonnet 5.5 · high / medium | 🔵 SUB · `lane/look-v2` | `src/render/**` | **รอ:** OA-1 + ค่าทีม A (DES-022 §11 ข้อ 1–4, 9, 10) · L2 รอ CX-4 | – |
 | L3-prep | stage ส่งมอบ + เทสต์ tick + เครื่องมือถ่ายภาพ (ไม่เปลี่ยนภาพ) | Claude · Sonnet 5.5 · high | 🔵 SUB · `lane/feel-prep` | `src/seyrin/spec.ts`, `tests/**`, `tools/qa/**` | **รอ:** OA-1 | – |

@@ -53,7 +53,7 @@
   - เอกสาร: `docs/design/DES-022-prismatic-fantasy-v2.md` · ชุดงาน PM `docs/team/2026-12-02-des022-pm-pack.md` · ADR-019
   - ฉากเริ่ม `/seyrin/` วัดได้ low 105 / medium 106 / high 166 draw calls (เกินเพดาน Golden Reference 56/60 อยู่แล้ว)
   - ทีม A ยังต้องให้ค่า 11 ข้อ (DES-022 §11) และฉบับแก้ DES-007 ก่อนทำ L3
-  - `main` = `83d45e2` บน origin · commit `1c28e13` และ commit DES-022 อยู่ในเครื่องเท่านั้น (HOLD ตามทีม A)
+  - เอกสาร DES-022 push ขึ้น `main` แล้ว (เจ้าของอนุญาต OA-2 "Push เอกสารได้") · งานโค้ด, merge สายงาน, deploy และลบ branch ยัง HOLD ตามทีม A
   - Android / iPhone: ยังไม่ได้ทดสอบ · PC: วัดได้เฉพาะ calls/tris (fps ในแอปถูกจำกัด)
 - **รอบ 3-A (2026-11-27): เดินอิสระขั้น 1 เสร็จบน `lane/free-roam`** (ยังไม่ merge) · test 165/165, lifecycle 20/20 · tris +24% FPS ไม่ต่างใน SwiftShader · Android/iPhone ยังไม่ได้ทดสอบ · `docs/qa/roam-v01/` · ค่าด่านรอทีม A (REQ-006) · หญ้าพริ้วไหว r4 (`d7ff5c5`) ยังไม่อยู่บน remote · ลิงก์ลองเล่น https://claude.ai/artifact/T4LK7cJv8fKgAqtDNr45nE
 - **ด่านแรก stage1 merge เข้า `main` แล้ว (2026-11-21, เจ้าของอนุมัติ):** `main` `b46ca7f` · จังหวะตีชุด A เป็นค่าเริ่ม (ADR-009) · test 155/155, lifecycle 20/20 · Android/iPhone ยังไม่ได้ทดสอบ · รอทีม A ตอบคำถามใน DES-006-teamB, DES-004 §8, `docs/qa/*-v01` (รวม S1–S10 spire/ศาล)
@@ -88,7 +88,7 @@
 |---|---|
 | ส่ง REQ-019 (ภาพสวยแบบภาพต้นแบบ + ท่าแบบคลิป) ให้ทีม A แล้วนำดีไซน์กลับมา | **ได้ดีไซน์แล้ว 2026-12-02** → DES-022 |
 | **OA-1 อนุมัติเริ่มผลิตตาม DES-022** (L1, L2/CX-4, L3) | รอ (ห้ามเริ่มงานภาพก่อน) |
-| **OA-2 นโยบาย push:** ให้ PM push commit เอกสาร (`1c28e13` + DES-022) หรือคง HOLD ตามทีม A (ขัดกับ ADR-017) | รอ |
+| **OA-2 นโยบาย push:** ให้ PM push commit เอกสาร (`1c28e13` + DES-022) หรือคง HOLD ตามทีม A (ขัดกับ ADR-017) | **ตอบแล้ว 2026-12-02:** "Push เอกสารได้" → push แล้ว · โค้ด/merge สายงาน/deploy/ลบ branch ยัง HOLD |
 | OA-3 ยืนยันไฟล์ rig ต้นทางของเซย์ริน · OA-4 ที่มา/license ของไฟล์ raw บอสปู · OA-5 แหล่งเสียง (สังเคราะห์ หรือแก้ ADR-003/018) · OA-6 ฉบับแก้ DES-007 · OA-7 วาง prompt Codex · OA-8 APPROVED asset รายชิ้น · OA-9 ขึ้นบิลด์มี flag ไป `/seyrin/` · OA-10 วัดบน iPhone/Android · OA-11 ขึ้น `env_library_v01.glb` สู่ repo (รายละเอียด `docs/team/2026-12-02-des022-pm-pack.md` ข้อ 3) | รอ |
 | อนุมัติลบ branch ที่รวมแล้ว/ซ้ำซ้อน 7 สาย (สำรอง bundle แล้ว, รายชื่อใน `docs/team/2026-12-02-teamA-info-pack.md` ข้อ 6) | **HOLD** (ทีม A 2026-12-02) |
 | ทีม A ตอบ REQ-014 / REQ-015 / REQ-016 และตรวจ DES-013 ขั้น A | รอ Codex กลับมา 2026-12-01 22:33 แล้ว PM ส่งพร้อมกัน |

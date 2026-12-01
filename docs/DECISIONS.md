@@ -252,6 +252,8 @@ FPS บน GPU ซอฟต์แวร์สูงกว่า 1.25–2× แ�
   - คงการลบ branch ไว้ (HOLD) ทั้ง 7 branch ในรายการ HR (`docs/HANDOFF.md` หัวข้อ 2026-12-02 HR)
   - ทีม A สั่งว่า "Do not push, merge, deploy or delete branches without applicable authorization."
   - คำสั่งนี้ขัดกับ ADR-017 ที่ให้ PM ตัดสิน push/merge งานประจำเอง PM ถือตามทีม A ไปก่อนจนเจ้าของตัดสิน (OA-2) · การลบ branch ยังต้องให้เจ้าของอนุมัติตาม CLAUDE.md ข้อ 6
+  - **เจ้าของตอบ OA-2 (2026-12-02): "Push เอกสารได้"** → PM push commit เอกสารของ DES-022 แล้ว (fast-forward `main` และสายเซย์ริน)
+  - การอนุญาตนี้ครอบคลุมเฉพาะเอกสาร งานโค้ด, merge สายงาน, deploy Pages และการลบ branch ยัง HOLD ตามทีม A จนเจ้าของอนุญาตแยก
 - **บันทึก commit ตามที่ทีม A ขอ:**
   | commit | สถานะ | เนื้อหา |
   |---|---|---|
@@ -259,6 +261,7 @@ FPS บน GPU ซอฟต์แวร์สูงกว่า 1.25–2× แ�
   | `1bffd64` | push แล้ว | merge `art/env-polish`: นโยบาย CC0 (เปลี่ยนเลข ADR-012 → ADR-018), มติ 2-G, หลักฐาน SEC QA |
   | `56fabce` | push แล้ว | merge `lane/env-assets`: เครื่องมือสร้างคลัง environment + บันทึกตรวจ license |
   | `83d45e2` | push แล้ว | HR ตรวจ branch เก่า, ประชุมภาพเป้าหมาย, REQ-019, prompt CX-4/CX-5 (มี gate) |
-  | `1c28e13` | **ในเครื่องเท่านั้น** | info pack 7 ข้อสำหรับทีม A + ภาพเกม 5 ภาพ (844×390) |
-  | commit ที่เพิ่ม ADR นี้ | **ในเครื่องเท่านั้น** | DES-022, ชุดงาน PM, ADR-019, HANDOFF, สถานะ |
+  | `1c28e13` | push แล้ว (เจ้าของอนุญาต OA-2) | info pack 7 ข้อสำหรับทีม A + ภาพเกม 5 ภาพ (844×390) |
+  | `30c0b55` | push แล้ว (เจ้าของอนุญาต OA-2) | DES-022, ชุดงาน PM, ADR-019, HANDOFF, สถานะ |
+  | commit ที่บันทึกการอนุญาตนี้ | push แล้ว (เจ้าของอนุญาต OA-2) | บันทึก OA-2 ใน ADR-019, PROJECT_SYNES, HANDOFF, AGENT_REGISTRY |
 - **ไม่เปลี่ยน:** ADR-002 (server ตัดสินผล), ADR-005 (วงเตือนทับทุกอย่าง, ส้ม/แดงสงวน), ADR-007 (ทีม A ออกแบบก่อน), ADR-013 (Codex ทำท่า/rig), กล้อง 22°/FOV 48

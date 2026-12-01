@@ -697,4 +697,5 @@ npm install && npm test && npm run build && npm run server
 - OA-3 ไฟล์ rig, OA-5 แหล่งเสียง
 - การลบ branch: HOLD
 
-**commit:** ในเครื่องบน `claude/seyrin-engine-0af27e` · **ไม่ push ไม่ merge ไม่ deploy ไม่ลบ branch**
+**commit:** `30c0b55` บน `claude/seyrin-engine-0af27e`
+**อัปเดต 2026-12-02:** เจ้าของตอบ OA-2 ว่า "Push เอกสารได้" → push commit เอกสาร (`1c28e13`, `30c0b55` และ commit บันทึกนี้) ขึ้น `main` แบบ fast-forward และขึ้นสายเซย์ริน · งานโค้ด, merge สายงาน, deploy และลบ branch ยัง HOLD ตามทีม A
