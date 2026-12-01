@@ -21,7 +21,7 @@
 | Independent QA | agent ที่ไม่ใช่ผู้ผลิตงานนั้น (Claude หรือ Codex) | ตรวจตามเกณฑ์ของงาน แยก PASS/FAIL พร้อมหลักฐาน | แก้งานที่ตัวเองตรวจ |
 | AI HR | หน้าที่ของ PM (skill `synes-pm` หัวข้อ G) เรียกเมื่อจำเป็น | ทะเบียน agent, เลือก agent/โมเดล, จัดสัดส่วนงาน, ประเมินผลจากหลักฐาน | เปลี่ยน Art Direction, Game Design, Architecture, กฎเหล็ก หรืออนุมัติค่าใช้จ่าย/git แทนเจ้าของ |
 
-- **คำเรียกในเอกสารเก่า:** "GPT Codex (ทีม A)" ใน `CLAUDE.md` ข้อ 0 และ ADR-007 หมายถึงทีม A ฝั่งออกแบบ ซึ่งตอนนี้คือ ChatGPT ไม่ใช่ Codex ที่ทำ Technical Production
+- **คำเรียกในเอกสารเก่า:** "GPT Codex (ทีม A)" ใน ADR-007 และเอกสารก่อน 2026-12-02 หมายถึงทีม A ฝั่งออกแบบ ซึ่งคือ ChatGPT ไม่ใช่ Codex ที่ทำ Technical Production (`CLAUDE.md` ข้อ 0 แก้คำแล้ว)
 - **ไฟล์ของทีม A:** `docs/design/DES-NNN-<หัวข้อ>.md` และบรีฟ asset `docs/handoff/<asset>.md` · branch `design/<หัวข้อ>` · ขั้นตอนเต็มใน `docs/design/README.md` และ `docs/ASSET_PIPELINE.md`
 - **ทะเบียน agent และงานที่มอบ:** `docs/team/AGENT_REGISTRY.md` (PM ดูแล)
 

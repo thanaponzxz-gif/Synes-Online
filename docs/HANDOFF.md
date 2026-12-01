@@ -555,3 +555,4 @@ npm install && npm test && npm run build && npm run server
 - ADR-017 ใน `docs/DECISIONS.md` + แถวใน PROJECT_SYNES ข้อ 3 · OWNERSHIP เพิ่ม `.agents/**`, `.codex/**` เป็นของ PM
 **ยังไม่ได้แก้:** CLAUDE.md ข้อ 0 ยังเขียน "GPT Codex (ทีม A)" (หมายถึงทีม A ฝั่งออกแบบ) การแก้ต้องให้เจ้าของอนุมัติแยก · worktree ของ Codex ใน `C:/SYNES_ASSETS/_repo_worktrees/` ยังมี `AGENTS.md` ฉบับเก่าจนกว่าจะรวม branch
 **ทดสอบ:** เอกสารล้วน ไม่ได้แก้โค้ด (ตรวจ TOML/JSON ของฝั่ง Codex อ่านได้, ไม่มีข้อมูลส่วนตัว)
+**อัปเดต 2026-12-02:** เจ้าของ "แก้เลย" → CLAUDE.md ข้อ 0 และเอกสารที่ยังใช้งาน (PROJECT_SYNES, OWNERSHIP, ASSET_PIPELINE, design/README, knowledge, synes-pm) เรียกทีม A ว่า "ChatGPT (ทีม A)" แล้ว · ADR-007 คงข้อความเดิมตามวันที่บันทึก · `CLAUDE.md` ใน checkout หลัก (`lane/prismatic-graphics`) ยังเป็นฉบับเก่าจนกว่าจะรวม `main` (CL-2)

@@ -11,7 +11,7 @@
 | Three.js r187 + Vite | render + build | ADR-001 (spike ชนะ PlayCanvas) | เอนจินอยู่แค่ใน `src/render/` เปลี่ยนได้ถ้าผลเครื่องจริงกลับด้าน |
 | Blender 5.3 (`bpy` headless) | สร้างโมเดลทั้งชุดจากสคริปต์ | ADR-003, มติ ข-2 | build ซ้ำได้ไฟล์เดิมทุกไบต์ · container ไม่มี GPU (เรนเดอร์ CPU) |
 | GPT Image (ผ่าน ChatGPT ของเจ้าของ) | ภาพต้นแบบ, UI (HUD skin v01) | ADR-006 | เงื่อนไข OpenAI: ผู้ใช้เป็นเจ้าของ output (ตรวจ openai.com/terms 2026-11-21) · **prompt ของ HUD skin ไม่ได้บันทึก** และยังไม่ยืนยันบัญชีที่ใช้ (ดู L-010) |
-| GPT Codex (ทีม A) | ออกแบบทุกประเภท, เขียนบรีฟ asset | ADR-007 | อ่านกฎผ่าน `AGENTS.md` |
+| ChatGPT (ทีม A) | ออกแบบทุกประเภท, เขียนบรีฟ asset | ADR-007 | อ่านกฎผ่าน `AGENTS.md` |
 | Claude Code: subagents | `project-synes` (PM ความเห็นแยก), ผู้เล่นทดสอบ (skill `synes-playtest`) | CLAUDE.md ข้อ 3–4 | ไม่ได้ลด token รวม ช่วยเรื่องบริบทและความเร็ว (playbook ข้อ 3.2) |
 | Claude Code: skills | `synes-pm`, `synes-playtest` | CLAUDE.md ข้อ 3 | โหลดเมื่อใช้เท่านั้น ประหยัดกว่าใส่ใน CLAUDE.md |
 | Claude Code: worktree isolation + branch `lane/*` | แยกสายงานขนาน ≤ 3 สาย | CLAUDE.md ข้อ 4 | vitest ไม่เก็บเทสต์ใน `.claude/worktrees` (L-002) |
