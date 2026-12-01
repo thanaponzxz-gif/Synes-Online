@@ -1,0 +1,232 @@
+// SFX v2 (candidate for team A review, ADR-007): pure "plans" = lists of voices with absolute offsets in seconds.
+// A plan is data only (no WebAudio), so it can be unit-tested and rendered live or offline by sfxV2.ts. No audio files are used:
+// every sound is oscillators + filtered noise + FM + envelopes (+ a generated reverb impulse in sfxV2.ts).
+// Timeline phases follow the premium VFX order: anticipation -> buildup -> release -> peak -> impact -> sustain -> dissipation.
+
+export type Phase = 'anticipation' | 'buildup' | 'release' | 'peak' | 'impact' | 'sustain' | 'dissipation';
+export const PHASES: readonly Phase[] = ['anticipation', 'buildup', 'release', 'peak', 'impact', 'sustain', 'dissipation'];
+export type Shape = 'exp' | 'swell' | 'pad';
+
+export interface Voice {
+  k: 'osc' | 'noise';
+  ph: Phase;
+  t: number; // start offset (s)
+  d: number; // duration (s)
+  f: number; // osc frequency / noise filter centre (Hz)
+  f2?: number; // end frequency (exponential glide)
+  w?: OscillatorType; // oscillator wave (default sine)
+  v: number; // peak gain of this voice before the bus
+  atk?: number; // attack (s) for shape 'exp'
+  shape?: Shape; // default 'exp'
+  fmR?: number; // FM modulator ratio (adds one oscillator = bell/glass)
+  fmD?: number; // FM depth as a multiple of f
+  ft?: BiquadFilterType; // noise filter type (default bandpass)
+  fq?: number; // filter Q
+  send?: number; // reverb send 0..1
+  pri?: number; // lower = dropped first when the voice cap is hit (default 1)
+}
+
+export function mulberry32(a: number) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** oscillators a voice needs (an FM voice has a carrier and a modulator) */
+export const voiceCount = (v: Voice) => (v.k === 'osc' && v.fmR ? 2 : 1);
+export const planDuration = (vs: readonly Voice[]) => vs.reduce((m, v) => Math.max(m, v.t + v.d), 0);
+export const shift = (vs: readonly Voice[], dt: number): Voice[] => vs.map((v) => ({ ...v, t: v.t + dt }));
+
+/** most sources sounding at the same time (a voice counts from t to t+d) */
+export function peakVoices(vs: readonly Voice[]): number {
+  const ev: [number, number][] = [];
+  for (const v of vs) { ev.push([v.t, voiceCount(v)], [v.t + v.d, -voiceCount(v)]); }
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); // ends before starts at the same instant
+  let cur = 0, max = 0;
+  for (const [, n] of ev) { cur += n; if (cur > max) max = cur; }
+  return max;
+}
+
+/** per phase: where it starts and ends in the plan (phases the plan does not use are absent) */
+export function phaseSpans(vs: readonly Voice[]): Partial<Record<Phase, [number, number]>> {
+  const out: Partial<Record<Phase, [number, number]>> = {};
+  for (const v of vs) { const s = out[v.ph]; const e = v.t + v.d; out[v.ph] = s ? [Math.min(s[0], v.t), Math.max(s[1], e)] : [v.t, e]; }
+  return out;
+}
+
+const FLOOR = 0.0001;
+/** gain envelope as [time, gain] points joined by exponential ramps (all gains > 0) */
+export function envPoints(shape: Shape, v: number, d: number, atk = 0.006): [number, number][] {
+  if (shape === 'swell') return [[0, FLOOR], [d * 0.86, v], [d, FLOOR]];
+  if (shape === 'pad') return [[0, FLOOR], [d * 0.32, v], [d * 0.7, v * 0.6], [d, FLOOR]];
+  const a = Math.min(atk, d * 0.4);
+  return [[0, FLOOR], [a, v], [d, FLOOR]];
+}
+
+export interface Interval { s: number; e: number; n: number; }
+/** voice-cap gate: admit a voice only if the sources alive at its start stay within cap (pure, so it can be tested) */
+export function admit(active: Interval[], now: number, s: number, e: number, n: number, cap: number): boolean {
+  for (let i = active.length - 1; i >= 0; i--) if (active[i].e <= now) active.splice(i, 1);
+  let alive = 0;
+  for (const a of active) if (a.s <= s && a.e > s) alive += a.n;
+  if (alive + n > cap) return false;
+  active.push({ s, e, n });
+  return true;
+}
+
+// ---------- helpers that build voices ----------
+const osc = (ph: Phase, t: number, d: number, f: number, v: number, o: Partial<Voice> = {}): Voice => ({ k: 'osc', ph, t, d, f, v, ...o });
+const noise = (ph: Phase, t: number, d: number, f: number, v: number, o: Partial<Voice> = {}): Voice => ({ k: 'noise', ph, t, d, f, v, ...o });
+const bell = (ph: Phase, t: number, d: number, f: number, v: number, o: Partial<Voice> = {}): Voice => osc(ph, t, d, f, v, { fmR: 2.76, fmD: 0.9, ...o });
+
+// ---------- 1-2. normal attack (combo 1-2-3) + crit ----------
+const SWING_HIT_AT = [0.1, 0.11, 0.14]; // seconds after the swing starts (preview only; in game the sim's hit event decides)
+export type AttackPart = 'swing' | 'hit' | 'full';
+export function attackPlan(step: number, crit = false, part: AttackPart = 'full'): Voice[] {
+  const s = Math.max(0, Math.min(2, step | 0)), out: Voice[] = [];
+  if (part !== 'hit') {
+    out.push(osc('anticipation', 0, 0.06, 420 + s * 90, 0.03, { f2: (420 + s * 90) * 1.5, shape: 'swell' }));
+    out.push(noise('release', 0, 0.1 + s * 0.025, 1500 + s * 600, 0.07 + s * 0.015, { f2: 3800 + s * 900, fq: 0.9, shape: 'swell' }));
+  }
+  if (part !== 'swing') {
+    const t = part === 'full' ? SWING_HIT_AT[s] : 0, f0 = [784, 987.77, 1174.66][s];
+    out.push(bell('impact', t, 0.16 + s * 0.07, f0, 0.075 + s * 0.012, { send: 0.25 }));
+    out.push(osc('impact', t, 0.1, f0 * 2, 0.025));
+    if (s === 2) { // combo finisher: heavier (thump + fifth + sparkle)
+      out.push(osc('impact', t, 0.16, 190, 0.15, { f2: 75 }));
+      out.push(bell('sustain', t + 0.02, 0.5, f0 * 1.5, 0.05, { send: 0.5 }));
+      out.push(noise('peak', t, 0.12, 5200, 0.03, { ft: 'highpass', fq: 0.7 }));
+    }
+    if (crit) { // shimmering layer
+      out.push(osc('peak', t, 0.12, 2400, 0.032, { f2: 4800 }));
+      [2349, 3136, 3951].forEach((f, i) => out.push(osc('sustain', t + i * 0.03, 0.42, f, 0.028, { send: 0.6 })));
+    }
+  }
+  return out;
+}
+
+// ---------- 3. dodge / perfect dodge ----------
+export function dodgePlan(perfect = false): Voice[] {
+  const out: Voice[] = [
+    noise('release', 0, 0.24, 600, 0.08, { f2: 2800, fq: 0.5, shape: 'swell' }),
+    noise('peak', 0.04, 0.16, 4200, 0.02, { f2: 8000, ft: 'highpass', fq: 0.6, shape: 'swell' }),
+    osc('release', 0, 0.2, 280, 0.05, { f2: 140 }),
+  ];
+  if (perfect) { // glassy time-slow bloom
+    [1397, 1760, 2349].forEach((f, i) => out.push(bell('peak', 0.04 + i * 0.03, 0.9 - i * 0.1, f, 0.06 - i * 0.012, { fmR: 3.01, fmD: 0.4, send: 0.7 })));
+    out.push(osc('sustain', 0.08, 0.6, 2000, 0.03, { f2: 500, shape: 'swell', send: 0.5 }));
+    out.push(osc('dissipation', 0.3, 0.9, 1047, 0.02, { shape: 'pad', send: 0.8 }));
+  }
+  return out;
+}
+
+// ---------- 4. skills 1/2/3 ----------
+export const SKILL_PREP_S = [10 / 30, 6 / 30, 15 / 30] as const; // prepTicks of SKILLS in shared/data/tuning.ts (read only, not imported)
+export type SkillPart = 'start' | 'hit' | 'full';
+export function skillPlan(slot: number, part: SkillPart = 'full', seed = 7): Voice[] {
+  const sl = Math.max(1, Math.min(3, slot | 0)), prep = SKILL_PREP_S[sl - 1], rnd = mulberry32(seed * 31 + sl);
+  const start: Voice[] = [], hit: Voice[] = [];
+  if (sl === 1) { // Chime Burst: bell cluster
+    start.push(osc('buildup', 0, prep, 440, 0.05, { f2: 880, shape: 'swell' }), noise('anticipation', 0, prep, 3000, 0.02, { f2: 6000, ft: 'highpass', shape: 'swell' }));
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => hit.push(bell(i === 0 ? 'release' : 'peak', i * 0.03, 0.55 + i * 0.05, f, 0.06, { send: 0.5 })));
+    hit.push(osc('impact', 0, 0.14, 130, 0.12, { f2: 60 }), osc('sustain', 0.05, 0.8, 523.25, 0.03, { shape: 'pad', send: 0.8 }), osc('sustain', 0.05, 0.8, 783.99, 0.03, { shape: 'pad', send: 0.8 }));
+    hit.push(osc('dissipation', 0.35, 0.5, 2093, 0.015, { send: 0.9 }));
+  } else if (sl === 2) { // Crescent Cut: bright sweep
+    start.push(noise('anticipation', 0, prep, 5000, 0.025, { ft: 'highpass', shape: 'swell' }), osc('anticipation', 0, prep, 600, 0.03, { f2: 900, shape: 'swell' }));
+    hit.push(osc('release', 0, 0.22, 800, 0.07, { f2: 3400, w: 'triangle', shape: 'swell' }), noise('peak', 0, 0.24, 1800, 0.07, { f2: 8000, fq: 0.7, shape: 'swell' }));
+    hit.push(bell('impact', 0.12, 0.35, 1568, 0.06, { send: 0.4 }), osc('sustain', 0.15, 0.5, 2349, 0.02, { send: 0.7 }), noise('dissipation', 0.25, 0.3, 8000, 0.012, { ft: 'highpass' }));
+  } else { // Crystal Break: glass shatter = noise bursts + high inharmonic partials
+    start.push(osc('buildup', 0, prep, 70, 0.08, { f2: 150, shape: 'swell' }), osc('anticipation', 0, prep, 1200, 0.03, { f2: 2600, shape: 'swell' }), noise('anticipation', 0, prep, 4000, 0.02, { ft: 'highpass', shape: 'swell' }));
+    for (let i = 0; i < 12; i++) hit.push(noise(i < 4 ? 'release' : 'peak', rnd() * 0.18, 0.03 + rnd() * 0.05, 3000 + rnd() * 6000, 0.035, { ft: 'bandpass', fq: 3 }));
+    [2217, 2960, 3729, 4435].forEach((f, i) => hit.push(osc('impact', i * 0.012, 0.15 + i * 0.12, f, 0.045 - i * 0.006, { send: 0.5 })));
+    hit.push(osc('impact', 0, 0.2, 120, 0.13, { f2: 50 }));
+    for (let i = 0; i < 5; i++) hit.push(osc('dissipation', 0.2 + rnd() * 0.4, 0.08 + rnd() * 0.07, 3000 + rnd() * 3000, 0.02, { send: 0.6 }));
+  }
+  if (part === 'start') return start;
+  if (part === 'hit') return hit;
+  return [...start, ...shift(hit, prep)];
+}
+
+// ---------- 5. Meteor Storm (AOE atmosphere), synced to N impacts ----------
+export type MeteorVariant = 'A' | 'B' | 'C'; // A Prismatic Meteor Rain, B Crystal Starfall, C Arcane Storm
+export interface MeteorOpts { impacts: readonly number[]; variant?: MeteorVariant; tail?: number; seed?: number; }
+const SCALES: Record<MeteorVariant, number[]> = {
+  A: [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5],
+  B: [1046.5, 1174.66, 1318.5, 1568, 1760, 2093, 2349.3],
+  C: [440, 523.25, 587.33, 659.25, 783.99, 880],
+};
+/** impacts: seconds from the start of the sequence (t=0 = start of the cast / riser). Any count and spacing; sustain pad runs first..last impact + tail. */
+export function meteorPlan(o: MeteorOpts): Voice[] {
+  const imp = [...o.impacts].filter((x) => Number.isFinite(x) && x >= 0).sort((a, b) => a - b), V = o.variant ?? 'A', tail = o.tail ?? 1.4, out: Voice[] = [];
+  if (!imp.length) return out;
+  const first = imp[0], last = imp[imp.length - 1], n = imp.length, sc = SCALES[V], rnd = mulberry32((o.seed ?? 5) * 17 + n);
+  const lvl = Math.sqrt(Math.min(1, 6 / Math.max(n, 6))); // many impacts -> each one quieter, so the bus stays light
+  const rise = Math.max(0.25, first);
+  // anticipation + buildup riser (ends exactly at the first impact)
+  out.push(bell('anticipation', 0, 0.3, V === 'B' ? 3136 : V === 'C' ? 880 : 1568, 0.03, { send: 0.5 }));
+  out.push(noise('buildup', first - rise, rise, V === 'C' ? 200 : 300, V === 'B' ? 0.035 : 0.05, { f2: V === 'C' ? 1800 : 3200, fq: 1.2, shape: 'swell' }));
+  out.push(osc('buildup', first - rise, rise, V === 'C' ? 165 : 220, 0.04, { f2: V === 'C' ? 660 : 880, shape: 'swell', w: 'triangle' }));
+  out.push(osc('release', Math.max(0, first - 0.1), 0.1, 1500, 0.04, { f2: 3500, shape: 'swell' }));
+  // light impacts (no sub-bass: the body is a short 150-220 Hz tick)
+  imp.forEach((t, i) => {
+    const f = sc[(i * 3 + (i >> 1) + Math.floor(rnd() * 2)) % sc.length];
+    out.push(bell('impact', t, V === 'B' ? 0.18 : 0.26, f, 0.055 * lvl, { fmR: V === 'C' ? 1.41 : V === 'B' ? 3.5 : 2.76, fmD: 0.8, send: 0.35, pri: 1.5 }));
+    out.push(noise('impact', t, 0.045, 3500 + rnd() * 2500, 0.03 * lvl, { ft: 'highpass', fq: 0.7, pri: 0 }));
+    out.push(osc('impact', t, 0.07, 220, 0.04 * lvl, { f2: 150, pri: 0 }));
+    if (i % 3 === 0) out.push(osc('peak', t, 0.15, f * 2, 0.02 * lvl, { send: 0.5, pri: 0 }));
+    out.push(osc('dissipation', t + 0.02, 0.12, f * 3, 0.012 * lvl, { send: 0.7, pri: 0 }));
+  });
+  // sustain pad: soft chord, slow attack, fades out
+  const pad = V === 'B' ? [1046.5, 1568, 2093] : V === 'C' ? [440, 659.25, 880] : [523.25, 783.99, 1318.5];
+  pad.forEach((f, i) => out.push(osc('sustain', first, last - first + tail, f * (1 + i * 0.0015), 0.032, { shape: 'pad', send: 0.9, pri: 2 })));
+  // dissipation: faint high shimmer dying out
+  [2093, 3136].forEach((f) => out.push(osc('dissipation', last + 0.15, tail, f, 0.014, { send: 1, pri: 2 })));
+  out.push(noise('dissipation', last + 0.1, tail * 0.7, 8000, 0.012, { ft: 'highpass', pri: 0 }));
+  return out;
+}
+/** evenly spaced impacts helper for the lab / previews */
+export function evenImpacts(count: number, start = 1.0, span = 3.0): number[] {
+  const c = Math.max(1, count | 0); return Array.from({ length: c }, (_, i) => start + (c === 1 ? 0 : (i * span) / (c - 1)));
+}
+
+// ---------- 6. signature ultimate (musical: charge -> chord -> long tail) ----------
+export function ultimatePlan(): Voice[] {
+  const out: Voice[] = [];
+  const arp = [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5, 1318.5];
+  arp.forEach((f, i) => out.push(bell(i < 2 ? 'anticipation' : 'buildup', i * 0.16, 0.35, f, 0.02 + i * 0.005, { fmR: 2, fmD: 0.3, send: 0.4 })));
+  out.push(osc('buildup', 0, 1.4, 130, 0.07, { f2: 520, shape: 'swell', w: 'triangle' }), noise('buildup', 0, 1.4, 200, 0.03, { f2: 2500, ft: 'lowpass', fq: 0.8, shape: 'swell' }));
+  out.push(osc('release', 1.28, 0.14, 800, 0.045, { f2: 3200, shape: 'swell' }));
+  const T = 1.45; // climax chord (Cadd9 spread over 4 octaves)
+  out.push(osc('impact', T, 0.55, 65.4, 0.1, { f2: 61 }), osc('peak', T, 1.4, 130.8, 0.06, { shape: 'pad' }));
+  [392, 523.25, 659.25, 1046.5].forEach((f, i) => out.push(bell('peak', T + i * 0.012, 1.6 - i * 0.1, f, 0.05, { fmR: 2, fmD: 0.35, send: 0.6 })));
+  [783.99, 1318.5, 1568, 2093].forEach((f, i) => out.push(osc('peak', T + 0.02 + i * 0.012, 1.1 + i * 0.1, f, 0.035, { send: 0.6 })));
+  [523.25, 783.99, 1046.5, 1318.5].forEach((f, i) => out.push(osc('sustain', T + 0.1, 1.9, f * (1 + i * 0.001), 0.03, { shape: 'pad', send: 0.85, pri: 2 })));
+  [2093, 3136].forEach((f) => out.push(osc('dissipation', T + 0.8, 1.5, f, 0.013, { send: 1, pri: 2 })));
+  return out;
+}
+
+// ---------- 7. UI ----------
+export function uiPlan(kind: 'tap' | 'confirm' | 'cancel'): Voice[] {
+  if (kind === 'tap') return [bell('impact', 0, 0.07, 1318.5, 0.05, { fmR: 2, fmD: 0.3 })];
+  if (kind === 'confirm') return [bell('impact', 0, 0.16, 783.99, 0.06, { send: 0.3 }), bell('impact', 0.07, 0.3, 1174.66, 0.06, { send: 0.4 })];
+  return [osc('impact', 0, 0.12, 784, 0.05, { w: 'triangle' }), osc('impact', 0.06, 0.18, 523.25, 0.05, { w: 'triangle' })];
+}
+
+/** every named sound the lab and the offline renderer know */
+export const SOUND_LIST: { id: string; label: string; plan: () => Voice[]; group: string }[] = [
+  { id: 'atk1', label: 'ตี 1', group: 'โจมตีปกติ', plan: () => attackPlan(0) },
+  { id: 'atk2', label: 'ตี 2', group: 'โจมตีปกติ', plan: () => attackPlan(1) },
+  { id: 'atk3', label: 'ตี 3 (จบคอมโบ)', group: 'โจมตีปกติ', plan: () => attackPlan(2) },
+  { id: 'crit1', label: 'คริ (ตี 1)', group: 'โจมตีปกติ', plan: () => attackPlan(0, true) },
+  { id: 'crit3', label: 'คริ (ตี 3)', group: 'โจมตีปกติ', plan: () => attackPlan(2, true) },
+  { id: 'dodge', label: 'หลบ', group: 'หลบ', plan: () => dodgePlan(false) },
+  { id: 'perfect', label: 'หลบเพอร์เฟกต์', group: 'หลบ', plan: () => dodgePlan(true) },
+  { id: 'skill1', label: 'สกิล 1 Chime Burst', group: 'สกิล', plan: () => skillPlan(1) },
+  { id: 'skill2', label: 'สกิล 2 Crescent Cut', group: 'สกิล', plan: () => skillPlan(2) },
+  { id: 'skill3', label: 'สกิล 3 Crystal Break', group: 'สกิล', plan: () => skillPlan(3) },
+  { id: 'meteorA', label: 'Meteor A Prismatic Rain', group: 'Meteor Storm', plan: () => meteorPlan({ impacts: evenImpacts(10), variant: 'A' }) },
+  { id: 'meteorB', label: 'Meteor B Crystal Starfall', group: 'Meteor Storm', plan: () => meteorPlan({ impacts: evenImpacts(14, 1.0, 2.6), variant: 'B' }) },
+  { id: 'meteorC', label: 'Meteor C Arcane Storm', group: 'Meteor Storm', plan: () => meteorPlan({ impacts: evenImpacts(7, 1.1, 3.2), variant: 'C' }) },
+  { id: 'ultimate', label: 'Ultimate', group: 'อัลติเมต', plan: () => ultimatePlan() },
+  { id: 'ui_tap', label: 'UI tap', group: 'UI', plan: () => uiPlan('tap') },
+  { id: 'ui_confirm', label: 'UI confirm', group: 'UI', plan: () => uiPlan('confirm') },
+  { id: 'ui_cancel', label: 'UI cancel', group: 'UI', plan: () => uiPlan('cancel') },
+];
