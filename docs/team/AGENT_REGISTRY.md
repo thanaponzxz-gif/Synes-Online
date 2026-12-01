@@ -38,6 +38,7 @@
 ## 3. งานที่มอบ (ใหม่สุดอยู่บน)
 | ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
 |---|---|---|---|---|---|---|
+| MEET-1 | ประชุม "พัฒนาด้านไหนต่อ" (3 ตำแหน่ง) | subagent ×3 · Sonnet 5.5 · อ่านอย่างเดียว | ใช้แล้วจบ · ไม่แก้ไฟล์ | `docs/team/2026-12-02-next-focus.md` (PM สรุป) | เสร็จ 2026-12-02 | ข้อมูลผิด 1 ข้อ (Technical Art: "ยังไม่มีไฟล์ G1" แต่โมเดลอยู่ในเกมแล้ว) PM แก้ในสรุป · ราว 92–95k token ต่อตำแหน่ง |
 | CX-2 | ท่าจริงของเซย์ริน (แทนท่าแทน 14 คลิป) | Codex 6.1+ · high | ใหม่ · นอก repo → `assets/_inbox/seyrin_anim_v01/` | ไฟล์ใน inbox | **รอ:** ทำหลัง CX-3 · เจ้าของระบุไฟล์ P1 และวาง prompt | – |
 | CX-3 | ลดไฟล์ท่า KayKit 6.03 MB เหลือเฉพาะคลิปที่ใช้ | Codex Sol · medium | ใหม่ · นอก repo → `assets/_inbox/kaykit_anim_trim_v01/` | ไฟล์ใน inbox | **รอ:** เจ้าของวาง prompt | – |
 | CX-1 | regression + lifecycle QA ของ `claude/seyrin-engine-0af27e` | Codex Sol · medium | ใหม่ · worktree detached | `docs/qa/cx1-2026-12-01/**` | **รอ:** เจ้าของวาง prompt | – |
