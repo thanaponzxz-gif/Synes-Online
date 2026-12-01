@@ -1,0 +1,46 @@
+{
+ "errors": [],
+ "844x390": {
+  "samples": 400,
+  "teleSamples": 130,
+  "seethruWithTele": 87,
+  "seethruNoTele": 78,
+  "floaters": 0,
+  "floaterOverButton": 0,
+  "floaterOverFrame": 0,
+  "maxMeter": 0,
+  "shots": 3,
+  "finished": false,
+  "seethruIds": {
+   "btn-dodge": 55,
+   "btn-attack": 99,
+   "btn-skill": 68,
+   "btn-skill2": 27,
+   "btn-potion": 32,
+   "btn-ult": 4,
+   "btn-skill3": 4
+  }
+ },
+ "1200x896": {
+  "samples": 400,
+  "teleSamples": 133,
+  "seethruWithTele": 57,
+  "seethruNoTele": 9,
+  "floaters": 0,
+  "floaterOverButton": 0,
+  "floaterOverFrame": 0,
+  "maxMeter": 2,
+  "shots": 3,
+  "finished": false,
+  "seethruIds": {
+   "btn-dodge": 39,
+   "btn-potion": 25,
+   "btn-skill": 45,
+   "btn-skill2": 22,
+   "btn-skill3": 2,
+   "btn-attack": 19,
+   "btn-ult": 1
+  },
+  "meterShot": true
+ }
+}

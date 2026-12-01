@@ -1,0 +1,70 @@
+{
+ "viewport": [
+  960,
+  540
+ ],
+ "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+ "stats": [
+  {
+   "fx": "slash",
+   "style": 4,
+   "L": 2.2,
+   "layers": [
+    "arcane/arcane-cast",
+    "melee/quickdraw-slash",
+    "wind/wind-blade",
+    "melee/spin-slash"
+   ],
+   "calls": 9,
+   "triangles": 420,
+   "sheets": [
+    "arcane/arcane-cast 512x128",
+    "melee/quickdraw-slash 832x128",
+    "wind/wind-blade 768x88",
+    "melee/spin-slash 960x144"
+   ]
+  },
+  {
+   "fx": "bless",
+   "style": 4,
+   "L": 2.9,
+   "layers": [
+    "arcane/magic-circle",
+    "nature/bloom-heal",
+    "holy/regen-aura",
+    "wind/whirlwind"
+   ],
+   "calls": 10,
+   "triangles": 244,
+   "sheets": [
+    "arcane/magic-circle 768x192",
+    "nature/bloom-heal 448x192",
+    "holy/regen-aura 384x128",
+    "wind/whirlwind 384x144"
+   ]
+  },
+  {
+   "fx": "bloom",
+   "style": 4,
+   "L": 4.7,
+   "layers": [
+    "arcane/magic-circle",
+    "arcane/gravity-well",
+    "arcane/time-stop",
+    "arcane/dispel"
+   ],
+   "calls": 6,
+   "triangles": 236,
+   "sheets": [
+    "arcane/magic-circle 768x192",
+    "arcane/gravity-well 896x300",
+    "arcane/time-stop 1152x576",
+    "arcane/dispel 704x300"
+   ]
+  }
+ ],
+ "errors": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ]
+}

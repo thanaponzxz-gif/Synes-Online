@@ -1,0 +1,82 @@
+{
+  "tool": "built-in image_gen.imagegen",
+  "toolModel": "unknown; tool did not disclose model id",
+  "generationAttempts": 1,
+  "rawFile": "ui_potion_full_raw_v02.png",
+  "rawBytes": 928453,
+  "rawSha256": "81e53760723ff8d2624d0c65640a3ab05cd373c668a316743397520a730f8da3",
+  "raw": {
+    "width": 1254,
+    "height": 1254,
+    "depth": 8,
+    "colorType": 6,
+    "transparentPixels": 971444,
+    "opaquePixels": 383,
+    "partialAlphaPixels": 600689,
+    "alphaLevels": 256,
+    "reservedAll": 0,
+    "reservedVisible": 0,
+    "bounds": {
+      "l": 0,
+      "t": 0,
+      "r": 1195,
+      "b": 1253,
+      "w": 1196,
+      "h": 1254
+    }
+  },
+  "file": "ui_potion_full_v02.png",
+  "bytes": 30626,
+  "sha256": "5e251955948aff26c50b169c2cab70b2268f840bc9fdb24925db82140a4ed43a",
+  "final": {
+    "width": 256,
+    "height": 256,
+    "depth": 8,
+    "colorType": 6,
+    "transparentPixels": 46139,
+    "opaquePixels": 0,
+    "partialAlphaPixels": 19397,
+    "alphaLevels": 240,
+    "reservedAll": 0,
+    "reservedVisible": 0,
+    "bounds": {
+      "l": 33,
+      "t": 28,
+      "r": 223,
+      "b": 230,
+      "w": 191,
+      "h": 203
+    }
+  },
+  "technicalPreparation": {
+    "method": "content bounds crop of transparent padding; proportional linear-light premultiplied-alpha area resampling into 224px safe box; centered transparent 256px canvas; PNG adaptive lossless compression after RGB quantization if needed; original raw retained",
+    "rgbBits": 6,
+    "alphaBits": 8,
+    "attempts": [
+      {
+        "rgbBits": 8,
+        "bytes": 39123
+      },
+      {
+        "rgbBits": 7,
+        "bytes": 36283
+      },
+      {
+        "rgbBits": 6,
+        "bytes": 30626
+      }
+    ]
+  },
+  "date": "2026-11-29",
+  "license": "unknown; not inferred",
+  "inGameQA": "not performed; no game or public files changed",
+  "promptUsed": "One original healing-potion icon for the Synes fantasy mobile HUD. A chunky round-bottomed glass flask with a short neck, a compact wooden cork wrapped in muted bronze wire, filled two-thirds with mint-cyan luminous dew (#5CF2E6, #2BB3A3). Soft violet glass shadows (#A78BFA), one broad ivory reflection and a dark plum silhouette outline (#231D35), 8–12 source pixels thick. Hand-painted solid volumes, soft 2–3-step cel shading, upper-left light, readable when reduced to 28 pixels. No red or vivid orange; never #FF3355 or #FF7A1A, and no medical cross. Exactly one flask, not a sheet or pair. No UI frame, button disc, number, text, cooldown, watermark, scene, external sparkles or bloom. Original shape, do not trace or recreate a reference game's bottle. Exactly 256 by 256 pixels, RGBA PNG, genuine transparent background, not a checkerboard. Center the flask in a 224 by 224 pixel safe box with 16-pixel transparent outer padding. Keep the glass filled; the game renders empty-charge state separately.",
+  "transparentBackgroundRequested": true,
+  "visualReview": {
+    "at28px": "Team A inspected native 28px on sand and plum backgrounds; bottle, liquid and cork recognizable",
+    "halo": "No white or black matte seen at 256px on plum and sand",
+    "inGame": false,
+    "mobile": false,
+    "ownerApprovedRuntime": false
+  }
+}

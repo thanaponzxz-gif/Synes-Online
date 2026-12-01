@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>texture sheet</title>
+<style>body{margin:0;background:#0b0f1e;color:#cfe;font:11px system-ui;display:grid;grid-template-columns:repeat(10,96px);gap:4px;padding:6px}
+figure{margin:0;text-align:center}img{width:96px;height:96px;display:block}</style>
+<script type="module">
+const names = await (await fetch('/tex/__list')).json();
+for (const n of names) { const f = document.createElement('figure'); f.innerHTML = `<img src="/tex/${n}"><figcaption>${n.replace('.png', '')}</figcaption>`; document.body.append(f); }
+await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+window.ready = true;
+</script>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synes VFX research (REQ-016)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #070a14; overflow: hidden; font: 13px system-ui, sans-serif; color: #cfeeea; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #bar { position: fixed; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 96vw; }
+  #bar a { color: #cfeeea; text-decoration: none; padding: 4px 8px; border: 1px solid #2b3a5c; border-radius: 6px; background: #0d1326cc; }
+  #bar a.on { border-color: #5cf2e6; color: #5cf2e6; }
+  #info { position: fixed; left: 8px; bottom: 8px; opacity: .8; white-space: pre; }
+  body.clean #bar, body.clean #info { display: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="bar"></div>
+<div id="info"></div>
+<script type="module" src="./fx.js"></script>
+</body>
+</html>

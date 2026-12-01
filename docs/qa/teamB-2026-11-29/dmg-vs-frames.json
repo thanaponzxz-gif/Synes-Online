@@ -1,0 +1,48 @@
+{
+ "errors": [],
+ "844x390": {
+  "samples": 400,
+  "painted": 187,
+  "overButton": 0,
+  "overFrame": 0,
+  "overMeter": 0,
+  "paintedOverlap": 0,
+  "domOutsideR": 0,
+  "minGapPx": 6.921209689507407,
+  "kinds": {
+   "damage": 181,
+   "stagger": 6
+  },
+  "shots": 2
+ },
+ "1200x896": {
+  "samples": 400,
+  "painted": 239,
+  "overButton": 0,
+  "overFrame": 0,
+  "overMeter": 0,
+  "paintedOverlap": 0,
+  "domOutsideR": 0,
+  "minGapPx": 11.70808879497281,
+  "kinds": {
+   "damage": 232,
+   "stagger": 7
+  },
+  "shots": 2
+ },
+ "390x844": {
+  "samples": 400,
+  "painted": 270,
+  "overButton": 0,
+  "overFrame": 0,
+  "overMeter": 0,
+  "paintedOverlap": 0,
+  "domOutsideR": 0,
+  "minGapPx": 176.78840799315554,
+  "kinds": {
+   "damage": 264,
+   "stagger": 6
+  },
+  "shots": 2
+ }
+}
