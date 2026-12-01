@@ -699,3 +699,4 @@ npm install && npm test && npm run build && npm run server
 
 **commit:** `30c0b55` บน `claude/seyrin-engine-0af27e`
 **อัปเดต 2026-12-02:** เจ้าของตอบ OA-2 ว่า "Push เอกสารได้" → push commit เอกสาร (`1c28e13`, `30c0b55` และ commit บันทึกนี้) ขึ้น `main` แบบ fast-forward และขึ้นสายเซย์ริน · งานโค้ด, merge สายงาน, deploy และลบ branch ยัง HOLD ตามทีม A
+**อัปเดต 2026-12-02:** เจ้าของส่ง DES-022 + ชุดงาน PM ให้ทีม A แล้ว · รอคำตอบ (ค่า 11 ข้อใน DES-022 §11, ฉบับแก้ DES-007, เพดาน draw calls) และรอเจ้าของอนุมัติผลิต OA-1 · ระหว่างรอ งานที่ไม่เปลี่ยนภาพเริ่มได้: AUD-1 (Claude, อ่านอย่างเดียว) และ CX-1 (Codex, เจ้าของวาง prompt)

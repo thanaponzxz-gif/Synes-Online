@@ -52,7 +52,7 @@
 - **DES-022 Prismatic Fantasy V2 (2026-12-02): ดีไซน์จากทีม A ถอดเป็นเอกสารแล้ว ยังไม่เริ่มผลิต**
   - เอกสาร: `docs/design/DES-022-prismatic-fantasy-v2.md` · ชุดงาน PM `docs/team/2026-12-02-des022-pm-pack.md` · ADR-019
   - ฉากเริ่ม `/seyrin/` วัดได้ low 105 / medium 106 / high 166 draw calls (เกินเพดาน Golden Reference 56/60 อยู่แล้ว)
-  - ทีม A ยังต้องให้ค่า 11 ข้อ (DES-022 §11) และฉบับแก้ DES-007 ก่อนทำ L3
+  - ทีม A ยังต้องให้ค่า 11 ข้อ (DES-022 §11) และฉบับแก้ DES-007 ก่อนทำ L3 · **เจ้าของส่ง DES-022 + ชุดงาน PM ให้ทีม A แล้ว (2026-12-02) รอคำตอบ**
   - เอกสาร DES-022 push ขึ้น `main` แล้ว (เจ้าของอนุญาต OA-2 "Push เอกสารได้") · งานโค้ด, merge สายงาน, deploy และลบ branch ยัง HOLD ตามทีม A
   - Android / iPhone: ยังไม่ได้ทดสอบ · PC: วัดได้เฉพาะ calls/tris (fps ในแอปถูกจำกัด)
 - **รอบ 3-A (2026-11-27): เดินอิสระขั้น 1 เสร็จบน `lane/free-roam`** (ยังไม่ merge) · test 165/165, lifecycle 20/20 · tris +24% FPS ไม่ต่างใน SwiftShader · Android/iPhone ยังไม่ได้ทดสอบ · `docs/qa/roam-v01/` · ค่าด่านรอทีม A (REQ-006) · หญ้าพริ้วไหว r4 (`d7ff5c5`) ยังไม่อยู่บน remote · ลิงก์ลองเล่น https://claude.ai/artifact/T4LK7cJv8fKgAqtDNr45nE
