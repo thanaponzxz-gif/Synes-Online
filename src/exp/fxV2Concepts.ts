@@ -182,11 +182,11 @@ export function crystalBurst(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: num
  *  a soft fill on Medium+ */
 export function runeCircle(s: V2Sink, T: V2Tier, x: number, z: number, R: number, rot: number, a: number, edge: RGB, rune: RGB, kind: 'lobes' | 'rose' | 'poly', k: number, amp: number) {
   if (a <= 0.01) return;
-  if (T.ground) disc(s, x, z, R, PAL.teal, 0.04 * a, PAL.teal, 0.12 * a, Math.round(T.ringN / 1.5), 0.025, 0);
+  if (T.ground) disc(s, x, z, R, PAL.teal, 0.03 * a, PAL.teal, 0.08 * a, Math.round(T.ringN / 1.5), 0.025, 0);
   ring(s, x, z, R, 0.12, PAL.deep, 0.45 * a, T.ringN, 0.04, 0); // dark under-line: the edge reads on pale sand
   ring(s, x, z, R, 0.07, edge, 0.95 * a, T.ringN, 0.05, 0.3);
   ring(s, x, z, R - 0.22, 0.025, PAL.white, 0.6 * a, T.ringN, 0.055, 1);
-  if (s.tex) spriteGround(s, 'magic_02', x, 0.058, z, R * 0.86, -rot * 0.7, PAL.lumen, 0.5 * a, 0.25); // mostly alpha: on pale sand an additive tint washes toward yellow-white
+  if (s.tex) spriteGround(s, 'magic_02', x, 0.058, z, R * 0.86, -rot * 0.7, PAL.lumen, 0.4 * a, 0.25); // mostly alpha: on pale sand an additive tint washes toward yellow-white
   polar(s, x, z, rot, 0.035, rune, 0.8 * a, kind, R * 0.72, k, amp, T.runeN, 0.06, 0.4);
   polar(s, x, z, -rot * 1.6, 0.028, PAL.lumen, 0.65 * a, 'poly', R * 0.42, 6, 0, Math.max(12, Math.round(T.runeN / 2)), 0.065, 0.5);
 }

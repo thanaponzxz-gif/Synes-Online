@@ -209,7 +209,7 @@ export class FxV2Core {
     for (const d of this.dodges) {
       if (!d.on) continue;
       const age = t - d.start, endAge = d.end === Infinity ? Infinity : t - d.end;
-      if (endAge > 10) { d.on = false; continue; }
+      if (endAge !== Infinity && endAge > 10) { d.on = false; continue; } // still dashing: endAge is Infinity
       L.dodges++;
       this.drawDodge(s, cam, T, d, age, endAge, me);
       this.hook('dodge', 'dodge', d.start, t, d.x0, d.z0);

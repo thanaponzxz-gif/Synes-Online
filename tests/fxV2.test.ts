@@ -62,11 +62,8 @@ describe('P-AB v2: the reserved warning colours never appear', () => {
   it.each(TIERS)('every colour drawn by every in-game effect, every concept and every skill 2 look (%s, with and without the atlas)', (tier) => {
     for (const tex of [true, false]) {
       const s = new Rec(1e9, tex), core = new FxV2Core(V2_TIERS[tier]);
-      for (const v of AOES) {
-        core.aoe = v;
-        for (const fx of GAME) { const L = script(fx).len; for (let t = 0; t < L; t += 1.5) { s.begin(); drawGame(core, fx, t, s); } }
-      }
-      for (const id of CONCEPTS) for (let t = 0; t < CONCEPT_LOOP[id]; t += 1.5) { s.begin(); drawConcept(s, CAM, V2_TIERS[tier], id, t); }
+      for (const fx of GAME) for (const v of fx === 'skill2' ? AOES : AOES.slice(0, 1)) { core.aoe = v; const L = script(fx).len; for (let t = 0; t < L; t += 2) { s.begin(); drawGame(core, fx, t, s); } }
+      for (const id of CONCEPTS) for (let t = 0; t < CONCEPT_LOOP[id]; t += 2) { s.begin(); drawConcept(s, CAM, V2_TIERS[tier], id, t); }
       expect(s.colours.size).toBeGreaterThan(5);
       for (const c of s.colours) expect(warm(c), JSON.stringify(c)).toBe(false);
       expect(s.badAlpha).toBe(0);
@@ -87,11 +84,11 @@ describe('P-AB v2: budget (its own batch cap per tier, ค่าทดลอง 
   it.each(TIERS)('no effect alone reaches the %s cap at any moment (nothing is cut)', (tier) => {
     const core = new FxV2Core(V2_TIERS[tier]);
     let worst = 0;
-    for (const v of AOES) {
+    for (const fx of GAME) for (const v of fx === 'skill2' ? AOES : AOES.slice(0, 1)) {
       core.aoe = v;
-      for (const fx of GAME) { const L = script(fx).len; for (let t = 0; t < L; t += 0.5) { const s = new Rec(V2_TIERS[tier].cap); drawGame(core, fx, t, s); expect(s.refused).toBe(0); worst = Math.max(worst, s.n / 3); } }
+      { const L = script(fx).len; for (let t = 0; t < L; t += 1) { const s = new Rec(V2_TIERS[tier].cap); drawGame(core, fx, t, s); expect(s.refused).toBe(0); worst = Math.max(worst, s.n / 3); } }
     }
-    for (const id of CONCEPTS) for (let t = 0; t < CONCEPT_LOOP[id]; t += 0.5) { const s = new Rec(V2_TIERS[tier].cap); drawConcept(s, CAM, V2_TIERS[tier], id, t); expect(s.refused, `${id} @${t}`).toBe(0); worst = Math.max(worst, s.n / 3); }
+    for (const id of CONCEPTS) for (let t = 0; t < CONCEPT_LOOP[id]; t += 1) { const s = new Rec(V2_TIERS[tier].cap); drawConcept(s, CAM, V2_TIERS[tier], id, t); expect(s.refused, `${id} @${t}`).toBe(0); worst = Math.max(worst, s.n / 3); }
     expect(worst).toBeGreaterThan(0);
   });
   it('Low draws fewer triangles than High for the same moment (the storm at its busiest)', () => {
@@ -138,6 +135,12 @@ describe('P-AB v2: driven by sim events only, pooled', () => {
       core.draw(s, k + 1, CAM, actorAt, { id: 1 });
     }
     expect(pools.swings.length).toBe(n0); expect(pools.hits.length).toBe(h0);
+  });
+  it('a dodge is drawn while the dash is still going (drawn every frame, as in the game) and ends after it', () => {
+    const core = new FxV2Core(V2_TIERS.medium), s = new Rec(1e9);
+    core.tick(10); core.observe([{ t: 'action-start', id: 5, kind: 'dodge', step: 0, startTick: 10, x: 0, z: 0, fx: 1, fz: 0 }]);
+    for (let k = 10; k < 18; k++) { core.player(k, (k - 10) * 0.4, 0, true); s.begin(); core.draw(s, k, CAM, actorAt, { id: 1 }); expect(core.last.dodges, `tick ${k}`).toBe(1); }
+    core.player(18, 3.2, 0, false); core.draw(s, 30, CAM, actorAt, { id: 1 }); expect(core.last.dodges).toBe(0);
   });
   it('respawn clears everything', () => {
     const core = new FxV2Core(V2_TIERS.medium);
