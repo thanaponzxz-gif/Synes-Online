@@ -1,0 +1,441 @@
+{
+  "method": "CDP WebAudio node create/destroy events, 200 confirm calls in 4 batches, 40ms gaps; 1.7s drain and two forced GC between batches. IDs/types only retained by harness.",
+  "snaps": [
+    {
+      "label": "baseline",
+      "total": 0,
+      "types": {},
+      "destroyed": 0
+    },
+    {
+      "label": "after 50",
+      "total": 9,
+      "types": {
+        "AudioDestination": 1,
+        "Gain": 5,
+        "Convolver": 1,
+        "DynamicsCompressor": 1,
+        "WaveShaper": 1
+      },
+      "destroyed": 445
+    },
+    {
+      "label": "after 100",
+      "total": 9,
+      "types": {
+        "AudioDestination": 1,
+        "Gain": 5,
+        "Convolver": 1,
+        "DynamicsCompressor": 1,
+        "WaveShaper": 1
+      },
+      "destroyed": 905
+    },
+    {
+      "label": "after 150",
+      "total": 9,
+      "types": {
+        "AudioDestination": 1,
+        "Gain": 5,
+        "Convolver": 1,
+        "DynamicsCompressor": 1,
+        "WaveShaper": 1
+      },
+      "destroyed": 1365
+    },
+    {
+      "label": "after 200",
+      "total": 9,
+      "types": {
+        "AudioDestination": 1,
+        "Gain": 5,
+        "Convolver": 1,
+        "DynamicsCompressor": 1,
+        "WaveShaper": 1
+      },
+      "destroyed": 1825
+    }
+  ],
+  "stress": {
+    "stats": {
+      "calls": 7,
+      "scheduled": 62,
+      "dropped": 41
+    },
+    "actualSources": 81,
+    "actualPeakSources": 27,
+    "intervals": [
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 2.255,
+        "e": 3.7849999999999997
+      },
+      {
+        "s": 2.255,
+        "e": 3.7849999999999997
+      },
+      {
+        "s": 0.005,
+        "e": 0.385
+      },
+      {
+        "s": 0.005,
+        "e": 0.385
+      },
+      {
+        "s": 0.005,
+        "e": 1.4349999999999998
+      },
+      {
+        "s": 0.005,
+        "e": 1.4349999999999998
+      },
+      {
+        "s": 0.165,
+        "e": 0.545
+      },
+      {
+        "s": 0.165,
+        "e": 0.545
+      },
+      {
+        "s": 0.325,
+        "e": 0.7050000000000001
+      },
+      {
+        "s": 0.325,
+        "e": 0.7050000000000001
+      },
+      {
+        "s": 0.485,
+        "e": 0.865
+      },
+      {
+        "s": 0.485,
+        "e": 0.865
+      },
+      {
+        "s": 0.645,
+        "e": 1.025
+      },
+      {
+        "s": 0.645,
+        "e": 1.025
+      },
+      {
+        "s": 0.805,
+        "e": 1.185
+      },
+      {
+        "s": 0.805,
+        "e": 1.185
+      },
+      {
+        "s": 0.965,
+        "e": 1.345
+      },
+      {
+        "s": 0.965,
+        "e": 1.345
+      },
+      {
+        "s": 1.125,
+        "e": 1.5050000000000001
+      },
+      {
+        "s": 1.125,
+        "e": 1.5050000000000001
+      },
+      {
+        "s": 1.285,
+        "e": 1.4549999999999998
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 2.0349999999999997
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 2.8849999999999993
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.0849999999999995
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.0849999999999995
+      },
+      {
+        "s": 1.4669999999999999,
+        "e": 2.9969999999999994
+      },
+      {
+        "s": 1.4669999999999999,
+        "e": 2.9969999999999994
+      },
+      {
+        "s": 1.4749999999999999,
+        "e": 2.605
+      },
+      {
+        "s": 1.4789999999999999,
+        "e": 2.909
+      },
+      {
+        "s": 1.4789999999999999,
+        "e": 2.909
+      },
+      {
+        "s": 1.4869999999999999,
+        "e": 2.717
+      },
+      {
+        "s": 1.4909999999999999,
+        "e": 2.8209999999999997
+      },
+      {
+        "s": 1.4909999999999999,
+        "e": 2.8209999999999997
+      },
+      {
+        "s": 1.4989999999999999,
+        "e": 2.8289999999999997
+      },
+      {
+        "s": 1.511,
+        "e": 2.941
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.4849999999999994
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.4849999999999994
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.4849999999999994
+      },
+      {
+        "s": 2.2049999999999996,
+        "e": 3.6349999999999993
+      },
+      {
+        "s": 2.2049999999999996,
+        "e": 3.6349999999999993
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.7449999999999999
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.7449999999999999
+      },
+      {
+        "s": 1.5095454545454543,
+        "e": 1.7995454545454543
+      },
+      {
+        "s": 1.5095454545454543,
+        "e": 1.7995454545454543
+      },
+      {
+        "s": 1.8368181818181817,
+        "e": 2.1268181818181815
+      },
+      {
+        "s": 1.8368181818181817,
+        "e": 2.1268181818181815
+      },
+      {
+        "s": 2.0549999999999997,
+        "e": 2.3449999999999993
+      },
+      {
+        "s": 2.0549999999999997,
+        "e": 2.3449999999999993
+      },
+      {
+        "s": 0.005,
+        "e": 0.33499999999999996
+      },
+      {
+        "s": 0.005,
+        "e": 0.33499999999999996
+      },
+      {
+        "s": 0.005,
+        "e": 1.4849999999999999
+      },
+      {
+        "s": 0.005,
+        "e": 1.4849999999999999
+      },
+      {
+        "s": 1.3549999999999998,
+        "e": 1.4849999999999999
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.5299999999999998
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.555
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.6349999999999998
+      },
+      {
+        "s": 1.4749999999999999,
+        "e": 1.6249999999999998
+      },
+      {
+        "s": 1.7477272727272726,
+        "e": 1.8977272727272727
+      },
+      {
+        "s": 1.802272727272727,
+        "e": 1.952272727272727
+      },
+      {
+        "s": 1.9659090909090908,
+        "e": 2.1159090909090907
+      },
+      {
+        "s": 2.155,
+        "e": 3.1649999999999996
+      },
+      {
+        "s": 0.005,
+        "e": 0.095
+      },
+      {
+        "s": 0.005,
+        "e": 0.135
+      },
+      {
+        "s": 0.005,
+        "e": 0.195
+      },
+      {
+        "s": 0.005,
+        "e": 0.195
+      },
+      {
+        "s": 0.005,
+        "e": 0.135
+      },
+      {
+        "s": 0.005,
+        "e": 0.155
+      },
+      {
+        "s": 0.005,
+        "e": 0.45499999999999996
+      },
+      {
+        "s": 0.034999999999999996,
+        "e": 0.485
+      },
+      {
+        "s": 0.065,
+        "e": 0.515
+      },
+      {
+        "s": 0.005,
+        "e": 0.095
+      },
+      {
+        "s": 0.005,
+        "e": 0.16
+      },
+      {
+        "s": 0.005,
+        "e": 0.265
+      },
+      {
+        "s": 0.005,
+        "e": 0.265
+      },
+      {
+        "s": 0.005,
+        "e": 0.135
+      },
+      {
+        "s": 0.005,
+        "e": 0.095
+      },
+      {
+        "s": 0.005,
+        "e": 0.18500000000000003
+      }
+    ]
+  },
+  "warnings": [
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"confirm\": dropped 1 of 2 voices",
+    "[sfxV2] voice cap 24 hit in \"meteor\": dropped 41 of 62 voices"
+  ],
+  "mutedRender": {
+    "peak": 0,
+    "stats": {
+      "calls": 1,
+      "scheduled": 27,
+      "dropped": 0
+    },
+    "gain": 0
+  }
+}

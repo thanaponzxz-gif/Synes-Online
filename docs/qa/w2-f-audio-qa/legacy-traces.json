@@ -1,0 +1,824 @@
+{
+  "method": "main.ts served in memory per revision; all other runtime files unchanged; offline seed=1 qafreeze 600 bot ticks; AudioContext source creations grouped by Sfx invocation",
+  "runs": [
+    {
+      "version": "e8322d8",
+      "ticks": 600,
+      "trace": [
+        {
+          "name": "tap",
+          "args": [],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "gate",
+          "args": [],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "roar",
+          "args": [],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            true
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            true
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "warn",
+          "args": [
+            true
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        }
+      ],
+      "v2": false,
+      "tick": 600,
+      "errors": []
+    },
+    {
+      "version": "lane",
+      "ticks": 600,
+      "trace": [
+        {
+          "name": "tap",
+          "args": [],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "gate",
+          "args": [],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "roar",
+          "args": [],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            true
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            true
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "warn",
+          "args": [
+            true
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "skill",
+          "args": [],
+          "createOscillator": 4,
+          "createBufferSource": 0
+        },
+        {
+          "name": "warn",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "dodge",
+          "args": [],
+          "createOscillator": 0,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "swing",
+          "args": [
+            0
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            1
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        },
+        {
+          "name": "hit",
+          "args": [
+            false
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 0
+        },
+        {
+          "name": "swing",
+          "args": [
+            2
+          ],
+          "createOscillator": 1,
+          "createBufferSource": 1
+        }
+      ],
+      "v2": false,
+      "tick": 600,
+      "errors": []
+    }
+  ],
+  "identical": true
+}

@@ -1,0 +1,79 @@
+{
+  "reviewedCommit": "7d65cbdd9df5fcc8d4223eeba61c44c7ed97ed57",
+  "base": "e8322d8",
+  "producerCommits": [
+    "dc87a8e",
+    "7d65cbd"
+  ],
+  "overall": "FAIL",
+  "integration": "HOLD: return to producer for fixes, then independent re-QA",
+  "checks": [
+    {
+      "id": 1,
+      "status": "PASS",
+      "scope": "Flag off: seed=1 offline boss bot; 600 deterministic ticks",
+      "evidence": "legacy-traces.json: 53 calls per revision, exact order/arguments/oscillator/buffer counts identical; no page errors"
+    },
+    {
+      "id": 2,
+      "status": "FAIL",
+      "metrics": "PASS 17/17 within tolerance",
+      "voiceCap": "FAIL: 27 actual concurrent sources via SfxV2 API; 34 in scheduled overlap with cap=24",
+      "warnings": "PASS console.warn observed",
+      "bot": "PASS dropped=0 for independent 20-second run, 53 calls / 187 scheduled voices; producer totals 47/183 not exactly reproduced"
+    },
+    {
+      "id": 3,
+      "status": "PASS",
+      "evidence": "6 stress renders: cap=24 and uncapped, ultimate + 12-impact meteor A/B/C + 3 crit combo hits; no sample >=1 or >0.5 after master"
+    },
+    {
+      "id": 4,
+      "status": "FAIL",
+      "duck": "Measured -5.19 dB, release starts 380ms, -0.18 dB by 740ms; not maintained across full telegraph",
+      "clarity": "REVIEW: 13/17 sounds have peak above both legacy warning peaks; no human listening"
+    },
+    {
+      "id": 5,
+      "status": "FAIL",
+      "normal": "PASS 9/9 A/B/C x 1/5/12, first=.7s, requested times +5ms",
+      "edge": "FAIL 18/18 with first=0 or .1s in fresh context; negative AudioParam time RangeError"
+    },
+    {
+      "id": 6,
+      "status": "PASS",
+      "evidence": "Native CDP node count stable at 9 after each of 4 x 50 sound batches plus drain/forced GC; pause/mute/resume pass"
+    },
+    {
+      "id": 7,
+      "status": "PASS",
+      "evidence": "shared/server diff empty; default repeat npm test 732/732; typecheck exit 0; initial default run had 3 timeouts, serial retry 732/732"
+    },
+    {
+      "id": 8,
+      "status": "PASS",
+      "evidence": "No wav/mp3/ogg changes outside docs/qa; synthesis code contains no external-audio loading; live audio URL requests empty"
+    }
+  ],
+  "devices": {
+    "Android": "NOT TESTED",
+    "iPhone": "NOT TESTED",
+    "PC": "headless Edge + OfflineAudioContext only; no human listening"
+  },
+  "scope": {
+    "sourceEdits": false,
+    "push": false,
+    "merge": false,
+    "deploy": false,
+    "commit": "not attempted"
+  },
+  "staticEvidence": {
+    "sharedServerDiff": "",
+    "audioFilesOutsideQa": ""
+  },
+  "cleanup": {
+    "port5404Listening": false,
+    "startedBrowsersClosed": true,
+    "serverStoppedViaOwnedSession": true
+  }
+}
