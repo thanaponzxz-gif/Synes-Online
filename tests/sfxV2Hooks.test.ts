@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { SfxV2 } from '../src/exp/sfxV2.ts';
-import { ultimatePlan, scaleVoices, gainFor, bossPlan, type BossHook } from '../src/exp/sfxV2Plan.ts';
+import { meteorAPlan, METEOR_A_IMPACT_TICKS, ultimatePlan, scaleVoices, gainFor, bossPlan, type BossHook } from '../src/exp/sfxV2Plan.ts';
 
 // Pinned producer 6aec838; ticks relative to cast start=0, example position (0,0).
 // fxV2Core.ts:193 queues crossed boundaries; fxV2.ts:238 dispatches each detail.
@@ -107,19 +107,20 @@ const bossFixtures = [
   // 9747573 src/exp/bossFxV2.ts:159
   { detail: { hook: 'onPhaseShift', t: 0 }, voiced: true },
   // 9747573 src/exp/bossFxV2.ts:160
-  { detail: { hook: 'onStunStart', t: 0 }, voiced: false },
+  { detail: { hook: 'onStunStart', t: 0 }, voiced: true },
   // 9747573 src/exp/bossFxV2.ts:165
   { detail: { hook: 'onVictoryStart', t: 0 }, voiced: true },
   // 9747573 src/exp/bossFxV2.ts:191
   { detail: { hook: 'onVictoryPeak', t: 0.45 }, voiced: true },
 ] as const;
 function setup() {
+  const clock = { currentTime: 0 };
   const target = new EventTarget();
-  const audio = new SfxV2({ ctx: null, master: null, muted: false }, target);
+  const audio = new SfxV2({ ctx: clock as AudioContext, master: null, muted: false }, target);
   // Spy only the WebAudio scheduling boundary; exercise real listeners and existing plans.
   const run = vi.spyOn(audio as unknown as { run(tag: string, voices: unknown[]): void }, 'run').mockImplementation(() => {});
   const emit = (name: string, detail: unknown) => target.dispatchEvent(new CustomEvent(name, { detail }));
-  return { audio, run, emit };
+  return { audio, run, emit, clock };
 }
 describe('pinned VFX and boss hook contract', () => {
   it.each(fxFixtures)('VFX $detail.effect / $detail.phase => $tag', ({ detail, tag }) => {
@@ -164,3 +165,48 @@ describe('pinned VFX and boss hook contract', () => {
     audio.dispose();
   });
 });
+
+ afterEach(() => vi.unstubAllGlobals());
+ describe('DES-024 meteor presentation', () => {
+   const phases = [['anticipation', 0], ['buildup', 4], ['release', 10], ['peak', 28], ['sustain', 29], ['dissipation', 96]] as const;
+   it.each([['anticipation', 0], ['release', 10], ['peak', 28]] as const)('first anchor %s uses absolute visual ticks', (phase, offset) => {
+     vi.stubGlobal('location', { search: '?fx=v2&sfx=v2' });
+     const {audio,run,emit}=setup();
+     emit('synes-fx-phase', {effect:'skill2',phase,tick:300+offset,x:1,z:2});
+     expect(run).toHaveBeenCalledTimes(1);
+     const [tag,voices,gap,origin] = run.mock.calls[0] as unknown as [string, ReturnType<typeof meteorAPlan>, number, number];
+     expect(tag).toBe('meteor-hook'); expect(gap).toBe(0); expect(origin).toBeCloseTo(-offset/30);
+     expect([...new Set(voices.filter(v=>v.ph==='impact').map(v=>Math.round(v.t*30)))]).toEqual([...METEOR_A_IMPACT_TICKS]);
+     expect(voices).toEqual(scaleVoices(meteorAPlan().filter(v=>v.t>=offset/30-1e-9),gainFor('meteorA')));
+     audio.dispose();
+   });
+   it('repeated phases never restart, and a new cast still plays', () => {
+     vi.stubGlobal('location', { search: '?fx=v2&sfx=v2' });
+     const {audio,run,emit,clock}=setup();
+     for(let repeat=0;repeat<3;repeat++) for(const [phase,offset] of phases) {
+       clock.currentTime = 10 + offset / 30 + repeat * 0.017;
+       emit('synes-fx-phase',{effect:'skill2',phase,tick:300+offset,x:0,z:0});
+     }
+     expect(run).toHaveBeenCalledTimes(1);
+     expect((run.mock.calls[0] as unknown[])[3]).toBe(10);
+     emit('synes-fx-phase',{effect:'skill2',phase:'anticipation',tick:600,x:0,z:0});
+     expect(run).toHaveBeenCalledTimes(2);audio.dispose();
+   });
+   it('ignores unknown meteor phases and non-finite ticks',()=>{
+     vi.stubGlobal('location',{search:'?fx=v2&sfx=v2'}); const {audio,run,emit}=setup();
+     for(const phase of ['toString','__proto__','unknown']) emit('synes-fx-phase',{effect:'skill2',phase,tick:0});
+     for(const tick of [undefined,NaN,Infinity]) emit('synes-fx-phase',{effect:'skill2',phase:'anticipation',tick});
+     expect(run).not.toHaveBeenCalled();audio.dispose();
+   });
+   it.each(['?sfx=v2','?fx=v2',''])('requires both flags (%s)',search=>{
+     vi.stubGlobal('location',{search}); const {audio,run,emit}=setup();
+     emit('synes-fx-phase',{effect:'skill2',phase:'anticipation',tick:0});
+     expect(run).not.toHaveBeenCalled();audio.dispose();
+   });
+   it('keeps Crescent Cut sim voices and ignores the other sim presentation actions',()=>{
+     vi.stubGlobal('location',{search:'?fx=v2&sfx=v2'}); const {audio,run,emit}=setup();
+     audio.skillStart(2);audio.skillHit(2);
+     for(const {detail} of fxFixtures.filter(f=>!['ult','skill2'].includes(f.detail.effect))) emit('synes-fx-phase',detail);
+     expect(run.mock.calls.map(c=>c[0])).toEqual(['skillStart','skillHit2']);audio.dispose();
+   });
+ });

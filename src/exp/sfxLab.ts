@@ -85,7 +85,7 @@ const CFGS: { id: CfgId; label: string; mix: Mix; duck: boolean }[] = [
 async function renderPlayer(vs: readonly Voice[], len: number, start: number, cfg: { mix: Mix; duck: boolean }, duckAt: number, teleMs: number): Promise<Float32Array> {
   const ctx = new OfflineAudioContext(1, Math.ceil(len * SC_SR), SC_SR), master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
   const bus = makeBus(ctx, master, { mix: cfg.mix, reverb: 'long' }); if (cfg.duck) applyDuck(bus, duckAt, teleMs);
-  playVoices(ctx, bus, vs, start, [], 1e9);
+  playVoices(ctx, bus, vs, start, [], VOICE_CAP);
   return (await ctx.startRendering()).getChannelData(0).slice();
 }
 /** the legacy warn is not on the v2 bus (straight to master), so mix = warn + player exactly. The player's loudest moment is aligned to 0.1 s after the warn starts (worst case). */
@@ -103,6 +103,7 @@ export async function renderScenario(id: string, heavy: boolean, teleMs = 900) {
     const L = levels(player), inWin = levels(player.subarray(a, b)), cl = warnClarity(warn, player, SC_SR, band[0], band[1], a, b);
     cfgs.push({ id: c.id, label: c.label, playerPeakDbFS: +L.peakDb.toFixed(2), playerRmsInWarnWindowDbFS: +inWin.rmsDb.toFixed(2), playerPeakInWarnWindowDbFS: +inWin.peakDb.toFixed(2),
       warnToPlayerBandDb: +cl.ratioDb.toFixed(2), warnToPlayerWorstFrameBandDb: +cl.worstFrameDb.toFixed(2), warnToPlayerWholeBandDb: +cl.wholeBandDb.toFixed(2), mixPeakDbFS: +levels(mix).peakDb.toFixed(2),
+      des024Bands: [[440, 700], [170, 220]].map(([lo, hi]) => ({ hz: [lo, hi], ...warnClarity(warn, player, SC_SR, lo, hi, a, b) })),
       mixWav: b64(encodeWav(mix, SC_SR)), playerWav: b64(encodeWav(player, SC_SR)) });
   }
   return { id, heavy, teleMs, sr: SC_SR, warnStartS: +wStart.toFixed(3), playerStartS: +pStart.toFixed(3), playerLoudestAtS: +tp.toFixed(3), durationS: +total.toFixed(2), warnBandHz: band, warnPeakDbFS: +wL.peakDb.toFixed(2),
@@ -177,12 +178,12 @@ export function openSfxLab(host: Sfx) {
     const off = await renderPlan(vs, { mix: bus.mix }), tp = Math.max(0, peakIndex(off) / SR - 0.01), t = c.currentTime + 0.1, wAt = Math.max(t, t + tp - 0.1), pAt = wAt + 0.1 - tp;
     setTimeout(() => { host.warn(heavy); v2.duck(900); }, Math.max(0, (wAt - c.currentTime) * 1000)); playVoices(c, bus, vs, Math.max(c.currentTime + 0.01, pAt), [], VOICE_CAP, id);
   };
-  for (const id of ['atk3', 'crit3', 'skill1', 'skill2', 'skill3', 'ultimate', 'meteorA']) for (const heavy of [false, true]) sw.append(btn(`${id} + warn ${heavy ? 'หนัก' : 'เบา'}`, () => { void overlap(id, heavy); }));
+  for (const id of ['atk3', 'crit3', 'skill1', 'skill2', 'skill3', 'ultimate', 'meteorA', 'stun']) for (const heavy of [false, true]) sw.append(btn(`${id} + warn ${heavy ? 'หนัก' : 'เบา'}`, () => { void overlap(id, heavy); }));
   // S4: synthetic presentation events (the real producers live on other lanes): the same window events the VFX / boss presentation will fire
   const hk = document.createElement('div'); hk.style.cssText = 'margin:10px 0;padding:10px;border:1px solid #334;border-radius:8px'; root.append(hk); hk.append('hook สังเคราะห์ (synes-fx-phase / synes-bossfx-hook): ');
   const fx = (effect: string, phase: string) => () => dispatchEvent(new CustomEvent('synes-fx-phase', { detail: { effect, phase, tick: 0, x: 0, z: 0 } }));
   const bh = (hook: string) => () => dispatchEvent(new CustomEvent('synes-bossfx-hook', { detail: { hook, t: 0 } }));
-  for (const [l, f] of [['ult anticipation', fx('ult', 'anticipation')], ['ult peak', fx('ult', 'peak')], ['skill2 anticipation (ignored: sim voiced)', fx('skill2', 'anticipation')], ['boss intro start', bh('onIntroStart')], ['boss intro peak', bh('onIntroPeak')], ['boss phase shift', bh('onPhaseShift')], ['victory start', bh('onVictoryStart')], ['victory peak', bh('onVictoryPeak')], ['boss stun (ignored: no sound)', bh('onStunStart')]] as [string, () => void][]) hk.append(btn(l, f));
+  for (const [l, f] of [['ult anticipation', fx('ult', 'anticipation')], ['ult peak', fx('ult', 'peak')], ['skill2 meteor hook (fx=v2&sfx=v2)', fx('skill2', 'anticipation')], ['boss intro start', bh('onIntroStart')], ['boss intro peak', bh('onIntroPeak')], ['boss phase shift', bh('onPhaseShift')], ['victory start', bh('onVictoryStart')], ['victory peak', bh('onVictoryPeak')], ['boss stun crystal candidate', bh('onStunStart')]] as [string, () => void][]) hk.append(btn(l, f));
   // meteor timeline: N impacts, variant, with a moving phase bar
   const mt = document.createElement('div'); mt.style.cssText = 'margin:12px 0;padding:10px;border:1px solid #334;border-radius:8px'; root.append(mt);
   const sel = document.createElement('select'); for (const v of ['A', 'B', 'C']) sel.add(new Option(v === DEFAULT_METEOR_VARIANT ? `variant ${v} (หลัก)` : `variant ${v}`, v)); sel.style.cssText = css;

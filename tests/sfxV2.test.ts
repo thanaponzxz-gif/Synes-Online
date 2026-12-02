@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { admit, attackPlan, bossPlan, DEFAULT_METEOR_VARIANT, dodgePlan, envPoints, evenImpacts, gainFor, isBossHook, meteorPlan, MIXES, mixFromQuery, PLAYER_GAIN, peakVoices, phaseSpans, planDuration, reverbFromQuery, REVERB_SECONDS, skillPlan, SOUND_LIST, ULT_CLIMAX_T, ultimatePlan, voiceCount } from '../src/exp/sfxV2Plan.ts';
+import { stunPlan, STUN_SOUND, METEOR_A_IMPACT_TICKS, meteorAPlan, admit, attackPlan, bossPlan, DEFAULT_METEOR_VARIANT, dodgePlan, envPoints, evenImpacts, gainFor, isBossHook, meteorPlan, MIXES, mixFromQuery, PLAYER_GAIN, peakVoices, phaseSpans, planDuration, reverbFromQuery, REVERB_SECONDS, skillPlan, SOUND_LIST, ULT_CLIMAX_T, ultimatePlan, voiceCount } from '../src/exp/sfxV2Plan.ts';
 import { bandEnergy, encodeWav, fft, levels, spectrogram, warnClarity } from '../src/exp/sfxV2Analyze.ts';
 
 describe('sfx v2 envelopes', () => {
@@ -193,7 +193,7 @@ describe('REQ-020 r2 S4 presentation hooks (synthetic events)', () => {
   });
   it('boss plans exist for every mapped hook and stay light; unknown names are not hooks', () => {
     for (const h of ['onIntroStart', 'onIntroPeak', 'onPhaseShift', 'onVictoryStart', 'onVictoryPeak'] as const) { const vs = bossPlan(h); expect(isBossHook(h)).toBe(true); expect(vs.length).toBeGreaterThan(0); expect(vs.every((v) => v.t >= 0 && v.d > 0 && v.v <= 0.1), h).toBe(true); expect(peakVoices(vs)).toBeLessThanOrEqual(24); }
-    expect(isBossHook('onStunStart')).toBe(false); expect(isBossHook(3)).toBe(false);
+    expect(isBossHook('onStunStart')).toBe(true); expect(isBossHook(3)).toBe(false);
   });
   const mk = async () => {
     const { SfxV2 } = await import('../src/exp/sfxV2.ts'), { ctx } = fakeCtx(), target = new EventTarget(), v = new SfxV2({ ctx, master: ctx.createGain(), muted: false }, target);
@@ -247,4 +247,18 @@ describe('REQ-020 r2 S5 reverb modes / S1 duck variants (fake WebAudio)', () => 
       if (id === '2') { expect(bus.carve).toBeTruthy(); expect(log2[0][0]).toBe(-8); expect(log2[1][0]).toBe(0); expect(log2[1][1]).toBeCloseTo(2.5); } else expect(bus.carve).toBeNull();
     }
   });
+});
+
+describe('DES-024 plans',()=>{
+ it('pins seven major visual landing ticks from VFX 6aec838',()=>{
+   expect(METEOR_A_IMPACT_TICKS).toEqual([28,37,46,55,64,73,82]);
+   expect([...new Set(meteorAPlan().filter(v=>v.ph==='impact').map(v=>Math.round(v.t*30)))]).toEqual([...METEOR_A_IMPACT_TICKS]);
+ });
+ it('stun is a short dry shiver and crack, under the cap even beside meteor',()=>{
+   const vs=stunPlan();expect(bossPlan('onStunStart')).toEqual(vs);
+   expect(planDuration(vs)+0.03).toBeLessThanOrEqual(0.6);
+   expect(vs.every(v=>!v.send)).toBe(true);
+   expect(vs.filter(v=>v.k==='osc').every(v=>v.f>=STUN_SOUND.shiverHz[0])).toBe(true);
+   expect(peakVoices([...meteorAPlan(),...vs])).toBeLessThanOrEqual(24);
+ });
 });

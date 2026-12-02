@@ -76,7 +76,7 @@ peak สูงสุดของ v2 ลดจาก -18.1 เป็น -22.6 dBF
 | S1 warn ต้องได้ยินก่อนเสียงผู้เล่น (ลดเสียงที่แข่งกันก่อน, ไม่ยกเสียงรวม, ตัวเลือก warn-mix สำหรับฟัง) | DONE (ฝั่งวัดระดับ) · ความได้ยินจริง NOT TESTED | `metrics.json`, `scenarios.json`, ตารางด้านบน, ธง `warnmix=` |
 | S2 duck -5.19 dB / 120 ms เป็นแค่จุดเริ่ม · ตรวจเสียงซ้อน | PARTIAL: จำลองซ้อน 14 ฉาก x 5 ค่า + ชุดฟังพร้อมคู่มือแล้ว; **การฟังโดยมนุษย์ NOT TESTED** | `scenarios.json`, `D-audio/kit/` (41 MB), `kit/HOWTO_LISTEN_TH.md` |
 | S3 Meteor A เป็นค่าเริ่มต้น เก็บ B/C | DONE | `DEFAULT_METEOR_VARIANT`, เทสต์, `wav_sounds/meteor{A,B,C}.wav` |
-| S4 presentation hook (ไม่เพิ่ม sim event) | PARTIAL: contract ตรงกับ source ที่ตรึง commit (QA อิสระตรวจ 14 รายการ) แต่ **เสียง meteor (meteorPlan / Meteor A) ไม่มีตัวกระตุ้นแล้วใน build รวม** เพราะ VFX v2 ส่งพายุเป็น `skill2` ซึ่งถือว่า sim ให้เสียงแล้ว (รอทีม A) · ult anticipation → charge, peak → climax; skill2/storm timeline ไม่เล่นซ้ำ sim; boss 5 เสียงเดิม, stun รอทีม A · ยังไม่ได้ทดสอบ runtime ข้าม branch | `tests/sfxV2Hooks.test.ts` (46 VFX + 6 boss fixtures), ดู Hook contract ด้านล่าง |
+| S4 presentation hook (ไม่เพิ่ม sim event) | PARTIAL: DES-024 ผูก skill2 → Meteor A ตาม 7 จังหวะหลัก และ onStunStart → crystal shiver/crack; คง Crescent Cut จาก sim; ยังรอฟังจริงและทดสอบร่วมกับภาพ | tests/sfxV2Hooks.test.ts, ส่วน DES-024 ด้านล่าง |
 | S5 เทียบ Convolver 1.3 s / สั้น / dry | DONE (วัด CPU + ระดับ + WAV); ค่าเริ่มต้นไม่เปลี่ยน; **ตัดสินจากการฟัง NOT TESTED** · มือถือ NOT TESTED | `reverb-bench.json`, `reverb-levels.json`, `D-audio/reverb/` |
 | §9 ข้อ 5 ตัวอย่าง WAV + บันทึกเสียงซิงก์กับภาพ | DONE (WAV) · PARTIAL (ตัวบันทึก `av-record.mjs` พร้อมและพิสูจน์แล้ว แต่ยังไม่มีคลิป VFX/boss ซิงก์จริง: รอ PM รวม branch) | `D-audio/wav_sounds/`, `D-audio/av/` |
 
@@ -155,3 +155,18 @@ Boss ใช้ชื่อ event จาก `bossFxCore.ts:158` และส่�
 ไม่พบ effect `meteor` หรือ `storm`: ลบ alias ที่เดาไว้ ไม่ผูก meteorPlan เข้ากับ skill2; meteor ยังทดลองผ่าน timeline เดิมใน lab ได้ ชื่อ/phase ที่ไม่รู้จักถูกละเว้น · **รอทีม A (เพิ่มโดย PM หลัง QA อิสระ):** พายุ meteor ในภาพคือ effect `skill2` แต่เสียง sim ของ skill2 เดิมคือ Crescent Cut ทีม A ต้องตัดสินว่า skill2 จะเล่น meteorPlan (และเสียง sim เดิมทำอย่างไร) หรือให้เงียบ
 ผล: vitest 805/805 (42 ไฟล์), fixture suite 55/55; typecheck ผ่าน; diff เทียบ `e8322d8` ใน shared/server ว่าง
 PC: ทดสอบหน่วยเท่านั้น; runtime/การฟังยังไม่ได้ทดสอบ · Android / iPhone: ยังไม่ได้ทดสอบ · ข้อเสนอ: PM ตรวจซ้ำและทดสอบร่วม emitter หลังรวม branch
+
+## DES-024 (2026-12-03 · candidate / PARTIAL)
+ส่วนนี้แทนข้อสรุปเดิมด้านบนที่ระบุว่า skill2 และ stun เงียบ ตามคำตัดสิน §4 ของทีม A
+- เปิดทั้ง `?fx=v2` และ `?sfx=v2`: skill2 ใช้ anticipation:0 / release:10 / peak:28 เป็น anchor แรกที่ได้รับ; คำนวณ audio origin = currentTime − offset/30 เพียงครั้งเดียว ไม่ต่อ timer ตาม phase
+- กันซ้ำด้วย cast start tick (= hook.tick − phase offset) + x/z; phase ถัดไปไม่ restart; หากเริ่มที่ release/peak ข้ามเสียงก่อน anchor; เก็บ key ล่าสุด 128 cast
+- VFX 6aec838: field เกิด tick 10, waves ที่ field+18+9*j → จังหวะตกหลัก visual/audio ตรงกัน: 28,37,46,55,64,73,82 (30 Hz)
+- ทุก meteor ใหญ่ในชุดตก tick เดียวกัน; ใช้หนึ่ง impact ต่อชุด ลูกเล็กเป็น seed/tier-dependent รอบ tick หลัก ±2 และ hook ไม่มี seed จึงยังไม่อ้างว่าซิงก์รายลูกเล็ก
+- ไม่เพิ่ม/แก้ sim event และไม่แก้ skillStart/skillHit: Crescent Cut จาก sim ยังอยู่; attack, skill1/3, dodge/perfect hook ยัง ignored
+- onStunStart ใช้ stunPlan: 2349/3136/3951 Hz ห่าง 45 ms ยาว 220 ms gain .025; crack highpass 6500 Hz ที่ .14 s ยาว .055 s gain .018; shard 4698 Hz ที่ .18 s ยาว .32 s gain .012; ไม่มี reverb send; source จบ .50 s (+stop guard .03)
+- ทั้งสองเสียงผ่าน bus, duck เดิมและเพดาน 24 voices; lab มีปุ่มตรงและปุ่มซ้อน warn
+- renderScenario เพิ่ม band 440–700 Hz และ 170–220 Hz (ครอบคลุม 190 Hz), ใช้ warnClarity เดิม; ไม่เปลี่ยน metric band เดิม; scenario renderer ใช้ cap 24 และ headless SwiftShader
+- หลักฐาน/สถานะเรนเดอร์: C:/SYNES_ASSETS/review/req020-r2/D-audio/codex-meteor-stun/REPORT.md (WAV/JSON อยู่นอก repo เท่านั้น)
+- Gate: vitest 815/815, 42 files; typecheck ผ่าน; diff e8322d8 ใน shared/ server/ ว่าง
+- PC: unit tests ผ่าน; การฟังจริงและ runtime ซิงก์ข้าม branch ยังไม่ได้ทดสอบ; Android / iPhone: ยังไม่ได้ทดสอบ
+- หมายเหตุ QA อิสระ (Sonnet medium, ผ่านแบบมีเงื่อนไข): `sfxLab` เปลี่ยนเพดาน voice ของ renderPlayer จาก 1e9 เป็น 24 ตัวเลข scenario ที่วัดก่อนหน้านี้จึงอาจเปลี่ยนเมื่อเรนเดอร์ใหม่ · การวัดว่าไม่กลบ warn (440–700 Hz, 170–220 Hz) ยังไม่ได้รัน (หลักฐาน: `C:/SYNES_ASSETS/review/req020-r2/D-audio/codex-meteor-stun/QA.md`)

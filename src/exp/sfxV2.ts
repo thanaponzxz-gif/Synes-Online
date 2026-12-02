@@ -1,7 +1,7 @@
 // SFX v2 engine: plays the plans of sfxV2Plan.ts on any BaseAudioContext (live game or OfflineAudioContext for the QA renders).
 // Active only with ?sfx=v2 (see main.ts). Own bus: voices -> limiter chain (compressor + tanh clip) -> the game's master gain (0.5).
 // So the v2 level can never exceed what the master allows today. warn()/telegraph/roar/hurt stay legacy (boss warnings stay the loudest cue).
-import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, gainFor, isBossHook, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
+import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, gainFor, isBossHook, meteorAPlan, METEOR_PHASE_TICKS, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
 import type { Interval, Mix, MeteorOpts, ReverbMode, Voice } from './sfxV2Plan.ts';
 
 /** v2 bus trim: keeps every v2 player sound at or below its legacy counterpart's level (legacy warn peaks at about -27 dBFS, so it stays the clearest cue) */
@@ -95,7 +95,7 @@ export function playVoices(ctx: BaseAudioContext, bus: Bus, voices: readonly Voi
 
 type Host = { ctx: AudioContext | null; master: GainNode | null; muted: boolean };
 export interface PhaseHookDetail { effect: string; phase: string; tick?: number; x?: number; z?: number; }
-/** effect names of `synes-fx-phase` that this file voices. Others are ignored on purpose: the sim already voices the normal attacks/skills/dodges (skill2 = Crescent Cut), so mapping them again would double the sound. */
+/** effect names of `synes-fx-phase` that this file voices. Others are ignored on purpose: the sim already voices the normal attacks/skills/dodges (skill2 = Crescent Cut). DES-024 adds a separate skill2 meteor presentation. */
 export const HOOK_EFFECTS = { ultimate: ['ult'] } as const;
 // 6aec838 fxV2Concepts.ts:57: charge at tick 0, climax at tick 21 (not release at 9).
 const ULT_CHARGE_PHASES = ['anticipation'], ULT_CLIMAX_PHASES = ['peak'];
@@ -104,17 +104,18 @@ const ULT_CHARGE_PHASES = ['anticipation'], ULT_CLIMAX_PHASES = ['peak'];
 export class SfxV2 {
   stats = { calls: 0, scheduled: 0, dropped: 0, hooks: 0, hookIgnored: 0 };
   private duckUntil = 0; private lastStep = 0; private last: Record<string, number> = {}; private active: Interval[] = []; private detach: (() => void) | null = null;
+  private meteorCasts = new Set<string>();
   private host: Host;
   constructor(host: Host, target: EventTarget | null = typeof window !== 'undefined' ? window : null) { this.host = host; if (target) this.attachHooks(target); }
   private bus(): Bus | null {
     const c = this.host.ctx, m = this.host.master; if (!c || !m || this.host.muted) return null;
     return makeBus(c, m);
   }
-  private run(tag: string, vs: Voice[], minGapS = 0): void {
+  private run(tag: string, vs: Voice[], minGapS = 0, origin?: number): void {
     const c = this.host.ctx, b = this.bus(); if (!c || !b) return;
     if (minGapS && c.currentTime - (this.last[tag] ?? -9) < minGapS) return;
     this.last[tag] = c.currentTime;
-    const st = playVoices(c, b, vs, c.currentTime + 0.005, this.active, VOICE_CAP, tag);
+    const st = playVoices(c, b, vs, origin ?? c.currentTime + 0.005, this.active, VOICE_CAP, tag);
     this.stats.calls++; this.stats.scheduled += st.scheduled; this.stats.dropped += st.dropped;
   }
   /** warn-first levels: the player sounds that compete with the legacy warn are scaled down (mix 'r1' = round-1 levels) */
@@ -143,6 +144,20 @@ export class SfxV2 {
   onFxPhase(d: PhaseHookDetail) {
     if (!d || typeof d.effect !== 'string' || typeof d.phase !== 'string') { this.stats.hookIgnored++; return; }
     const c = this.host.ctx; const now = c ? c.currentTime : 0;
+    const q = new URLSearchParams(querySearch());
+    const offset = METEOR_PHASE_TICKS[d.phase];
+    if (d.effect === 'skill2' && q.get('fx') === 'v2' && q.get('sfx') === 'v2' && typeof offset === 'number' && Number.isFinite(d.tick)) {
+      // Derive one cast key and absolute audio origin from any supported anchor.
+      // Later phases never append a new relative delay or restart queued voices.
+      const key = [d.tick! - offset, d.x ?? 0, d.z ?? 0].join(':');
+      if (!this.meteorCasts.has(key)) {
+        this.meteorCasts.add(key);
+        if (this.meteorCasts.size > 128) this.meteorCasts.delete(this.meteorCasts.values().next().value!);
+        const voices = meteorAPlan().filter(v => v.t >= offset / 30 - 1e-9);
+        this.run('meteor-hook', scaleVoices(voices, this.g('meteorA')), 0, now - offset / 30);
+        this.stats.hooks++; return;
+      }
+    }
     if ((HOOK_EFFECTS.ultimate as readonly string[]).includes(d.effect)) {
       if (ULT_CHARGE_PHASES.includes(d.phase) && now - (this.last.hookUltCharge ?? -9) > 3) { this.last.hookUltCharge = now; this.run('ult-charge', scaleVoices(ultimatePlan('charge'), this.g('ultimate'))); this.stats.hooks++; return; }
       if (ULT_CLIMAX_PHASES.includes(d.phase) && now - (this.last.hookUltClimax ?? -9) > 3) { this.last.hookUltClimax = now; this.run('ult-climax', scaleVoices(ultimatePlan('climax'), this.g('ultimate'))); this.stats.hooks++; return; }

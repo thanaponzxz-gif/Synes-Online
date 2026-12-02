@@ -149,6 +149,11 @@ export function skillPlan(slot: number, part: SkillPart = 'full', seed = 7): Voi
 export type MeteorVariant = 'A' | 'B' | 'C'; // A Prismatic Meteor Rain, B Crystal Starfall, C Arcane Storm
 /** S3 (DES-023): Meteor A is the provisional primary; B and C stay selectable */
 export const DEFAULT_METEOR_VARIANT: MeteorVariant = 'A';
+// VFX 6aec838: field at cast+10; seven major waves at field+18+9*j.
+// Small decorative landings depend on a seed/tier absent from the hook.
+export const METEOR_A_IMPACT_TICKS = [28, 37, 46, 55, 64, 73, 82] as const;
+export const METEOR_PHASE_TICKS: Readonly<Record<string, number>> = { anticipation: 0, release: 10, peak: 28 };
+export const meteorAPlan = () => meteorPlan({ impacts: METEOR_A_IMPACT_TICKS.map(t => t / 30), variant: 'A' });
 export interface MeteorOpts { impacts: readonly number[]; variant?: MeteorVariant; tail?: number; seed?: number; }
 const SCALES: Record<MeteorVariant, number[]> = {
   A: [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5],
@@ -232,7 +237,8 @@ const RAW_SOUNDS: { id: string; label: string; plan: () => Voice[]; group: strin
   { id: 'skill1', label: 'สกิล 1 Chime Burst', group: 'สกิล', plan: () => skillPlan(1) },
   { id: 'skill2', label: 'สกิล 2 Crescent Cut', group: 'สกิล', plan: () => skillPlan(2) },
   { id: 'skill3', label: 'สกิล 3 Crystal Break', group: 'สกิล', plan: () => skillPlan(3) },
-  { id: 'meteorA', label: 'Meteor A Prismatic Rain', group: 'Meteor Storm', plan: () => meteorPlan({ impacts: evenImpacts(10), variant: 'A' }) },
+  { id: 'meteorA', label: 'Meteor A Prismatic Rain', group: 'Meteor Storm', plan: meteorAPlan },
+  { id: 'stun', label: 'Stun crystal shiver + crack (candidate)', group: 'Boss', plan: stunPlan },
   { id: 'meteorB', label: 'Meteor B Crystal Starfall', group: 'Meteor Storm', plan: () => meteorPlan({ impacts: evenImpacts(14, 1.0, 2.6), variant: 'B' }) },
   { id: 'meteorC', label: 'Meteor C Arcane Storm', group: 'Meteor Storm', plan: () => meteorPlan({ impacts: evenImpacts(7, 1.1, 3.2), variant: 'C' }) },
   { id: 'ultimate', label: 'Ultimate', group: 'อัลติเมต', plan: () => ultimatePlan() },
@@ -242,9 +248,20 @@ const RAW_SOUNDS: { id: string; label: string; plan: () => Voice[]; group: strin
 ];
 
 // ---------- 8. boss presentation sounds (S4, provisional: played from `synes-bossfx-hook`; the design is team A's to replace) ----------
-export type BossHook = 'onIntroStart' | 'onIntroPeak' | 'onPhaseShift' | 'onVictoryStart' | 'onVictoryPeak';
+/** DES-024 candidate: dry high crystal shivers, then crack; ends at 0.5 s (+0.03 stop guard). */
+export const STUN_SOUND = { shiverHz: [2349, 3136, 3951], shiverGapS: 0.045, shiverDurationS: 0.22,
+  shiverGain: 0.025, crackAtS: 0.14, crackHz: 6500, crackDurationS: 0.055, crackGain: 0.018,
+  shardHz: 4698, shardAtS: 0.18, shardDurationS: 0.32, shardGain: 0.012 } as const;
+export function stunPlan(): Voice[] {
+  const p = STUN_SOUND;
+  return [...p.shiverHz.map((f, i) => osc('buildup', i * p.shiverGapS, p.shiverDurationS, f, p.shiverGain)),
+    noise('impact', p.crackAtS, p.crackDurationS, p.crackHz, p.crackGain, { ft: 'highpass', fq: 0.7 }),
+    osc('dissipation', p.shardAtS, p.shardDurationS, p.shardHz, p.shardGain)];
+}
+export type BossHook = 'onIntroStart' | 'onIntroPeak' | 'onPhaseShift' | 'onVictoryStart' | 'onVictoryPeak' | 'onStunStart';
 export function bossPlan(hook: BossHook): Voice[] {
   switch (hook) {
+    case 'onStunStart': return stunPlan();
     case 'onIntroStart': return [osc('buildup', 0, 1.3, 98, 0.05, { f2: 196, shape: 'swell', w: 'triangle' }), noise('buildup', 0, 1.3, 300, 0.02, { f2: 1600, ft: 'lowpass', fq: 0.8, shape: 'swell' }), bell('anticipation', 0.2, 0.5, 392, 0.025, { send: 0.6 })];
     case 'onIntroPeak': return [osc('impact', 0, 0.5, 65.4, 0.09, { f2: 52 }), bell('peak', 0.01, 1.2, 392, 0.04, { fmR: 2, fmD: 0.35, send: 0.6 }), bell('peak', 0.03, 1.0, 587.33, 0.03, { send: 0.6 }), osc('sustain', 0.05, 1.6, 261.63, 0.02, { shape: 'pad', send: 0.85, pri: 2 })];
     case 'onPhaseShift': return [osc('impact', 0, 0.35, 90, 0.09, { f2: 45 }), bell('release', 0, 0.8, 1174.66, 0.04, { f2: 880, send: 0.6 }), noise('peak', 0, 0.3, 5000, 0.02, { ft: 'highpass', shape: 'swell' }), osc('dissipation', 0.1, 1.1, 1568, 0.012, { send: 0.9, pri: 2 })];
@@ -253,7 +270,7 @@ export function bossPlan(hook: BossHook): Voice[] {
   }
 }
 /** `synes-bossfx-hook` names the boss presentation hook fires (boss presentation lane); anything else is ignored */
-export const isBossHook = (h: unknown): h is BossHook => typeof h === 'string' && ['onIntroStart', 'onIntroPeak', 'onPhaseShift', 'onVictoryStart', 'onVictoryPeak'].includes(h);
+export const isBossHook = (h: unknown): h is BossHook => typeof h === 'string' && ['onIntroStart', 'onIntroPeak', 'onPhaseShift', 'onVictoryStart', 'onVictoryPeak', 'onStunStart'].includes(h);
 
 // ---------- 9. warn-first mix (S1/S2): player effects that compete with the legacy warn are turned down; the warn itself is untouched ----------
 /** gain per sound id applied to every voice of that sound. Found by bisection on the offline render so the peaks land at about: atk3/crit/skill1/skill3 -24.5 dBFS, skill2/meteor -26, ultimate -23 (round 1: up to -18.1), against the legacy warn peak of -27.4 dBFS. Sounds not listed keep gain 1. */
