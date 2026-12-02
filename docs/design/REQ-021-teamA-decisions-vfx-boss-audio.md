@@ -57,6 +57,23 @@
   - ปิด flag แล้วเท่ากับ `main` (calls, tris, sim, event; พิกเซลต่างไม่เกิน 2/255)
 - ข้อสังเกตด้านภาพ (ทีม A ตัดสิน V6): หลังแก้ blend Meteor A เป็นลำแสงมิ้นต์โปร่ง ไม่เบลอชมพูแล้ว แต่ภาพรวมจางลง
 
+**หลักฐาน GPU จริงที่ค้าง (QA รอบ 4, Sonnet, `8944366`, RTX 3060 Ti):** `C:/SYNES_ASSETS/review/req020-r2/A-vfx/qa-r4-gpu/QA_REPORT.md`
+- ผ่าน:
+  - restart 6 รอบ: geometry, texture และ program คงที่ ไม่มี error
+  - px ทั้ง Low, Medium และ High: 91/91
+  - timing: sim และ hit เหมือนตอนปิด flag
+  - งบ High: +1 call ต่อเฟรม
+  - kit sheet และ frames
+- **V8 ที่ High** (เพิ่งวัดครั้งแรก):
+  - ชั้น 2 = 0
+  - ชั้น 3 สูงสุด: ทุ่ง skill2A 2 / 2B 3 / 2C 4 px, ทราย skill2A 2 px, บอส 0
+- **ข้อมูลใหม่ให้ทีม A ตัดสิน (V2/V8):** ทราย High ult tick 55 มีพิกเซลวงเตือนที่ยังอยู่ในสีสงวนเหลือ 85.8% (`teleBandKept` 0.8576)
+  - ค่าเฉลี่ยการเปลี่ยนสีในวงเตือนแค่ 0.45 ระดับ
+  - ฉากอื่นที่ High ยังเหลือ ≥ 96.5%
+  - ยังไม่มีเกณฑ์ตัวเลขสำหรับค่านี้
+- `gone` 158 px (ทราย High skill2A) คือสีสงวนของฉากที่อยู่**นอก**วงเตือนแล้วถูกเอฟเฟกต์ทับ **ไม่ใช่วงเตือนหาย** (PM ตรวจจากสูตรใน `tools/qa/fx-v2-r2.mjs` แล้ว)
+- ยังไม่ได้ทดสอบ: วิดีโอเวลาจริงบน GPU (กำลังทำด้วยการจับภาพแบบ screencast ซึ่งไม่ต้องดาวน์โหลดอะไร), Android, iPhone, FPS บนจอจริง
+
 ## 2. Boss Presentation (`lane/boss-fx-v2` @ `9747573`)
 **ที่มา:**
 - README ผู้ทำ: `docs/qa/w2-g-bossfx-r2/README.md` บน branch
