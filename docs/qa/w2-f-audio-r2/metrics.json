@@ -1,0 +1,676 @@
+{
+ "sampleRate": 22050,
+ "masterGain": 0.5,
+ "voiceCap": 24,
+ "defaultMeteor": "A",
+ "sounds": [
+  {
+   "id": "atk1",
+   "label": "ตี 1",
+   "group": "โจมตีปกติ",
+   "gain": 1,
+   "r1PeakDbFS": -25.6,
+   "r1RmsDbFS": -45.41,
+   "durationS": 0.26,
+   "voices": 4,
+   "oscillators": 5,
+   "peakConcurrent": 3,
+   "peakDbFS": -25.6,
+   "rmsDbFS": -45.41,
+   "phases": {
+    "anticipation": [
+     0,
+     0.06
+    ],
+    "release": [
+     0,
+     0.1
+    ],
+    "impact": [
+     0.1,
+     0.26
+    ]
+   },
+   "wavBytes": 22536,
+   "vsLegacyWarnPeakDb": 1.75,
+   "r1VsLegacyWarnPeakDb": 1.75
+  },
+  {
+   "id": "atk2",
+   "label": "ตี 2",
+   "group": "โจมตีปกติ",
+   "gain": 1,
+   "r1PeakDbFS": -24.3,
+   "r1RmsDbFS": -43.42,
+   "durationS": 0.34,
+   "voices": 4,
+   "oscillators": 5,
+   "peakConcurrent": 4,
+   "peakDbFS": -24.3,
+   "rmsDbFS": -43.42,
+   "phases": {
+    "anticipation": [
+     0,
+     0.06
+    ],
+    "release": [
+     0,
+     0.125
+    ],
+    "impact": [
+     0.11,
+     0.34
+    ]
+   },
+   "wavBytes": 26064,
+   "vsLegacyWarnPeakDb": 3.05,
+   "r1VsLegacyWarnPeakDb": 3.05
+  },
+  {
+   "id": "atk3",
+   "label": "ตี 3 (จบคอมโบ)",
+   "group": "โจมตีปกติ",
+   "gain": 0.4,
+   "r1PeakDbFS": -18.57,
+   "r1RmsDbFS": -40.44,
+   "durationS": 0.66,
+   "voices": 7,
+   "oscillators": 9,
+   "peakConcurrent": 7,
+   "peakDbFS": -24.4,
+   "rmsDbFS": -46.73,
+   "phases": {
+    "anticipation": [
+     0,
+     0.06
+    ],
+    "release": [
+     0,
+     0.15
+    ],
+    "impact": [
+     0.14,
+     0.44
+    ],
+    "sustain": [
+     0.16,
+     0.66
+    ],
+    "peak": [
+     0.14,
+     0.26
+    ]
+   },
+   "wavBytes": 40176,
+   "vsLegacyWarnPeakDb": 2.95,
+   "r1VsLegacyWarnPeakDb": 8.78
+  },
+  {
+   "id": "crit1",
+   "label": "คริ (ตี 1)",
+   "group": "โจมตีปกติ",
+   "gain": 0.75,
+   "r1PeakDbFS": -22.3,
+   "r1RmsDbFS": -44.09,
+   "durationS": 0.58,
+   "voices": 8,
+   "oscillators": 9,
+   "peakConcurrent": 7,
+   "peakDbFS": -24.64,
+   "rmsDbFS": -46.35,
+   "phases": {
+    "anticipation": [
+     0,
+     0.06
+    ],
+    "release": [
+     0,
+     0.1
+    ],
+    "impact": [
+     0.1,
+     0.26
+    ],
+    "peak": [
+     0.1,
+     0.22
+    ],
+    "sustain": [
+     0.1,
+     0.58
+    ]
+   },
+   "wavBytes": 36648,
+   "vsLegacyWarnPeakDb": 2.71,
+   "r1VsLegacyWarnPeakDb": 5.05
+  },
+  {
+   "id": "crit3",
+   "label": "คริ (ตี 3)",
+   "group": "โจมตีปกติ",
+   "gain": 0.35,
+   "r1PeakDbFS": -18.16,
+   "r1RmsDbFS": -40.07,
+   "durationS": 0.66,
+   "voices": 11,
+   "oscillators": 13,
+   "peakConcurrent": 11,
+   "peakDbFS": -24.23,
+   "rmsDbFS": -46.95,
+   "phases": {
+    "anticipation": [
+     0,
+     0.06
+    ],
+    "release": [
+     0,
+     0.15
+    ],
+    "impact": [
+     0.14,
+     0.44
+    ],
+    "sustain": [
+     0.14,
+     0.66
+    ],
+    "peak": [
+     0.14,
+     0.26
+    ]
+   },
+   "wavBytes": 40176,
+   "vsLegacyWarnPeakDb": 3.12,
+   "r1VsLegacyWarnPeakDb": 9.19
+  },
+  {
+   "id": "dodge",
+   "label": "หลบ",
+   "group": "หลบ",
+   "gain": 1,
+   "r1PeakDbFS": -28.87,
+   "r1RmsDbFS": -48.83,
+   "durationS": 0.24,
+   "voices": 3,
+   "oscillators": 3,
+   "peakConcurrent": 3,
+   "peakDbFS": -28.87,
+   "rmsDbFS": -48.83,
+   "phases": {
+    "release": [
+     0,
+     0.24
+    ],
+    "peak": [
+     0.04,
+     0.2
+    ]
+   },
+   "wavBytes": 21654,
+   "vsLegacyWarnPeakDb": -1.52,
+   "r1VsLegacyWarnPeakDb": -1.52
+  },
+  {
+   "id": "perfect",
+   "label": "หลบเพอร์เฟกต์",
+   "group": "หลบ",
+   "gain": 1,
+   "r1PeakDbFS": -24.3,
+   "r1RmsDbFS": -41.18,
+   "durationS": 1.2,
+   "voices": 8,
+   "oscillators": 11,
+   "peakConcurrent": 10,
+   "peakDbFS": -24.3,
+   "rmsDbFS": -41.18,
+   "phases": {
+    "release": [
+     0,
+     0.24
+    ],
+    "peak": [
+     0.04,
+     0.94
+    ],
+    "sustain": [
+     0.08,
+     0.68
+    ],
+    "dissipation": [
+     0.3,
+     1.2
+    ]
+   },
+   "wavBytes": 63990,
+   "vsLegacyWarnPeakDb": 3.05,
+   "r1VsLegacyWarnPeakDb": 3.05
+  },
+  {
+   "id": "skill1",
+   "label": "สกิล 1 Chime Burst",
+   "group": "สกิล",
+   "gain": 0.55,
+   "r1PeakDbFS": -20.33,
+   "r1RmsDbFS": -36.94,
+   "durationS": 1.283,
+   "voices": 12,
+   "oscillators": 18,
+   "peakConcurrent": 15,
+   "peakDbFS": -24.74,
+   "rmsDbFS": -41.72,
+   "phases": {
+    "buildup": [
+     0,
+     0.333
+    ],
+    "anticipation": [
+     0,
+     0.333
+    ],
+    "release": [
+     0.333,
+     0.883
+    ],
+    "peak": [
+     0.363,
+     1.283
+    ],
+    "impact": [
+     0.333,
+     0.473
+    ],
+    "sustain": [
+     0.383,
+     1.183
+    ],
+    "dissipation": [
+     0.683,
+     1.183
+    ]
+   },
+   "wavBytes": 67664,
+   "vsLegacyWarnPeakDb": 2.61,
+   "r1VsLegacyWarnPeakDb": 7.02
+  },
+  {
+   "id": "skill2",
+   "label": "สกิล 2 Crescent Cut",
+   "group": "สกิล",
+   "gain": 0.9,
+   "r1PeakDbFS": -25.64,
+   "r1RmsDbFS": -44.48,
+   "durationS": 0.85,
+   "voices": 7,
+   "oscillators": 8,
+   "peakConcurrent": 5,
+   "peakDbFS": -26.47,
+   "rmsDbFS": -45.31,
+   "phases": {
+    "anticipation": [
+     0,
+     0.2
+    ],
+    "release": [
+     0.2,
+     0.42
+    ],
+    "peak": [
+     0.2,
+     0.44
+    ],
+    "impact": [
+     0.32,
+     0.67
+    ],
+    "sustain": [
+     0.35,
+     0.85
+    ],
+    "dissipation": [
+     0.45,
+     0.75
+    ]
+   },
+   "wavBytes": 48556,
+   "vsLegacyWarnPeakDb": 0.88,
+   "r1VsLegacyWarnPeakDb": 1.71
+  },
+  {
+   "id": "skill3",
+   "label": "สกิล 3 Crystal Break",
+   "group": "สกิล",
+   "gain": 0.6,
+   "r1PeakDbFS": -20.8,
+   "r1RmsDbFS": -40.93,
+   "durationS": 1.227,
+   "voices": 25,
+   "oscillators": 25,
+   "peakConcurrent": 10,
+   "peakDbFS": -24.92,
+   "rmsDbFS": -44.95,
+   "phases": {
+    "buildup": [
+     0,
+     0.5
+    ],
+    "anticipation": [
+     0,
+     0.5
+    ],
+    "release": [
+     0.504,
+     0.687
+    ],
+    "peak": [
+     0.507,
+     0.714
+    ],
+    "impact": [
+     0.5,
+     1.046
+    ],
+    "dissipation": [
+     0.732,
+     1.227
+    ]
+   },
+   "wavBytes": 65172,
+   "vsLegacyWarnPeakDb": 2.43,
+   "r1VsLegacyWarnPeakDb": 6.55
+  },
+  {
+   "id": "meteorA",
+   "label": "Meteor A Prismatic Rain",
+   "group": "Meteor Storm",
+   "gain": 0.65,
+   "r1PeakDbFS": -22.63,
+   "r1RmsDbFS": -38.49,
+   "durationS": 5.55,
+   "voices": 54,
+   "oscillators": 65,
+   "peakConcurrent": 9,
+   "peakDbFS": -26.22,
+   "rmsDbFS": -42.11,
+   "phases": {
+    "anticipation": [
+     0,
+     0.3
+    ],
+    "buildup": [
+     0,
+     1
+    ],
+    "release": [
+     0.9,
+     1
+    ],
+    "impact": [
+     1,
+     4.26
+    ],
+    "peak": [
+     1,
+     4.15
+    ],
+    "dissipation": [
+     1.02,
+     5.55
+    ],
+    "sustain": [
+     1,
+     5.4
+    ]
+   },
+   "wavBytes": 255826,
+   "vsLegacyWarnPeakDb": 1.13,
+   "r1VsLegacyWarnPeakDb": 4.72
+  },
+  {
+   "id": "meteorB",
+   "label": "Meteor B Crystal Starfall",
+   "group": "Meteor Storm",
+   "gain": 0.65,
+   "r1PeakDbFS": -22.73,
+   "r1RmsDbFS": -38.44,
+   "durationS": 5.15,
+   "voices": 71,
+   "oscillators": 86,
+   "peakConcurrent": 9,
+   "peakDbFS": -26.3,
+   "rmsDbFS": -42.06,
+   "phases": {
+    "anticipation": [
+     0,
+     0.3
+    ],
+    "buildup": [
+     0,
+     1
+    ],
+    "release": [
+     0.9,
+     1
+    ],
+    "impact": [
+     1,
+     3.78
+    ],
+    "peak": [
+     1,
+     3.55
+    ],
+    "dissipation": [
+     1.02,
+     5.15
+    ],
+    "sustain": [
+     1,
+     5
+    ]
+   },
+   "wavBytes": 238186,
+   "vsLegacyWarnPeakDb": 1.05,
+   "r1VsLegacyWarnPeakDb": 4.62
+  },
+  {
+   "id": "meteorC",
+   "label": "Meteor C Arcane Storm",
+   "group": "Meteor Storm",
+   "gain": 0.55,
+   "r1PeakDbFS": -21.18,
+   "r1RmsDbFS": -38.98,
+   "durationS": 5.85,
+   "voices": 41,
+   "oscillators": 49,
+   "peakConcurrent": 9,
+   "peakDbFS": -26.08,
+   "rmsDbFS": -44.01,
+   "phases": {
+    "anticipation": [
+     0,
+     0.3
+    ],
+    "buildup": [
+     0,
+     1.1
+    ],
+    "release": [
+     1,
+     1.1
+    ],
+    "impact": [
+     1.1,
+     4.56
+    ],
+    "peak": [
+     1.1,
+     4.45
+    ],
+    "dissipation": [
+     1.12,
+     5.85
+    ],
+    "sustain": [
+     1.1,
+     5.7
+    ]
+   },
+   "wavBytes": 269056,
+   "vsLegacyWarnPeakDb": 1.27,
+   "r1VsLegacyWarnPeakDb": 6.17
+  },
+  {
+   "id": "ultimate",
+   "label": "Ultimate",
+   "group": "อัลติเมต",
+   "gain": 0.45,
+   "r1PeakDbFS": -18.14,
+   "r1RmsDbFS": -35.58,
+   "durationS": 3.75,
+   "voices": 27,
+   "oscillators": 39,
+   "peakConcurrent": 19,
+   "peakDbFS": -22.58,
+   "rmsDbFS": -41.95,
+   "phases": {
+    "anticipation": [
+     0,
+     0.51
+    ],
+    "buildup": [
+     0,
+     1.47
+    ],
+    "release": [
+     1.28,
+     1.42
+    ],
+    "impact": [
+     1.45,
+     2
+    ],
+    "peak": [
+     1.45,
+     3.05
+    ],
+    "sustain": [
+     1.55,
+     3.45
+    ],
+    "dissipation": [
+     2.25,
+     3.75
+    ]
+   },
+   "wavBytes": 176444,
+   "vsLegacyWarnPeakDb": 4.77,
+   "r1VsLegacyWarnPeakDb": 9.21
+  },
+  {
+   "id": "ui_tap",
+   "label": "UI tap",
+   "group": "UI",
+   "gain": 1,
+   "r1PeakDbFS": -39.08,
+   "r1RmsDbFS": -58.24,
+   "durationS": 0.07,
+   "voices": 1,
+   "oscillators": 2,
+   "peakConcurrent": 2,
+   "peakDbFS": -39.08,
+   "rmsDbFS": -58.24,
+   "phases": {
+    "impact": [
+     0,
+     0.07
+    ]
+   },
+   "wavBytes": 14156,
+   "vsLegacyWarnPeakDb": -11.73,
+   "r1VsLegacyWarnPeakDb": -11.73
+  },
+  {
+   "id": "ui_confirm",
+   "label": "UI confirm",
+   "group": "UI",
+   "gain": 1,
+   "r1PeakDbFS": -29.4,
+   "r1RmsDbFS": -45.51,
+   "durationS": 0.37,
+   "voices": 2,
+   "oscillators": 4,
+   "peakConcurrent": 4,
+   "peakDbFS": -29.4,
+   "rmsDbFS": -45.51,
+   "phases": {
+    "impact": [
+     0,
+     0.37
+    ]
+   },
+   "wavBytes": 27386,
+   "vsLegacyWarnPeakDb": -2.05,
+   "r1VsLegacyWarnPeakDb": -2.05
+  },
+  {
+   "id": "ui_cancel",
+   "label": "UI cancel",
+   "group": "UI",
+   "gain": 1,
+   "r1PeakDbFS": -31.56,
+   "r1RmsDbFS": -50.31,
+   "durationS": 0.24,
+   "voices": 2,
+   "oscillators": 2,
+   "peakConcurrent": 2,
+   "peakDbFS": -31.56,
+   "rmsDbFS": -50.31,
+   "phases": {
+    "impact": [
+     0,
+     0.24
+    ]
+   },
+   "wavBytes": 21654,
+   "vsLegacyWarnPeakDb": -4.21,
+   "r1VsLegacyWarnPeakDb": -4.21
+  }
+ ],
+ "legacy": [
+  {
+   "id": "legacy_warn_light",
+   "peakDbFS": -27.35,
+   "rmsDbFS": -44.6
+  },
+  {
+   "id": "legacy_warn_heavy",
+   "peakDbFS": -27.42,
+   "rmsDbFS": -46.04
+  },
+  {
+   "id": "legacy_hit",
+   "peakDbFS": -25.13,
+   "rmsDbFS": -41.47
+  },
+  {
+   "id": "legacy_hit_crit",
+   "peakDbFS": -23.61,
+   "rmsDbFS": -38.79
+  },
+  {
+   "id": "legacy_perfect",
+   "peakDbFS": -19.22,
+   "rmsDbFS": -34.66
+  },
+  {
+   "id": "legacy_skill",
+   "peakDbFS": -19.78,
+   "rmsDbFS": -35.02
+  }
+ ],
+ "legacyWarnPeakDbFS": -27.35,
+ "pageErrors": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "note": "headless PC render (OfflineAudioContext, mono 22.05 kHz, master 0.5); not a mobile result; no human listening"
+}

@@ -1,0 +1,60 @@
+{
+ "url": "http://127.0.0.1:5304/?sfx=v2&start=boss&bot=1&botskills=1",
+ "out": "C:/SYNES_ASSETS/review/req020-r2/D-audio/av/av-test_boss_bot_sfxv2_gpu.webm",
+ "requestedSeconds": 20,
+ "recordedWallSeconds": 22.1,
+ "bytes": 6974364,
+ "bitrateKbps": 2790,
+ "webm": {
+  "video": "VP9",
+  "audio": "Opus",
+  "clusters": 25
+ },
+ "recorder": {
+  "mime": "video/webm;codecs=vp9,opus",
+  "videoTracks": 1,
+  "audioTracks": 1,
+  "canvas": [
+   844,
+   390
+  ],
+  "mixCtxState": "running"
+ },
+ "audio": {
+  "decoded": true,
+  "seconds": 20.1,
+  "sampleRate": 48000,
+  "channels": 2,
+  "peak": 0.1744,
+  "rmsDb": -42.4,
+  "nonSilentFraction": 0.553
+ },
+ "video": {
+  "ok": true,
+  "width": 844,
+  "height": 390,
+  "meanLuma": 107.2,
+  "lumaStd": 39.5,
+  "looksBlank": false
+ },
+ "tap": {
+  "contexts": 1,
+  "taps": 1,
+  "errors": [],
+  "game": {
+   "calls": 53,
+   "scheduled": 194,
+   "dropped": 0,
+   "hooks": 0,
+   "hookIgnored": 0
+  }
+ },
+ "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "viewport": [
+  844,
+  390
+ ],
+ "gpuNote": "PC real GPU (NVIDIA)",
+ "pageErrors": [],
+ "totalWallSeconds": 24.5
+}

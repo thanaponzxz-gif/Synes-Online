@@ -47,3 +47,27 @@ export function spectrogram(s: Float32Array, win = 512, hop = 256): Float32Array
   }
   return rows;
 }
+
+/** energy of s[a..b) (sample indices) between lo and hi Hz, from one Hann-windowed FFT (zero-padded to a power of two) */
+export function bandEnergy(s: Float32Array, sr: number, lo: number, hi: number, a = 0, b = s.length): number {
+  a = Math.max(0, Math.floor(a)); b = Math.min(s.length, Math.floor(b)); const len = b - a; if (len < 8) return 0;
+  let n = 1; while (n < len) n <<= 1; const re = new Float64Array(n), im = new Float64Array(n);
+  for (let i = 0; i < len; i++) re[i] = s[a + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (len - 1)));
+  fft(re, im); let e = 0; const k0 = Math.max(1, Math.floor((lo / sr) * n)), k1 = Math.min(n / 2 - 1, Math.ceil((hi / sr) * n));
+  for (let k = k0; k <= k1; k++) e += re[k] * re[k] + im[k] * im[k];
+  return e / n;
+}
+
+export interface Clarity { warnDb: number; playerDb: number; ratioDb: number; worstFrameDb: number; wholeBandDb: number; }
+/** How much the warn stands out over the (possibly ducked) player sound while the warn sounds: energy in the warn's own band [lo, hi] Hz,
+ *  warn minus player, in dB (positive = warn louder than the player sound in that band). worstFrameDb = the lowest 46 ms frame inside the warn window.
+ *  wholeBandDb = the same ratio over the full spectrum. A sound-level measure only; it does not replace human listening. */
+export function warnClarity(warn: Float32Array, player: Float32Array, sr: number, lo: number, hi: number, a: number, b: number): Clarity {
+  const db = (x: number) => 10 * Math.log10(Math.max(x, 1e-18)), W = bandEnergy(warn, sr, lo, hi, a, b), P = bandEnergy(player, sr, lo, hi, a, b);
+  const fr = Math.max(256, 1 << Math.round(Math.log2(sr * 0.046))); let worst = Infinity;
+  for (let p = Math.floor(a); p + fr <= b; p += fr >> 1) worst = Math.min(worst, db(bandEnergy(warn, sr, lo, hi, p, p + fr)) - db(bandEnergy(player, sr, lo, hi, p, p + fr)));
+  return { warnDb: db(W), playerDb: db(P), ratioDb: db(W) - db(P), worstFrameDb: Number.isFinite(worst) ? worst : db(W) - db(P), wholeBandDb: db(bandEnergy(warn, sr, 20, sr / 2 - 1, a, b)) - db(bandEnergy(player, sr, 20, sr / 2 - 1, a, b)) };
+}
+/** mix of equal-length buffers (the warn goes straight to master, so mix = warn + v2 exactly) */
+export function sumBuffers(a: Float32Array, b: Float32Array): Float32Array { const n = Math.max(a.length, b.length), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = (a[i] ?? 0) + (b[i] ?? 0); return o; }
+export function peakIndex(s: Float32Array): number { let k = 0, m = 0; for (let i = 0; i < s.length; i++) { const a = Math.abs(s[i]); if (a > m) { m = a; k = i; } } return k; }

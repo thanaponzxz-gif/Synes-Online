@@ -9,4 +9,16 @@ for (const flag of ['', '&sfx=v2']) {
   console.log(flag || '(flag off)', JSON.stringify(r), 'errors:', JSON.stringify(errs.filter((e) => !e.includes('404'))));
   await p.close();
 }
+// lab: synthetic presentation hooks (S4), warn+player overlap buttons (S2), live reverb switch (S5), all three warn mixes load without errors
+for (const q of ['', '&warnmix=1', '&warnmix=2', '&warnmix=r1', '&reverb=short', '&reverb=dry']) {
+  const p = await b.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+  await p.goto(`${base}/?sfxlab=1&nokit=1${q}`); await p.waitForFunction(() => window.__sfxLab); await p.getByRole('button', { name: 'ปิดแล็บ' }).waitFor();
+  await p.getByRole('button', { name: 'warn เบา' }).first().click(); // unlocks audio
+  for (const n of ['ult anticipation', 'ult peak', 'meteor anticipation', 'boss intro start', 'boss intro peak', 'boss phase shift', 'victory start', 'victory peak']) await p.getByRole('button', { name: n, exact: true }).click();
+  for (const n of ['atk3 + warn เบา', 'ultimate + warn หนัก', 'meteorA + warn เบา']) await p.getByRole('button', { name: n, exact: true }).click();
+  await p.waitForTimeout(1500);
+  const r = await p.evaluate(() => ({ stats: window.__sfxLab.v2.stats }));
+  console.log('lab', q || '(default)', JSON.stringify(r.stats), 'errors:', JSON.stringify(errs));
+  await p.close();
+}
 await b.close();

@@ -1,0 +1,1014 @@
+{
+ "note": "offline PC render 44.1 kHz mono, master 0.5; warn = legacy sfx.warn (not on the v2 bus); player loudest moment aligned to warn start + 0.1 s; telegraph 900 ms; band ratio = warn minus player energy in the warn band (dB, higher = warn clearer). Sound-level metrics only: NOT human listening.",
+ "scenarios": [
+  {
+   "id": "atk3",
+   "heavy": false,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.096,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.146,
+   "durationS": 1.51,
+   "warnBandHz": [
+    400,
+    700
+   ],
+   "warnPeakDbFS": -27.16,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -18.28,
+     "playerRmsInWarnWindowDbFS": -36.53,
+     "playerPeakInWarnWindowDbFS": -18.28,
+     "warnToPlayerBandDb": 14.07,
+     "warnToPlayerWorstFrameBandDb": 7.87,
+     "warnToPlayerWholeBandDb": -19.01,
+     "mixPeakDbFS": -18.63
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -23.44,
+     "playerRmsInWarnWindowDbFS": -41.65,
+     "playerPeakInWarnWindowDbFS": -23.44,
+     "warnToPlayerBandDb": 19.22,
+     "warnToPlayerWorstFrameBandDb": 13.03,
+     "warnToPlayerWholeBandDb": -13.83,
+     "mixPeakDbFS": -23.7
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.11,
+     "playerRmsInWarnWindowDbFS": -47.89,
+     "playerPeakInWarnWindowDbFS": -29.11,
+     "warnToPlayerBandDb": 26.43,
+     "warnToPlayerWorstFrameBandDb": 20.07,
+     "warnToPlayerWholeBandDb": -7.55,
+     "mixPeakDbFS": -26.63
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -32.99,
+     "playerRmsInWarnWindowDbFS": -51.71,
+     "playerPeakInWarnWindowDbFS": -32.99,
+     "warnToPlayerBandDb": 30.31,
+     "warnToPlayerWorstFrameBandDb": 23.95,
+     "warnToPlayerWholeBandDb": -3.64,
+     "mixPeakDbFS": -26.71
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -35.65,
+     "playerRmsInWarnWindowDbFS": -53.61,
+     "playerPeakInWarnWindowDbFS": -35.65,
+     "warnToPlayerBandDb": 37.38,
+     "warnToPlayerWorstFrameBandDb": 31.46,
+     "warnToPlayerWholeBandDb": -1.77,
+     "mixPeakDbFS": -26.73
+    }
+   ]
+  },
+  {
+   "id": "atk3",
+   "heavy": true,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.096,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.146,
+   "durationS": 1.51,
+   "warnBandHz": [
+    200,
+    400
+   ],
+   "warnPeakDbFS": -27.34,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -18.28,
+     "playerRmsInWarnWindowDbFS": -36.53,
+     "playerPeakInWarnWindowDbFS": -18.28,
+     "warnToPlayerBandDb": -6.71,
+     "warnToPlayerWorstFrameBandDb": -18.47,
+     "warnToPlayerWholeBandDb": -20.47,
+     "mixPeakDbFS": -18.59
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -23.44,
+     "playerRmsInWarnWindowDbFS": -41.65,
+     "playerPeakInWarnWindowDbFS": -23.44,
+     "warnToPlayerBandDb": -1.55,
+     "warnToPlayerWorstFrameBandDb": -13.31,
+     "warnToPlayerWholeBandDb": -15.3,
+     "mixPeakDbFS": -23.92
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.11,
+     "playerRmsInWarnWindowDbFS": -47.89,
+     "playerPeakInWarnWindowDbFS": -29.11,
+     "warnToPlayerBandDb": 4.47,
+     "warnToPlayerWorstFrameBandDb": -7.34,
+     "warnToPlayerWholeBandDb": -9.02,
+     "mixPeakDbFS": -26.83
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -32.99,
+     "playerRmsInWarnWindowDbFS": -51.71,
+     "playerPeakInWarnWindowDbFS": -32.99,
+     "warnToPlayerBandDb": 8.36,
+     "warnToPlayerWorstFrameBandDb": -3.45,
+     "warnToPlayerWholeBandDb": -5.11,
+     "mixPeakDbFS": -26.94
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -35.65,
+     "playerRmsInWarnWindowDbFS": -53.61,
+     "playerPeakInWarnWindowDbFS": -35.65,
+     "warnToPlayerBandDb": 12.78,
+     "warnToPlayerWorstFrameBandDb": 0.06,
+     "warnToPlayerWholeBandDb": -3.24,
+     "mixPeakDbFS": -26.99
+    }
+   ]
+  },
+  {
+   "id": "crit3",
+   "heavy": false,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.096,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.146,
+   "durationS": 1.51,
+   "warnBandHz": [
+    400,
+    700
+   ],
+   "warnPeakDbFS": -27.16,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -18.05,
+     "playerRmsInWarnWindowDbFS": -35.93,
+     "playerPeakInWarnWindowDbFS": -18.05,
+     "warnToPlayerBandDb": 14.45,
+     "warnToPlayerWorstFrameBandDb": 8.21,
+     "warnToPlayerWholeBandDb": -19.87,
+     "mixPeakDbFS": -18.16
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -23.21,
+     "playerRmsInWarnWindowDbFS": -41.05,
+     "playerPeakInWarnWindowDbFS": -23.21,
+     "warnToPlayerBandDb": 19.61,
+     "warnToPlayerWorstFrameBandDb": 13.36,
+     "warnToPlayerWholeBandDb": -14.69,
+     "mixPeakDbFS": -22.97
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.53,
+     "playerRmsInWarnWindowDbFS": -48.13,
+     "playerPeakInWarnWindowDbFS": -29.53,
+     "warnToPlayerBandDb": 27.74,
+     "warnToPlayerWorstFrameBandDb": 21.35,
+     "warnToPlayerWholeBandDb": -7.51,
+     "mixPeakDbFS": -26.72
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -33.41,
+     "playerRmsInWarnWindowDbFS": -51.97,
+     "playerPeakInWarnWindowDbFS": -33.41,
+     "warnToPlayerBandDb": 31.62,
+     "warnToPlayerWorstFrameBandDb": 25.23,
+     "warnToPlayerWholeBandDb": -3.6,
+     "mixPeakDbFS": -26.79
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -35.3,
+     "playerRmsInWarnWindowDbFS": -53.57,
+     "playerPeakInWarnWindowDbFS": -35.3,
+     "warnToPlayerBandDb": 38.72,
+     "warnToPlayerWorstFrameBandDb": 32.76,
+     "warnToPlayerWholeBandDb": -2.09,
+     "mixPeakDbFS": -26.81
+    }
+   ]
+  },
+  {
+   "id": "crit3",
+   "heavy": true,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.096,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.146,
+   "durationS": 1.51,
+   "warnBandHz": [
+    200,
+    400
+   ],
+   "warnPeakDbFS": -27.34,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -18.05,
+     "playerRmsInWarnWindowDbFS": -35.93,
+     "playerPeakInWarnWindowDbFS": -18.05,
+     "warnToPlayerBandDb": -6.25,
+     "warnToPlayerWorstFrameBandDb": -18.03,
+     "warnToPlayerWholeBandDb": -21.34,
+     "mixPeakDbFS": -18.32
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -23.21,
+     "playerRmsInWarnWindowDbFS": -41.05,
+     "playerPeakInWarnWindowDbFS": -23.21,
+     "warnToPlayerBandDb": -1.09,
+     "warnToPlayerWorstFrameBandDb": -12.87,
+     "warnToPlayerWholeBandDb": -16.16,
+     "mixPeakDbFS": -23.26
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.53,
+     "playerRmsInWarnWindowDbFS": -48.13,
+     "playerPeakInWarnWindowDbFS": -29.53,
+     "warnToPlayerBandDb": 5.62,
+     "warnToPlayerWorstFrameBandDb": -6.23,
+     "warnToPlayerWholeBandDb": -8.98,
+     "mixPeakDbFS": -26.95
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -33.41,
+     "playerRmsInWarnWindowDbFS": -51.97,
+     "playerPeakInWarnWindowDbFS": -33.41,
+     "warnToPlayerBandDb": 9.5,
+     "warnToPlayerWorstFrameBandDb": -2.34,
+     "warnToPlayerWholeBandDb": -5.07,
+     "mixPeakDbFS": -27.05
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -35.3,
+     "playerRmsInWarnWindowDbFS": -53.57,
+     "playerPeakInWarnWindowDbFS": -35.3,
+     "warnToPlayerBandDb": 13.93,
+     "warnToPlayerWorstFrameBandDb": 1.17,
+     "warnToPlayerWholeBandDb": -3.55,
+     "mixPeakDbFS": -27.09
+    }
+   ]
+  },
+  {
+   "id": "skill1",
+   "heavy": false,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.297,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.347,
+   "durationS": 2.13,
+   "warnBandHz": [
+    400,
+    700
+   ],
+   "warnPeakDbFS": -27.16,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -21.06,
+     "playerRmsInWarnWindowDbFS": -31.91,
+     "playerPeakInWarnWindowDbFS": -21.06,
+     "warnToPlayerBandDb": -18.7,
+     "warnToPlayerWorstFrameBandDb": -38.41,
+     "warnToPlayerWholeBandDb": -23.2,
+     "mixPeakDbFS": -21.04
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -26.25,
+     "playerRmsInWarnWindowDbFS": -36.99,
+     "playerPeakInWarnWindowDbFS": -26.25,
+     "warnToPlayerBandDb": -13.51,
+     "warnToPlayerWorstFrameBandDb": -33.22,
+     "warnToPlayerWholeBandDb": -18.01,
+     "mixPeakDbFS": -24.21
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -30.82,
+     "playerRmsInWarnWindowDbFS": -41.74,
+     "playerPeakInWarnWindowDbFS": -30.82,
+     "warnToPlayerBandDb": -8.79,
+     "warnToPlayerWorstFrameBandDb": -29.63,
+     "warnToPlayerWholeBandDb": -13.21,
+     "mixPeakDbFS": -25.29
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -34.74,
+     "playerRmsInWarnWindowDbFS": -45.49,
+     "playerPeakInWarnWindowDbFS": -34.74,
+     "warnToPlayerBandDb": -4.88,
+     "warnToPlayerWorstFrameBandDb": -25.7,
+     "warnToPlayerWholeBandDb": -9.29,
+     "mixPeakDbFS": -25.47
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -37.18,
+     "playerRmsInWarnWindowDbFS": -48.15,
+     "playerPeakInWarnWindowDbFS": -37.18,
+     "warnToPlayerBandDb": 0.92,
+     "warnToPlayerWorstFrameBandDb": -19.78,
+     "warnToPlayerWholeBandDb": -6.02,
+     "mixPeakDbFS": -25.57
+    }
+   ]
+  },
+  {
+   "id": "skill1",
+   "heavy": true,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.297,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.347,
+   "durationS": 2.13,
+   "warnBandHz": [
+    200,
+    400
+   ],
+   "warnPeakDbFS": -27.34,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -21.06,
+     "playerRmsInWarnWindowDbFS": -31.91,
+     "playerPeakInWarnWindowDbFS": -21.06,
+     "warnToPlayerBandDb": 1.66,
+     "warnToPlayerWorstFrameBandDb": -5.47,
+     "warnToPlayerWholeBandDb": -24.67,
+     "mixPeakDbFS": -21.05
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -26.25,
+     "playerRmsInWarnWindowDbFS": -36.99,
+     "playerPeakInWarnWindowDbFS": -26.25,
+     "warnToPlayerBandDb": 6.8,
+     "warnToPlayerWorstFrameBandDb": -0.33,
+     "warnToPlayerWholeBandDb": -19.48,
+     "mixPeakDbFS": -25.26
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -30.82,
+     "playerRmsInWarnWindowDbFS": -41.74,
+     "playerPeakInWarnWindowDbFS": -30.82,
+     "warnToPlayerBandDb": 12.33,
+     "warnToPlayerWorstFrameBandDb": 5.02,
+     "warnToPlayerWholeBandDb": -14.67,
+     "mixPeakDbFS": -26.05
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -34.74,
+     "playerRmsInWarnWindowDbFS": -45.49,
+     "playerPeakInWarnWindowDbFS": -34.74,
+     "warnToPlayerBandDb": 16.2,
+     "warnToPlayerWorstFrameBandDb": 8.88,
+     "warnToPlayerWholeBandDb": -10.76,
+     "mixPeakDbFS": -26.18
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -37.18,
+     "playerRmsInWarnWindowDbFS": -48.15,
+     "playerPeakInWarnWindowDbFS": -37.18,
+     "warnToPlayerBandDb": 21.14,
+     "warnToPlayerWorstFrameBandDb": 13.14,
+     "warnToPlayerWholeBandDb": -7.49,
+     "mixPeakDbFS": -26.22
+    }
+   ]
+  },
+  {
+   "id": "skill2",
+   "heavy": false,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.345,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.395,
+   "durationS": 1.7,
+   "warnBandHz": [
+    400,
+    700
+   ],
+   "warnPeakDbFS": -27.16,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -24.52,
+     "playerRmsInWarnWindowDbFS": -40.13,
+     "playerPeakInWarnWindowDbFS": -24.52,
+     "warnToPlayerBandDb": 28.31,
+     "warnToPlayerWorstFrameBandDb": 23.16,
+     "warnToPlayerWholeBandDb": -10.96,
+     "mixPeakDbFS": -23.9
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -29.37,
+     "playerRmsInWarnWindowDbFS": -45.03,
+     "playerPeakInWarnWindowDbFS": -29.65,
+     "warnToPlayerBandDb": 33.45,
+     "warnToPlayerWorstFrameBandDb": 28.32,
+     "warnToPlayerWholeBandDb": -5.84,
+     "mixPeakDbFS": -26.64
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -30.27,
+     "playerRmsInWarnWindowDbFS": -45.87,
+     "playerPeakInWarnWindowDbFS": -30.47,
+     "warnToPlayerBandDb": 34.28,
+     "warnToPlayerWorstFrameBandDb": 29.19,
+     "warnToPlayerWholeBandDb": -5.03,
+     "mixPeakDbFS": -27.01
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -30.27,
+     "playerRmsInWarnWindowDbFS": -49.42,
+     "playerPeakInWarnWindowDbFS": -34.32,
+     "warnToPlayerBandDb": 38.14,
+     "warnToPlayerWorstFrameBandDb": 33.09,
+     "warnToPlayerWholeBandDb": -1.2,
+     "mixPeakDbFS": -27.31
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -30.27,
+     "playerRmsInWarnWindowDbFS": -50.12,
+     "playerPeakInWarnWindowDbFS": -34.26,
+     "warnToPlayerBandDb": 44.37,
+     "warnToPlayerWorstFrameBandDb": 39.15,
+     "warnToPlayerWholeBandDb": -0.69,
+     "mixPeakDbFS": -27.31
+    }
+   ]
+  },
+  {
+   "id": "skill2",
+   "heavy": true,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.345,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.395,
+   "durationS": 1.7,
+   "warnBandHz": [
+    200,
+    400
+   ],
+   "warnPeakDbFS": -27.34,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -24.52,
+     "playerRmsInWarnWindowDbFS": -40.13,
+     "playerPeakInWarnWindowDbFS": -24.52,
+     "warnToPlayerBandDb": 32.64,
+     "warnToPlayerWorstFrameBandDb": 24.16,
+     "warnToPlayerWholeBandDb": -12.43,
+     "mixPeakDbFS": -24.15
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -29.37,
+     "playerRmsInWarnWindowDbFS": -45.03,
+     "playerPeakInWarnWindowDbFS": -29.65,
+     "warnToPlayerBandDb": 37.8,
+     "warnToPlayerWorstFrameBandDb": 29.33,
+     "warnToPlayerWholeBandDb": -7.31,
+     "mixPeakDbFS": -26.86
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -30.27,
+     "playerRmsInWarnWindowDbFS": -45.87,
+     "playerPeakInWarnWindowDbFS": -30.47,
+     "warnToPlayerBandDb": 38.67,
+     "warnToPlayerWorstFrameBandDb": 30.23,
+     "warnToPlayerWholeBandDb": -6.5,
+     "mixPeakDbFS": -27.32
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -30.27,
+     "playerRmsInWarnWindowDbFS": -49.42,
+     "playerPeakInWarnWindowDbFS": -34.32,
+     "warnToPlayerBandDb": 42.55,
+     "warnToPlayerWorstFrameBandDb": 34.13,
+     "warnToPlayerWholeBandDb": -2.67,
+     "mixPeakDbFS": -27.39
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -30.27,
+     "playerRmsInWarnWindowDbFS": -50.12,
+     "playerPeakInWarnWindowDbFS": -34.26,
+     "warnToPlayerBandDb": 49.47,
+     "warnToPlayerWorstFrameBandDb": 41.1,
+     "warnToPlayerWholeBandDb": -2.15,
+     "mixPeakDbFS": -27.38
+    }
+   ]
+  },
+  {
+   "id": "skill3",
+   "heavy": false,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.464,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.514,
+   "durationS": 2.08,
+   "warnBandHz": [
+    400,
+    700
+   ],
+   "warnPeakDbFS": -27.16,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -20.26,
+     "playerRmsInWarnWindowDbFS": -35.8,
+     "playerPeakInWarnWindowDbFS": -20.26,
+     "warnToPlayerBandDb": 16.76,
+     "warnToPlayerWorstFrameBandDb": 10.24,
+     "warnToPlayerWholeBandDb": -17.61,
+     "mixPeakDbFS": -19.79
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -25.31,
+     "playerRmsInWarnWindowDbFS": -39.88,
+     "playerPeakInWarnWindowDbFS": -25.36,
+     "warnToPlayerBandDb": 21.9,
+     "warnToPlayerWorstFrameBandDb": 15.38,
+     "warnToPlayerWholeBandDb": -12.44,
+     "mixPeakDbFS": -21.51
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.43,
+     "playerRmsInWarnWindowDbFS": -43.99,
+     "playerPeakInWarnWindowDbFS": -29.5,
+     "warnToPlayerBandDb": 26.68,
+     "warnToPlayerWorstFrameBandDb": 18.2,
+     "warnToPlayerWholeBandDb": -8.48,
+     "mixPeakDbFS": -23.66
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -29.43,
+     "playerRmsInWarnWindowDbFS": -46.46,
+     "playerPeakInWarnWindowDbFS": -30.05,
+     "warnToPlayerBandDb": 30.54,
+     "warnToPlayerWorstFrameBandDb": 22.12,
+     "warnToPlayerWholeBandDb": -4.58,
+     "mixPeakDbFS": -24.33
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -29.43,
+     "playerRmsInWarnWindowDbFS": -47.04,
+     "playerPeakInWarnWindowDbFS": -30.05,
+     "warnToPlayerBandDb": 37.4,
+     "warnToPlayerWorstFrameBandDb": 28.73,
+     "warnToPlayerWholeBandDb": -3.84,
+     "mixPeakDbFS": -24.4
+    }
+   ]
+  },
+  {
+   "id": "skill3",
+   "heavy": true,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 0.464,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 0.514,
+   "durationS": 2.08,
+   "warnBandHz": [
+    200,
+    400
+   ],
+   "warnPeakDbFS": -27.34,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -20.26,
+     "playerRmsInWarnWindowDbFS": -35.8,
+     "playerPeakInWarnWindowDbFS": -20.26,
+     "warnToPlayerBandDb": 2.78,
+     "warnToPlayerWorstFrameBandDb": -4.72,
+     "warnToPlayerWholeBandDb": -19.08,
+     "mixPeakDbFS": -20.01
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -25.31,
+     "playerRmsInWarnWindowDbFS": -39.88,
+     "playerPeakInWarnWindowDbFS": -25.36,
+     "warnToPlayerBandDb": 7.92,
+     "warnToPlayerWorstFrameBandDb": 0.41,
+     "warnToPlayerWholeBandDb": -13.9,
+     "mixPeakDbFS": -21.57
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.43,
+     "playerRmsInWarnWindowDbFS": -43.99,
+     "playerPeakInWarnWindowDbFS": -29.5,
+     "warnToPlayerBandDb": 12.29,
+     "warnToPlayerWorstFrameBandDb": 4.76,
+     "warnToPlayerWholeBandDb": -9.95,
+     "mixPeakDbFS": -23.38
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -29.43,
+     "playerRmsInWarnWindowDbFS": -46.46,
+     "playerPeakInWarnWindowDbFS": -30.05,
+     "warnToPlayerBandDb": 16.15,
+     "warnToPlayerWorstFrameBandDb": 8.62,
+     "warnToPlayerWholeBandDb": -6.05,
+     "mixPeakDbFS": -23.72
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -29.43,
+     "playerRmsInWarnWindowDbFS": -47.04,
+     "playerPeakInWarnWindowDbFS": -30.05,
+     "warnToPlayerBandDb": 21.13,
+     "warnToPlayerWorstFrameBandDb": 13.01,
+     "warnToPlayerWholeBandDb": -5.31,
+     "mixPeakDbFS": -23.78
+    }
+   ]
+  },
+  {
+   "id": "ultimate",
+   "heavy": false,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 1.462,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 1.512,
+   "durationS": 4.6,
+   "warnBandHz": [
+    400,
+    700
+   ],
+   "warnPeakDbFS": -27.16,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -18.97,
+     "playerRmsInWarnWindowDbFS": -30.37,
+     "playerPeakInWarnWindowDbFS": -18.97,
+     "warnToPlayerBandDb": -19.5,
+     "warnToPlayerWorstFrameBandDb": -48.53,
+     "warnToPlayerWholeBandDb": -24.34,
+     "mixPeakDbFS": -19.11
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -23.57,
+     "playerRmsInWarnWindowDbFS": -35.49,
+     "playerPeakInWarnWindowDbFS": -24.12,
+     "warnToPlayerBandDb": -14.32,
+     "warnToPlayerWorstFrameBandDb": -43.34,
+     "warnToPlayerWholeBandDb": -19.16,
+     "mixPeakDbFS": -23.57
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.51,
+     "playerRmsInWarnWindowDbFS": -41.58,
+     "playerPeakInWarnWindowDbFS": -29.51,
+     "warnToPlayerBandDb": -8.17,
+     "warnToPlayerWorstFrameBandDb": -37.69,
+     "warnToPlayerWholeBandDb": -13.07,
+     "mixPeakDbFS": -27.2
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -30.58,
+     "playerRmsInWarnWindowDbFS": -45.42,
+     "playerPeakInWarnWindowDbFS": -33.39,
+     "warnToPlayerBandDb": -4.26,
+     "warnToPlayerWorstFrameBandDb": -33.77,
+     "warnToPlayerWholeBandDb": -9.16,
+     "mixPeakDbFS": -27.2
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -31.12,
+     "playerRmsInWarnWindowDbFS": -48.23,
+     "playerPeakInWarnWindowDbFS": -35.12,
+     "warnToPlayerBandDb": 1.68,
+     "warnToPlayerWorstFrameBandDb": -27.13,
+     "warnToPlayerWholeBandDb": -6.13,
+     "mixPeakDbFS": -27.2
+    }
+   ]
+  },
+  {
+   "id": "ultimate",
+   "heavy": true,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 1.462,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 1.512,
+   "durationS": 4.6,
+   "warnBandHz": [
+    200,
+    400
+   ],
+   "warnPeakDbFS": -27.34,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -18.97,
+     "playerRmsInWarnWindowDbFS": -30.37,
+     "playerPeakInWarnWindowDbFS": -18.97,
+     "warnToPlayerBandDb": -19.08,
+     "warnToPlayerWorstFrameBandDb": -47.51,
+     "warnToPlayerWholeBandDb": -25.8,
+     "mixPeakDbFS": -18.74
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -23.57,
+     "playerRmsInWarnWindowDbFS": -35.49,
+     "playerPeakInWarnWindowDbFS": -24.12,
+     "warnToPlayerBandDb": -13.9,
+     "warnToPlayerWorstFrameBandDb": -42.32,
+     "warnToPlayerWholeBandDb": -20.63,
+     "mixPeakDbFS": -23.57
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -29.51,
+     "playerRmsInWarnWindowDbFS": -41.58,
+     "playerPeakInWarnWindowDbFS": -29.51,
+     "warnToPlayerBandDb": -7.78,
+     "warnToPlayerWorstFrameBandDb": -36.56,
+     "warnToPlayerWholeBandDb": -14.53,
+     "mixPeakDbFS": -27.32
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -30.58,
+     "playerRmsInWarnWindowDbFS": -45.42,
+     "playerPeakInWarnWindowDbFS": -33.39,
+     "warnToPlayerBandDb": -3.88,
+     "warnToPlayerWorstFrameBandDb": -32.64,
+     "warnToPlayerWholeBandDb": -10.63,
+     "mixPeakDbFS": -27.32
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -31.12,
+     "playerRmsInWarnWindowDbFS": -48.23,
+     "playerPeakInWarnWindowDbFS": -35.12,
+     "warnToPlayerBandDb": 4.08,
+     "warnToPlayerWorstFrameBandDb": -24.64,
+     "warnToPlayerWholeBandDb": -7.6,
+     "mixPeakDbFS": -27.32
+    }
+   ]
+  },
+  {
+   "id": "meteorA",
+   "heavy": false,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 2.964,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 3.014,
+   "durationS": 6.4,
+   "warnBandHz": [
+    400,
+    700
+   ],
+   "warnPeakDbFS": -27.16,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -21.43,
+     "playerRmsInWarnWindowDbFS": -33.3,
+     "playerPeakInWarnWindowDbFS": -21.43,
+     "warnToPlayerBandDb": -15.49,
+     "warnToPlayerWorstFrameBandDb": -47.81,
+     "warnToPlayerWholeBandDb": -20.36,
+     "mixPeakDbFS": -21.24
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -21.71,
+     "playerRmsInWarnWindowDbFS": -38.02,
+     "playerPeakInWarnWindowDbFS": -26.58,
+     "warnToPlayerBandDb": -10.31,
+     "warnToPlayerWorstFrameBandDb": -42.62,
+     "warnToPlayerWholeBandDb": -15.19,
+     "mixPeakDbFS": -21.71
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -25.25,
+     "playerRmsInWarnWindowDbFS": -41.72,
+     "playerPeakInWarnWindowDbFS": -30.08,
+     "warnToPlayerBandDb": -6.61,
+     "warnToPlayerWorstFrameBandDb": -38.9,
+     "warnToPlayerWholeBandDb": -11.51,
+     "mixPeakDbFS": -24.98
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -25.25,
+     "playerRmsInWarnWindowDbFS": -44.92,
+     "playerPeakInWarnWindowDbFS": -31.11,
+     "warnToPlayerBandDb": -2.7,
+     "warnToPlayerWorstFrameBandDb": -34.97,
+     "warnToPlayerWholeBandDb": -7.6,
+     "mixPeakDbFS": -25.25
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -25.25,
+     "playerRmsInWarnWindowDbFS": -47.36,
+     "playerPeakInWarnWindowDbFS": -31.11,
+     "warnToPlayerBandDb": 4.16,
+     "warnToPlayerWorstFrameBandDb": -28.09,
+     "warnToPlayerWholeBandDb": -4.3,
+     "mixPeakDbFS": -25.25
+    }
+   ]
+  },
+  {
+   "id": "meteorA",
+   "heavy": true,
+   "teleMs": 900,
+   "sr": 44100,
+   "warnStartS": 2.964,
+   "playerStartS": 0.05,
+   "playerLoudestAtS": 3.014,
+   "durationS": 6.4,
+   "warnBandHz": [
+    200,
+    400
+   ],
+   "warnPeakDbFS": -27.34,
+   "configs": [
+    {
+     "id": "none",
+     "label": "round-1 levels, no duck",
+     "playerPeakDbFS": -21.43,
+     "playerRmsInWarnWindowDbFS": -33.3,
+     "playerPeakInWarnWindowDbFS": -21.43,
+     "warnToPlayerBandDb": 1.01,
+     "warnToPlayerWorstFrameBandDb": -3.92,
+     "warnToPlayerWholeBandDb": -21.83,
+     "mixPeakDbFS": -21.71
+    },
+    {
+     "id": "r1",
+     "label": "round-1 levels + round-1 duck (state at 12fd5b8)",
+     "playerPeakDbFS": -21.71,
+     "playerRmsInWarnWindowDbFS": -38.02,
+     "playerPeakInWarnWindowDbFS": -26.58,
+     "warnToPlayerBandDb": 6.16,
+     "warnToPlayerWorstFrameBandDb": 1.25,
+     "warnToPlayerWholeBandDb": -16.65,
+     "mixPeakDbFS": -21.71
+    },
+    {
+     "id": "0",
+     "label": "warnmix 0 (default): turned-down player sounds + same duck",
+     "playerPeakDbFS": -25.25,
+     "playerRmsInWarnWindowDbFS": -41.72,
+     "playerPeakInWarnWindowDbFS": -30.08,
+     "warnToPlayerBandDb": 9.5,
+     "warnToPlayerWorstFrameBandDb": 4.27,
+     "warnToPlayerWholeBandDb": -12.98,
+     "mixPeakDbFS": -25.25
+    },
+    {
+     "id": "1",
+     "label": "warnmix 1: + deeper duck (-9.1 dB)",
+     "playerPeakDbFS": -25.25,
+     "playerRmsInWarnWindowDbFS": -44.92,
+     "playerPeakInWarnWindowDbFS": -31.11,
+     "warnToPlayerBandDb": 13.37,
+     "warnToPlayerWorstFrameBandDb": 8.16,
+     "warnToPlayerWholeBandDb": -9.07,
+     "mixPeakDbFS": -25.25
+    },
+    {
+     "id": "2",
+     "label": "warnmix 2: + 400 Hz carve -8 dB",
+     "playerPeakDbFS": -25.25,
+     "playerRmsInWarnWindowDbFS": -47.36,
+     "playerPeakInWarnWindowDbFS": -31.11,
+     "warnToPlayerBandDb": 17.72,
+     "warnToPlayerWorstFrameBandDb": 11.93,
+     "warnToPlayerWholeBandDb": -5.77,
+     "mixPeakDbFS": -25.25
+    }
+   ]
+  }
+ ],
+ "pageErrors": []
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { admit, attackPlan, dodgePlan, envPoints, evenImpacts, meteorPlan, peakVoices, phaseSpans, planDuration, skillPlan, SOUND_LIST, ultimatePlan, voiceCount } from '../src/exp/sfxV2Plan.ts';
-import { encodeWav, fft, levels, spectrogram } from '../src/exp/sfxV2Analyze.ts';
+import { admit, attackPlan, bossPlan, DEFAULT_METEOR_VARIANT, dodgePlan, envPoints, evenImpacts, gainFor, isBossHook, meteorPlan, MIXES, mixFromQuery, PLAYER_GAIN, peakVoices, phaseSpans, planDuration, reverbFromQuery, REVERB_SECONDS, skillPlan, SOUND_LIST, ULT_CLIMAX_T, ultimatePlan, voiceCount } from '../src/exp/sfxV2Plan.ts';
+import { bandEnergy, encodeWav, fft, levels, spectrogram, warnClarity } from '../src/exp/sfxV2Analyze.ts';
 
 describe('sfx v2 envelopes', () => {
   it('every envelope is positive, increasing in time and reaches its peak', () => {
@@ -142,6 +142,109 @@ describe('QA-F regressions (runtime, fake WebAudio)', () => {
       const { ctx } = fakeCtx(), v = new SfxV2({ ctx, master: ctx.createGain(), muted: false });
       expect(() => v.meteor({ impacts: Array.from({ length: n }, (_, i) => first + i * 0.15), variant }), `${variant}${n}@${first}`).not.toThrow();
       expect(v.stats.scheduled).toBeGreaterThan(0);
+    }
+  });
+});
+
+
+describe('REQ-020 r2 S1 warn-first levels', () => {
+  it('only the competing player sounds are turned down; every other sound keeps round-1 gain', () => {
+    for (const id of Object.keys(PLAYER_GAIN)) { expect(SOUND_LIST.some((x) => x.id === id), id).toBe(true); expect(PLAYER_GAIN[id]).toBeLessThan(1); expect(PLAYER_GAIN[id]).toBeGreaterThan(0.2); }
+    for (const s of SOUND_LIST) {
+      const raw = s.raw(), now = s.plan(), g = PLAYER_GAIN[s.id] ?? 1;
+      expect(now.length).toBe(raw.length); now.forEach((v, i) => expect(v.v).toBeCloseTo(raw[i].v * g, 12));
+    }
+    for (const id of ['atk3', 'crit1', 'crit3', 'skill1', 'skill3', 'ultimate', 'meteorA']) expect(PLAYER_GAIN[id], id).toBeDefined();
+    expect(gainFor('atk3', false)).toBe(1); expect(gainFor('atk3', true)).toBe(PLAYER_GAIN.atk3);
+  });
+  it('warn mix and reverb flags parse; defaults are warnmix 0 and the long reverb (S5: default unchanged)', () => {
+    expect(mixFromQuery('').id).toBe('0'); expect(mixFromQuery('?warnmix=1').duckDepth).toBeCloseTo(0.35); expect(mixFromQuery('?warnmix=2').carveDb).toBe(-8);
+    expect(mixFromQuery('?warnmix=r1').reduce).toBe(false); expect(mixFromQuery('?warnmix=zzz').id).toBe('0'); expect(MIXES['0'].duckDepth).toBeCloseTo(0.55);
+    expect(reverbFromQuery('')).toBe('long'); expect(reverbFromQuery('?reverb=short')).toBe('short'); expect(reverbFromQuery('?reverb=dry')).toBe('dry'); expect(reverbFromQuery('?reverb=x')).toBe('long');
+    expect(REVERB_SECONDS.long).toBe(1.3); expect(REVERB_SECONDS.short).toBeLessThan(REVERB_SECONDS.long); expect(REVERB_SECONDS.dry).toBe(0);
+  });
+  it('round-1 duck depth is -5.19 dB; the deeper mix is -9.1 dB', () => { expect(20 * Math.log10(MIXES['0'].duckDepth)).toBeCloseTo(-5.19, 1); expect(20 * Math.log10(MIXES['1'].duckDepth)).toBeCloseTo(-9.1, 0); });
+});
+
+describe('REQ-020 r2 S3 meteor A default', () => {
+  it('no variant means A; B and C are still different plans', () => {
+    expect(DEFAULT_METEOR_VARIANT).toBe('A');
+    const imp = evenImpacts(8);
+    expect(JSON.stringify(meteorPlan({ impacts: imp }))).toBe(JSON.stringify(meteorPlan({ impacts: imp, variant: 'A' })));
+    const k = ['A', 'B', 'C'].map((v) => JSON.stringify(meteorPlan({ impacts: imp, variant: v as any }))); expect(new Set(k).size).toBe(3);
+  });
+});
+
+describe('REQ-020 r2 S2 measurement helpers', () => {
+  it('bandEnergy finds a 500 Hz tone in 400-700 Hz and not in 1-2 kHz; warnClarity sign follows the levels', () => {
+    const sr = 8000, mk = (f: number, a: number) => { const s = new Float32Array(4096); for (let i = 0; i < s.length; i++) s[i] = a * Math.sin((2 * Math.PI * f * i) / sr); return s; };
+    const t = mk(500, 0.5);
+    expect(bandEnergy(t, sr, 400, 700)).toBeGreaterThan(1000 * bandEnergy(t, sr, 1000, 2000));
+    const loud = warnClarity(mk(500, 0.2), mk(500, 0.05), sr, 400, 700, 0, 4096), quiet = warnClarity(mk(500, 0.05), mk(500, 0.2), sr, 400, 700, 0, 4096);
+    expect(loud.ratioDb).toBeCloseTo(12.04, 0); expect(quiet.ratioDb).toBeCloseTo(-12.04, 0); expect(loud.worstFrameDb).toBeGreaterThan(10);
+  });
+});
+
+describe('REQ-020 r2 S4 presentation hooks (synthetic events)', () => {
+  it('ultimate plan parts: charge before the chord, climax from t=0, together they are the full plan', () => {
+    const full = ultimatePlan(), ch = ultimatePlan('charge'), cl = ultimatePlan('climax');
+    expect(ch.length + cl.length).toBe(full.length); expect(ch.every((v) => v.t < ULT_CLIMAX_T)).toBe(true); expect(cl.every((v) => v.t >= 0)).toBe(true);
+    expect(phaseSpans(cl).peak![0]).toBeCloseTo(0, 5); expect(cl.some((v) => v.k === 'noise')).toBe(false);
+  });
+  it('boss plans exist for every mapped hook and stay light; unknown names are not hooks', () => {
+    for (const h of ['onIntroStart', 'onIntroPeak', 'onPhaseShift', 'onVictoryStart', 'onVictoryPeak'] as const) { const vs = bossPlan(h); expect(isBossHook(h)).toBe(true); expect(vs.length).toBeGreaterThan(0); expect(vs.every((v) => v.t >= 0 && v.d > 0 && v.v <= 0.1), h).toBe(true); expect(peakVoices(vs)).toBeLessThanOrEqual(24); }
+    expect(isBossHook('onStunStart')).toBe(false); expect(isBossHook(3)).toBe(false);
+  });
+  const mk = async () => {
+    const { SfxV2 } = await import('../src/exp/sfxV2.ts'), { ctx } = fakeCtx(), target = new EventTarget(), v = new SfxV2({ ctx, master: ctx.createGain(), muted: false }, target);
+    const fx = (effect: string, phase: string, extra: any = {}) => target.dispatchEvent(new CustomEvent('synes-fx-phase', { detail: { effect, phase, tick: 1, x: 0, z: 0, ...extra } }));
+    const bh = (hook: any) => target.dispatchEvent(new CustomEvent('synes-bossfx-hook', { detail: { hook, t: 0 } }));
+    return { v, ctx, fx, bh, target };
+  };
+  it('ult: first charge phase plays the charge once, the climax phase plays the chord once; repeats within 3 s are ignored', async () => {
+    const { v, ctx, fx } = await mk();
+    fx('ult', 'anticipation'); expect(v.stats.hooks).toBe(1); const s1 = v.stats.scheduled; expect(s1).toBeGreaterThan(0);
+    fx('ult', 'buildup'); expect(v.stats.hooks).toBe(1);
+    fx('ult', 'peak'); expect(v.stats.hooks).toBe(2); expect(v.stats.scheduled).toBeGreaterThan(s1);
+    fx('ult', 'impact'); expect(v.stats.hooks).toBe(2);
+    ctx.currentTime = 10; fx('ult', 'anticipation'); expect(v.stats.hooks).toBe(3); // next cast
+  });
+  it('meteor: plays variant A from the first phase (uses event impacts when given); other effects and bad details are ignored without throwing', async () => {
+    const { v, fx, bh, target, ctx } = await mk();
+    fx('meteor', 'anticipation'); expect(v.stats.hooks).toBe(1); expect(v.stats.scheduled).toBeGreaterThan(0);
+    ctx.currentTime = 20; const before = v.stats.scheduled; fx('storm', 'buildup', { impacts: [0.5, 0.9] }); expect(v.stats.hooks).toBe(2); expect(v.stats.scheduled).toBeGreaterThan(before);
+    fx('attack3', 'impact'); fx('skill2', 'anticipation'); fx('dodge', 'peak'); expect(v.stats.hooks).toBe(2); expect(v.stats.hookIgnored).toBe(3);
+    expect(() => { target.dispatchEvent(new CustomEvent('synes-fx-phase', { detail: null })); target.dispatchEvent(new CustomEvent('synes-fx-phase', { detail: { effect: 3 } })); bh(undefined); bh('onStunStart'); }).not.toThrow();
+  });
+  it('boss hooks play their sound; dispose stops listening', async () => {
+    const { v, bh, fx } = await mk();
+    for (const h of ['onIntroStart', 'onIntroPeak', 'onPhaseShift', 'onVictoryStart', 'onVictoryPeak']) bh(h);
+    expect(v.stats.hooks).toBe(5); v.dispose(); bh('onIntroStart'); fx('ult', 'anticipation'); expect(v.stats.hooks).toBe(5);
+  });
+  it('hooks are silent before the audio context exists', async () => {
+    const { SfxV2 } = await import('../src/exp/sfxV2.ts'), target = new EventTarget(), v = new SfxV2({ ctx: null, master: null, muted: false }, target);
+    expect(() => target.dispatchEvent(new CustomEvent('synes-bossfx-hook', { detail: { hook: 'onIntroStart', t: 0 } }))).not.toThrow(); expect(v.stats.scheduled).toBe(0);
+  });
+});
+
+describe('REQ-020 r2 S5 reverb modes / S1 duck variants (fake WebAudio)', () => {
+  it('dry has no Convolver; short and long do; the mode can be switched at runtime', async () => {
+    const { makeBus } = await import('../src/exp/sfxV2.ts');
+    for (const [mode, n] of [['dry', 0], ['short', 1], ['long', 1]] as const) {
+      const { ctx } = fakeCtx(); let conv = 0; const orig = ctx.createConvolver; ctx.createConvolver = () => { conv++; return orig(); };
+      const bus = makeBus(ctx, ctx.createGain(), { reverb: mode, mix: MIXES['0'] }); expect(conv, mode).toBe(n); expect(bus.reverb).toBe(mode);
+      bus.setReverb('dry'); bus.setReverb('short'); expect(conv, mode + ' switch').toBe(n + 1); expect(bus.reverb).toBe('short');
+    }
+  });
+  it('mix 1 ducks to x0.35 for the whole telegraph, mix 2 also carves -8 dB and releases both', async () => {
+    const { makeBus, applyDuck, TRIM } = await import('../src/exp/sfxV2.ts');
+    for (const id of ['0', '1', '2']) {
+      const { ctx } = fakeCtx(), bus = makeBus(ctx, ctx.createGain(), { mix: MIXES[id], reverb: 'dry' }), log: any[] = [], log2: any[] = [];
+      const rec = (p: any, l: any[]) => { const o = p.setTargetAtTime; p.setTargetAtTime = (...a: any[]) => { l.push(a); return o(...a); }; };
+      rec(bus.out.gain, log); if (bus.carve) rec(bus.carve.gain, log2);
+      applyDuck(bus, 1, 1500);
+      expect(log[0][0]).toBeCloseTo(TRIM * MIXES[id].duckDepth); expect(log[1][0]).toBeCloseTo(TRIM); expect(log[1][1]).toBeCloseTo(2.5);
+      if (id === '2') { expect(bus.carve).toBeTruthy(); expect(log2[0][0]).toBe(-8); expect(log2[1][0]).toBe(0); expect(log2[1][1]).toBeCloseTo(2.5); } else expect(bus.carve).toBeNull();
     }
   });
 });

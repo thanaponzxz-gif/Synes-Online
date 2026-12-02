@@ -1,17 +1,17 @@
 // SFX v2 engine: plays the plans of sfxV2Plan.ts on any BaseAudioContext (live game or OfflineAudioContext for the QA renders).
 // Active only with ?sfx=v2 (see main.ts). Own bus: voices -> limiter chain (compressor + tanh clip) -> the game's master gain (0.5).
 // So the v2 level can never exceed what the master allows today. warn()/telegraph/roar/hurt stay legacy (boss warnings stay the loudest cue).
-import { admit, attackPlan, dodgePlan, envPoints, meteorPlan, mulberry32, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
-import type { Interval, MeteorOpts, Voice } from './sfxV2Plan.ts';
+import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, evenImpacts, gainFor, isBossHook, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
+import type { Interval, Mix, MeteorOpts, ReverbMode, Voice } from './sfxV2Plan.ts';
 
 /** v2 bus trim: keeps every v2 player sound at or below its legacy counterpart's level (legacy warn peaks at about -27 dBFS, so it stays the clearest cue) */
 export const TRIM = 0.5;
 export const VOICE_CAP = 24; // sources (oscillators + noise sources) alive at once
-export interface Bus { input: GainNode; verb: GainNode; out: GainNode; comp: DynamicsCompressorNode; noiseBuf: AudioBuffer; }
+export interface Bus { input: GainNode; verb: GainNode; out: GainNode; comp: DynamicsCompressorNode; noiseBuf: AudioBuffer; mix: Mix; carve: BiquadFilterNode | null; reverb: ReverbMode; setReverb(mode: ReverbMode): void; }
 
 const buses = new WeakMap<BaseAudioContext, Bus>();
 
-export function makeImpulse(ctx: BaseAudioContext, seconds = 1.3, seed = 3): AudioBuffer {
+export function makeImpulse(ctx: BaseAudioContext, seconds = REVERB_SECONDS.long, seed = 3): AudioBuffer {
   const sr = ctx.sampleRate, len = Math.floor(sr * seconds), buf = ctx.createBuffer(2, len, sr), rnd = mulberry32(seed);
   for (let ch = 0; ch < 2; ch++) {
     const d = buf.getChannelData(ch); let lp = 0;
@@ -20,19 +20,40 @@ export function makeImpulse(ctx: BaseAudioContext, seconds = 1.3, seed = 3): Aud
   return buf;
 }
 
-/** builds (once per context) the v2 bus; dest is where it plugs in (the game's master gain, or the offline destination) */
-export function makeBus(ctx: BaseAudioContext, dest: AudioNode): Bus {
+export interface BusOpts { reverb?: ReverbMode; mix?: Mix; }
+const querySearch = () => (typeof location !== 'undefined' ? location.search : '');
+/** builds (once per context) the v2 bus; dest is where it plugs in (the game's master gain, or the offline destination).
+ *  opts default to the URL flags (`&reverb=`, `&warnmix=`). Reverb 'long' (1.3 s Convolver) is the default until listening tests decide (S5). */
+export function makeBus(ctx: BaseAudioContext, dest: AudioNode, opts: BusOpts = {}): Bus {
   const hit = buses.get(ctx); if (hit) return hit;
-  const input = ctx.createGain(), verb = ctx.createGain(), conv = ctx.createConvolver(), wet = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+  const mix = opts.mix ?? mixFromQuery(querySearch());
+  const input = ctx.createGain(), verb = ctx.createGain(), wet = ctx.createGain(), comp = ctx.createDynamicsCompressor();
   const clip = ctx.createWaveShaper(), out = ctx.createGain();
-  conv.buffer = makeImpulse(ctx); wet.gain.value = 0.5; verb.connect(conv); conv.connect(wet); wet.connect(input);
+  wet.gain.value = 0.5; wet.connect(input);
+  let conv: ConvolverNode | null = null;
+  const setReverb = (mode: ReverbMode) => { // dry = no Convolver node at all (sends go nowhere)
+    if (conv) { verb.disconnect(); conv.disconnect(); conv = null; }
+    if (mode !== 'dry') { conv = ctx.createConvolver(); conv.buffer = makeImpulse(ctx, REVERB_SECONDS[mode]); verb.connect(conv); conv.connect(wet); }
+    bus.reverb = mode;
+  };
   comp.threshold.value = -16; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.12;
   const curve = new Float32Array(2049); for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 1024 - 1) * 1.0); // |y| < 0.77 for |x| <= 1, always < 1
   clip.curve = curve; out.gain.value = TRIM;
-  input.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
+  let carve: BiquadFilterNode | null = null;
+  if (mix.carveDb !== 0) { carve = ctx.createBiquadFilter(); carve.type = 'peaking'; carve.frequency.value = CARVE_HZ; carve.Q.value = CARVE_Q; carve.gain.value = 0; input.connect(carve); carve.connect(comp); } else input.connect(comp);
+  comp.connect(clip); clip.connect(out); out.connect(dest);
   const len = Math.floor(ctx.sampleRate * 2), noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate), d = noiseBuf.getChannelData(0), r = mulberry32(11);
   for (let i = 0; i < len; i++) d[i] = r() * 2 - 1;
-  const bus = { input, verb, out, comp, noiseBuf }; buses.set(ctx, bus); return bus;
+  const bus: Bus = { input, verb, out, comp, noiseBuf, mix, carve, reverb: 'long', setReverb };
+  setReverb(opts.reverb ?? reverbFromQuery(querySearch()));
+  buses.set(ctx, bus); return bus;
+}
+
+/** pulls the v2 bus down for a telegraph: level x mix.duckDepth (round-1: 0.55 = -5.19 dB, attack 20 ms), held for ms, ~120 ms release; with mix 2 also a broad carve around the warn tones */
+export function applyDuck(bus: Bus, t: number, ms: number) {
+  const m = bus.mix, g = bus.out.gain, end = t + ms / 1000;
+  g.cancelScheduledValues(t); g.setTargetAtTime(TRIM * m.duckDepth, t, 0.02); g.setTargetAtTime(TRIM, end, 0.12);
+  if (bus.carve) { const c = bus.carve.gain; c.cancelScheduledValues(t); c.setTargetAtTime(m.carveDb, t, 0.02); c.setTargetAtTime(0, end, 0.12); }
 }
 
 export interface PlayStats { scheduled: number; dropped: number; }
@@ -73,13 +94,17 @@ export function playVoices(ctx: BaseAudioContext, bus: Bus, voices: readonly Voi
 }
 
 type Host = { ctx: AudioContext | null; master: GainNode | null; muted: boolean };
+export interface PhaseHookDetail { effect: string; phase: string; tick?: number; x?: number; z?: number; impacts?: number[]; }
+/** effect names of `synes-fx-phase` that this file voices. Others are ignored on purpose: the sim already voices the normal attacks/skills/dodges (skill2 = Crescent Cut), so mapping them again would double the sound. */
+export const HOOK_EFFECTS = { ultimate: ['ult'], meteor: ['meteor', 'storm'] } as const;
+const ULT_CHARGE_PHASES = ['anticipation', 'buildup'], ULT_CLIMAX_PHASES = ['release', 'peak', 'impact'];
 
 /** same method names as Sfx (audio.ts) where v2 replaces them, so main.ts can call `(v2 ?? sfx).swing(...)` */
 export class SfxV2 {
-  stats = { calls: 0, scheduled: 0, dropped: 0 };
-  private duckUntil = 0; private lastStep = 0; private last: Record<string, number> = {}; private active: Interval[] = [];
+  stats = { calls: 0, scheduled: 0, dropped: 0, hooks: 0, hookIgnored: 0 };
+  private duckUntil = 0; private lastStep = 0; private last: Record<string, number> = {}; private active: Interval[] = []; private detach: (() => void) | null = null;
   private host: Host;
-  constructor(host: Host) { this.host = host; }
+  constructor(host: Host, target: EventTarget | null = typeof window !== 'undefined' ? window : null) { this.host = host; if (target) this.attachHooks(target); }
   private bus(): Bus | null {
     const c = this.host.ctx, m = this.host.master; if (!c || !m || this.host.muted) return null;
     return makeBus(c, m);
@@ -91,22 +116,52 @@ export class SfxV2 {
     const st = playVoices(c, b, vs, c.currentTime + 0.005, this.active, VOICE_CAP, tag);
     this.stats.calls++; this.stats.scheduled += st.scheduled; this.stats.dropped += st.dropped;
   }
+  /** warn-first levels: the player sounds that compete with the legacy warn are scaled down (mix 'r1' = round-1 levels) */
+  private g(id: string): number { const b = this.bus(); return gainFor(id, b ? b.mix.reduce : true); }
   swing(step: number) { this.lastStep = step; this.run('swing', attackPlan(step, false, 'swing')); }
-  hit(crit: boolean) { this.run(crit ? 'hitc' : 'hit', attackPlan(this.lastStep, crit, 'hit'), 0.035); }
+  hit(crit: boolean) { const id = crit ? 'crit' + (this.lastStep === 2 ? 3 : 1) : this.lastStep === 2 ? 'atk3' : ''; this.run(crit ? 'hitc' : 'hit', scaleVoices(attackPlan(this.lastStep, crit, 'hit'), id ? this.g(id) : 1), 0.035); }
   dodge() { this.run('dodge', dodgePlan(false)); }
   perfect() { this.run('perfect', dodgePlan(true)); }
   skillStart(slot: number) { this.run('skillStart', skillPlan(slot, 'start')); }
-  skillHit(slot: number) { this.run('skillHit' + slot, skillPlan(slot, 'hit'), 0.05); }
-  ultimate() { this.run('ult', ultimatePlan()); }
-  /** Meteor Storm: pass the impact times (seconds from now; the first one ends the buildup) so it syncs to any visual variant */
-  meteor(o: MeteorOpts) { this.run('meteor', meteorPlan(o)); }
+  skillHit(slot: number) { this.run('skillHit' + slot, scaleVoices(skillPlan(slot, 'hit'), this.g('skill' + slot)), 0.05); }
+  ultimate() { this.run('ult', scaleVoices(ultimatePlan(), this.g('ultimate'))); }
+  /** Meteor Storm: pass the impact times (seconds from now; the first one ends the buildup) so it syncs to any visual variant. Default variant A (S3) */
+  meteor(o: MeteorOpts) { this.run('meteor', scaleVoices(meteorPlan(o), this.g('meteor' + (o.variant ?? 'A')))); }
   tap() { this.run('tap', uiPlan('tap')); }
   confirm() { this.run('confirm', uiPlan('confirm')); }
   cancel() { this.run('cancel', uiPlan('cancel')); }
-  /** a boss telegraph appeared: pull the v2 player sounds down for a moment so the (legacy) warning stays the clearest cue */
+  /** a boss telegraph appeared: pull the v2 player sounds down so the (legacy) warning stays the clearest cue. Holds for the whole telegraph, then ~120 ms release */
   duck(ms = 380) {
     const c = this.host.ctx, b = this.bus(); if (!c || !b) return;
     const t = c.currentTime; ms = Math.max(ms, (this.duckUntil - t) * 1000); this.duckUntil = t + ms / 1000; // overlapping telegraphs: hold until the latest one ends
-    b.out.gain.cancelScheduledValues(t); b.out.gain.setTargetAtTime(TRIM * 0.55, t, 0.02); b.out.gain.setTargetAtTime(TRIM, t + ms / 1000, 0.12);
+    applyDuck(b, t, ms);
   }
+
+  // ---- S4: presentation-side sync. Listens to render-side window events only; the sim is never read or changed. ----
+  /** `synes-fx-phase` (VFX v2, detail {effect, phase, tick, x, z}) and `synes-bossfx-hook` (boss presentation, detail {hook, t}) */
+  onFxPhase(d: PhaseHookDetail) {
+    if (!d || typeof d.effect !== 'string' || typeof d.phase !== 'string') { this.stats.hookIgnored++; return; }
+    const c = this.host.ctx; const now = c ? c.currentTime : 0;
+    if ((HOOK_EFFECTS.ultimate as readonly string[]).includes(d.effect)) {
+      if (ULT_CHARGE_PHASES.includes(d.phase) && now - (this.last.hookUltCharge ?? -9) > 3) { this.last.hookUltCharge = now; this.run('ult-charge', scaleVoices(ultimatePlan('charge'), this.g('ultimate'))); this.stats.hooks++; return; }
+      if (ULT_CLIMAX_PHASES.includes(d.phase) && now - (this.last.hookUltClimax ?? -9) > 3) { this.last.hookUltClimax = now; this.run('ult-climax', scaleVoices(ultimatePlan('climax'), this.g('ultimate'))); this.stats.hooks++; return; }
+    } else if ((HOOK_EFFECTS.meteor as readonly string[]).includes(d.effect)) {
+      if (['anticipation', 'buildup'].includes(d.phase) && now - (this.last.hookMeteor ?? -9) > 4) { // the VFX hook cannot tell us the impact times in advance: use the default 10-impact timeline unless the event carries `impacts`
+        this.last.hookMeteor = now; this.meteor({ impacts: d.impacts && d.impacts.length ? d.impacts : evenImpacts(10), variant: 'A' }); this.stats.hooks++; return;
+      }
+    }
+    this.stats.hookIgnored++;
+  }
+  onBossHook(d: { hook?: unknown; t?: number }) {
+    if (!d || !isBossHook(d.hook)) { this.stats.hookIgnored++; return; }
+    this.run('boss-' + d.hook, bossPlan(d.hook)); this.stats.hooks++;
+  }
+  attachHooks(target: EventTarget) {
+    this.detach?.();
+    const a = (e: Event) => this.onFxPhase((e as CustomEvent).detail), b = (e: Event) => this.onBossHook((e as CustomEvent).detail);
+    target.addEventListener('synes-fx-phase', a); target.addEventListener('synes-bossfx-hook', b);
+    this.detach = () => { target.removeEventListener('synes-fx-phase', a); target.removeEventListener('synes-bossfx-hook', b); this.detach = null; };
+  }
+  dispose() { this.detach?.(); }
 }
+export { MIXES };
