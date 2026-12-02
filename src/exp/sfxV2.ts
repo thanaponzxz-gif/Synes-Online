@@ -1,7 +1,7 @@
 // SFX v2 engine: plays the plans of sfxV2Plan.ts on any BaseAudioContext (live game or OfflineAudioContext for the QA renders).
 // Active only with ?sfx=v2 (see main.ts). Own bus: voices -> limiter chain (compressor + tanh clip) -> the game's master gain (0.5).
 // So the v2 level can never exceed what the master allows today. warn()/telegraph/roar/hurt stay legacy (boss warnings stay the loudest cue).
-import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, evenImpacts, gainFor, isBossHook, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
+import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, gainFor, isBossHook, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
 import type { Interval, Mix, MeteorOpts, ReverbMode, Voice } from './sfxV2Plan.ts';
 
 /** v2 bus trim: keeps every v2 player sound at or below its legacy counterpart's level (legacy warn peaks at about -27 dBFS, so it stays the clearest cue) */
@@ -94,10 +94,11 @@ export function playVoices(ctx: BaseAudioContext, bus: Bus, voices: readonly Voi
 }
 
 type Host = { ctx: AudioContext | null; master: GainNode | null; muted: boolean };
-export interface PhaseHookDetail { effect: string; phase: string; tick?: number; x?: number; z?: number; impacts?: number[]; }
+export interface PhaseHookDetail { effect: string; phase: string; tick?: number; x?: number; z?: number; }
 /** effect names of `synes-fx-phase` that this file voices. Others are ignored on purpose: the sim already voices the normal attacks/skills/dodges (skill2 = Crescent Cut), so mapping them again would double the sound. */
-export const HOOK_EFFECTS = { ultimate: ['ult'], meteor: ['meteor', 'storm'] } as const;
-const ULT_CHARGE_PHASES = ['anticipation', 'buildup'], ULT_CLIMAX_PHASES = ['release', 'peak', 'impact'];
+export const HOOK_EFFECTS = { ultimate: ['ult'] } as const;
+// 6aec838 fxV2Concepts.ts:57: charge at tick 0, climax at tick 21 (not release at 9).
+const ULT_CHARGE_PHASES = ['anticipation'], ULT_CLIMAX_PHASES = ['peak'];
 
 /** same method names as Sfx (audio.ts) where v2 replaces them, so main.ts can call `(v2 ?? sfx).swing(...)` */
 export class SfxV2 {
@@ -145,10 +146,6 @@ export class SfxV2 {
     if ((HOOK_EFFECTS.ultimate as readonly string[]).includes(d.effect)) {
       if (ULT_CHARGE_PHASES.includes(d.phase) && now - (this.last.hookUltCharge ?? -9) > 3) { this.last.hookUltCharge = now; this.run('ult-charge', scaleVoices(ultimatePlan('charge'), this.g('ultimate'))); this.stats.hooks++; return; }
       if (ULT_CLIMAX_PHASES.includes(d.phase) && now - (this.last.hookUltClimax ?? -9) > 3) { this.last.hookUltClimax = now; this.run('ult-climax', scaleVoices(ultimatePlan('climax'), this.g('ultimate'))); this.stats.hooks++; return; }
-    } else if ((HOOK_EFFECTS.meteor as readonly string[]).includes(d.effect)) {
-      if (['anticipation', 'buildup'].includes(d.phase) && now - (this.last.hookMeteor ?? -9) > 4) { // the VFX hook cannot tell us the impact times in advance: use the default 10-impact timeline unless the event carries `impacts`
-        this.last.hookMeteor = now; this.meteor({ impacts: d.impacts && d.impacts.length ? d.impacts : evenImpacts(10), variant: 'A' }); this.stats.hooks++; return;
-      }
     }
     this.stats.hookIgnored++;
   }

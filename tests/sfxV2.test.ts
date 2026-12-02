@@ -209,11 +209,11 @@ describe('REQ-020 r2 S4 presentation hooks (synthetic events)', () => {
     fx('ult', 'impact'); expect(v.stats.hooks).toBe(2);
     ctx.currentTime = 10; fx('ult', 'anticipation'); expect(v.stats.hooks).toBe(3); // next cast
   });
-  it('meteor: plays variant A from the first phase (uses event impacts when given); other effects and bad details are ignored without throwing', async () => {
-    const { v, fx, bh, target, ctx } = await mk();
-    fx('meteor', 'anticipation'); expect(v.stats.hooks).toBe(1); expect(v.stats.scheduled).toBeGreaterThan(0);
-    ctx.currentTime = 20; const before = v.stats.scheduled; fx('storm', 'buildup', { impacts: [0.5, 0.9] }); expect(v.stats.hooks).toBe(2); expect(v.stats.scheduled).toBeGreaterThan(before);
-    fx('attack3', 'impact'); fx('skill2', 'anticipation'); fx('dodge', 'peak'); expect(v.stats.hooks).toBe(2); expect(v.stats.hookIgnored).toBe(3);
+  it('guessed meteor aliases and sim-voiced effects are ignored safely', async () => {
+    const { v, fx, bh, target } = await mk();
+    fx('meteor', 'anticipation'); fx('storm', 'buildup');
+    fx('attack3', 'impact'); fx('skill2', 'anticipation'); fx('dodge', 'release');
+    expect(v.stats.hooks).toBe(0); expect(v.stats.scheduled).toBe(0); expect(v.stats.hookIgnored).toBe(5);
     expect(() => { target.dispatchEvent(new CustomEvent('synes-fx-phase', { detail: null })); target.dispatchEvent(new CustomEvent('synes-fx-phase', { detail: { effect: 3 } })); bh(undefined); bh('onStunStart'); }).not.toThrow();
   });
   it('boss hooks play their sound; dispose stops listening', async () => {

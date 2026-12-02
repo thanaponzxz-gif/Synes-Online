@@ -76,7 +76,7 @@ peak สูงสุดของ v2 ลดจาก -18.1 เป็น -22.6 dBF
 | S1 warn ต้องได้ยินก่อนเสียงผู้เล่น (ลดเสียงที่แข่งกันก่อน, ไม่ยกเสียงรวม, ตัวเลือก warn-mix สำหรับฟัง) | DONE (ฝั่งวัดระดับ) · ความได้ยินจริง NOT TESTED | `metrics.json`, `scenarios.json`, ตารางด้านบน, ธง `warnmix=` |
 | S2 duck -5.19 dB / 120 ms เป็นแค่จุดเริ่ม · ตรวจเสียงซ้อน | PARTIAL: จำลองซ้อน 14 ฉาก x 5 ค่า + ชุดฟังพร้อมคู่มือแล้ว; **การฟังโดยมนุษย์ NOT TESTED** | `scenarios.json`, `D-audio/kit/` (41 MB), `kit/HOWTO_LISTEN_TH.md` |
 | S3 Meteor A เป็นค่าเริ่มต้น เก็บ B/C | DONE | `DEFAULT_METEOR_VARIANT`, เทสต์, `wav_sounds/meteor{A,B,C}.wav` |
-| S4 presentation hook (ไม่เพิ่ม sim event) | PARTIAL: ทำงานกับ event สังเคราะห์ (เทสต์หน่วย + แล็บ); **ยังไม่ได้ทดสอบกับตัวผลิตจริง** (VFX v2 / boss อยู่คนละ branch) และกับ effect ชื่อจริงใน `fxV2Core.ts` ที่ลงทะเบียนไว้เพียง `ult` (ชื่อ meteor ยังเดา: `meteor`/`storm`) | `tests/sfxV2.test.ts`, `sfxV2Live.mjs` |
+| S4 presentation hook (ไม่เพิ่ม sim event) | PARTIAL: contract ตรงกับ source ที่ตรึง commit (QA อิสระตรวจ 14 รายการ) แต่ **เสียง meteor (meteorPlan / Meteor A) ไม่มีตัวกระตุ้นแล้วใน build รวม** เพราะ VFX v2 ส่งพายุเป็น `skill2` ซึ่งถือว่า sim ให้เสียงแล้ว (รอทีม A) · ult anticipation → charge, peak → climax; skill2/storm timeline ไม่เล่นซ้ำ sim; boss 5 เสียงเดิม, stun รอทีม A · ยังไม่ได้ทดสอบ runtime ข้าม branch | `tests/sfxV2Hooks.test.ts` (46 VFX + 6 boss fixtures), ดู Hook contract ด้านล่าง |
 | S5 เทียบ Convolver 1.3 s / สั้น / dry | DONE (วัด CPU + ระดับ + WAV); ค่าเริ่มต้นไม่เปลี่ยน; **ตัดสินจากการฟัง NOT TESTED** · มือถือ NOT TESTED | `reverb-bench.json`, `reverb-levels.json`, `D-audio/reverb/` |
 | §9 ข้อ 5 ตัวอย่าง WAV + บันทึกเสียงซิงก์กับภาพ | DONE (WAV) · PARTIAL (ตัวบันทึก `av-record.mjs` พร้อมและพิสูจน์แล้ว แต่ยังไม่มีคลิป VFX/boss ซิงก์จริง: รอ PM รวม branch) | `D-audio/wav_sounds/`, `D-audio/av/` |
 
@@ -123,3 +123,35 @@ peak สูงสุดของ v2 ลดจาก -18.1 เป็น -22.6 dBF
 
 ## ขั้นถัดไป (โมเดล)
 Opus: ตรวจผลฟังของเจ้าของ/ทีม A และเลือก warnmix + reverb · Sonnet: รวม branch แล้วเรียก `av-record.mjs` กับ VFX/boss จริง, ปรับชื่อ effect ใน `HOOK_EFFECTS` · ไม่ต้องใช้ Codex Blender (งานนี้ไม่มีโมเดล 3D)
+
+## Hook contract (ตรวจ source 2026-12-03)
+ส่วนนี้แทนข้อสมมติ S4 เดิมด้านบน: ตรึง VFX `6aec838` และ boss `9747573`; ไม่เปลี่ยน sound plan ใด ๆ
+VFX ส่ง `{effect, phase, tick, x, z}` จาก `src/exp/fxV2.ts:238`; `src/exp/fxV2Core.ts:193` ส่งเมื่อ render ข้าม boundary (`from < boundary <= to`) ขณะ effect ทำงานและเปิด hooks โดย tick = เวลาเริ่ม + offset ด้านล่าง ไม่รับประกันทุก phase เมื่อยกเลิก/ข้ามเฟรม/queue เต็ม 32 รายการ
+ทุก path ในตารางอยู่ใต้ `src/exp/`; ตัวเลขหลัง phase คือ offset หน่วย tick (30 Hz)
+
+| effect | phase:offset ทั้งหมด | source core / timeline | เสียง |
+|---|---|---|---|
+| attack1 | anticipation:0, release:3, peak:5, impact:5, dissipation:6 | fxV2Core.ts:288 / fxV2Concepts.ts:49 | ignored: sim มีเสียงแล้ว |
+| attack2 | anticipation:0, release:3, peak:5, impact:5, dissipation:6 | fxV2Core.ts:288 / fxV2Concepts.ts:50 | ignored: sim มีเสียงแล้ว |
+| attack3 | anticipation:0, buildup:3, release:6, peak:9, impact:9, sustain:10, dissipation:13 | fxV2Core.ts:288 / fxV2Concepts.ts:51 | ignored: sim มีเสียงแล้ว |
+| dodge | release:0, sustain:2, dissipation:6 | fxV2Core.ts:229 / fxV2Concepts.ts:52 | ignored: sim มีเสียงแล้ว |
+| perfect | peak:0, dissipation:4 | fxV2Core.ts:237 / fxV2Concepts.ts:53 | ignored: sim มีเสียงแล้ว |
+| skill1 | anticipation:0, buildup:2, release:5, sustain:6 | fxV2Core.ts:301 / fxV2Concepts.ts:54 | ignored: sim มีเสียงแล้ว |
+| skill2 | anticipation:0, buildup:4, release:10, peak:28, sustain:29, dissipation:96 | fxV2Core.ts:203 / fxV2Concepts.ts:55 | ignored: sim มีเสียงแล้ว; storm เป็นชื่อ timeline |
+| skill3 | anticipation:0, buildup:6, release:14, peak:14, impact:14, sustain:16, dissipation:21 | fxV2Core.ts:259 / fxV2Concepts.ts:56 | ignored: sim มีเสียงแล้ว |
+| ult | anticipation:0, buildup:3, release:9, peak:21, impact:21, sustain:23, dissipation:30 | fxV2Core.ts:219 / fxV2Concepts.ts:57 | anticipation → ultimate charge; peak → climax; ที่เหลือ ignored ป้องกันเล่นซ้ำ/เล่น climax ก่อนเวลา |
+
+Boss ใช้ชื่อ event จาก `bossFxCore.ts:158` และส่ง `{hook,t}` ที่ `bossFxV2.ts:227` โดย t เป็นวินาทีของ moment ปัด 3 ตำแหน่ง; ชื่อ hook ประกาศที่ `bossFxV2.ts:33`
+
+| hook | เมื่อใด / source | เสียง |
+|---|---|---|
+| onIntroStart | เริ่ม intro, t=0 / bossFxV2.ts:156 | bossPlan(onIntroStart) |
+| onIntroPeak | render ถึง intro peak ≥0.3 s / bossFxV2.ts:190 | bossPlan(onIntroPeak) |
+| onPhaseShift | boss-phase, t=0 / bossFxV2.ts:159 | bossPlan(onPhaseShift) |
+| onStunStart | boss stun, t=0 / bossFxV2.ts:160 | ignored: ไม่มีเสียงเดิม; รอทีม A; payload ไม่มี long |
+| onVictoryStart | victory, t=0 / bossFxV2.ts:165 | bossPlan(onVictoryStart) |
+| onVictoryPeak | render ถึง victory peak ≥0.45 s / bossFxV2.ts:191 | bossPlan(onVictoryPeak) |
+
+ไม่พบ effect `meteor` หรือ `storm`: ลบ alias ที่เดาไว้ ไม่ผูก meteorPlan เข้ากับ skill2; meteor ยังทดลองผ่าน timeline เดิมใน lab ได้ ชื่อ/phase ที่ไม่รู้จักถูกละเว้น · **รอทีม A (เพิ่มโดย PM หลัง QA อิสระ):** พายุ meteor ในภาพคือ effect `skill2` แต่เสียง sim ของ skill2 เดิมคือ Crescent Cut ทีม A ต้องตัดสินว่า skill2 จะเล่น meteorPlan (และเสียง sim เดิมทำอย่างไร) หรือให้เงียบ
+ผล: vitest 805/805 (42 ไฟล์), fixture suite 55/55; typecheck ผ่าน; diff เทียบ `e8322d8` ใน shared/server ว่าง
+PC: ทดสอบหน่วยเท่านั้น; runtime/การฟังยังไม่ได้ทดสอบ · Android / iPhone: ยังไม่ได้ทดสอบ · ข้อเสนอ: PM ตรวจซ้ำและทดสอบร่วม emitter หลังรวม branch
