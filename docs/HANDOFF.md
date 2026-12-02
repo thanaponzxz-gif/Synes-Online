@@ -776,7 +776,7 @@ npm install && npm test && npm run build && npm run server
 - หลังบูตใหม่: ตรวจ flag, ปล่อย lock ที่ค้าง แล้วสั่งให้ agent ทำต่อด้วย SendMessage จาก PROGRESS.md
 
 **ถัดไป:**
-1. ผลตรวจซ้ำ VFX รอบ 3 → แจ้งเจ้าของว่า `?fx=v2` พร้อมให้เล่นหรือยัง
+1. ~~ผลตรวจซ้ำ VFX รอบ 3~~ เสร็จ: ติดข้อเดียวคือ X1/V8 (รอทีม A) ส่วนอื่นผ่านบน GPU จริง (`A-vfx/qa-r3/QA_REPORT.md`) · QA บอส: เล่นได้ แต่ไม่ PASS รวม (`E-boss/qa-r2/QA_REPORT.md`)
 2. ผล QA บอส → เพิ่มใน DES-025 / REQ-021
 3. GPU_TODO ของแต่ละสาย: วิดีโอและ restart บน GPU จริง
 4. รอทีม A ตอบ REQ-021 (DES-025)
