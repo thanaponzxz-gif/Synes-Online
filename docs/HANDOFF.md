@@ -749,6 +749,9 @@ npm install && npm test && npm run build && npm run server
 
 **บิลด์ส่วนตัวที่เล่นได้:** `C:/SYNES_ASSETS/playable/`
 - ดับเบิลคลิก `เล่น-VFX-v2.cmd` → `http://127.0.0.1:8091/?offline&fx=v2`
+- **บิลด์ฟังเสียง** (`fb0866e`, เจ้าของสั่ง 2026-12-03): ดับเบิลคลิก `ฟัง-เสียง-v2.cmd` → แล็บ `http://127.0.0.1:8092/?offline&sfx=v2&fx=v2&sfxlab=1`
+  - Meteor และสตันฟังได้จากปุ่มในแล็บเท่านั้น เพราะในเกมต้องมีตัวส่ง hook จาก branch VFX และบอส
+  - worktree `playable-audio` (detached) และผล smoke ใน `smoke-audio-fb0866e/`
 - บิลด์จาก `8944366` (worktree แยก `_repo_worktrees/playable-vfx`) ด้วย `SYNES_SEYRIN_PUBLIC=1`
 - server ฟังเฉพาะ 127.0.0.1
 - smoke บน GPU จริง: error 0, HTTP error 0 (`smoke-8944366/`)
