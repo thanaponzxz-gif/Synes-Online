@@ -63,19 +63,23 @@ export const INTRO = { peak: 0.3, beats: [0.3, 0.95], ripples: [0.3, 0.55, 0.8],
 export const PHASE = { flare: 0.7, shock: [0, 0.12] as const, shockLife: 0.8, fallFrom: 0.05, fallSpread: 0.6, fallLife: 1.2, end: 2.2 } as const;
 /** Stun ('stun'; 2.6 s on a pillar, 0.9 s on a wall). The loop runs while the boss is stunned, plus a short fade. */
 export const STUN = { popLife: 0.8, fade: 0.25 } as const;
-/** Victory ('victory'): the body turns into light and dissolves by `dissolve`; the result card comes at 1.4 s (main.ts). */
-export const WIN = { dissolve: 1.25, peak: 0.9, column: [0.1, 0.45, 0.6, 1.2] as const, shardLife: 1.4, lighten: 1.6 } as const;
+/** Victory ('victory'): the View shrinks the dead body away in `bodyGone` s (its own timing, unchanged: the body is never kept
+ *  longer, so its draw calls end exactly when they do with the flag off). The body glows toward lumen inside that time, then light
+ *  shards in the body's shape (drawn in this module's own batches) carry the dissolve on to `dissolve`. Result card at 1.4 s (main.ts). */
+export const WIN = { bodyGone: 0.45, dissolve: 1.25, peak: 0.45, column: [0.1, 0.45, 0.6, 1.2] as const, shardLife: 1.4, lighten: 1.6 } as const;
 
 /** Arena light levels (multipliers / blend amounts) for one frame. halo multiplies the DES-004 crystal halos; sky / fog are blend
  *  amounts toward the given colour; hemi multiplies the sky light; emissive is added to the boss shell's own emissive level. */
 export interface Levels { halo: number; sky: number; skyTo: number; fog: number; fogTo: number; hemi: number; emissive: number; rim: number }
 export const IDLE: Levels = { halo: 1, sky: 0, skyTo: BFX.lumenHi, fog: 0, fogTo: BFX.fogWin, hemi: 1, emissive: 0, rim: 0 };
 
-/** Fight accent: `fight` 0..1 (bossStarted && alive, smoothed), `p2` 0..1 (phase 2 reached, smoothed) */
+/** Fight accent: `fight` 0..1 (bossStarted && alive, smoothed), `p2` 0..1 (phase 2 reached, smoothed).
+ *  Fixed after QA-G: phase 2's violet no longer tints the sky light (a multiply over every lit surface, which pulled the player's
+ *  gold trim from hue 41.1 to 40.3 deg, into the warning band); it goes into the haze / sky backdrop instead (`fog` toward skyP2). */
 export function fightLevels(fight: number, p2: number, out: Levels): Levels {
   out.halo = 1 + 0.2 * fight + 0.08 * p2 * fight;
-  out.sky = 0.16 * p2 * fight; out.skyTo = BFX.skyP2;
-  out.fog = 0; out.fogTo = BFX.fogWin; out.hemi = 1; out.emissive = 0;
+  out.sky = 0; out.skyTo = BFX.lumenHi;
+  out.fog = 0.16 * p2 * fight; out.fogTo = BFX.skyP2; out.hemi = 1; out.emissive = 0;
   out.rim = 0.2 * fight;
   return out;
 }
@@ -94,7 +98,8 @@ export function introLevels(t: number, out: Levels): Levels {
 export function phaseLevels(t: number, out: Levels): Levels {
   const k = envelope(t, 0, 0.3, 0.3, 1.2);
   out.halo += 0.6 * k;
-  out.sky = Math.max(out.sky, 0.35 * k); out.skyTo = BFX.skyP2;
+  // violet into the haze / sky backdrop, not the sky light (see fightLevels)
+  if (out.fog < 0.35 * k) { out.fog = 0.35 * k; out.fogTo = BFX.skyP2; }
   out.emissive += 1.5 * envelope(t, 0, 0.15, 0.05, 0.5);
   out.rim += 0.3 * k;
   return out;
@@ -124,10 +129,16 @@ export function splitName(nameTh: string): [string, string] {
   return i < 0 ? [nameTh, ''] : [nameTh.slice(0, i), nameTh.slice(i + 1).trim()];
 }
 
-/** Victory dissolve of the body: scale and lift (m) at t s; emissive glow toward lumen-white 0..1 */
-export function dissolveAt(t: number): { scale: number; lift: number; glow: number } {
-  const k = clamp01(t / WIN.dissolve);
-  return { scale: k >= 1 ? 0 : (1 - 0.1 * smooth(k / 0.45)) * (1 - easeIn((k - 0.35) / 0.65)), lift: 0.7 * easeIn(k), glow: smooth(k / 0.55) };
+/** Victory dissolve at t s. glow: the body's emissive toward lumen 0..1 (full before the View hides the body at WIN.bodyGone).
+ *  ghost: strength 0..1 of the light shards that keep the body's shape after it is gone; scale / lift (m): that cloud's size and rise */
+export function dissolveAt(t: number): { glow: number; ghost: number; scale: number; lift: number } {
+  if (t >= WIN.dissolve) return { glow: 1, ghost: 0, scale: 0, lift: 0.7 };
+  const k = clamp01((t - WIN.bodyGone) / (WIN.dissolve - WIN.bodyGone));
+  return {
+    glow: smooth(t / (WIN.bodyGone * 0.75)),
+    ghost: smooth((t - 0.15) / (WIN.bodyGone - 0.15)) * (1 - smooth((t - 0.7) / (WIN.dissolve - 0.7))),
+    scale: 1 - 0.85 * easeIn(k), lift: 0.7 * easeIn(clamp01(t / WIN.dissolve)),
+  };
 }
 /** Same test as View.updateOccluders: would an actor at (x, z) stand between the camera and the player (camera frame turned by yaw)? */
 export function hidesPlayer(x: number, z: number, px: number, pz: number, yaw: number, slope: number, r: number, h: number): boolean {
@@ -146,5 +157,5 @@ export function bossFxOn(query: URLSearchParams, picture: 'crab' | 'prismback'):
 /** Per-tier piece counts (Low = about half, no persistent rim ring: it would cost a draw call for the whole fight) */
 export function counts(tier: 'low' | 'medium' | 'high') {
   const low = tier === 'low';
-  return { ripples: 3, dust: low ? 10 : 22, fall: low ? 12 : 26, shock: 2, pop: low ? 6 : 10, glints: low ? 4 : 7, shards: low ? 9 : 18, motes: low ? 12 : 28, after: low ? 6 : 14, rim: !low, seg: low ? 28 : 44 };
+  return { ripples: 3, dust: low ? 10 : 22, fall: low ? 12 : 26, shock: 2, pop: low ? 6 : 10, glints: low ? 4 : 7, shards: low ? 9 : 18, ghost: low ? 10 : 20, motes: low ? 12 : 28, after: low ? 6 : 14, rim: !low, seg: low ? 28 : 44 };
 }

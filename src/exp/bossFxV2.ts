@@ -79,7 +79,11 @@ export class BossFxV2 {
   // boss body
   private model: Object3D | null = null; private shellMats: EmissiveMat[] = [];
   private bodyMats: EmissiveMat[] = []; private bodyOrig: Color[] = Array.from({ length: 64 }, () => new Color()); private bodyOrigI = new Float32Array(64);
+  /** the body's own emissive before the victory glow touched it (QA flag-off render) */
+  private bodyTrue: Color[] = Array.from({ length: 64 }, () => new Color());
   private glowTo = new Color(BFX.lumen);
+  /** what this frame applied on top of the View's values (the QA flag-off render takes it back out) */
+  private haloMul = 1; private emAdd = 0; private wr = 2; private ghostAtt = 1;
   // title card (DOM, same type and stroke as the HUD's numbers / names)
   private card: HTMLDivElement; private cardShown = -1; private cardDx = 0;
   // scratch (no allocation per frame)
@@ -101,6 +105,30 @@ export class BossFxV2 {
 
   /** QA only: let `s` seconds pass on the effect clocks at the next drawn frame (the sim is not touched) */
   advance(s: number) { s = Math.max(0, s); this.qaOff += s; if (this.winT >= 0) this.winT += s; }
+  /** QA only: run `fn` (e.g. renderer.render + readPixels) with everything this module changes taken back out for that call: its
+   *  meshes hidden, sky light / haze / background / crystal halos / emissive levels at the View's own values. The result is the same
+   *  frame as with the flag off, so final pixels can be compared one by one. Everything is put back afterwards. */
+  qaFlagOff<T>(fn: () => T): T {
+    const s = this.view.scene, fog = s.fog as Fog | null, hemi = this.view.hemi, bg = s.background as Color | null;
+    const meshes = [this.ground.mesh, this.sprites.mesh, this.flare.mesh], vis = meshes.map((m) => m.visible);
+    const gm = this.glowMesh?.material as ShaderMaterial | undefined, uI = gm?.uniforms?.uI ? (gm.uniforms.uI.value as number) : 0;
+    const hc = hemi.color.clone(), hi = hemi.intensity, fc = fog ? fog.color.clone() : null, bc = bg?.isColor ? bg.clone() : null;
+    const bodyNow = this.bodyMats.map((m) => [m.emissive!.clone(), m.emissiveIntensity ?? 1] as const);
+    meshes.forEach((m) => (m.visible = false));
+    if (gm?.uniforms?.uI && this.haloMul > 0) gm.uniforms.uI.value = uI / this.haloMul;
+    if (this.skyTrack.has) hemi.color.copy(this.skyTrack.base);
+    if (this.hemiTrack.has) hemi.intensity = this.hemiTrack.base;
+    if (fog && this.fogTrack.has) { fog.color.copy(this.fogTrack.base); if (bc) bg!.copy(this.fogTrack.base); }
+    if (this.emAdd) for (const m of this.shellMats) m.emissiveIntensity = (m.emissiveIntensity ?? 0) - this.emAdd;
+    if (this.winT >= 0) for (let i = 0; i < this.bodyMats.length; i++) { this.bodyMats[i].emissive!.copy(this.bodyTrue[i]); this.bodyMats[i].emissiveIntensity = this.bodyOrigI[i]; }
+    try { return fn(); } finally {
+      meshes.forEach((m, i) => (m.visible = vis[i]));
+      if (gm?.uniforms?.uI) gm.uniforms.uI.value = uI;
+      hemi.color.copy(hc); hemi.intensity = hi; if (fog && fc) fog.color.copy(fc); if (bc) bg!.copy(bc);
+      if (this.emAdd) for (const m of this.shellMats) m.emissiveIntensity = (m.emissiveIntensity ?? 0) + this.emAdd;
+      bodyNow.forEach(([c, k], i) => { this.bodyMats[i].emissive!.copy(c); this.bodyMats[i].emissiveIntensity = k; });
+    }
+  }
   /** QA only: the current clocks and accents */
   state() { return { introT: this.introT, phaseT: this.phaseT, stunT: this.stunT, winT: this.winT, fightK: this.fightK, p2K: this.p2K, stunK: this.stunK, teleK: this.teleK, levels: { ...this.lv }, card: this.cardShown, tris: [this.ground.n, this.sprites.n, this.flare.n] }; }
 
@@ -118,7 +146,7 @@ export class BossFxV2 {
         case 'boss-phase': this.phaseK = world.tick; this.phaseT = 0; this.bx = world.boss.x; this.bz = world.boss.z; this.away = this.awayFrom(this.bx, this.bz); this.fire('onPhaseShift', 0); this.hooks.onPhaseShift?.(); break;
         case 'stun': if (e.id === world.boss.id) { this.stunTk = world.tick; this.stunT = 0; this.stunLong = e.long; this.fire('onStunStart', 0); this.hooks.onStunStart?.(e.long); } break;
         case 'victory': {
-          this.winT = 0; this.winPeakDone = false; this.qaOff = 0;
+          this.winT = 0; this.winPeakDone = false; this.qaOff = 0; this.wr = world.boss.r;
           const r = this.view.actorNode(world.boss.id)?.parent; this.wx = r ? r.position.x : world.boss.x; this.wz = r ? r.position.z : world.boss.z;
           this.away = this.awayFrom(this.wx, this.wz);
           this.collectBody(); this.fire('onVictoryStart', 0); this.hooks.onVictoryStart?.();
@@ -189,7 +217,8 @@ export class BossFxV2 {
     // crystal halos (atmosphere.ts): the View writes uI every frame, we scale its value
     if (!this.glowMesh || !this.glowMesh.parent) this.glowMesh = (this.view.scene.getObjectByName('arena_glow') as Mesh | undefined) ?? null;
     const gm = this.glowMesh?.material as ShaderMaterial | undefined;
-    if (gm?.uniforms?.uI) gm.uniforms.uI.value *= L.halo * (1 + 0.06 * (pulse(this.view.time, PULSE_HZ.haloBreath) - 0.5) * this.fightK);
+    this.haloMul = L.halo * (1 + 0.06 * (pulse(this.view.time, PULSE_HZ.haloBreath) - 0.5) * this.fightK);
+    if (gm?.uniforms?.uI) gm.uniforms.uI.value *= this.haloMul;
     // sky light colour + strength, haze colour (blend from the View's own value; it rewrites them when the player moves)
     const hemi = this.view.hemi;
     this.skyTrack.apply(hemi.color, this.toSky.set(L.skyTo), L.sky);
@@ -204,7 +233,11 @@ export class BossFxV2 {
   // ------------------------------------------------------------------ the boss body (emissive pulse, victory dissolve)
   private collectShell() {
     this.shellMats.length = 0;
-    this.model?.getObjectByName('prismback_shell')?.traverse((o) => { const m = o as Mesh; if (m.isMesh) for (const mt of ([] as Material[]).concat(m.material)) if ('emissiveIntensity' in mt) this.shellMats.push(mt as EmissiveMat); });
+    // only cool emissives get the pulse: raising a warm one (a blossom crystal) would push its pixels toward the warning hues
+    this.model?.getObjectByName('prismback_shell')?.traverse((o) => {
+      const m = o as Mesh; if (!m.isMesh) return;
+      for (const mt of ([] as Material[]).concat(m.material)) { const e = mt as EmissiveMat; if ('emissiveIntensity' in mt && (!e.emissive || isCool(e.emissive.getHex()))) this.shellMats.push(e); }
+    });
   }
   private collectBody() {
     this.bodyMats.length = 0;
@@ -213,28 +246,29 @@ export class BossFxV2 {
       for (const mt of ([] as Material[]).concat(m.material)) {
         const e = mt as EmissiveMat; if (!e.emissive || this.bodyMats.length >= this.bodyOrig.length || this.bodyMats.includes(e)) continue;
         // a warm emissive (the blossom crystal) starts from lumen, so the dissolve never brightens a warm hue
-        this.bodyOrig[this.bodyMats.length].copy(isCool(e.emissive.getHex()) ? e.emissive : this.glowTo); this.bodyOrigI[this.bodyMats.length] = e.emissiveIntensity ?? 1; this.bodyMats.push(e);
+        const k = this.bodyMats.length; this.bodyTrue[k].copy(e.emissive);
+        this.bodyOrig[k].copy(isCool(e.emissive.getHex()) ? e.emissive : this.glowTo); this.bodyOrigI[k] = e.emissiveIntensity ?? 1; this.bodyMats.push(e);
       }
     });
   }
   private body(world: World, root: Object3D | null) {
     const boss = world.boss;
+    this.emAdd = 0;
     if (boss.alive) { // the View set the shell's level this frame (0.55 / 0.9 / stun pulse); the moments add on top
       const add = this.lv.emissive;
-      if (add > 0.001) for (const m of this.shellMats) m.emissiveIntensity = (m.emissiveIntensity ?? 0) + add;
+      if (add > 0.001) { this.emAdd = add; for (const m of this.shellMats) m.emissiveIntensity = (m.emissiveIntensity ?? 0) + add; }
       return;
     }
     if (this.winT < 0 || !root || !this.model) return;
+    // the View shrinks the dead body away in its own 0.45 s (never held longer here: its draw calls end when they do with the flag
+    // off); inside that time the body glows toward lumen, then the light shards in drawWin carry the dissolve on
     const d = dissolveAt(this.winT);
     for (let i = 0; i < this.bodyMats.length; i++) { const m = this.bodyMats[i]; m.emissive!.copy(this.bodyOrig[i]).lerp(this.glowTo, d.glow); m.emissiveIntensity = this.bodyOrigI[i] + 0.6 * d.glow; }
-    if (d.scale <= 0) return; // gone: the View keeps it hidden
-    // the View shrinks a dead body away in 0.45 s; we hold it a little longer while it turns to light, except when it would stand
-    // between the camera and the player (same test as the View's fade), where the View's own quick shrink stays
+    // where the body stood between the camera and the player (same test as the View's fade), its light shards stay faint
     const cam = this.view.camera.position, pr = this.view.actorNode(world.player.id)?.parent?.position;
     const px = pr ? pr.x : world.player.x, pz = pr ? pr.z : world.player.z;
     const slope = Math.max(0.86, Math.min(1.8, (cam.z - pz) / Math.max(1, cam.y - 1)));
-    if (hidesPlayer(this.wx, this.wz, px, pz, this.view.camYaw, slope, boss.r, 3.6)) return;
-    root.visible = true; this.model.scale.setScalar(d.scale); this.model.position.y = d.lift;
+    this.ghostAtt = hidesPlayer(this.wx, this.wz, px, pz, this.view.camYaw, slope, boss.r, 3.6) ? 0.35 : 1;
   }
 
   // ------------------------------------------------------------------ moments
@@ -330,8 +364,19 @@ export class BossFxV2 {
     // light column (localised: ~2.4 m wide at most; never a full-screen flash)
     const [c0, c1, c2, c3] = WIN.column, ca = envelope(t, c0, c1 - c0, c2 - c1, c3 - c2) * 0.5;
     if (ca > 0.01) this.column(this.flare, x, z, 0, 2 + 8 * easeOut((t - c0) / 0.45), 2.4 - 1.2 * smooth(t / 1.4), C.hi, ca * 0.85);
-    // the body's core glow while it dissolves
-    if (d.scale > 0) this.disc(this.flare, x, 1.8 + d.lift, z, 2.4 * d.glow * (0.5 + 0.5 * d.scale), C.lumen, 0.3 * d.glow * d.scale);
+    // the dissolve after the View has shrunk the body away (0.45 s): light shards in the body's shape (a cloud inside the shell's
+    // volume) that shrink, rise and fade by WIN.dissolve, around a soft core glow. Same two batches as the rest: no extra draw call
+    const g = d.ghost * this.ghostAtt;
+    if (g > 0.01) {
+      this.disc(this.flare, x, 1.8 + d.lift, z, 2.4 * (0.5 + 0.5 * d.scale), C.lumen, 0.3 * g);
+      const R = this.wr * 0.85 * BOSS_SCALE;
+      for (let i = 0; i < this.n.ghost; i++) {
+        const ang = hash(i, 81) * TAU, rr = R * Math.sqrt(hash(i, 82)) * (0.35 + 0.65 * d.scale), y = (0.5 + 2.4 * hash(i, 83)) * BOSS_SCALE * (0.5 + 0.5 * d.scale) + d.lift + 0.9 * hash(i, 84) * (1 - d.scale);
+        const px = x + Math.cos(ang) * rr, pz = z + Math.sin(ang) * rr, a = g * (0.6 + 0.4 * hash(i, 85));
+        this.gem(this.sprites, px, y, pz, (0.16 + 0.12 * hash(i, 86)) * (0.55 + 0.45 * d.scale), hash(i, 87) * 6 + d.lift * 3, i % 2 ? C.hi : C.white, C.violet, a);
+        if (i % 2 === 0) this.disc(this.flare, px, y, pz, 0.45 * (0.6 + 0.4 * d.scale), C.lumen, 0.22 * a);
+      }
+    }
     // crystal shards breaking away
     if (t < WIN.shardLife) for (let i = 0; i < this.n.shards; i++) {
       const tau = t - 0.15 * hash(i, 51); if (tau <= 0) continue;

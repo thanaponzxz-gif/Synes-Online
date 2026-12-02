@@ -22,9 +22,22 @@ describe('W2-G boss fx: colours', () => {
     expect(isCool(0xffffff)).toBe(true);
     expect(hueSat(0x5cf2e6).h).toBeCloseTo(175, 0);
   });
-  it('the phase-2 sky tint does not brighten the floor (warning contrast never drops)', () => {
+  it('the phase-2 haze colour is darker than the arena sky light (it never brightens the backdrop behind a warning)', () => {
     const arenaSky = 0xc2c0f2; // ARENA_ATMOS.hemiSky (src/render/atmosphere.ts)
     expect(lum(BFX.skyP2)).toBeLessThan(lum(arenaSky));
+  });
+  it('QA-G: a sky-light tint (a multiply over every lit surface, the player included) never has less green than red, so it cannot pull a gold / orange hue toward the warning band', () => {
+    const g = (hex: number) => (hex >> 8) & 255, r = (hex: number) => (hex >> 16) & 255;
+    const cases: Levels[] = [];
+    for (const f of [0, 1]) for (const p of [0, 1]) {
+      cases.push(fightLevels(f, p, lv()));
+      for (let t = 0; t < 3; t += 0.05) { cases.push(introLevels(t, fightLevels(f, p, lv()))); cases.push(phaseLevels(t, fightLevels(f, p, lv()))); }
+    }
+    for (let t = 0; t < 6; t += 0.05) cases.push(victoryLevels(t, lv()));
+    for (const L of cases) if (L.sky > 0) expect(g(L.skyTo)).toBeGreaterThanOrEqual(r(L.skyTo));
+    // phase 2 and the phase shift: no sky-light tint at all (the violet goes into the haze)
+    expect(fightLevels(1, 1, lv()).sky).toBe(0);
+    expect(phaseLevels(0.4, fightLevels(1, 1, lv())).sky).toBe(0);
   });
 });
 
@@ -56,9 +69,9 @@ describe('W2-G boss fx: timing guards', () => {
   it('the fight accent never raises the sky light and stays subtle', () => {
     for (const f of [0, 0.5, 1]) for (const p of [0, 1]) {
       const L = fightLevels(f, p, lv());
-      expect(L.hemi).toBe(1); expect(L.fog).toBe(0); expect(L.sky).toBeLessThanOrEqual(0.16); expect(L.halo).toBeLessThanOrEqual(1.3);
+      expect(L.hemi).toBe(1); expect(L.sky).toBe(0); expect(L.fog).toBeLessThanOrEqual(0.16); expect(L.halo).toBeLessThanOrEqual(1.3);
     }
-    const P = phaseLevels(0.4, fightLevels(1, 1, lv())); expect(P.sky).toBeLessThanOrEqual(0.35);
+    const P = phaseLevels(0.4, fightLevels(1, 1, lv())); expect(P.fog).toBeLessThanOrEqual(0.35); expect(P.hemi).toBe(1);
     const I = introLevels(0.3, fightLevels(1, 0, lv())); expect(I.emissive).toBeGreaterThan(1); expect(I.sky).toBeLessThanOrEqual(0.1);
   });
   it('floor light under a warning is cut to 30 %', () => {
@@ -91,12 +104,15 @@ describe('W2-G boss fx: title card', () => {
 });
 
 describe('W2-G boss fx: victory dissolve', () => {
-  it('starts whole, glows, and is gone at WIN.dissolve; it only shrinks after the first 0.45 of it', () => {
-    expect(dissolveAt(0)).toEqual({ scale: 1, lift: 0, glow: 0 });
+  it("QA-G: the body is never held past the View's own 0.45 s; it glows fully before then, and the light shards carry the dissolve to WIN.dissolve", () => {
+    expect(WIN.bodyGone).toBe(0.45); // View.updateActor: a dead body shrinks away in 0.45 s (unchanged)
+    expect(dissolveAt(0).glow).toBe(0); expect(dissolveAt(0).ghost).toBe(0);
+    expect(dissolveAt(WIN.bodyGone * 0.8).glow).toBe(1);
+    expect(dissolveAt(WIN.bodyGone).ghost).toBeCloseTo(1, 5);
     let prev = 1;
-    for (let t = 0.45 * WIN.dissolve; t <= WIN.dissolve; t += 0.02) { const d = dissolveAt(t); expect(d.scale).toBeLessThanOrEqual(prev + 1e-9); prev = d.scale; }
-    expect(dissolveAt(WIN.dissolve).scale).toBe(0);
-    expect(dissolveAt(WIN.dissolve * 0.6).glow).toBe(1);
+    for (let t = WIN.bodyGone; t < WIN.dissolve; t += 0.02) { const d = dissolveAt(t); expect(d.scale).toBeLessThanOrEqual(prev + 1e-9); prev = d.scale; }
+    expect(dissolveAt(WIN.dissolve)).toMatchObject({ ghost: 0, scale: 0 });
+    expect(WIN.peak).toBeLessThanOrEqual(WIN.bodyGone);
   });
   it('hidesPlayer matches the View fade rule (camera looks along -z: larger z = nearer the camera)', () => {
     expect(hidesPlayer(0, 2, 0, 0, 0, 1, 1.9, 3.6)).toBe(true); // between the camera and the player

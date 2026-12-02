@@ -36,6 +36,10 @@ function install() {
       const res = { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs.length, textures: r.info.memory.textures, geometries: r.info.memory.geometries, tele: w.tele.length };
       const A = read();
       if (window.__bfxDump) { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(A.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); g.putImageData(im, 0, 0); res.png = c.toDataURL('image/png').split(',')[1]; }
+      // the same frame with the whole module taken out (meshes, lights, haze, halos, emissive): = flag off, pixel for pixel
+      // (a build from before QA-G has no qaFlagOff: then only the whole-run counts, flag on vs a flag-off run, are comparable)
+      const bfx = window.__synesBossFx, Z = bfx?.qaFlagOff ? bfx.qaFlagOff(() => { r.render(sc, cam); return read(); }) : null;
+      res.perPixelFlagOff = !!Z || !bfx;
       const fx = FX.map((n) => sc.getObjectByName(n)).filter(Boolean), vis = fx.map((m) => m.visible);
       res.fxMeshesDrawn = vis.filter(Boolean).length;
       fx.forEach((m) => (m.visible = false));
@@ -58,6 +62,9 @@ function install() {
       if (pRoot) { const off = []; pRoot.traverse((o) => { if (o.isMesh && o.renderOrder !== 13 && o.visible) { off.push(o); o.visible = false; } }); P = solo([pRoot], window.__bfxWhite); off.forEach((o) => (o.visible = true)); }
       const T = teles.length ? solo(teles, null) : null;
       let pPx = 0, pCh = 0, tPx = 0, tCh = 0, tSum = 0, eSum = 0, ePx = 0, eCh = 0, eMax = 0, warmNew = 0, resNew = 0;
+      let sOut = 0, sOff = 0, sNew = 0, sInh = 0, sGone = 0; const sNewAt = [];
+      // the owner's reserved-colour rule (QA-G): hue within 15 deg of #FF7A1A (25.68) or #FF3355 (350), S >= 0.6, V >= 0.5 (HSV)
+      const hsvRes = (d, i) => { const a = d[i] / 255, b = d[i + 1] / 255, c = d[i + 2] / 255, m = Math.max(a, b, c), n = Math.min(a, b, c), z = m - n; if (m < 0.5 || z / m < 0.6) return false; let h = m === a ? 60 * (((b - c) / z) % 6) : m === b ? 60 * ((c - a) / z + 2) : 60 * ((a - b) / z + 4); h = (h + 360) % 360; return Math.abs(((h - 25.6769 + 540) % 360) - 180) <= 15 || Math.abs(((h - 350 + 540) % 360) - 180) <= 15; };
       // a pixel that reads as a warning colour (#FF7A1A / #FF3355 within 40 per channel)
       const isRes = (d, i) => (Math.abs(d[i] - 255) <= 40 && ((Math.abs(d[i + 1] - 122) <= 40 && Math.abs(d[i + 2] - 26) <= 40) || (Math.abs(d[i + 1] - 51) <= 40 && Math.abs(d[i + 2] - 85) <= 40)));
       const warm = (d, i) => { const rr = d[i] / 255, gg = d[i + 1] / 255, bb = d[i + 2] / 255, mx = Math.max(rr, gg, bb), mn = Math.min(rr, gg, bb), dd = mx - mn; if (mx < 0.35 || dd / mx < 0.45) return false; let h = mx === rr ? ((gg - bb) / dd) % 6 : mx === gg ? (bb - rr) / dd + 2 : (rr - gg) / dd + 4; h *= 60; if (h < 0) h += 360; return h >= 320 || h <= 50; };
@@ -70,7 +77,15 @@ function install() {
         }
         if (warm(A, i) && !warm(B, i)) warmNew++;
         if (isRes(A, i) && !isRes(B, i)) resNew++;
+        // owner's rule on the final pixels, outside the warning mask: new = only with the module, inherited = also flag off
+        if (!(T && (T[i] | T[i + 1] | T[i + 2]))) {
+          const sa = hsvRes(A, i), sz = Z ? hsvRes(Z, i) : sa;
+          if (sa) sOut++; if (sz) sOff++;
+          if (sa && !sz) { sNew++; if (sNewAt.length < 12) sNewAt.push([(i / 4) % W, H - 1 - Math.floor(i / 4 / W), A[i], A[i + 1], A[i + 2], Z[i], Z[i + 1], Z[i + 2]]); }
+          else if (sa && sz) sInh++; else if (sz) sGone++;
+        }
       }
+      Object.assign(res, { strictOutside: sOut, strictOutsideFlagOff: sOff, strictNew: sNew, strictInherited: sInh, strictGone: sGone, strictNewAt: sNewAt });
       Object.assign(res, { playerPx: pPx, playerChanged: pCh, telePx: tPx, teleChanged: tCh, teleMeanDelta: tPx ? +(tSum / tPx).toFixed(2) : 0, teleEdgePx: ePx, teleEdgeChanged: eCh, teleEdgeMaxDelta: eMax, teleEdgeMeanDelta: ePx ? +(eSum / ePx).toFixed(2) : 0, warmNew, reservedNew: resNew });
       r.setClearColor(0x000000, 0);
       v.render(w, 1, 0); // put the normal frame back
@@ -179,7 +194,7 @@ for (const tier of TIERS) {
   rec.fired = await page.evaluate(() => window.__synesBossFx?.fired ?? null);
   fs.writeFileSync(path.join(out, `stats-${tier}-${mode}.json`), JSON.stringify(rec, null, 1));
   const max = (k) => Math.max(...Object.values(rec.moments).flat().map((m) => m[k]));
-  console.log(tier, mode, 'calls max', max('calls'), 'tris max', max('tris'), 'programs', max('programs'), 'textures', max('textures'), 'playerChanged max', max('playerChanged'), 'teleEdgeChanged max', max('teleEdgeChanged'), 'warmNew max', max('warmNew'), 'reservedNew max', max('reservedNew'));
+  console.log(tier, mode, 'calls max', max('calls'), 'tris max', max('tris'), 'programs', max('programs'), 'textures', max('textures'), 'playerChanged max', max('playerChanged'), 'teleEdgeChanged max', max('teleEdgeChanged'), 'warmNew max', max('warmNew'), 'reservedNew max', max('reservedNew'), 'strictNew max', max('strictNew'), 'strictOutside max', max('strictOutside'));
   await ctx.close();
 }
 await browser.close();
