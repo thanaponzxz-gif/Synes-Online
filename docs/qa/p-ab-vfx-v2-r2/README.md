@@ -168,7 +168,7 @@
 
 | อุปกรณ์ | สถานะ | ตัวเรนเดอร์ที่วัดได้ (UNMASKED) |
 |---|---|---|
-| PC GPU จริง | **ยังไม่ได้รัน** บนโค้ดสุดท้าย (ผลเก่าถอดออกแล้ว) | เคยวัดได้ NVIDIA GeForce RTX 3060 Ti `data/renderer-gpu.json` (ก่อนโค้ดเปลี่ยน) |
+| PC GPU จริง (RTX 3060 Ti, headless Edge) | รอบ 3: สี, ความอ่านวงเตือน (เชดเดอร์ G1), budget **รันแล้ว**; restart / วิดีโอ / px / ภาพ **ยังไม่ได้รัน** | NVIDIA GeForce RTX 3060 Ti (D3D11) `data/r3/gpu/renderer-gpu.json` |
 | PC SwiftShader | ผลซ้ำทั้งหมดบนโค้ดสุดท้าย | Google SwiftShader (Vulkan) `data/renderer-sw.json` |
 | Android | **ยังไม่ได้ทดสอบ** | NOT TESTED |
 | iPhone | **ยังไม่ได้ทดสอบ** | NOT TESTED |
@@ -189,9 +189,11 @@
 | เข็ม (skill 1): ไม่มีประกายเส้น/เศษคริสตัล/ดาวของ v2 | DONE | 11.3 |
 | Low: ภาพหลบของ v2 ปิด | DONE (เทสต์หน่วย; ยังไม่ได้วัดในเกมซ้ำ) | 11.4 |
 | Meteor A หลังแก้ blend | รายงานเท่านั้น (ไม่ปรับ) | 11.5 |
-| timing / lab / budget บนโค้ดรอบ 3 | **NOT TESTED** (ไฟดับ 00:50 ระหว่าง hold23, งานหนักถูกพักตาม DES-024) | 11.6 |
+| timing / lab / budget บนโค้ดรอบ 3 (SwiftShader) | **DONE** (รันซ้ำหลังไฟดับ) | 11.6 |
 | restart-leak บนโค้ดรอบ 3 | DONE (SwiftShader) | 11.6 |
-| GPU จริง, Android, iPhone | **NOT RUN / NOT TESTED** | `GPU_TODO.md` (G1 ก่อน) |
+| G1: เชดเดอร์โล่วงเตือน + normal blend คอมไพล์/ทำงานบน GPU จริง | **DONE** (PC GPU จริง RTX 3060 Ti, headless Edge) · budget บน GPU DONE | 11.7 |
+| GPU: restart-leak, วิดีโอเรียลไทม์, px, ภาพบนโค้ดรอบ 3 | **NOT RUN** | `GPU_TODO.md` |
+| Android, iPhone | **NOT TESTED** | |
 
 ### 11.2 X1: batch เป็น normal blend จริง
 - **สาเหตุ (QA วัดและตรวจแล้ว):** ใน `6aec838` batch เขียน `rgb = c * a^2.2` และ `alpha = a^2.2` แล้ว sRGB encode ได้แสง `c*a` แต่บังฉากแค่ `a^2.2` ที่ alpha ต่ำจึงเป็นแสงบวก (เติม 31-41/255 แต่บัง 5-12%) ดันวัสดุน้ำตาล/ทองเข้าแถบสีสงวน คำกล่าวใน README เดิมว่า "`ADD_GAIN = 0` ไม่มีการบวกความสว่าง" **ผิด** (แก้ในข้อ 7 แล้ว)
@@ -223,10 +225,16 @@
 ### 11.5 Meteor A
 หลังเปลี่ยนเป็น normal blend ฝน A บนทุ่ง **จางและบางลงชัดเจน** (เดิมความสว่างส่วนหนึ่งมาจากการเติมแสงที่ alpha ต่ำ) ดู `img/field-skill2-k20-r3.jpg`, `img/stormA-field-A-B-C-default-noFX-r3.jpg` (ซ้ายไปขวา: A | B | C | เกมปิด flag | ไม่มี FX) **ไม่ได้ปรับค่าใด ๆ** ตามคำสั่ง ถ้าทีม A ต้องการให้เข้มขึ้นต้องเพิ่ม alpha/ความกว้าง (เสี่ยงชั้น 3 และวงเตือน) เป็นการตัดสินใจดีไซน์ · แผ่น kit ใหม่: `img/kit-contact-sheet-sw-r3.jpg` (14 ช่องยังถูกต้อง)
 
-### 11.6 สิ่งที่ยัง NOT TESTED และคำสั่ง
-ไฟดับ ~00:50 ระหว่าง hold23: restart-leak จบและผ่าน (6 รอบ geometries 82 / textures 63 / programs 24 คงที่, `refused = 0`, `data/r3/restart-sw.json`) แต่ไฟล์ timing เสียหายและ lab รันไม่จบ ส่วน budget ยังไม่ได้รัน จึงถือว่า **timing, lab, budget บนโค้ดรอบ 3 = NOT TESTED** (ไฟล์ `*-6aec838.json` เป็นของโค้ดเก่า การแก้เข็ม/หลบ Low ลดสามเหลี่ยมเท่านั้น แต่ยังไม่ได้พิสูจน์)
-คำสั่ง (SwiftShader, สคริปต์ครบใน `C:/SYNES_ASSETS/review/req020-r2/A-vfx/hold23.sh`; dev server `npx vite --port 5301 --strictPort --host 127.0.0.1` ใน worktree `vfx-v2`; ต้องรันผ่าน `node C:/SYNES_ASSETS/_locks/heavylock.mjs run vfx-A --max-min 90 --wait-min 240 -- ...` หลังจาก DES-024 ปลดการพักงานหนัก):
+### 11.6 timing / restart / lab / budget บนโค้ดรอบ 3 (SwiftShader)
+ไฟดับ ~00:50 ทำให้ hold23 รอบแรกเสียหาย รันซ้ำทั้งชุดหลังปลดการพักงานหนัก (`data/r3/*-sw.json`):
+- timing 3/3: sim + hit marker 280 แถวเท่ากันทุกแถว (flag ปิด vs `v2` vs `v2all`)
+- restart-leak 3/3: 6 รอบ geometries 82 / textures 63 / programs 24 คงที่, batch ว่างหลังเอฟเฟกต์, `refused = 0`
+- lab 44/44: ไม่มี 404, ไม่มี page error
+- budget 15/15: v2 +1 call ในเฟรมเดียวกัน (Low dodge +0 เพราะปิดแล้ว); สามเหลี่ยมสูงสุด Low 954/1,400 (ult), Medium 1,992/2,800 (skill2A) `refused = 0` · เฟรมรวมของเกมยังเกินเพดาน 56/60 ตั้งแต่ flag ปิด (110-120 calls) = baseline violation เดิม ไม่ใช่ PASS · skill1 เหลือ +18/+20 tris (หัวเข็ม/หางเท่านั้น)
 
-    node tools/qa/fx-v2-r2.mjs http://127.0.0.1:5301 $OUT timing sw medium
-    node tools/qa/fx-v2-r2.mjs http://127.0.0.1:5301 $OUT lab sw medium
-    FLAGS=off,off2,v2 node tools/qa/fx-v2-r2.mjs http://127.0.0.1:5301 $OUT budget sw low,medium
+### 11.7 PC GPU จริง (RTX 3060 Ti, headless Edge ไม่มีแฟลก SwiftShader)
+ตัวเรนเดอร์ที่บันทึกในผลทุกไฟล์: `ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti ... Direct3D11)` (`data/r3/gpu/renderer-gpu.json`, ฟิลด์ `renderer` ในไฟล์สี) · ผลอยู่ใน `data/r3/gpu/`
+- **G1 (เชดเดอร์โล่วงเตือน + premultiply หลัง sRGB encode):** คอมไพล์และวาดบน GPU จริงได้ ไม่มี page error ทุกการรัน และตัวเลขความอ่านวงเตือนตรงกับ SwiftShader (keptMin Medium A: ทุ่ง 0.990, ทราย 0.981, ลานบอส 0.992) ภาพ: `img/stormA-field-A-B-C-default-noFX-gpu-r3.jpg`
+- **สีสงวน (GPU, skill2 + ult):** ชั้น 2 = 0 ทุกกรณี ชั้น 3 ใหม่ต่อเฟรมสูงสุด (เทียบเกมปิด flag / ส่วนที่ v2 ทำเอง): Low ทุ่ง 1 / **1**, Low ทราย 0 / 0, Medium ทุ่ง 1 / **0**, Medium ทราย 24 / **1**, Medium ลานบอส 0 / 0 (Medium ทรายมีชั้น 4 อีก 1 px) ไม่ถึง 0 เป๊ะเหมือน SwiftShader ส่งทีม A ตาม 11.2
+- **budget (GPU, Low + Medium):** 15/15 ตัวเลขเท่า SwiftShader ทุกค่า (+1 call, Low <= 954/1,400, Medium <= 1,992/2,800)
+- **ยัง NOT RUN บน GPU:** restart-leak, วิดีโอเรียลไทม์, px, ภาพ/แผ่น kit ของโค้ดรอบ 3 (คำสั่งใน `GPU_TODO.md`) · Android/iPhone NOT TESTED
