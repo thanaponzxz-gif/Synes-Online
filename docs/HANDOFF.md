@@ -727,3 +727,72 @@ npm install && npm test && npm run build && npm run server
 - **เจ้าของต้องรู้หรือทำเอง:** OA-3 ไฟล์ rig, OA-4 ที่มาไฟล์บอสปู, OA-7 วาง prompt Codex, OA-10 เล่นบนมือถือ
 - **ลบ branch:** อยู่ในขอบเขตอนุมัติ แต่ยังไม่ลบ เพราะรอทีม A ตอบ DES-022 §9 และ 6 ใน 7 สายยังเปิดใน worktree (`C:/SYNES_ASSETS/_repo_worktrees/*`, checkout หลัก, `.claude/worktrees/practical-franklin-*`) · มีแค่ `lane/env-assets` ที่อยู่บน origin อย่างเดียว
 - **L3-prep:** ไม่ต้องรอ OA-1 แล้ว แต่จะเริ่มหลังทีม A ตอบ (stage ของคลิปขึ้นกับฉบับแก้ DES-007)
+
+## 2026-12-03 · REQ-020 รอบ 2 โหมด Claude-only + Gaming Mode (PM, handoff ในเครื่องสำหรับเซสชัน PM ใหม่)
+**กฎที่ยังใช้:**
+- ไม่ push / merge / deploy (เจ้าของ 2026-12-02/03)
+- Codex ใช้ได้ทีละ 1 งาน ด้วย Sol 6.1 medium/Standard (DES-024)
+- ไม่ลดเกณฑ์ QA
+- QA ทั่วไปใช้ Sonnet medium ส่วน Opus ใช้เฉพาะเรื่องซับซ้อน
+- ห้ามแก้ความสวยงามซ้ำโดยไม่มีคำตัดสินใหม่
+- งานหนักทำทีละงานผ่าน `C:/SYNES_ASSETS/_locks/heavylock.mjs` · ไฟล์ `HEAVY_PAUSED` = พักงานหนัก
+- Gaming Mode **ปิดแล้ว** (เจ้าของ 2026-12-03 01:10) · เปิดใหม่ได้ด้วยไฟล์ `GAMING_MODE` + `cpu-governor.ps1`
+
+**สถานะ branch (ในเครื่อง ไม่ push ทั้งหมด):**
+| branch | commit | สถานะ |
+|---|---|---|
+| `main` (worktree pm-main) | `189f4f8`…`4880170` DES-023, `d992bb4` DES-024, `37eeb22` REQ-021, + commit นี้ | เอกสาร |
+| `lane/vfx-prismatic-v2` | `3ed8b64`, `6aec838`, `1fe8965`, `8944366` | QA อิสระ (Opus) ของ `6aec838` ไม่ผ่าน → แก้รอบ 3 · G1 ผ่านบน GPU จริง · Sonnet กำลังตรวจซ้ำรอบ 3 (`A-vfx/qa-r3/`) |
+| `lane/audio-v2` | `d730184` (Codex Astra: hook contract), `fb0866e` (Codex Sol: Meteor + สตัน) | QA อิสระผ่านแบบมีเงื่อนไข · meteor ดังกว่า warn เบา −7.4 dB ย่าน 440–700 Hz (REQ-021 S1) · ยัง PARTIAL จนกว่าจะฟังจริง |
+| `lane/boss-fx-v2` | `9747573` | QA อิสระ (Sonnet) กำลังทำต่อจาก `E-boss/qa-r2/PROGRESS.md` |
+| `lane/render-v2` `878d731`, `lane/nature-pilot` `dfba831`, Seyrin anim (`C:/SYNES_ASSETS/_work/hero001_anim_v02/`) | | **พัก** (เจ้าของ) |
+
+**บิลด์ส่วนตัวที่เล่นได้:** `C:/SYNES_ASSETS/playable/`
+- ดับเบิลคลิก `เล่น-VFX-v2.cmd` → `http://127.0.0.1:8091/?offline&fx=v2`
+- บิลด์จาก `8944366` (worktree แยก `_repo_worktrees/playable-vfx`) ด้วย `SYNES_SEYRIN_PUBLIC=1`
+- server ฟังเฉพาะ 127.0.0.1
+- smoke บน GPU จริง: error 0, HTTP error 0 (`smoke-8944366/`)
+- คู่มือภาษาไทย: `อ่านก่อนเล่น.md`
+
+**หลักฐาน:** `C:/SYNES_ASSETS/review/req020-r2/` (`COMMON_RULES.md`, `MATRIX.md`, A–F, QA แต่ละรอบ) · `C:/SYNES_ASSETS/review/req021/` (ภาพ REQ-021)
+
+**เครื่องมือใหม่** (นอก repo, `C:/SYNES_ASSETS/_locks/`):
+- `heavylock.mjs`: ล็อกงานหนักทีละงาน + `HEAVY_PAUSED` + ตรวจ pid ซ้ำด้วย tasklist
+- `cpu-governor.ps1`: Gaming Mode จำกัด CPU 50%
+- `codex-watch.mjs`: เฝ้าโควตาระหว่างงาน แจ้งที่ +10 และหยุดที่ +25
+- `codex-runs.mjs`: ตารางโควตาและ token ต่องาน
+
+**Codex (วัดจริง):**
+| โมเดล | เวลา | token (ไม่รวม cache) | โควตา 5 ชม. | รายสัปดาห์ |
+|---|---|---|---|---|
+| GPT-6 Astra medium | 4.6 นาที | 77k | +20 | +3 |
+| Sol 6.1 medium | 7.5 นาที | 105k | +7 | +1 |
+- ข้อควรระวัง: Codex บน Windows ทำภาษาไทยหายเมื่อส่งสคริปต์ผ่าน PowerShell pipe → บรีฟต้องสั่งให้เขียนไฟล์ด้วย apply_patch หรือไฟล์ .js
+
+**เครื่องดับ:**
+- 16 ครั้งตั้งแต่ 2026-11-24 ทุกครั้งไม่มีจอฟ้าและไม่มี event ฮาร์ดแวร์
+- 2 ครั้งล่าสุด (12-02 22:20, 12-03 ~00:50) เกิดขณะมี agent ทำงาน · โหลด 74% ก่อนดับครั้งหลัง
+- รายละเอียด: `C:/SYNES_ASSETS/review/pc-power-2026-12-03.md`
+- หลังบูตใหม่: ตรวจ flag, ปล่อย lock ที่ค้าง แล้วสั่งให้ agent ทำต่อด้วย SendMessage จาก PROGRESS.md
+
+**ถัดไป:**
+1. ผลตรวจซ้ำ VFX รอบ 3 → แจ้งเจ้าของว่า `?fx=v2` พร้อมให้เล่นหรือยัง
+2. ผล QA บอส → เพิ่มใน DES-025 / REQ-021
+3. GPU_TODO ของแต่ละสาย: วิดีโอและ restart บน GPU จริง
+4. รอทีม A ตอบ REQ-021 (DES-025)
+5. เจ้าของฟังเสียง Meteor และสตัน (ตอนนี้อยู่คนละ branch กับบิลด์ VFX)
+
+**ทดสอบ:**
+| อุปกรณ์ | สถานะ |
+|---|---|
+| PC GPU จริง | VFX G1/สี/งบ ผ่าน · smoke บิลด์ผ่าน · boss และเสียง: ยังไม่ได้รัน |
+| PC SwiftShader | ทุกสาย |
+| Android | ยังไม่ได้ทดสอบ |
+| iPhone | ยังไม่ได้ทดสอบ |
+
+**Prompt สำหรับเซสชัน PM ใหม่ (ในเครื่อง):**
+"คุณคือ PM ของ Synes Online ทำต่อจาก handoff 2026-12-03 ใน `docs/HANDOFF.md`
+- อ่าน `CLAUDE.md`, `docs/PROJECT_SYNES.md` §4–5, DES-023, DES-024, REQ-021 และ `C:/SYNES_ASSETS/review/req020-r2/COMMON_RULES.md`
+- ห้าม push / merge / deploy จนเจ้าของสั่ง
+- Codex: Sol 6.1 medium ทีละงาน
+- งานแรก: อ่านผล `A-vfx/qa-r3/QA_REPORT.md` และ `E-boss/qa-r2/QA_REPORT.md` แล้วรายงานเจ้าของเป็นภาษาไทย"

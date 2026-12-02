@@ -86,6 +86,16 @@
   - **มอน:** ADR-015 เจ้าของอนุญาตมอนจากคลัง CC0 · REQ-014 (เลือกมอน) และ REQ-015 (มอนเยอะเป็นกลุ่ม) เขียนแล้ว ยังไม่ส่ง · ต้นแบบ `exp/dense-monsters` `8fa93bb` (ในเครื่อง): `?dense=1|2|3` ออฟไลน์เท่านั้น, จุดละ 2 ตัว 22/38/52 ตัว, วาดด้วยมอนคลัง 13 ชนิด (เปลี่ยนเฉพาะภาพ กติกายังเป็นพัฟแคป/ธอร์นลิง) · ไฟล์โมเดลไม่อยู่ใน repo · ยังไม่ APPROVED ไม่ merge ไม่ขึ้น Pages
   - **ยังไม่ได้ทดสอบ:** Android / iPhone ทุกรายการข้างบน · `lane/free-roam` มี commit ในเครื่องที่เจ้าของสั่งยังไม่ push
 
+- **REQ-020 รอบ 2 (2026-12-02/03, โหมด Claude-only):** ทุกอย่างอยู่ในเครื่อง ไม่ push / merge / deploy · รายละเอียดใน `docs/HANDOFF.md` ส่วน 2026-12-03
+  - VFX v2 `lane/vfx-prismatic-v2` `8944366`:
+    - QA อิสระรอบใหญ่ + รอบแก้ 3
+    - เชดเดอร์ผ่านบน GPU จริง (G1)
+    - **บิลด์ส่วนตัวเล่นได้บน PC นี้:** `C:/SYNES_ASSETS/playable/เล่น-VFX-v2.cmd`
+  - เสียง `lane/audio-v2` `fb0866e`: Meteor + สตัน ตาม DES-024 ยัง PARTIAL (รอฟังจริง)
+  - บอส `lane/boss-fx-v2` `9747573`: QA อิสระกำลังทำ
+  - รอทีม A ตอบ REQ-021 (`37eeb22`)
+  - Rendering, Nature, Animation พักอยู่ที่ checkpoint
+
 ## 5. รอเจ้าของตัดสินใจหรือดำเนินการ
 | เรื่อง | สถานะ |
 |---|---|
@@ -135,6 +145,7 @@
 ## 7. บันทึกเซสชัน (ใหม่สุดอยู่บน)
 | วันที่ | เซสชัน | สิ่งที่ทำ | commit/branch |
 |---|---|---|---|
+| 2026-12-02/03 | PM เซสชันย่อย (Claude-only, Gaming Mode) | REQ-020 → DES-023, งาน A–F รอบ 2, QA อิสระ (Opus/Sonnet), Gaming Mode governor + heavylock, ตรวจไฟดับ 16 ครั้ง, ทดลอง Codex Astra vs Sol → DES-024, เสียง Meteor/สตัน, REQ-021, บิลด์ส่วนตัว VFX v2 | main ในเครื่อง `4880170`→`37eeb22` + handoff · `8944366` (vfx) · `fb0866e` (audio) · `9747573` (boss) |
 | 2026-12-02 | PM กะกลางคืน (เซสชันย่อยของ MAIN บนเครื่องเจ้าของ) | AUD-1, อนุมัติถาวรของเจ้าของ (ADR-019), ศึกษา N-01…N-13, Codex CX-1/CX-3/ตรวจ Blender, แก้ texture รั่ว, ประเมินชุดธรรมชาติ 2 ชุด + 7 บทบาท, รายงานเช้า | `70a213e`, `093e39f` (push แล้ว) · `6b06578` + commit เอกสารกะกลางคืน (ในเครื่อง) |
 | 2026-11-25 | 🟡 MAIN · รอบ 2-G `session_01A1roa5SiRHs91xT3uQQqXP` | ปิดแชต 2-F, เตรียม WP C-6/SEC, กระทบยอด P1 (C-2 QA ทำแล้ว, C-4 Codex ทำแล้ว → QA-only), D1 รับ C-2, SEC-1/2a/3/5 (Sonnet) + QA อิสระ, คุ้มครอง worktree/Env R4 · **ไม่ push** (รออนุมัติ) | `art/env-polish` (commit ในเครื่อง), `lane/claude-sec` (ในเครื่อง) |
 | 2026-11-25 | 🟡 MAIN · รอบ 2-F `session_01A1roa4D5M2pZxQPQegFexE` | ปิดแชต 2-E, ข้อมูลประกอบการตัดสิน 8 ข้อ, PM รับ C-2, ชุดสั่งงาน D0–D8 + C-2b WP + แพ็ก REQ ทีม A, ตรวจ license meshopt, Master Handoff, แผน Claude-First (ADR-011) (ไม่ implement) · rollover ครั้งสุดท้าย → 2-G | `art/env-polish` `69299a1` (checkpoint) |
