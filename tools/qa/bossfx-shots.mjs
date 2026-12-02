@@ -13,6 +13,9 @@ import { LAUNCH_ARGS } from './profiles.mjs';
 
 const [base = 'http://127.0.0.1:5306', out = 'tools/qa/out/bossfx', mode = 'on', tierArg = 'medium', imgArg = '1', seed = '11'] = process.argv.slice(2);
 const ON = mode === 'on', IMAGES = imgArg !== '0', TIERS = tierArg.split(',');
+// BFX_IDENT=1 (identity check): Math.random seeded the same way in every run (three.js ids, particle scatter), and each snap also
+// saves the WebGL canvas itself (read back from the GPU, no DOM), so two builds can be compared pixel for pixel
+const IDENT = process.env.BFX_IDENT === '1';
 fs.mkdirSync(out, { recursive: true });
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: LAUNCH_ARGS, ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
@@ -32,6 +35,7 @@ function install() {
       r.render(sc, cam);
       const res = { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs.length, textures: r.info.memory.textures, geometries: r.info.memory.geometries, tele: w.tele.length };
       const A = read();
+      if (window.__bfxDump) { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(A.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); g.putImageData(im, 0, 0); res.png = c.toDataURL('image/png').split(',')[1]; }
       const fx = FX.map((n) => sc.getObjectByName(n)).filter(Boolean), vis = fx.map((m) => m.visible);
       res.fxMeshesDrawn = vis.filter(Boolean).length;
       fx.forEach((m) => (m.visible = false));
@@ -78,6 +82,7 @@ function install() {
 async function open(tier) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
+  if (IDENT) await page.addInitScript(() => { let a = 0x9e3779b9; window.__bfxReseed = (k) => { a = 0x9e3779b9 ^ k; }; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__bfxDump = true; });
   page.on('pageerror', (e) => console.log('pageerror', e.message));
   await page.goto(`${base}/?offline&seed=${seed}&start=boss&q=${tier}&autostart&qafreeze${ON ? '&bossfx=v2' : ''}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__synes?.world && window.__synes.state === 'playing', null, { timeout: 90000 });
@@ -99,6 +104,7 @@ for (const tier of TIERS) {
   const snap = async (name, keep = true) => {
     await raf(page);
     const L = await page.evaluate(() => window.__bfx.layers());
+    if (L.png) { fs.writeFileSync(path.join(out, `${name}-${tier}-${mode}-canvas.png`), Buffer.from(L.png, 'base64')); delete L.png; }
     await raf(page);
     const file = path.join(out, `${name}-${tier}-${mode}.png`);
     if (IMAGES && keep) await page.screenshot({ path: file });
@@ -115,9 +121,12 @@ for (const tier of TIERS) {
     return list;
   };
   // 1) intro: walk into the arena (teleport onto the trigger), then 6 frames
+  const reseed = (k) => page.evaluate((k) => window.__bfxReseed?.(k), k); // identity runs: wall-clock frames before this point no longer matter
+  await reseed(1);
   await page.evaluate(() => { const w = window.__synes.world; w.player.hp = w.player.maxHp = 99999; return window.__bfx.until((w) => w.bossStarted, 600, (w) => { w.player.x = -2; w.player.z = -70; }); });
   await strip('intro', [3, 9, 17, 26, 39, 57]);
   // 2) lure a charge into the near-right pillar: stand behind it; the warning (charge line) at ~50 %
+  await reseed(2);
   const lure = await page.evaluate(() => {
     const w = window.__synes.world, put = (w) => { w.player.x = 5.4; w.player.z = -68.7; w.player.fx = -0.6; w.player.fz = -0.8; };
     put(w);
@@ -127,13 +136,16 @@ for (const tier of TIERS) {
   rec.lure = lure;
   rec.moments.tele = [await snap('tele')];
   // 3) stun (pillar or wall), 6 frames; boss HP to 500 so phase 2 starts right after the stun
+  await reseed(3);
   rec.stunWait = await page.evaluate(() => window.__bfx.until((w) => w.boss.state === 'stunned', 30 * 6));
   rec.stunInfo = await page.evaluate(() => { const w = window.__synes.world; w.boss.hp = 500; return { st: +w.boss.st.toFixed(2), boss: [+w.boss.x.toFixed(2), +w.boss.z.toFixed(2)] }; });
   await strip('stun', [2, 6, 15, 27, 45, 69].filter((t, i) => i < 4 || rec.stunInfo.st > 1));
   // 4) phase shift, 6 frames
+  await reseed(4);
   rec.phaseWait = await page.evaluate(() => window.__bfx.until((w) => w.phase === 2, 30 * 8));
   await strip('phase', [1, 5, 11, 18, 27, 42]);
   // 5) a phase-2 warning at ~50 % (the persistent phase-2 accent is on)
+  await reseed(5);
   rec.p2Wait = await page.evaluate(() => window.__bfx.until((w) => w.tele.some((t) => 1 - t.t / t.total >= 0.5), 30 * 12));
   rec.moments.teleP2 = [await snap('teleP2')];
   // 5b) worst case, flag on only: the phase-shift and stun-pop pictures forced onto the same frame as that warning (effects only,
@@ -142,12 +154,15 @@ for (const tier of TIERS) {
     await page.evaluate(() => { const fx = window.__synesBossFx, w = window.__synes.world; fx.onEvents([{ t: 'boss-phase' }, { t: 'stun', id: w.boss.id, long: true }], w); fx.advance(0.15); });
     rec.moments.overlap = [await snap('overlap')];
   }
+  await page.evaluate(() => window.__bfx.silent(40)); // both modes (same sim): the injected pictures are long over before the kill
   // 6) victory: boss HP 1, stand in front of it, attack until it falls; then the View is drawn forward in 1/30 s steps
+  await reseed(6);
   rec.winWait = await page.evaluate(async () => {
     const w = window.__synes.world; w.boss.hp = 1;
     for (let i = 0; i < 120 && !w.finished; i++) {
       const b = w.boss; w.player.x = b.x; w.player.z = b.z + b.r + 0.9; w.player.fx = 0; w.player.fz = -1;
       if (i % 8 === 0) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' })), window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ' }));
+      window.__bfxReseed?.(1000 + i); // identity runs: audio and other wall-clock users of Math.random before this tick no longer matter
       window.__synesQA.stepTicks(1, false);
     }
     return { finished: w.finished, victory: w.victory, tick: w.tick };

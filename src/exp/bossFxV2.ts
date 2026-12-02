@@ -12,7 +12,7 @@
 // Positions are pure functions of (moment clock, piece index) with a fixed hash: no per-event allocation, the same picture every run.
 import { AdditiveBlending, Color, Vector3, type Fog, type Material, type Mesh, type MeshBasicMaterial, type Object3D, type ShaderMaterial } from 'three';
 import type { World, SimEvent } from '../../shared/sim/world.ts';
-import { ENEMIES } from '../../shared/data/tuning.ts';
+import { ENEMIES, TICK } from '../../shared/data/tuning.ts';
 import type { View } from '../render/view.ts';
 import { FxBuf, Facing } from '../render/vfxskill.ts';
 import {
@@ -31,6 +31,7 @@ type C4 = [number, number, number, number];
 const lin = (hex: number): RGB => { const c = new Color(hex); return new Float32Array([c.r, c.g, c.b]); };
 const C = { lumen: lin(BFX.lumen), violet: lin(BFX.violet), teal: lin(BFX.teal), white: lin(BFX.white), hi: lin(BFX.lumenHi), dust: lin(BFX.dust) };
 const TAU = Math.PI * 2;
+const ease = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * Math.min(1, dt * rate);
 const BOSS_SCALE = 1.05; // View.addActor render scale for Prismback
 
 /** colour/number in the scene that the View also writes: we blend from whatever it last wrote, never accumulate */
@@ -59,13 +60,17 @@ export class BossFxV2 {
   private n = counts('medium'); private tier = '';
   private world: World | null = null;
   // moment clocks (s since the sim event, -1 = not running)
+  // intro / phase / stun run on SIM time (world.tick of the event; frozen while paused, the same in a replay and in QA stepping);
+  // victory runs on render time from the event (the sim stops ticking at the kill)
   private introT = -1; private phaseT = -1; private stunT = -1; private winT = -1;
+  private introK = -1; private phaseK = -1; private stunTk = -1; private qaOff = 0;
+  /** render time since the sim stopped (victory): a stun pop or any moment still running then keeps moving instead of freezing */
+  private afterT = 0;
   private stunLong = false; private introPeakDone = false; private winPeakDone = false;
   private fightK = 0; private p2K = 0; private stunK = 0; private teleK = 0;
   private bx = 0; private bz = 0; private wx = 0; private wz = 0;
   /** direction (rad, on the floor) from the camera through the boss at the moment's start: pieces fly to the far side, never at the lens */
   private away = 0; private v3 = new Vector3();
-  private qaPend = 0;
   // light accents
   private lv: Levels = { ...IDLE }; private skyTrack = new ColorTrack(); private fogTrack = new ColorTrack(); private hemiTrack = new NumTrack();
   private toSky = new Color(); private toFog = new Color();
@@ -87,15 +92,15 @@ export class BossFxV2 {
     const sc = view.scene;
     this.ground = new FxBuf(sc, 1400, 4, true); this.ground.mesh.name = 'bossfx_ground';
     this.sprites = new FxBuf(sc, 900, 8, true); this.sprites.mesh.name = 'bossfx_sprites';
-    this.flare = new FxBuf(sc, 1100, 9, false); this.flare.mesh.name = 'bossfx_flare';
+    this.flare = new FxBuf(sc, 1600, 9, false); this.flare.mesh.name = 'bossfx_flare';
     for (const b of [this.ground, this.flare]) (b.mesh.material as MeshBasicMaterial).blending = AdditiveBlending;
     this.card = this.makeCard();
-    view.preDraw = (w, _a, dt) => this.frame(w, dt);
+    view.preDraw = (w, a, dt) => this.frame(w, a, dt);
     (window as unknown as { __synesBossFx?: unknown }).__synesBossFx = this;
   }
 
   /** QA only: let `s` seconds pass on the effect clocks at the next drawn frame (the sim is not touched) */
-  advance(s: number) { this.qaPend += Math.max(0, s); }
+  advance(s: number) { s = Math.max(0, s); this.qaOff += s; if (this.winT >= 0) this.winT += s; }
   /** QA only: the current clocks and accents */
   state() { return { introT: this.introT, phaseT: this.phaseT, stunT: this.stunT, winT: this.winT, fightK: this.fightK, p2K: this.p2K, stunK: this.stunK, teleK: this.teleK, levels: { ...this.lv }, card: this.cardShown, tris: [this.ground.n, this.sprites.n, this.flare.n] }; }
 
@@ -104,16 +109,16 @@ export class BossFxV2 {
     for (const e of evts) {
       switch (e.t) {
         case 'boss-start': {
-          this.introT = 0; this.introPeakDone = false; this.bx = world.boss.x; this.bz = world.boss.z;
+          this.introK = world.tick; this.introT = 0; this.introPeakDone = false; this.bx = world.boss.x; this.bz = world.boss.z;
           // the title card takes the place of the HUD's big name banner (same words), so the name is not on screen twice
           const b = document.getElementById('banner'); if (b && b.textContent?.startsWith('⚔')) b.className = '';
           this.fire('onIntroStart', 0); this.hooks.onIntroStart?.();
           break;
         }
-        case 'boss-phase': this.phaseT = 0; this.bx = world.boss.x; this.bz = world.boss.z; this.away = this.awayFrom(this.bx, this.bz); this.fire('onPhaseShift', 0); this.hooks.onPhaseShift?.(); break;
-        case 'stun': if (e.id === world.boss.id) { this.stunT = 0; this.stunLong = e.long; this.fire('onStunStart', 0); this.hooks.onStunStart?.(e.long); } break;
+        case 'boss-phase': this.phaseK = world.tick; this.phaseT = 0; this.bx = world.boss.x; this.bz = world.boss.z; this.away = this.awayFrom(this.bx, this.bz); this.fire('onPhaseShift', 0); this.hooks.onPhaseShift?.(); break;
+        case 'stun': if (e.id === world.boss.id) { this.stunTk = world.tick; this.stunT = 0; this.stunLong = e.long; this.fire('onStunStart', 0); this.hooks.onStunStart?.(e.long); } break;
         case 'victory': {
-          this.winT = 0; this.winPeakDone = false;
+          this.winT = 0; this.winPeakDone = false; this.qaOff = 0;
           const r = this.view.actorNode(world.boss.id)?.parent; this.wx = r ? r.position.x : world.boss.x; this.wz = r ? r.position.z : world.boss.z;
           this.away = this.awayFrom(this.wx, this.wz);
           this.collectBody(); this.fire('onVictoryStart', 0); this.hooks.onVictoryStart?.();
@@ -130,17 +135,17 @@ export class BossFxV2 {
   }
 
   // ------------------------------------------------------------------ per frame (View.render, after the camera, before drawing)
-  private frame(world: World, dt: number) {
-    dt += this.qaPend; this.qaPend = 0;
+  private frame(world: World, alpha: number, dt: number) {
     if (world !== this.world) this.reset(world);
     if (this.tier !== this.view.q.tier) { this.tier = this.view.q.tier; this.n = counts(this.view.q.tier); }
-    for (const k of ['introT', 'phaseT', 'stunT', 'winT'] as const) if (this[k] >= 0) this[k] += dt;
+    if (world.finished) this.afterT += dt;
+    this.introT = this.simT(world, this.introK, alpha); this.phaseT = this.simT(world, this.phaseK, alpha); this.stunT = this.simT(world, this.stunTk, alpha);
+    if (this.winT >= 0) this.winT += dt;
     const boss = world.boss, fight = world.bossStarted && boss.alive;
-    const ease = (cur: number, to: number, rate: number) => cur + (to - cur) * Math.min(1, dt * rate);
-    this.fightK = ease(this.fightK, fight ? 1 : 0, 2.5);
-    this.p2K = ease(this.p2K, fight && world.phase === 2 ? 1 : 0, 1.5);
+    this.fightK = ease(this.fightK, fight ? 1 : 0, 2.5, dt);
+    this.p2K = ease(this.p2K, fight && world.phase === 2 ? 1 : 0, 1.5, dt);
     this.stunK = boss.alive && boss.state === 'stunned' && this.stunT >= 0 ? Math.min(1, this.stunK + dt / 0.12) : Math.max(0, this.stunK - dt / STUN.fade);
-    this.teleK = ease(this.teleK, world.tele.length ? 1 : 0, 10);
+    this.teleK = ease(this.teleK, world.tele.length ? 1 : 0, 10, dt);
     if (this.introT >= INTRO.peak && !this.introPeakDone) { this.introPeakDone = true; this.fire('onIntroPeak', this.introT); this.hooks.onIntroPeak?.(); }
     if (this.winT >= WIN.peak && !this.winPeakDone) { this.winPeakDone = true; this.fire('onVictoryPeak', this.winT); this.hooks.onVictoryPeak?.(); }
 
@@ -157,9 +162,12 @@ export class BossFxV2 {
     this.drawCard();
   }
 
+  /** seconds since the sim tick `k0` (-1 = not running), on the interpolated sim clock; keeps going on render time after the sim stops */
+  private simT(world: World, k0: number, alpha: number) { return k0 < 0 ? -1 : (world.tick - k0 + alpha) * TICK + this.qaOff + this.afterT; }
+
   private reset(world: World) {
     this.world = world;
-    this.introT = this.phaseT = this.stunT = this.winT = -1; this.introPeakDone = this.winPeakDone = false;
+    this.introT = this.phaseT = this.stunT = this.winT = -1; this.introK = this.phaseK = this.stunTk = -1; this.qaOff = 0; this.afterT = 0; this.introPeakDone = this.winPeakDone = false;
     this.fightK = this.p2K = this.stunK = this.teleK = 0; this.model = null; this.shellMats.length = 0; this.bodyMats.length = 0;
     this.release(); this.glowMesh = null;
     const ar = world.level.walkable.find((sh) => sh.id === 'arena'); this.arena = ar && ar.type === 'circle' ? { x: ar.x, z: ar.z, r: ar.r } : null;
@@ -218,7 +226,7 @@ export class BossFxV2 {
     }
     if (this.winT < 0 || !root || !this.model) return;
     const d = dissolveAt(this.winT);
-    for (let i = 0; i < this.bodyMats.length; i++) { const m = this.bodyMats[i]; m.emissive!.copy(this.bodyOrig[i]).lerp(this.glowTo, d.glow); m.emissiveIntensity = this.bodyOrigI[i] + 0.9 * d.glow; }
+    for (let i = 0; i < this.bodyMats.length; i++) { const m = this.bodyMats[i]; m.emissive!.copy(this.bodyOrig[i]).lerp(this.glowTo, d.glow); m.emissiveIntensity = this.bodyOrigI[i] + 0.6 * d.glow; }
     if (d.scale <= 0) return; // gone: the View keeps it hidden
     // the View shrinks a dead body away in 0.45 s; we hold it a little longer while it turns to light, except when it would stand
     // between the camera and the player (same test as the View's fade), where the View's own quick shrink stays
@@ -442,24 +450,25 @@ export class BossFxV2 {
   private gem(b: FxBuf, x: number, y: number, z: number, s: number, spin: number, light: RGB, dark: RGB, a: number) {
     if (s <= 0.004 || a <= 0.01) return;
     const cs = Math.cos(spin), sn = Math.sin(spin), h = s * 1.6, [top, bot, l, r, m] = this.p;
-    const P = (o: Float32Array, px: number, py: number) => this.pt(o, x, y, z, px * cs - py * sn, px * sn + py * cs);
-    P(top, 0, h); P(bot, 0, -h); P(l, -s, 0); P(r, s, 0); P(m, s * 0.15, h * 0.1);
+    this.pt(top, x, y, z, -h * sn, h * cs); this.pt(bot, x, y, z, h * sn, -h * cs);
+    this.pt(l, x, y, z, -s * cs, -s * sn); this.pt(r, x, y, z, s * cs, s * sn);
+    const mx = s * 0.15, my = h * 0.1; this.pt(m, x, y, z, mx * cs - my * sn, mx * sn + my * cs);
     const L = this.c0, M = this.c1, D = this.c2;
-    const mix = (o: C4, k: number): C4 => { o[0] = light[0] + (dark[0] - light[0]) * k; o[1] = light[1] + (dark[1] - light[1]) * k; o[2] = light[2] + (dark[2] - light[2]) * k; o[3] = a; return o; };
-    b.tri(top, l, m, mix(L, 0), mix(M, 0), mix(D, 0.3));
-    b.tri(top, m, r, mix(L, 0.45), mix(M, 0.3), mix(D, 0.6));
-    b.tri(l, bot, m, mix(L, 0.35), mix(M, 0.7), mix(D, 0.3));
-    b.tri(m, bot, r, mix(L, 0.6), mix(M, 1), mix(D, 1));
+    b.tri(top, l, m, this.shade(L, light, dark, 0, a), this.shade(M, light, dark, 0, a), this.shade(D, light, dark, 0.3, a));
+    b.tri(top, m, r, this.shade(L, light, dark, 0.45, a), this.shade(M, light, dark, 0.3, a), this.shade(D, light, dark, 0.6, a));
+    b.tri(l, bot, m, this.shade(L, light, dark, 0.35, a), this.shade(M, light, dark, 0.7, a), this.shade(D, light, dark, 0.3, a));
+    b.tri(m, bot, r, this.shade(L, light, dark, 0.6, a), this.shade(M, light, dark, 1, a), this.shade(D, light, dark, 1, a));
   }
+  private shade(o: C4, light: RGB, dark: RGB, k: number, a: number): C4 { o[0] = light[0] + (dark[0] - light[0]) * k; o[1] = light[1] + (dark[1] - light[1]) * k; o[2] = light[2] + (dark[2] - light[2]) * k; o[3] = a; return o; }
   /** vertical light column turned toward the camera about the up axis; bright core, clear edges and top */
   private column(b: FxBuf, x: number, z: number, y0: number, y1: number, w: number, c: RGB, a: number) {
     const F = this.F; let rx = F.r.x, rz = F.r.z; const l = Math.hypot(rx, rz) || 1; rx = (rx / l) * w * 0.5; rz = (rz / l) * w * 0.5;
     const ym = y0 + (y1 - y0) * 0.35, [L0, C0, R0, L1, C1, R1] = this.p;
     const ce = this.col(this.c0, c, 0), cb = this.col(this.c1, c, a * 0.8), cm = this.col(this.c2, c, a);
-    const set = (o: Float32Array, k: number, y: number) => { o[0] = x + rx * k; o[1] = y; o[2] = z + rz * k; return o; };
-    set(L0, -1, y0); set(C0, 0, y0); set(R0, 1, y0); set(L1, -1, ym); set(C1, 0, ym); set(R1, 1, ym);
+    const at = (o: Float32Array, k: number, y: number) => { o[0] = x + rx * k; o[1] = y; o[2] = z + rz * k; };
+    at(L0, -1, y0); at(C0, 0, y0); at(R0, 1, y0); at(L1, -1, ym); at(C1, 0, ym); at(R1, 1, ym);
     b.quad(L0, C0, C1, L1, ce, cb, cm, ce); b.quad(C0, R0, R1, C1, cb, ce, ce, cm);
-    set(L0, -1, y1); set(C0, 0, y1); set(R0, 1, y1);
+    at(L0, -1, y1); at(C0, 0, y1); at(R0, 1, y1);
     b.quad(L1, C1, C0, L0, ce, cm, ce, ce); b.quad(C1, R1, R0, C0, cm, ce, ce, ce);
   }
 }

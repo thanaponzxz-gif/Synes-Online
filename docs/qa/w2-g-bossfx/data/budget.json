@@ -1,0 +1,296 @@
+{
+ "low": {
+  "moments": {
+   "intro": {
+    "frames": 6,
+    "callsOffMax": 58,
+    "callsOnMax": 60,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 430,
+    "addTrisInFrameMax": 430,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "tele": {
+    "frames": 1,
+    "callsOffMax": 51,
+    "callsOnMax": 51,
+    "addCallsMax": 0,
+    "addCallsInFrameMax": 0,
+    "addTrisMax": 0,
+    "addTrisInFrameMax": 0,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "stun": {
+    "frames": 6,
+    "callsOffMax": 52,
+    "callsOnMax": 55,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 316,
+    "addTrisInFrameMax": 316,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "phase": {
+    "frames": 6,
+    "callsOffMax": 50,
+    "callsOnMax": 53,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 394,
+    "addTrisInFrameMax": 394,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "teleP2": {
+    "frames": 1,
+    "callsOffMax": 51,
+    "callsOnMax": 51,
+    "addCallsMax": 0,
+    "addCallsInFrameMax": 0,
+    "addTrisMax": 0,
+    "addTrisInFrameMax": 0,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "overlap": {
+    "frames": 1,
+    "callsOffMax": null,
+    "callsOnMax": 54,
+    "addCallsMax": null,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": null,
+    "addTrisInFrameMax": 390,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 15,
+    "teleChangedMax": 10811
+   },
+   "victory": {
+    "frames": 7,
+    "callsOffMax": 63,
+    "callsOnMax": 65,
+    "addCallsMax": 23,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 3138,
+    "addTrisInFrameMax": 486,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   }
+  },
+  "max": {
+   "addCalls": 3,
+   "addTris": 486,
+   "programsOff": 27,
+   "programsOn": 27,
+   "texturesOff": 5,
+   "texturesOn": 5,
+   "geometriesOff": 70,
+   "geometriesOn": 73
+  }
+ },
+ "medium": {
+  "moments": {
+   "intro": {
+    "frames": 6,
+    "callsOffMax": 59,
+    "callsOnMax": 61,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 1006,
+    "addTrisInFrameMax": 1006,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "tele": {
+    "frames": 1,
+    "callsOffMax": 52,
+    "callsOnMax": 53,
+    "addCallsMax": 1,
+    "addCallsInFrameMax": 1,
+    "addTrisMax": 288,
+    "addTrisInFrameMax": 288,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "stun": {
+    "frames": 6,
+    "callsOffMax": 53,
+    "callsOnMax": 56,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 726,
+    "addTrisInFrameMax": 726,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "phase": {
+    "frames": 6,
+    "callsOffMax": 51,
+    "callsOnMax": 54,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 866,
+    "addTrisInFrameMax": 866,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "teleP2": {
+    "frames": 1,
+    "callsOffMax": 52,
+    "callsOnMax": 53,
+    "addCallsMax": 1,
+    "addCallsInFrameMax": 1,
+    "addTrisMax": 288,
+    "addTrisInFrameMax": 288,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "overlap": {
+    "frames": 1,
+    "callsOffMax": null,
+    "callsOnMax": 55,
+    "addCallsMax": null,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": null,
+    "addTrisInFrameMax": 826,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 15,
+    "teleChangedMax": 10843
+   },
+   "victory": {
+    "frames": 7,
+    "callsOffMax": 64,
+    "callsOnMax": 67,
+    "addCallsMax": 23,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 3878,
+    "addTrisInFrameMax": 1248,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   }
+  },
+  "max": {
+   "addCalls": 3,
+   "addTris": 1248,
+   "programsOff": 28,
+   "programsOn": 28,
+   "texturesOff": 6,
+   "texturesOn": 6,
+   "geometriesOff": 72,
+   "geometriesOn": 75
+  }
+ },
+ "high": {
+  "moments": {
+   "intro": {
+    "frames": 6,
+    "callsOffMax": 98,
+    "callsOnMax": 99,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 1006,
+    "addTrisInFrameMax": 1006,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "tele": {
+    "frames": 1,
+    "callsOffMax": 90,
+    "callsOnMax": 91,
+    "addCallsMax": 1,
+    "addCallsInFrameMax": 1,
+    "addTrisMax": 288,
+    "addTrisInFrameMax": 288,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "stun": {
+    "frames": 6,
+    "callsOffMax": 85,
+    "callsOnMax": 88,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 726,
+    "addTrisInFrameMax": 726,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "phase": {
+    "frames": 6,
+    "callsOffMax": 84,
+    "callsOnMax": 87,
+    "addCallsMax": 3,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 866,
+    "addTrisInFrameMax": 866,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "teleP2": {
+    "frames": 1,
+    "callsOffMax": 85,
+    "callsOnMax": 86,
+    "addCallsMax": 1,
+    "addCallsInFrameMax": 1,
+    "addTrisMax": 288,
+    "addTrisInFrameMax": 288,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   },
+   "overlap": {
+    "frames": 1,
+    "callsOffMax": null,
+    "callsOnMax": 88,
+    "addCallsMax": null,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": null,
+    "addTrisInFrameMax": 826,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 15,
+    "teleChangedMax": 10849
+   },
+   "victory": {
+    "frames": 7,
+    "callsOffMax": 104,
+    "callsOnMax": 107,
+    "addCallsMax": 43,
+    "addCallsInFrameMax": 3,
+    "addTrisMax": 6610,
+    "addTrisInFrameMax": 1248,
+    "playerChangedMax": 0,
+    "teleEdgeChangedMax": 0,
+    "teleChangedMax": 0
+   }
+  },
+  "max": {
+   "addCalls": 3,
+   "addTris": 1248,
+   "programsOff": 32,
+   "programsOn": 32,
+   "texturesOff": 8,
+   "texturesOn": 8,
+   "geometriesOff": 75,
+   "geometriesOn": 78
+  }
+ }
+}

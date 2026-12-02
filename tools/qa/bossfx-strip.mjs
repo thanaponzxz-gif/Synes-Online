@@ -6,7 +6,7 @@ import { chromium } from './pw.mjs';
 
 const [outFile, colsArg = '3', scaleArg = '0.5', ...items] = process.argv.slice(2);
 const cols = +colsArg, scale = +scaleArg;
-const list = items.map((it) => { const i = it.indexOf('='); return { label: it.slice(0, i), b64: fs.readFileSync(it.slice(i + 1)).toString('base64') }; });
+const list = items.map((it) => { const i = it.lastIndexOf('='); /* labels may contain '=', file paths do not */ return { label: it.slice(0, i), b64: fs.readFileSync(it.slice(i + 1)).toString('base64') }; });
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch(fs.existsSync(edge) ? { executablePath: edge } : {});
 const page = await browser.newPage();
