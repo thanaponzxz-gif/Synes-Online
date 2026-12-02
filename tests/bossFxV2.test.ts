@@ -8,6 +8,7 @@ import { TICK } from '../shared/data/tuning.ts';
 import {
   BFX, RESERVED, isCool, hueSat, pulse, PULSE_HZ, MAX_FLASH_HZ, envelope, cardAt, INTRO, WIN, splitName, dissolveAt, hidesPlayer,
   teleAtten, fightLevels, introLevels, phaseLevels, victoryLevels, IDLE, bossFxOn, counts, type Levels,
+  PHASE, P2ENV, p2Env, spireAt, riseMote, HOOK_EVENT,
 } from '../src/exp/bossFxCore.ts';
 
 const lv = (): Levels => ({ ...IDLE });
@@ -128,9 +129,51 @@ describe('W2-G boss fx: flag', () => {
     expect(bossFxOn(new URLSearchParams(''), 'prismback')).toBe(false);
     expect(bossFxOn(new URLSearchParams('bossfx=1'), 'prismback')).toBe(false);
   });
-  it('Low draws fewer pieces and no fight-long rim line', () => {
-    const lo = counts('low'), md = counts('medium');
-    expect(lo.rim).toBe(false); expect(md.rim).toBe(true);
-    for (const k of ['dust', 'fall', 'pop', 'glints', 'shards', 'motes', 'after'] as const) expect(lo[k]).toBeLessThanOrEqual(md[k]);
+  it('Low draws fewer pieces than Medium', () => {
+    const lo = counts('low', true), md = counts('medium', true);
+    for (const k of ['dust', 'rise', 'pop', 'glints', 'shards', 'motes', 'after', 'spires', 'near'] as const) expect(lo[k]).toBeLessThanOrEqual(md[k]);
   });
+});
+
+describe('W2-G boss fx round 2 (DES-023 section 5)', () => {
+  it('BP2: no arena rim level or rim piece exists any more', () => {
+    expect('rim' in IDLE).toBe(false);
+    expect('rim' in counts('medium')).toBe(false);
+    for (const L of [fightLevels(1, 1, lv()), introLevels(0.5, lv()), phaseLevels(0.5, lv()), victoryLevels(1, lv())]) expect('rim' in L).toBe(false);
+  });
+  it('BP3: phase-shift motes only rise (y never decreases), start on the floor ring, are round energy (no landing) and are done by PHASE.end', () => {
+    expect('fallFrom' in PHASE).toBe(false); expect(PHASE.riseH).toBeGreaterThan(2);
+    for (let i = 0; i < counts('medium').rise; i++) {
+      let prev = -1, seen = 0, lastT = 0;
+      for (let t = 0; t <= PHASE.end + 0.5; t += 1 / 60) {
+        const m = riseMote(i, t); if (!m) continue;
+        seen++; lastT = t;
+        expect(m.y).toBeGreaterThanOrEqual(prev - 1e-9); prev = m.y;
+        expect(m.a).toBeGreaterThanOrEqual(0); expect(m.a).toBeLessThanOrEqual(0.8 + 1e-9); expect(m.rad).toBeGreaterThan(1);
+      }
+      expect(seen).toBeGreaterThan(30); expect(lastT).toBeLessThan(PHASE.end);
+    }
+    expect(riseMote(0, -1)).toBeNull();
+  });
+  it('BP5: the held afterglow is off by default (no afterglow motes; the lift eases back) and only the sub-flag keeps it', () => {
+    expect(counts('medium').after).toBe(0); expect(counts('low').after).toBe(0); expect(counts('medium', true).after).toBeGreaterThan(0);
+    const end = victoryLevels(WIN.settle + 0.5, lv()), held = victoryLevels(WIN.settle + 0.5, lv(), true);
+    expect(end.fog).toBeCloseTo(0, 6); expect(end.halo).toBeCloseTo(1, 6); expect(end.hemi).toBe(1); expect(end.sky).toBe(0);
+    expect(held.fog).toBeGreaterThan(0.3); expect(held.hemi).toBe(1); expect(held.sky).toBe(0);
+    // the victory light never changes by more than 4 % of fog per 1/30 s frame, in either mode
+    for (const after of [false, true]) { let prev = victoryLevels(0, lv(), after); for (let t = 1 / 30; t < 6; t += 1 / 30) { const c = victoryLevels(t, lv(), after); expect(Math.abs(c.fog - prev.fog)).toBeLessThan(0.04); prev = c; } }
+  });
+  it('BP6: phase-2 violet accents: 0 in phase 1, steady in phase 2, a slow surge after the shift, far spires stand beyond the arena on the far side', () => {
+    expect(p2Env(0, -1)).toBe(0); expect(p2Env(0, 0.5)).toBe(0);
+    expect(p2Env(1, -1)).toBeCloseTo(P2ENV.steady, 6); expect(p2Env(1, 10)).toBeCloseTo(P2ENV.steady, 6);
+    let peak = 0, prev = p2Env(1, 0);
+    for (let t = 1 / 30; t < 6; t += 1 / 30) { const c = p2Env(1, t); peak = Math.max(peak, c); expect(Math.abs(c - prev)).toBeLessThan(0.12); prev = c; } // no flash: <= 12 % of full per frame
+    expect(peak).toBeGreaterThan(P2ENV.steady * 1.5); expect(peak).toBeLessThanOrEqual(P2ENV.steady + P2ENV.surge + 1e-9);
+    for (let i = 0; i < P2ENV.spires; i++) { const [dx, dz, h, w] = spireAt(i, P2ENV.spires, 11.5); expect(dz).toBeLessThan(-11.5); expect(Math.abs(dx)).toBeLessThan(25); expect(h).toBeGreaterThan(6); expect(w).toBeGreaterThan(0.5); }
+  });
+  it('round 2 reserved-colour rules: no light-gain on lit surfaces (sky, hemi) and no halo bump in the victory; the far spires float above the trunks', () => {
+    for (let t = 0; t < 6; t += 0.05) { const L = victoryLevels(t, lv()), A = victoryLevels(t, lv(), true); expect(L.halo).toBe(1); expect(A.halo).toBe(1); expect(L.hemi).toBe(1); expect(L.sky).toBe(0); }
+    expect(P2ENV.spireBase).toBeGreaterThanOrEqual(6); expect(P2ENV.nearFrom).toBeGreaterThan(0.4);
+  });
+  it('BP8: the presentation-side event name', () => { expect(HOOK_EVENT).toBe('synes-bossfx-hook'); });
 });

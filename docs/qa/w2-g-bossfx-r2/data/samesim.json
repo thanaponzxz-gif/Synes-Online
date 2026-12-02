@@ -1,0 +1,257 @@
+{
+ "summary": {
+  "seed": "11",
+  "ticks": 278,
+  "offVsOn": {
+   "hashSequenceEqual": true,
+   "firstDiffTick": -1,
+   "eventsEqual": true,
+   "finishedTickEqual": true,
+   "victoryTick": 248,
+   "victoryTickOther": 248,
+   "finalEqual": true
+  },
+  "offVsOnAfter": {
+   "hashSequenceEqual": true,
+   "firstDiffTick": -1,
+   "eventsEqual": true,
+   "finishedTickEqual": true,
+   "victoryTick": 248,
+   "victoryTickOther": 248,
+   "finalEqual": true
+  },
+  "eventKinds": [
+   "gate",
+   "boss-start",
+   "hint",
+   "telegraph",
+   "pillar-break",
+   "stun",
+   "pillars-regrow",
+   "boss-phase",
+   "swing",
+   "hit",
+   "death",
+   "victory"
+  ],
+  "victoryTickOff": 248
+ },
+ "runs": {
+  "off": {
+   "evs": [
+    [
+     1,
+     "gate"
+    ],
+    [
+     1,
+     "boss-start"
+    ],
+    [
+     1,
+     "hint"
+    ],
+    [
+     68,
+     "telegraph"
+    ],
+    [
+     68,
+     "hint"
+    ],
+    [
+     114,
+     "pillar-break"
+    ],
+    [
+     114,
+     "stun"
+    ],
+    [
+     202,
+     "pillars-regrow"
+    ],
+    [
+     202,
+     "boss-phase"
+    ],
+    [
+     202,
+     "hint"
+    ],
+    [
+     243,
+     "swing"
+    ],
+    [
+     248,
+     "hit"
+    ],
+    [
+     248,
+     "death"
+    ],
+    [
+     248,
+     "victory"
+    ]
+   ],
+   "finishedTick": 248,
+   "finished": true,
+   "victory": true,
+   "finalTick": 248,
+   "boss": [
+    0,
+    false
+   ],
+   "player": [
+    99999
+   ],
+   "seqLen": 278
+  },
+  "on": {
+   "evs": [
+    [
+     1,
+     "gate"
+    ],
+    [
+     1,
+     "boss-start"
+    ],
+    [
+     1,
+     "hint"
+    ],
+    [
+     68,
+     "telegraph"
+    ],
+    [
+     68,
+     "hint"
+    ],
+    [
+     114,
+     "pillar-break"
+    ],
+    [
+     114,
+     "stun"
+    ],
+    [
+     202,
+     "pillars-regrow"
+    ],
+    [
+     202,
+     "boss-phase"
+    ],
+    [
+     202,
+     "hint"
+    ],
+    [
+     243,
+     "swing"
+    ],
+    [
+     248,
+     "hit"
+    ],
+    [
+     248,
+     "death"
+    ],
+    [
+     248,
+     "victory"
+    ]
+   ],
+   "finishedTick": 248,
+   "finished": true,
+   "victory": true,
+   "finalTick": 248,
+   "boss": [
+    0,
+    false
+   ],
+   "player": [
+    99999
+   ],
+   "seqLen": 278
+  },
+  "on+after": {
+   "evs": [
+    [
+     1,
+     "gate"
+    ],
+    [
+     1,
+     "boss-start"
+    ],
+    [
+     1,
+     "hint"
+    ],
+    [
+     68,
+     "telegraph"
+    ],
+    [
+     68,
+     "hint"
+    ],
+    [
+     114,
+     "pillar-break"
+    ],
+    [
+     114,
+     "stun"
+    ],
+    [
+     202,
+     "pillars-regrow"
+    ],
+    [
+     202,
+     "boss-phase"
+    ],
+    [
+     202,
+     "hint"
+    ],
+    [
+     243,
+     "swing"
+    ],
+    [
+     248,
+     "hit"
+    ],
+    [
+     248,
+     "death"
+    ],
+    [
+     248,
+     "victory"
+    ]
+   ],
+   "finishedTick": 248,
+   "finished": true,
+   "victory": true,
+   "finalTick": 248,
+   "boss": [
+    0,
+    false
+   ],
+   "player": [
+    99999
+   ],
+   "seqLen": 278
+  }
+ }
+}

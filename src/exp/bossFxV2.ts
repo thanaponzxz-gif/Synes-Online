@@ -2,25 +2,32 @@
 // VISUAL ONLY: reads sim events and state, never writes them; no camera move, no hitbox / timing / damage change. Prismback only
 // (main.ts never creates it for the crab picture). Every look decision here is "Claude's choice, needs team A ruling" (ADR-007).
 //
-// Draw calls: three pooled dynamic meshes (vfxskill.ts FxBuf: pre-sized buffers rewritten each frame, hidden when empty = 0 calls):
-//   ground  additive, depth-tested, renderOrder 4  : arena rim line, intro ripples, phase shockwave, stun window ring, victory floor glow
-//   sprites alpha, depth-tested, renderOrder 8     : intro dust, falling crystals (phase), stun pop gems, victory shards
-//   flare   additive, no depth test, renderOrder 9 : phase crystal flare, intro crown glint, stun glints + daze orbit, victory light
-//            column / core glow / rising motes / afterglow motes
-// All three draw BEFORE the telegraphs (renderOrder 10, depth test off) and before the player (13), so a warning or the player is
-// always painted over them (ADR-005). Light accents reuse what the scene already has (crystal halos, sky light, fog): 0 calls.
+// Draw calls (round 2, DES-023 X3 target +2): two pooled dynamic meshes (vfxskill.ts FxBuf: pre-sized buffers rewritten each frame,
+// hidden when empty = 0 calls):
+//   ground  additive, depth-tested, renderOrder 4  : intro ripples + dust, phase shockwave, stun window ring + pop gems, victory floor glow
+//            + shards, phase-2 violet environment (far floating spires; the near crystal columns are off, see counts().near), rising motes
+//   flare   additive, no depth test, renderOrder 9 : phase crystal flare, intro crown glint, stun glints + daze orbit,
+//            victory light column / core glow / rising motes (+ held afterglow motes only with the sub-flag bossfxafter=1)
+// Both draw BEFORE the telegraphs (renderOrder 10, depth test off) and before the player (13), so a warning or the player is
+// always painted over them (ADR-005). Light accents reuse what the scene already has (crystal halos, fog): 0 calls.
+// Round 2 (DES-023 section 5): BP2 no arena rim line; BP3 phase-shift pieces rise (round motes), nothing falls; BP5 no held afterglow
+// by default; BP6 phase-2 violet on crystals + far spires, not fog only; BP8 every hook is also a window event 'synes-bossfx-hook'.
 // Positions are pure functions of (moment clock, piece index) with a fixed hash: no per-event allocation, the same picture every run.
-import { AdditiveBlending, Color, Vector3, type Fog, type Material, type Mesh, type MeshBasicMaterial, type Object3D, type ShaderMaterial } from 'three';
+import { AdditiveBlending, Color, Vector3, type BufferAttribute, type Fog, type Material, type Mesh, type MeshBasicMaterial, type Object3D, type ShaderMaterial } from 'three';
 import type { World, SimEvent } from '../../shared/sim/world.ts';
 import { ENEMIES, TICK } from '../../shared/data/tuning.ts';
 import type { View } from '../render/view.ts';
 import { FxBuf, Facing } from '../render/vfxskill.ts';
+import { arenaGlowAnchors } from '../render/arena.ts';
 import {
-  BFX, INTRO, PHASE, STUN, WIN, IDLE, PULSE_HZ, type Levels, clamp01, smooth, easeOut, envelope, pulse, hash, fall,
-  isCool, fightLevels, introLevels, phaseLevels, victoryLevels, teleAtten, cardAt, splitName, dissolveAt, hidesPlayer, counts,
+  P2ENV, HOOK_EVENT, riseMote, BFX, INTRO, PHASE, STUN, WIN, IDLE, PULSE_HZ, type Levels, clamp01, smooth, easeOut, envelope, pulse, hash, fall,
+  isCool, fightLevels, introLevels, phaseLevels, victoryLevels, teleAtten, cardAt, splitName, dissolveAt, hidesPlayer, counts, p2Env, spireAt,
 } from './bossFxCore.ts';
 export { bossFxOn } from './bossFxCore.ts';
 
+/** BP8: every hook below is also dispatched as a `window` CustomEvent 'synes-bossfx-hook' with detail { hook, t } (t = seconds on the moment's
+ *  clock), at the same instant, so the audio lane can listen without importing this module or touching sim events. */
+export { HOOK_EVENT };
 /** Named sync points for the audio lane (no sound here). Each fires once per moment; `long` = the pillar stun. */
 export interface BossFxHooks {
   onIntroStart?(): void; onIntroPeak?(): void; onPhaseShift?(): void; onStunStart?(long: boolean): void; onVictoryStart?(): void; onVictoryPeak?(): void;
@@ -56,8 +63,10 @@ export class BossFxV2 {
   readonly hooks: BossFxHooks = {};
   /** QA: the hooks that fired, with the moment clock value */
   readonly fired: { hook: string; t: number }[] = [];
-  private ground: FxBuf; private sprites: FxBuf; private flare: FxBuf; private F = new Facing();
-  private n = counts('medium'); private tier = '';
+  private ground: FxBuf; private flare: FxBuf; private F = new Facing();
+  /** BP5 sub-flag bossfxafter=1: keep the held afterglow after the victory card (default off) */
+  private afterOn = false;
+  private n = counts('medium', false); private tier = '';
   private world: World | null = null;
   // moment clocks (s since the sim event, -1 = not running)
   // intro / phase / stun run on SIM time (world.tick of the event; frozen while paused, the same in a replay and in QA stepping);
@@ -76,6 +85,8 @@ export class BossFxV2 {
   private toSky = new Color(); private toFog = new Color();
   private glowMesh: Mesh | null = null;
   private arena: { x: number; z: number; r: number } | null = null;
+  /** BP6: crystal anchors (world x, z, height) of the arena, and the halo colours the scene gave them (to blend toward violet and back) */
+  private anchors: { x: number; z: number; h: number }[] = []; private haloAttr: BufferAttribute | null = null; private haloBase: Float32Array | null = null; private haloTint = -1; private haloP2 = 0;
   // boss body
   private model: Object3D | null = null; private shellMats: EmissiveMat[] = [];
   private bodyMats: EmissiveMat[] = []; private bodyOrig: Color[] = Array.from({ length: 64 }, () => new Color()); private bodyOrigI = new Float32Array(64);
@@ -85,7 +96,7 @@ export class BossFxV2 {
   /** what this frame applied on top of the View's values (the QA flag-off render takes it back out) */
   private haloMul = 1; private emAdd = 0; private wr = 2; private ghostAtt = 1;
   // title card (DOM, same type and stroke as the HUD's numbers / names)
-  private card: HTMLDivElement; private cardShown = -1; private cardDx = 0;
+  private card: HTMLDivElement; private cardShown = -1; private cardDx = 0; private cardTop = ''; private hintEl: HTMLElement | null = null;
   // scratch (no allocation per frame)
   private p = [new Float32Array(3), new Float32Array(3), new Float32Array(3), new Float32Array(3), new Float32Array(3), new Float32Array(3)];
   private c0: C4 = [0, 0, 0, 0]; private c1: C4 = [0, 0, 0, 0]; private c2: C4 = [0, 0, 0, 0];
@@ -94,9 +105,9 @@ export class BossFxV2 {
   constructor(view: View) {
     this.view = view;
     const sc = view.scene;
-    this.ground = new FxBuf(sc, 1400, 4, true); this.ground.mesh.name = 'bossfx_ground';
-    this.sprites = new FxBuf(sc, 900, 8, true); this.sprites.mesh.name = 'bossfx_sprites';
-    this.flare = new FxBuf(sc, 1600, 9, false); this.flare.mesh.name = 'bossfx_flare';
+    try { this.afterOn = new URLSearchParams(location.search).get('bossfxafter') === '1'; } catch { /* no location: default off */ }
+    this.ground = new FxBuf(sc, 2200, 4, true); this.ground.mesh.name = 'bossfx_ground';
+    this.flare = new FxBuf(sc, 2200, 9, false); this.flare.mesh.name = 'bossfx_flare';
     for (const b of [this.ground, this.flare]) (b.mesh.material as MeshBasicMaterial).blending = AdditiveBlending;
     this.card = this.makeCard();
     view.preDraw = (w, a, dt) => this.frame(w, a, dt);
@@ -110,9 +121,10 @@ export class BossFxV2 {
    *  frame as with the flag off, so final pixels can be compared one by one. Everything is put back afterwards. */
   qaFlagOff<T>(fn: () => T): T {
     const s = this.view.scene, fog = s.fog as Fog | null, hemi = this.view.hemi, bg = s.background as Color | null;
-    const meshes = [this.ground.mesh, this.sprites.mesh, this.flare.mesh], vis = meshes.map((m) => m.visible);
+    const meshes = [this.ground.mesh, this.flare.mesh], vis = meshes.map((m) => m.visible);
     const gm = this.glowMesh?.material as ShaderMaterial | undefined, uI = gm?.uniforms?.uI ? (gm.uniforms.uI.value as number) : 0;
     const hc = hemi.color.clone(), hi = hemi.intensity, fc = fog ? fog.color.clone() : null, bc = bg?.isColor ? bg.clone() : null;
+    const tintNow = this.haloP2; this.setHaloTint(0);
     const bodyNow = this.bodyMats.map((m) => [m.emissive!.clone(), m.emissiveIntensity ?? 1] as const);
     meshes.forEach((m) => (m.visible = false));
     if (gm?.uniforms?.uI && this.haloMul > 0) gm.uniforms.uI.value = uI / this.haloMul;
@@ -124,13 +136,14 @@ export class BossFxV2 {
     try { return fn(); } finally {
       meshes.forEach((m, i) => (m.visible = vis[i]));
       if (gm?.uniforms?.uI) gm.uniforms.uI.value = uI;
+      this.setHaloTint(tintNow);
       hemi.color.copy(hc); hemi.intensity = hi; if (fog && fc) fog.color.copy(fc); if (bc) bg!.copy(bc);
       if (this.emAdd) for (const m of this.shellMats) m.emissiveIntensity = (m.emissiveIntensity ?? 0) + this.emAdd;
       bodyNow.forEach(([c, k], i) => { this.bodyMats[i].emissive!.copy(c); this.bodyMats[i].emissiveIntensity = k; });
     }
   }
   /** QA only: the current clocks and accents */
-  state() { return { introT: this.introT, phaseT: this.phaseT, stunT: this.stunT, winT: this.winT, fightK: this.fightK, p2K: this.p2K, stunK: this.stunK, teleK: this.teleK, levels: { ...this.lv }, card: this.cardShown, tris: [this.ground.n, this.sprites.n, this.flare.n] }; }
+  state() { return { introT: this.introT, phaseT: this.phaseT, stunT: this.stunT, winT: this.winT, fightK: this.fightK, p2K: this.p2K, stunK: this.stunK, teleK: this.teleK, levels: { ...this.lv }, card: this.cardShown, tris: [this.ground.n, this.ground.n, this.flare.n] }; }
 
   onEvents(evts: SimEvent[], world: World) {
     if (world !== this.world) this.reset(world);
@@ -159,13 +172,13 @@ export class BossFxV2 {
   dispose() {
     this.view.preDraw = null;
     this.release();
-    this.ground.dispose(); this.sprites.dispose(); this.flare.dispose(); this.card.remove();
+    this.ground.dispose(); this.flare.dispose(); this.card.remove();
   }
 
   // ------------------------------------------------------------------ per frame (View.render, after the camera, before drawing)
   private frame(world: World, alpha: number, dt: number) {
     if (world !== this.world) this.reset(world);
-    if (this.tier !== this.view.q.tier) { this.tier = this.view.q.tier; this.n = counts(this.view.q.tier); }
+    if (this.tier !== this.view.q.tier) { this.tier = this.view.q.tier; this.n = counts(this.view.q.tier, this.afterOn); }
     if (world.finished) this.afterT += dt;
     this.introT = this.simT(world, this.introK, alpha); this.phaseT = this.simT(world, this.phaseK, alpha); this.stunT = this.simT(world, this.stunTk, alpha);
     if (this.winT >= 0) this.winT += dt;
@@ -184,9 +197,9 @@ export class BossFxV2 {
     this.lights(world);
     this.body(world, root);
     const cam = this.view.camera; cam.updateMatrixWorld(); this.F.from(cam);
-    this.ground.begin(); this.sprites.begin(); this.flare.begin();
-    this.drawIntro(world); this.drawPhase(); this.drawStun(); this.drawWin(); this.drawRim(world);
-    this.ground.end(); this.sprites.end(); this.flare.end();
+    this.ground.begin(); this.flare.begin();
+    this.drawIntro(world); this.drawPhase(); this.drawP2Env(); this.drawStun(); this.drawWin();
+    this.ground.end(); this.flare.end();
     this.drawCard();
   }
 
@@ -197,28 +210,35 @@ export class BossFxV2 {
     this.world = world;
     this.introT = this.phaseT = this.stunT = this.winT = -1; this.introK = this.phaseK = this.stunTk = -1; this.qaOff = 0; this.afterT = 0; this.introPeakDone = this.winPeakDone = false;
     this.fightK = this.p2K = this.stunK = this.teleK = 0; this.model = null; this.shellMats.length = 0; this.bodyMats.length = 0;
-    this.release(); this.glowMesh = null;
+    this.release(); this.glowMesh = null; this.haloAttr = null; this.haloBase = null; this.haloTint = -1; this.haloP2 = 0;
     const ar = world.level.walkable.find((sh) => sh.id === 'arena'); this.arena = ar && ar.type === 'circle' ? { x: ar.x, z: ar.z, r: ar.r } : null;
+    this.anchors = this.arena ? arenaGlowAnchors(this.arena).filter((a) => a.h >= 3).sort((a, b) => b.h - a.h).map((a) => ({ x: a.x, z: a.z, h: a.h })) : [];
   }
   private release() {
+    this.setHaloTint(0);
     const s = this.view.scene, fog = s.fog as Fog | null;
     this.skyTrack.release(this.view.hemi.color);
     if (fog) { this.fogTrack.release(fog.color); if (s.background && (s.background as Color).isColor) (s.background as Color).copy(fog.color); }
     const h = this.hemiTrack.release(); if (h !== null && this.view.hemi.intensity === this.hemiTrack.last) this.view.hemi.intensity = h;
   }
-  private fire(hook: string, t: number) { if (this.fired.length < 64) this.fired.push({ hook, t: +t.toFixed(3) }); }
+  private fire(hook: string, t: number) {
+    const tt = +t.toFixed(3);
+    if (this.fired.length < 64) this.fired.push({ hook, t: tt });
+    try { window.dispatchEvent(new CustomEvent(HOOK_EVENT, { detail: { hook, t: tt } })); } catch { /* no window: the callbacks still ran */ }
+  }
 
   // ------------------------------------------------------------------ light accents (no draw calls)
   private lights(world: World) {
     const L = fightLevels(this.fightK, this.p2K, this.lv);
     if (this.introT >= 0 && this.introT < INTRO.end && world.bossStarted) introLevels(this.introT, L);
     if (this.phaseT >= 0 && this.phaseT < PHASE.end) phaseLevels(this.phaseT, L);
-    if (this.winT >= 0) victoryLevels(this.winT, L);
+    if (this.winT >= 0) victoryLevels(this.winT, L, this.afterOn);
     // crystal halos (atmosphere.ts): the View writes uI every frame, we scale its value
     if (!this.glowMesh || !this.glowMesh.parent) this.glowMesh = (this.view.scene.getObjectByName('arena_glow') as Mesh | undefined) ?? null;
     const gm = this.glowMesh?.material as ShaderMaterial | undefined;
     this.haloMul = L.halo * (1 + 0.06 * (pulse(this.view.time, PULSE_HZ.haloBreath) - 0.5) * this.fightK);
     if (gm?.uniforms?.uI) gm.uniforms.uI.value *= this.haloMul;
+    this.setHaloTint(0.95 * Math.min(1, p2Env(this.p2K, this.phaseT) / 0.5));
     // sky light colour + strength, haze colour (blend from the View's own value; it rewrites them when the player moves)
     const hemi = this.view.hemi;
     this.skyTrack.apply(hemi.color, this.toSky.set(L.skyTo), L.sky);
@@ -228,6 +248,20 @@ export class BossFxV2 {
       this.fogTrack.apply(fog.color, this.toFog.set(L.fogTo), L.fog);
       if (s.background && (s.background as Color).isColor) (s.background as Color).copy(fog.color);
     }
+  }
+
+  /** BP6: blend the crystal halos (the scene's own additive halo mesh, 0 draw calls) from their lumen / violet toward violet by k 0..1.
+   *  Colours live in the mesh's aColor attribute; the originals are kept so k = 0 puts them back exactly. */
+  private setHaloTint(k: number) {
+    const geo = this.glowMesh?.geometry; if (!geo) { this.haloP2 = 0; return; }
+    const a = geo.getAttribute('aColor') as BufferAttribute | undefined; if (!a) return;
+    if (a !== this.haloAttr) { this.haloAttr = a; this.haloBase = Float32Array.from(a.array as Float32Array); this.haloTint = -1; }
+    k = Math.round(clamp01(k) * 50) / 50; this.haloP2 = k;
+    if (k === this.haloTint) return;
+    this.haloTint = k;
+    const base = this.haloBase!, arr = a.array as Float32Array, v = C.violet;
+    for (let i = 0; i < base.length; i += 3) for (let j = 0; j < 3; j++) arr[i + j] = base[i + j] + (v[j] - base[i + j]) * k;
+    a.needsUpdate = true;
   }
 
   // ------------------------------------------------------------------ the boss body (emissive pulse, victory dissolve)
@@ -287,7 +321,7 @@ export class BossFxV2 {
         for (let i = 0; i < this.n.dust; i++) {
           const ang = (i / this.n.dust) * TAU + hash(i, 1) * 0.5, v = 2.2 + 2.4 * hash(i, 2), dd = 2.0 + (v * (1 - Math.exp(-3 * tau))) / 3;
           const y = 0.15 + 0.6 * hash(i, 3) * easeOut(k * 1.5);
-          this.disc(this.sprites, this.bx + Math.cos(ang) * dd, y, this.bz + Math.sin(ang) * dd, (0.22 + 0.2 * hash(i, 4)) * (1 + 0.6 * k), C.dust, a);
+          this.disc(this.ground, this.bx + Math.cos(ang) * dd, y, this.bz + Math.sin(ang) * dd, (0.22 + 0.2 * hash(i, 4)) * (1 + 0.6 * k), C.dust, a);
         }
       }
     }
@@ -305,19 +339,34 @@ export class BossFxV2 {
       this.disc(this.flare, this.bx, y - 0.2, this.bz, R * 0.85, C.violet, 0.45 * a);
       this.star(this.flare, this.bx, y, this.bz, R, 8, t * 0.6, C.white, C.lumen, 0.95 * a);
     }
-    // shockwave: lumen-white ring then a violet echo
+    // shockwave: lumen ring then a teal echo. Round 2: a white / violet ring lit the base of tree trunks (dark brown, V just under 0.5) across the
+    // reserved band; a lumen / teal add is G / B-heavy, so by the time R passes the edge the hue and saturation are already outside it
     for (let i = 0; i < PHASE.shock.length; i++) {
       const tau = t - PHASE.shock[i]; if (tau <= 0 || tau >= PHASE.shockLife) continue;
       const k = tau / PHASE.shockLife;
-      this.ring(this.ground, this.bx, this.bz, 0.08, 2 + 10 * easeOut(k), (i ? 0.25 : 0.35) + 0.25 * k, i ? C.violet : C.hi, (i ? 0.55 : 0.75) * Math.pow(1 - k, 1.3) * att, seg + 12);
+      this.ring(this.ground, this.bx, this.bz, 0.08, 2 + 10 * easeOut(k), (i ? 0.25 : 0.35) + 0.25 * k, i ? C.teal : C.lumen, (i ? 0.55 : 0.75) * Math.pow(1 - k, 1.3) * att, seg + 12);
     }
-    // crystals falling around the boss (small, cool, gone ~1.8 s after the roar starts)
-    for (let i = 0; i < this.n.fall; i++) {
-      const tau = t - (PHASE.fallFrom + hash(i, 21) * PHASE.fallSpread); if (tau <= 0 || tau >= PHASE.fallLife) continue;
-      const ang = this.away + (hash(i, 22) - 0.5) * 3.8, rad = 2.6 + 6 * hash(i, 23), y = fall(7.2 + 1.6 * hash(i, 24), -2.5, 9.8, tau, 0.1);
-      const landed = y <= 0.1 ? tau - this.landT(7.2 + 1.6 * hash(i, 24)) : 0, a = landed > 0 ? 1 - clamp01(landed / 0.18) : Math.min(1, tau / 0.12);
-      if (a <= 0.01) continue;
-      this.gem(this.sprites, this.bx + Math.cos(ang) * rad, y + 0.15, this.bz + Math.sin(ang) * rad, 0.13 + 0.09 * hash(i, 25), tau * 5 + i, i % 3 ? C.hi : C.white, C.violet, a);
+    // BP3: round energy motes rise from a ring around the boss's feet (soft glow + a faint cross, additive). Nothing falls and nothing is
+    // faceted, so it cannot be read as the crystal-rain attack; each mote lives PHASE.riseLife s and is gone by ~2 s after the roar starts.
+    for (let i = 0; i < this.n.rise; i++) {
+      const m = riseMote(i, t); if (!m) continue;
+      this.mote(this.bx + Math.cos(m.ang) * m.rad, m.y, this.bz + Math.sin(m.ang) * m.rad, 0.1 + 0.08 * hash(i, 25), i % 2 ? C.lumen : C.hi, m.a * att); // lumen / lumen-white only: a violet (blue-heavy) add lowered the hue of one dark-gold shell pixel into the band
+    }
+  }
+  /** BP6: phase-2 environment, violet, light and localized: tall soft light columns at the arena's big crystals and a row of far spires
+   *  beyond the arena wall (background). Depth-tested additive in the ground batch (anything nearer hides them), cut to 30% under a
+   *  warning, breathing at 0.35 Hz. Boss / player / warnings are never under them: they only add light behind the scene's solids. */
+  private drawP2Env() {
+    const ar = this.arena; if (!ar) return;
+    const k = p2Env(this.p2K, this.phaseT), att = teleAtten(this.teleK); if (k < 0.01) return;
+    const near = Math.min(this.n.near, this.anchors.length);
+    for (let i = 0; i < near; i++) {
+      const an = this.anchors[i], br = 0.85 + 0.3 * (pulse(this.view.time + i * 0.9, PULSE_HZ.haloBreath) - 0.5) + 0.15;
+      this.column(this.ground, an.x, an.z, an.h * P2ENV.nearFrom, an.h * 1.4, 1.3 + 0.12 * an.h, C.violet, 0.5 * k * br * att, 0);
+    }
+    for (let i = 0; i < this.n.spires; i++) {
+      const [dx, dz, h, w] = spireAt(i, this.n.spires, ar.r), br = 0.8 + 0.4 * pulse(this.view.time + i * 1.7, PULSE_HZ.haloBreath);
+      this.column(this.ground, ar.x + dx, ar.z + dz, P2ENV.spireBase, P2ENV.spireBase + h, w, C.violet, 0.5 * k * br, 0);
     }
   }
   /** floor direction from the camera through (x, z) */
@@ -328,8 +377,6 @@ export class BossFxV2 {
     for (let yy = y; yy > min; yy -= 0.25) { this.v3.set(x, yy, z).project(cam); if (this.v3.y <= 0.6) return yy; }
     return min;
   }
-  /** time for fall(y0, -2.5, 9.8) to reach 0.1 m */
-  private landT(y0: number) { const a = 4.9, b = 2.5, c = 0.1 - y0; return (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a); }
 
   private drawStun() {
     if (this.stunT < 0) return;
@@ -338,7 +385,7 @@ export class BossFxV2 {
       for (let i = 0; i < this.n.pop; i++) {
         const ang = hash(i, 31) * TAU, v = 1.5 + 2 * hash(i, 32), vy = 2.5 + 2 * hash(i, 33), y = fall(2.8 * s, vy, 9.8, t, 0.12);
         const a = 1 - smooth((t / STUN.popLife - 0.6) / 0.4);
-        this.gem(this.sprites, this.bx + Math.cos(ang) * (0.8 + v * t), y, this.bz + Math.sin(ang) * (0.8 + v * t), 0.12 + 0.07 * hash(i, 34), t * 9 + i, C.hi, C.violet, a);
+        this.gem(this.ground, this.bx + Math.cos(ang) * (0.8 + v * t), y, this.bz + Math.sin(ang) * (0.8 + v * t), 0.12 + 0.07 * hash(i, 34), t * 9 + i, C.hi, C.violet, a);
       }
     }
     if (k <= 0.01) return;
@@ -360,7 +407,7 @@ export class BossFxV2 {
     const t = this.winT; if (t < 0) return;
     const x = this.wx, z = this.wz, d = dissolveAt(t), seg = this.n.seg;
     // floor glow where the body stood: blooms, then stays as a faint calm ring
-    this.ring(this.ground, x, z, 0.06, 1 + 2.2 * easeOut(t / 1.2), 0.9 + 0.4 * easeOut(t / 1.2), C.hi, 0.42 * envelope(t, 0, 0.3, 0.6, 1.2) + 0.12 * smooth((t - 0.8) / 1.0), seg);
+    this.ring(this.ground, x, z, 0.06, 1 + 2.2 * easeOut(t / 1.2), 0.9 + 0.4 * easeOut(t / 1.2), C.hi, 0.42 * envelope(t, 0, 0.3, 0.6, 1.2) + (this.afterOn ? 0.12 * smooth((t - 0.8) / 1.0) : 0), seg);
     // light column (localised: ~2.4 m wide at most; never a full-screen flash)
     const [c0, c1, c2, c3] = WIN.column, ca = envelope(t, c0, c1 - c0, c2 - c1, c3 - c2) * 0.5;
     if (ca > 0.01) this.column(this.flare, x, z, 0, 2 + 8 * easeOut((t - c0) / 0.45), 2.4 - 1.2 * smooth(t / 1.4), C.hi, ca * 0.85);
@@ -373,7 +420,7 @@ export class BossFxV2 {
       for (let i = 0; i < this.n.ghost; i++) {
         const ang = hash(i, 81) * TAU, rr = R * Math.sqrt(hash(i, 82)) * (0.35 + 0.65 * d.scale), y = (0.5 + 2.4 * hash(i, 83)) * BOSS_SCALE * (0.5 + 0.5 * d.scale) + d.lift + 0.9 * hash(i, 84) * (1 - d.scale);
         const px = x + Math.cos(ang) * rr, pz = z + Math.sin(ang) * rr, a = g * (0.6 + 0.4 * hash(i, 85));
-        this.gem(this.sprites, px, y, pz, (0.16 + 0.12 * hash(i, 86)) * (0.55 + 0.45 * d.scale), hash(i, 87) * 6 + d.lift * 3, i % 2 ? C.hi : C.white, C.violet, a);
+        this.gem(this.ground, px, y, pz, (0.16 + 0.12 * hash(i, 86)) * (0.55 + 0.45 * d.scale), hash(i, 87) * 6 + d.lift * 3, i % 2 ? C.hi : C.white, C.violet, a);
         if (i % 2 === 0) this.disc(this.flare, px, y, pz, 0.45 * (0.6 + 0.4 * d.scale), C.lumen, 0.22 * a);
       }
     }
@@ -382,7 +429,7 @@ export class BossFxV2 {
       const tau = t - 0.15 * hash(i, 51); if (tau <= 0) continue;
       const ang = this.away + (hash(i, 52) - 0.5) * 4.4, v = 1.2 + 2.6 * hash(i, 53), vy = 1.5 + 3.5 * hash(i, 54), y = fall(1.2 + 1.8 * hash(i, 55), vy, 6, tau, 0.12);
       const a = 1 - smooth((tau / (WIN.shardLife - 0.15) - 0.55) / 0.45);
-      this.gem(this.sprites, x + Math.cos(ang) * (0.6 + v * tau), y, z + Math.sin(ang) * (0.6 + v * tau), 0.16 + 0.14 * hash(i, 56), tau * 6 + i, i % 2 ? C.hi : C.white, C.violet, a);
+      this.gem(this.ground, x + Math.cos(ang) * (0.6 + v * tau), y, z + Math.sin(ang) * (0.6 + v * tau), 0.16 + 0.14 * hash(i, 56), tau * 6 + i, i % 2 ? C.hi : C.white, C.violet, a);
     }
     // motes rising out of the body
     for (let i = 0; i < this.n.motes; i++) {
@@ -390,23 +437,13 @@ export class BossFxV2 {
       const k = tau / 2.4, ang = hash(i, 62) * TAU + tau * 0.8, rad = 0.4 + 1.3 * hash(i, 63);
       this.mote(x + Math.cos(ang) * rad, 0.4 + 1.6 * hash(i, 64) + 2.2 * tau, z + Math.sin(ang) * rad, 0.1 + 0.08 * hash(i, 65), i % 3 ? C.lumen : C.violet, Math.sin(Math.PI * k) * 0.85);
     }
-    // calm afterglow: a few slow motes keep drifting up from the spot
+    // calm afterglow (BP5: sub-flag bossfxafter=1 only; n.after is 0 otherwise): a few slow motes keep drifting up from the spot
     const after = smooth((t - 1.6) / 1.0);
     if (after > 0.01) for (let i = 0; i < this.n.after; i++) {
       const cyc = t / 3.2 + hash(i, 71), c = cyc - Math.floor(cyc), ang = hash(i + Math.floor(cyc) * 13, 72) * TAU, rad = 0.6 + 2.4 * hash(i + Math.floor(cyc) * 13, 73);
       this.mote(x + Math.cos(ang) * rad, 0.25 + 3.4 * c, z + Math.sin(ang) * rad, 0.09 + 0.05 * hash(i, 74), i % 2 ? C.lumen : C.violet, Math.sin(Math.PI * c) * 0.55 * after);
     }
   }
-  /** the arena's rim lights up in the intro (sweeping round from the boss side) and stays as a faint lumen line for the fight */
-  private drawRim(world: World) {
-    const a = this.lv.rim * teleAtten(this.teleK); if (!this.n.rim || a < 0.01) return;
-    const ar = this.arena; if (!ar) return;
-    const toBoss = Math.atan2(world.boss.sz - ar.z, world.boss.sx - ar.x);
-    const half = this.introT >= 0 && this.introT < INTRO.rimOn[1] ? Math.PI * smooth((this.introT - INTRO.rimOn[0]) / (INTRO.rimOn[1] - INTRO.rimOn[0])) : Math.PI;
-    if (half <= 0.01) return;
-    this.ring(this.ground, ar.x, ar.z, 0.05, ar.r + 0.25, 0.2, C.lumen, a, 72, 0, false, toBoss - half, toBoss + half);
-  }
-
   // ------------------------------------------------------------------ title card
   private makeCard(): HTMLDivElement {
     if (!document.getElementById('bfx-style')) {
@@ -430,6 +467,14 @@ export class BossFxV2 {
   private drawCard() {
     const t = this.introT, c = t >= 0 && t < INTRO.end && this.world?.bossStarted ? cardAt(t) : { opacity: 0, dx: 0 };
     const op = Math.round(c.opacity * 100) / 100, dx = Math.round(c.dx);
+    // BP1: the card stays at top 31 % (DES-023 prototype placement) unless the HUD's own hint box (left column, under the HP bar) would
+    // reach it on a small screen; then the card steps down to just under the hint, so it never covers a HUD element.
+    let top = '';
+    if (op > 0) {
+      const h = this.hintEl ?? (this.hintEl = document.getElementById('hint'));
+      if (h && h.classList.contains('show')) { const b = h.getBoundingClientRect().bottom + 6, base = window.innerHeight * 0.31; if (b > base) top = Math.ceil(b) + 'px'; }
+    }
+    if (top !== this.cardTop) { this.cardTop = top; this.card.style.top = top; }
     if (op === this.cardShown && dx === this.cardDx) return;
     this.cardShown = op; this.cardDx = dx;
     this.card.style.display = op > 0 ? 'block' : 'none';
@@ -488,8 +533,10 @@ export class BossFxV2 {
   /** a small glowing mote: soft disc + a faint 4-ray cross */
   private mote(x: number, y: number, z: number, R: number, c: RGB, a: number) {
     if (a <= 0.01) return;
-    this.disc(this.flare, x, y, z, R * 2.2, c, a * 0.45);
-    this.star(this.flare, x, y, z, R * 2.6, 4, 0.785, C.white, c, a * 0.8);
+    // depth-tested (ground batch): a mote behind a tree trunk or the boss is hidden by it instead of lighting it (round 2: motes drawn over
+    // dark-brown trunks lifted three trunk pixels into the reserved band at Low)
+    this.disc(this.ground, x, y, z, R * 2.2, c, a * 0.45);
+    this.star(this.ground, x, y, z, R * 2.6, 4, 0.785, C.white, c, a * 0.8);
   }
   /** faceted gem facing the camera (light / mid / dark facets read as cut crystal without lighting) */
   private gem(b: FxBuf, x: number, y: number, z: number, s: number, spin: number, light: RGB, dark: RGB, a: number) {
@@ -506,10 +553,10 @@ export class BossFxV2 {
   }
   private shade(o: C4, light: RGB, dark: RGB, k: number, a: number): C4 { o[0] = light[0] + (dark[0] - light[0]) * k; o[1] = light[1] + (dark[1] - light[1]) * k; o[2] = light[2] + (dark[2] - light[2]) * k; o[3] = a; return o; }
   /** vertical light column turned toward the camera about the up axis; bright core, clear edges and top */
-  private column(b: FxBuf, x: number, z: number, y0: number, y1: number, w: number, c: RGB, a: number) {
+  private column(b: FxBuf, x: number, z: number, y0: number, y1: number, w: number, c: RGB, a: number, a0 = 0.8) {
     const F = this.F; let rx = F.r.x, rz = F.r.z; const l = Math.hypot(rx, rz) || 1; rx = (rx / l) * w * 0.5; rz = (rz / l) * w * 0.5;
     const ym = y0 + (y1 - y0) * 0.35, [L0, C0, R0, L1, C1, R1] = this.p;
-    const ce = this.col(this.c0, c, 0), cb = this.col(this.c1, c, a * 0.8), cm = this.col(this.c2, c, a);
+    const ce = this.col(this.c0, c, 0), cb = this.col(this.c1, c, a * a0), cm = this.col(this.c2, c, a);
     const at = (o: Float32Array, k: number, y: number) => { o[0] = x + rx * k; o[1] = y; o[2] = z + rz * k; };
     at(L0, -1, y0); at(C0, 0, y0); at(R0, 1, y0); at(L1, -1, ym); at(C1, 0, ym); at(R1, 1, ym);
     b.quad(L0, C0, C1, L1, ce, cb, cm, ce); b.quad(C0, R0, R1, C1, cb, ce, ce, cm);

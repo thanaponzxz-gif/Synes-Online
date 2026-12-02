@@ -22,7 +22,7 @@ for (const tier of ['low', 'medium', 'high']) {
     const per = list.map((m, i) => {
       const o = offList[i];
       return { callsOff: o?.calls ?? null, callsOn: m.calls, dCalls: o ? m.calls - o.calls : null, inFrame: m.calls - m.callsNoFx, dTris: o ? m.tris - o.tris : null, inFrameTris: m.tris - m.trisNoFx,
-        strictOn: m.strictOutside, strictOffRun: o?.strictOutside ?? null, strictNew: m.strictNew, strictInherited: m.strictInherited, strictGone: m.strictGone };
+        strictOn: m.strictOutside, strictOffRun: o?.strictOutside ?? null, strictNew: m.strictNew, newMesh: m.strictNewMesh ?? null, newLight: m.strictNewLight ?? null, newTiny: m.strictNewTiny ?? null, strictInherited: m.strictInherited, strictGone: m.strictGone };
     });
     const whole = offList.length > 0;
     t.moments[k] = {
@@ -31,18 +31,18 @@ for (const tier of ['low', 'medium', 'high']) {
       addCallsInFrameMax: mx(per.map((p) => p.inFrame)), addTrisInFrameMax: mx(per.map((p) => p.inFrameTris)),
       playerChangedMax: mx(list.map((m) => m.playerChanged)), teleEdgeChangedMax: mx(list.map((m) => m.teleEdgeChanged)), teleChangedMax: mx(list.map((m) => m.teleChanged)),
       strictOnMax: mx(per.map((p) => p.strictOn)), strictOffRunMax: whole ? mx(per.map((p) => p.strictOffRun)) : null,
-      strictNewMax: mx(per.map((p) => p.strictNew)), strictNewSum: per.reduce((a, p) => a + (p.strictNew ?? 0), 0), strictInheritedMax: mx(per.map((p) => p.strictInherited)), strictGoneMax: mx(per.map((p) => p.strictGone)),
+      strictNewMax: mx(per.map((p) => p.strictNew)), newMeshMax: mx(per.map((p) => p.newMesh)), newLightMax: mx(per.map((p) => p.newLight)), newTinyMax: mx(per.map((p) => p.newTiny)), strictNewSum: per.reduce((a, p) => a + (p.strictNew ?? 0), 0), strictInheritedMax: mx(per.map((p) => p.strictInherited)), strictGoneMax: mx(per.map((p) => p.strictGone)),
       per,
     };
     const M = t.moments[k];
     rows.push(`| ${tier} | ${k} | ${whole ? M.callsOffMax : 'n/a (flag on only)'} | ${M.callsOnMax} | ${whole ? '+' + M.addCallsMax : 'n/a'} | ${whole ? '+' + M.addTrisMax : 'n/a'} | +${M.addCallsInFrameMax} | ${M.playerChangedMax} | ${M.teleEdgeChangedMax} |`);
-    colour.push(`| ${tier} | ${k} | ${per.map((p) => p.strictOn).join(' / ')} | ${whole ? per.map((p) => p.strictOffRun).join(' / ') : 'n/a'} | ${per.map((p) => p.strictNew).join(' / ')} | ${per.map((p) => p.strictInherited).join(' / ')} | ${per.map((p) => p.strictGone).join(' / ')} |`);
+    colour.push(`| ${tier} | ${k} | ${per.map((p) => p.strictOn).join(' / ')} | ${whole ? per.map((p) => p.strictOffRun).join(' / ') : 'n/a'} | ${per.map((p) => p.strictNew).join(' / ')} | ${per.map((p) => p.newMesh).join(' / ')} | ${per.map((p) => p.newLight).join(' / ')} | ${per.map((p) => p.strictInherited).join(' / ')} | ${per.map((p) => p.strictGone).join(' / ')} |`);
   }
   const all = (o, key) => Math.max(...Object.values(o.moments).flat().map((m) => m[key]));
   const ms = Object.values(t.moments);
   t.max = {
     addCalls: mx(ms.map((m) => m.addCallsMax)), addTris: mx(ms.map((m) => m.addTrisMax)), addCallsInFrame: mx(ms.map((m) => m.addCallsInFrameMax)),
-    strictNew: mx(ms.map((m) => m.strictNewMax)), programsOff: all(off, 'programs'), programsOn: all(on, 'programs'), texturesOff: all(off, 'textures'), texturesOn: all(on, 'textures'),
+    strictNew: mx(ms.map((m) => m.strictNewMax)), newMesh: mx(ms.map((m) => m.newMeshMax)), newLight: mx(ms.map((m) => m.newLightMax)), newTiny: mx(ms.map((m) => m.newTinyMax)), renderer: on.renderer ?? null, programsOff: all(off, 'programs'), programsOn: all(on, 'programs'), texturesOff: all(off, 'textures'), texturesOn: all(on, 'textures'),
     geometriesOff: all(off, 'geometries'), geometriesOn: all(on, 'geometries'), callsOffPeak: all(off, 'calls'), callsOnPeak: all(on, 'calls'),
   };
   res[tier] = t;
@@ -51,8 +51,8 @@ console.log('| tier | moment | calls off (max) | calls on (max) | + calls whole 
 console.log('|---|---|---|---|---|---|---|---|---|');
 console.log(rows.join('\n'));
 console.log();
-console.log('| tier | moment | reserved-hue px outside warnings, flag on (per frame) | same, flag-off run | new (only with the module) | inherited (also flag off) | removed by the module |');
-console.log('|---|---|---|---|---|---|---|');
+console.log('| tier | moment | reserved-hue px outside warnings, flag on (per frame) | same, flag-off run | new (only with the module) | of which: by its meshes | of which: by its lighting | inherited (also flag off) | removed by the module |');
+console.log('|---|---|---|---|---|---|---|---|---|');
 console.log(colour.join('\n'));
 console.log();
 for (const [tier, t] of Object.entries(res)) console.log(tier, JSON.stringify(t.max));
