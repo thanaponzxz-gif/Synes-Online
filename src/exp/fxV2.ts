@@ -28,13 +28,11 @@ import { KIT, KIT_FILES, buildSoftKit, type KitMesh } from './fxV2Kit.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const ATLAS_URL = './assets/exp/fx/vfx_prismatic_atlas_v01.png';
-/** linear-light gain of an alpha (sRGB-like curve): a premultiplied colour c * a^2.2 looks like c blended at alpha a after the
- *  shader's sRGB encode (normal blending in three.js happens on encoded values) */
-const GAM = new Float32Array(256).map((_, i) => Math.pow(i / 255, 2.2));
-
-/** DES-023 X1 (reserved orange / red): how much of an effect's `add` stays additive. 1 = every glow adds light on top of the scene, which pushes dark
- *  brown / gold materials into the warning's hue band (hue 24 +- 15, S >= 0.6, V >= 0.5). 0 = every layer is a normal alpha blend toward its own cool
- *  colour, which can only desaturate a material on its way to the effect colour (measured: tools/qa/fx-v2-r2.mjs colour). */
+/** DES-023 X1 (reserved orange / red): the batch is a TRUE normal blend, out = enc(colour) * a + scene * (1 - a). The vertex carries the plain colour and the
+ *  plain alpha; the fragment shader premultiplies AFTER the sRGB encode. (Until round 3 the batch wrote rgb = c * a^2.2 and alpha = a^2.2: after the sRGB encode
+ *  that is c_enc * a of light but only a^2.2 of occlusion, i.e. an additive glow at low alpha, which pushed dark brown / gold materials into the warning's
+ *  hue band: QA 2026-12-02, class 3 = 5-47 px per frame.) `ADD_GAIN` is kept for the API: 0 = no layer adds light on top of the scene (the `add` argument of
+ *  a vertex is ignored). */
 export const ADD_GAIN = 0;
 const SHIELD_MAX = 6, SHIELD_KEEP = 0.05;
 export interface ShieldTele { shape: 'circle' | 'cone' | 'line'; x: number; z: number; dx: number; dz: number; r: number; w: number; cos: number }
@@ -57,7 +55,8 @@ export function telegraphShield(tele: readonly ShieldTele[], n: number, keep: nu
  *  hue band (<= 39 deg), while a neutral light does not move its hue. So below alpha ~0.3 (premultiplied gain) the colour fades to its own luminance:
  *  cores keep their colour, halos and antialiased edges are neutral light, and the faintest tail (gain < 0.1: an extra < ~8% of the scene) is cut, because a
  *  few percent of light is exactly what lifts a dark brown trunk (V 0.42) over the warning's V >= 0.5 line. */
-const FRINGE_GLSL = `if (vFxX < 0.5) { float fa = gl_FragColor.a; if (fa > 0.0004) { vec3 fu = gl_FragColor.rgb / fa; float fl = dot(fu, vec3(0.2126, 0.7152, 0.0722)); float fw = 1.0 - smoothstep(0.02, 0.3, fa); gl_FragColor.rgb = fa * mix(fu, vec3(fl), fw * 0.9); gl_FragColor *= smoothstep(0.1, 0.3, fa); } }\n`;
+const FRINGE_GLSL = `float fa = gl_FragColor.a; if (vFxX < 0.5) { float ga = pow(fa, 2.2); float fl = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); float fw = 1.0 - smoothstep(0.02, 0.3, ga); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(fl), fw * 0.9); fa *= smoothstep(0.1, 0.3, ga); } gl_FragColor = vec4(gl_FragColor.rgb * fa, fa);
+`;
 const SHIELD_GLSL = `uniform vec4 uSA[${SHIELD_MAX}]; uniform vec4 uSB[${SHIELD_MAX}]; uniform float uSN; uniform float uSKeep;
 float fxShield(vec2 p) {
   float f = 1.0;
@@ -123,9 +122,9 @@ export class FxV2Batch implements V2Sink {
   room(k: number) { if (this.n / 3 + k <= this.capTris) return true; this.refused += k; return false; }
   v(x: number, y: number, z: number, c: RGB, a: number, add: number) { this.vt(x, y, z, c, a, add, WHITE_U, WHITE_V); }
   vt(x: number, y: number, z: number, c: RGB, a: number, add: number, u: number, v: number) {
-    const i = this.n++, p = i * 3, q = i * 4, w = i * 2, al = a < 0 ? 0 : a > 1 ? 1 : a, g = GAM[(al * 255 + 0.5) | 0];
+    const i = this.n++, p = i * 3, q = i * 4, w = i * 2, al = a < 0 ? 0 : a > 1 ? 1 : a;
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z;
-    this.col[q] = c.r * g; this.col[q + 1] = c.g * g; this.col[q + 2] = c.b * g; this.col[q + 3] = g * (1 - ADD_GAIN * (add < 0 ? 0 : add > 1 ? 1 : add));
+    this.col[q] = c.r; this.col[q + 1] = c.g; this.col[q + 2] = c.b; this.col[q + 3] = al; void add;
     this.uv[w] = this.exact ? u + 4 : u; this.uv[w + 1] = v; // +4 = 'exact' flag (the atlas wraps: the same texel), read by the vertex shader
   }
   end() {

@@ -294,6 +294,27 @@ describe('V4: no humanoid afterimage; abstract streaks are an opt-in flag', () =
   });
 });
 
+describe('QA round 3: the needle hit has no v2 picture; the dodge picture is off on Low', () => {
+  it('a needle hit adds nothing (no spark, no shards, no critStar), at every tier, crit or not; an attack hit still does', () => {
+    for (const tier of TIER_IDS) for (const crit of [false, true]) {
+      const needle = new FxV2Core(V2_TIERS[tier]); needle.tick(10); needle.observe([HIT(31, 'echo_needle', crit)]);
+      const atk = new FxV2Core(V2_TIERS[tier]); atk.tick(10); atk.observe([START(8, 32, 'attack', 0), HIT(32, 'attack', crit)]);
+      expect(count(needle, 11, tier), `${tier} needle`).toBe(0); expect(needle.last.hits).toBe(0);
+      expect(count(atk, 11, tier), `${tier} attack`).toBeGreaterThan(0);
+    }
+  });
+  it('the needle in flight keeps its own head and trail but has no impact picture after it lands', () => {
+    const src = readFileSync(new URL('../src/exp/fxV2Core.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/pulse\(s, cam, LIB\.critStar, hx, y, hz, ia/); expect(src).not.toContain('echo_needle: HL(');
+  });
+  it('Low draws no v2 dodge (no ring, wind lines, groove, dust); Medium still does', () => {
+    const run = (tier: V2TierId) => { const c = new FxV2Core(V2_TIERS[tier]); c.tick(10); c.observe([START(10, 5, 'dodge')]); for (let k = 10; k < 14; k++) c.player(k, (k - 10) * 0.4, 0, true); return c; };
+    const lo = run('low'), me = run('medium');
+    expect(count(lo, 14, 'low')).toBe(0); expect(count(me, 14, 'medium')).toBeGreaterThan(0);
+    expect(lo.last.dodges).toBe(1); // the sim's dodge is still tracked (the perfect-dodge star and the hooks keep working)
+  });
+});
+
 describe('V9: soft edges for ring_flat and star; afterimage_plane stays disabled', () => {
   it('softRing: 3 rows across (alpha 0 / 1 / 0), 4 triangles per segment, inside the raw band', () => {
     const raw: KitMesh = { n: 3, p: new Float32Array([0.8, 0, 0, 1, 0, 0, 0.9, 0, 0.1]), a: new Float32Array([0.35, 0.35, 0.35]), u: new Float32Array(3), v: new Float32Array(3) };
@@ -377,10 +398,15 @@ describe('DES-023 X1 + readability: the telegraph shield and the blend', () => {
     const src = readFileSync(new URL('../src/exp/fxV2.ts', import.meta.url), 'utf8');
     expect(src).toContain('gl_FragColor *= fxShield(vFxW.xz)'); expect(src).toContain('FRINGE_GLSL'); expect(src).toContain('uniform vec4 uSA'); expect(src).toContain('vFxW = position');
   });
-  it('the batch blends toward the effect colour (ADD_GAIN = 0): an `add` layer still keeps (1 - a) of the scene in the alpha channel', () => {
+  it('the batch is a true normal blend (QA X1 round 3): vertex = plain colour + plain alpha, the shader premultiplies after the sRGB encode', () => {
     expect(ADD_GAIN).toBe(0);
-    const b = new FxV2Batch(null, 100, 4, null); b.begin(); b.v(0, 0, 0, PAL.white, 0.5, 1);
-    expect((b as unknown as { col: Float32Array }).col[3]).toBeGreaterThan(0);
+    const b = new FxV2Batch(null, 100, 4, null); b.begin(); b.v(0, 0, 0, PAL.lumen, 0.25, 1);
+    const col = (b as unknown as { col: Float32Array }).col;
+    expect(col[3]).toBeCloseTo(0.25, 6); // not 0.25^2.2 (that left only ~5% occlusion for ~25% of light)
+    expect(col[0]).toBeCloseTo(PAL.lumen.r, 5); expect(col[1]).toBeCloseTo(PAL.lumen.g, 5); expect(col[2]).toBeCloseTo(PAL.lumen.b, 5); // not scaled by a^2.2
+    const src = readFileSync(new URL('../src/exp/fxV2.ts', import.meta.url), 'utf8');
+    expect(src).toContain('gl_FragColor = vec4(gl_FragColor.rgb * fa, fa)'); // premultiply after the encode
+    expect(src).not.toContain('Math.pow(i / 255, 2.2)');
   });
 });
 

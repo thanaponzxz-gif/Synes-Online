@@ -40,7 +40,7 @@ interface HitLook { scale: number; sparks: number; cap: number; life: number; gL
 const HL = (scale: number, sparks: number, cap: 18 | 24, gLife = 0, gscale = 1, spikes = false): HitLook => ({ scale, sparks, cap, life: cap === 18 ? 3 : 4, gLife, gscale, spikes });
 export const HIT_LOOKS: Readonly<Record<string, HitLook>> = {
   attack0: HL(0.9, 6, 18), attack1: HL(1.0, 8, 18), attack2: HL(0.9, 10, 24, IMPACT_LIFE, 1.0, true),
-  echo_needle: HL(0.8, 5, 24), chime_storm: HL(0.6, 3, 18), resonant_knot: HL(1.0, 8, 24, IMPACT_LIFE, 1.2), lumen_loom: HL(0.9, 7, 24), lumen_loom_last: HL(1.0, 9, 24, IMPACT_LIFE, 1.3), shadow_thread: HL(0.9, 6, 24),
+  chime_storm: HL(0.6, 3, 18), resonant_knot: HL(1.0, 8, 24, IMPACT_LIFE, 1.2), lumen_loom: HL(0.9, 7, 24), lumen_loom_last: HL(1.0, 9, 24, IMPACT_LIFE, 1.3), shadow_thread: HL(0.9, 6, 24),
 };
 
 interface Swing { on: boolean; id: number; step: number; start: number; face: number; fx: number; fz: number; end: number; seed: number; P: SlashP; }
@@ -147,6 +147,7 @@ export class FxV2Core {
           if (!e.byPlayer || e.sourceActionKind === undefined) break;
           const kind = e.sourceActionKind;
           if (kind === 'potion' || kind === 'dodge') break;
+          if (kind === 'echo_needle') break; // DES-007 §8.4.5: a needle hit uses the needle's own point (ninja-fx), v2 adds no spark / shards / star to it
           // one picture per real hit (a pulse may send several events for one target)
           let dup = false; for (const q of this.hits) if (q.on && q.target === e.target && q.at === this.now && q.kind === (e.sourceActionId ?? 0)) dup = true;
           if (dup) break;
@@ -225,7 +226,7 @@ export class FxV2Core {
       const age = t - d.start, endAge = d.end === Infinity ? Infinity : t - d.end;
       if (endAge !== Infinity && endAge > 10) { d.on = false; continue; } // still dashing: endAge is Infinity
       L.dodges++;
-      if (this.only === 'all') this.drawDodge(s, cam, T, d, age, endAge, me);
+      if (this.only === 'all' && T.id !== 'low') this.drawDodge(s, cam, T, d, age, endAge, me); // DES-007 item 9: no dodge groove on Low
       this.hook('dodge', 'dodge', d.start, t, d.x0, d.z0);
     }
     for (let i = 0; i < 3; i++) {
@@ -430,13 +431,7 @@ export class FxV2Core {
       if (s.tex) { sprite(s, cam, 'star_07', hx, y, hz, 0.42, t * 0.35, PAL.white, 1, 1); sprite(s, cam, 'flare_01', hx, y, hz, 0.55, 0, PAL.lavender, 0.8, 1); }
       else mote(s, cam, hx, y, hz, 0.14, PAL.white, 1, 1);
     }
-    // impact: a crystal star bursting where it struck (the damage picture itself comes from the hit event)
-    if (!alive && n.hit) {
-      const ia = t - n.end;
-      if (s.tex) { pulse(s, cam, LIB.critStar, hx, y, hz, ia, 0.8); pulse(s, cam, X_RIPPLE, hx, y, hz, ia, 0.7); }
-      emit(s, cam, T, LIB.crystals, hx, y, hz, 0, 0, ia, n.seed + 3, 0.6, 1, 4);
-      emit(s, cam, T, LIB.smoke, hx, y - 0.3, hz, 0, 0, ia - 3, n.seed + 4, 0.5, 0.7, 2);
-    }
+    // impact: none from v2 (DES-007 §8.4.5: the needle's own point from ninja-fx is the whole picture; no critStar / crystals / ripple here)
   }
   /** one crystal spike erupting at (x,z) (skill 3's row) */
   private spike(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, age: number, seed: number, scale: number) {

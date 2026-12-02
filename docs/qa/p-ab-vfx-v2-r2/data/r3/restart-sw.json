@@ -13,7 +13,7 @@
    "fxMax": 1394,
    "storm": "B",
    "streaks": true,
-   "heap": 41553193
+   "heap": 46642875
   },
   {
    "geometries": 82,
@@ -24,7 +24,7 @@
    "fxMax": 1394,
    "storm": "B",
    "streaks": true,
-   "heap": 50118437
+   "heap": 50216542
   },
   {
    "geometries": 82,
@@ -35,7 +35,7 @@
    "fxMax": 1394,
    "storm": "B",
    "streaks": true,
-   "heap": 51797793
+   "heap": 61837146
   },
   {
    "geometries": 82,
@@ -46,7 +46,7 @@
    "fxMax": 1394,
    "storm": "B",
    "streaks": true,
-   "heap": 58278938
+   "heap": 70687154
   },
   {
    "geometries": 82,
@@ -57,7 +57,18 @@
    "fxMax": 1394,
    "storm": "B",
    "streaks": true,
-   "heap": 47642938
+   "heap": 60040342
+  },
+  {
+   "geometries": 82,
+   "textures": 63,
+   "programs": 24,
+   "fxTris": 0,
+   "fxRefused": 0,
+   "fxMax": 1394,
+   "storm": "B",
+   "streaks": true,
+   "heap": 53622686
   }
  ]
 }

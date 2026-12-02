@@ -243,7 +243,7 @@ if (mode === 'px') {
   for (const [t, d] of Object.entries(res)) {
     for (const [k, v] of Object.entries(d)) check(`px ${t} ${k}: within its cap (${v.frames} frames measured)`, Math.max(v.maxW, v.maxH) <= (v.worst.cap ?? 24), `${v.maxW} x ${v.maxH} px, cap ${v.worst.cap ?? '-'}`);
     // every group must really have been measured at least once (a hit with the spark in view: standing to the side, the hero does not cover it)
-    for (const name of new Set(Object.keys(d).map((k) => k.split('@')[0]))) { const m = Object.entries(d).filter(([k]) => k.split('@')[0] === name).reduce((a, [, v]) => a + v.frames, 0); check(`px ${t} ${name}: a spark group was actually measured (hits happened, ${m} frames)`, m > 0); }
+    for (const name of new Set(Object.keys(d).map((k) => k.split('@')[0]))) { const m = Object.entries(d).filter(([k]) => k.split('@')[0] === name).reduce((a, [, v]) => a + v.frames, 0); if (name === 'skill1') check(`px ${t} skill1: v2 draws NO spark on a needle hit (DES-007 §8.4.5: the needle's own point from ninja-fx only; ${m} v2 frames)`, m === 0); else check(`px ${t} ${name}: a spark group was actually measured (hits happened, ${m} frames)`, m > 0); }
   }
 }
 
