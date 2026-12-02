@@ -75,7 +75,7 @@
 | B6 | "Kenney Game Assets" ชุดรวมอยู่ที่ไหน (ในเครื่องมีแค่ Particle Pack เดิม) | เจ้าของตอบ | `kenney-inventory.md` §1 |
 | B7 | **แสงใหม่ดันวัสดุสีอุ่นเดิมข้ามเกณฑ์สีสงวน:** ผ้าพันคอเซย์ริน (hue 337–343°) 2 px ใน Rendering V2 · บอส presentation ที่ Low 7 px (บางจุดต่างแค่ 1 ระดับ RGB) · Nature: หญ้า/เปลือกไม้ · กฎปัจจุบันไม่มี tolerance | ส่งทีม A: ตั้งกฎสำหรับวัสดุเดิมที่ถูกแสงส่อง (ยกเว้นตัวผู้เล่น/ปรับสีวัสดุ/ห้ามเพิ่มแสงบนวัสดุอุ่น) | QA-D ข้อ 3, QA-G round2, QA-E ข้อ 3 |
 | B8 | เพดาน draw calls รวมเกินตั้งแต่เกมปัจจุบัน | ส่งทีม A ตั้งเพดานจริงใหม่ (DES-022 §11 ข้อ 9) | QA-D ข้อ 6 |
-| B9 | ส่งชุด prototype ให้ทีม A ตรวจ: VFX v2 (REQ-016 + สกิล 2 A/B/C + สี #C9B8FF/#6B4FD8 + +1 call ตอนตี), Rendering V2 (DES-022 §11 ข้อ 1,3,9,10), เสียง v2 (13/17 ดังกว่า warn), Nature (texture vs vertex colour, cutout, tris, 64 MB, ขนาด, call budget) | APPROVE ส่งทีม A | README ของแต่ละสาย |
+| B9 | ส่งชุด prototype ให้ทีม A ตรวจ: VFX v2 (REQ-016 + สกิล 2 A/B/C + สี #C9B8FF/#6B4FD8 + +1 call ตอนตี), Rendering V2 (DES-022 §11 ข้อ 1,3,9,10), เสียง v2 (13/17 ดังกว่า warn), Nature (texture vs vertex colour, cutout, tris, 64 MB, ขนาด, call budget) | APPROVE ส่งทีม A | ใบขอเขียนแล้ว: `docs/design/REQ-020-prototype-review.md` (รอเจ้าของส่งต่อ) · README ของแต่ละสาย |
 | B10 | integrate เข้า main (หลัง flag, ปิดค่าเริ่มต้น): เสียง v2 และ VFX v2 พร้อมทางเทคนิค | HOLD จนทีม A ตรวจ (B9) และทดสอบมือถือจริง (A16) | QA-F r2, QA-AB |
 | B11 | ห้าม merge `public/assets/exp/nature_pilot/` (19 MB) เข้า main · ถ้าเก็บโค้ด nature ให้รวมเฉพาะโค้ด | APPROVE | QA-E |
 | B12 | branch ทดลอง `exp/nature-pilot-look-v2` (`cae1561`) | เก็บไว้ (ไม่ลบโดยไม่ถาม) | P-E |
