@@ -1,25 +1,22 @@
 {
  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
  "profile": "sw",
- "httpErrors": [
-  {
-   "status": 404,
-   "url": "http://127.0.0.1:5301/favicon.ico",
-   "type": "Other"
-  }
- ],
+ "httpErrors": [],
  "console": [
-  "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
-  "warning: [.WebGL-0xf8c00621400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-  "warning: [.WebGL-0xf8c00621400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-  "warning: [.WebGL-0xf8c00621400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-  "warning: [.WebGL-0xf8c00621400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.",
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.",
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.",
+  "warning: [.WebGL-0x373c00d57000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now. (this message will no longer repeat)"
  ],
  "nums": {
   "combo/low": {
-   "busiestTick": 33,
-   "fxTris": 300,
+   "busiestTick": 32,
+   "fxTris": 278,
    "cap": 1400,
    "refused": 0,
    "calls": 60,
@@ -27,7 +24,7 @@
   },
   "combo/medium": {
    "busiestTick": 33,
-   "fxTris": 646,
+   "fxTris": 596,
    "cap": 2800,
    "refused": 0,
    "calls": 61,
@@ -35,15 +32,15 @@
   },
   "combo/high": {
    "busiestTick": 33,
-   "fxTris": 846,
+   "fxTris": 768,
    "cap": 3600,
    "refused": 0,
    "calls": 78,
    "callsWithout": 77
   },
   "finisher/low": {
-   "busiestTick": 10,
-   "fxTris": 304,
+   "busiestTick": 9,
+   "fxTris": 278,
    "cap": 1400,
    "refused": 0,
    "calls": 60,
@@ -51,7 +48,7 @@
   },
   "finisher/medium": {
    "busiestTick": 10,
-   "fxTris": 652,
+   "fxTris": 596,
    "cap": 2800,
    "refused": 0,
    "calls": 61,
@@ -59,7 +56,7 @@
   },
   "finisher/high": {
    "busiestTick": 10,
-   "fxTris": 854,
+   "fxTris": 768,
    "cap": 3600,
    "refused": 0,
    "calls": 78,
@@ -91,7 +88,7 @@
   },
   "skill1/low": {
    "busiestTick": 10,
-   "fxTris": 56,
+   "fxTris": 36,
    "cap": 1400,
    "refused": 0,
    "calls": 60,
@@ -99,7 +96,7 @@
   },
   "skill1/medium": {
    "busiestTick": 12,
-   "fxTris": 98,
+   "fxTris": 70,
    "cap": 2800,
    "refused": 0,
    "calls": 61,
@@ -107,31 +104,31 @@
   },
   "skill1/high": {
    "busiestTick": 12,
-   "fxTris": 114,
+   "fxTris": 72,
    "cap": 3600,
    "refused": 0,
    "calls": 78,
    "callsWithout": 77
   },
   "skill2/low": {
-   "busiestTick": 37,
-   "fxTris": 802,
+   "busiestTick": 64,
+   "fxTris": 1206,
    "cap": 1400,
    "refused": 0,
    "calls": 60,
    "callsWithout": 59
   },
   "skill2/medium": {
-   "busiestTick": 37,
-   "fxTris": 1866,
+   "busiestTick": 55,
+   "fxTris": 2568,
    "cap": 2800,
    "refused": 0,
    "calls": 61,
    "callsWithout": 60
   },
   "skill2/high": {
-   "busiestTick": 73,
-   "fxTris": 2418,
+   "busiestTick": 55,
+   "fxTris": 3364,
    "cap": 3600,
    "refused": 0,
    "calls": 78,
@@ -139,7 +136,7 @@
   },
   "skill3/low": {
    "busiestTick": 15,
-   "fxTris": 546,
+   "fxTris": 516,
    "cap": 1400,
    "refused": 0,
    "calls": 60,
@@ -147,7 +144,7 @@
   },
   "skill3/medium": {
    "busiestTick": 15,
-   "fxTris": 758,
+   "fxTris": 702,
    "cap": 2800,
    "refused": 0,
    "calls": 61,
@@ -155,15 +152,15 @@
   },
   "skill3/high": {
    "busiestTick": 15,
-   "fxTris": 910,
+   "fxTris": 824,
    "cap": 3600,
    "refused": 0,
    "calls": 78,
    "callsWithout": 77
   },
   "ult/low": {
-   "busiestTick": 10,
-   "fxTris": 960,
+   "busiestTick": 9,
+   "fxTris": 940,
    "cap": 1400,
    "refused": 0,
    "calls": 60,
@@ -171,7 +168,7 @@
   },
   "ult/medium": {
    "busiestTick": 23,
-   "fxTris": 1522,
+   "fxTris": 1466,
    "cap": 2800,
    "refused": 0,
    "calls": 61,
@@ -179,7 +176,7 @@
   },
   "ult/high": {
    "busiestTick": 23,
-   "fxTris": 1978,
+   "fxTris": 1892,
    "cap": 3600,
    "refused": 0,
    "calls": 78,
@@ -258,16 +255,16 @@
    "callsWithout": 77
   },
   "meteor-rain/low": {
-   "busiestTick": 37,
-   "fxTris": 768,
+   "busiestTick": 73,
+   "fxTris": 1192,
    "cap": 1400,
    "refused": 0,
    "calls": 60,
    "callsWithout": 59
   },
   "meteor-rain/medium": {
-   "busiestTick": 37,
-   "fxTris": 1806,
+   "busiestTick": 46,
+   "fxTris": 2538,
    "cap": 2800,
    "refused": 0,
    "calls": 61,
@@ -275,7 +272,7 @@
   },
   "meteor-rain/high": {
    "busiestTick": 64,
-   "fxTris": 2366,
+   "fxTris": 3334,
    "cap": 3600,
    "refused": 0,
    "calls": 78,

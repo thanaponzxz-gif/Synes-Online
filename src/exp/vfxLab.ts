@@ -5,7 +5,7 @@
 // fresh FxV2Core, replayed from tick 0 every frame so any moment can be sought exactly. Concepts are drawn by drawConcept.
 // A reference enemy warning (orange ring, the game's telegraph material, renderOrder 10, no depth test) stays on screen so team A can
 // check that nothing v2 draws covers it. Loaded only by a dynamic import under NINJA_OK (dev server / the Seyrin test build).
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry, type ShaderMaterial } from 'three';
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry, type ShaderMaterial } from 'three';
 import { World } from '../../shared/sim/world.ts';
 import { DEFAULT_VARIANT } from '../../shared/sim/variant.ts';
 import type { View } from '../render/view.ts';
@@ -180,6 +180,16 @@ export async function startVfxLab(view: View, Q: URLSearchParams): Promise<void>
     kitPiece: (name: string | null, soft = true) => { kitView = name ? { name } : null; KIT_STATE.soft = soft; },
     /** hide / show the training post and the reference warning ring (the contact sheet shows a piece alone) */
     stage: (on: boolean) => { dummy.visible = on; warn.visible = on; },
+    /** contact sheet: a PNG of the fx batch ALONE over black (nothing of the lab's hero, ground, sky or warning ring in the frame); call after seek() */
+    shot: () => {
+      const sc = view.scene, vis = [...sc.children, ...lab.children].map((c) => [c, c.visible] as const), bg = sc.background;
+      for (const c of sc.children) if (c !== lab) c.visible = false;
+      for (const c of lab.children) if (c !== buf.mesh) c.visible = false;
+      sc.background = new Color(0x000000); view.renderer.render(sc, view.camera); // an OPAQUE black: an additive layer has alpha 0 and a see-through canvas would lose its colour in toDataURL
+      const url = view.renderer.domElement.toDataURL('image/png');
+      for (const [c, v] of vis) c.visible = v; sc.background = bg;
+      return url;
+    },
     loopLen: () => loopLen(),
     ui: (show: boolean) => document.body.classList.toggle('vl-hide', !show),
     /** freeze the clock and draw exactly loop tick `t` */

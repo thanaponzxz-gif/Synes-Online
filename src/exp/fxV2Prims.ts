@@ -20,6 +20,8 @@ export interface V2Sink {
   vt(x: number, y: number, z: number, c: RGB, a: number, add: number, u: number, v: number): void;
   /** false = no atlas (style 1, or it failed to load): sprite layers are skipped, geometry still draws */
   readonly tex: boolean;
+  /** true while a layer must keep its exact colour and fade (the DES-007 §8.4.5 hit lines): the batch's soft-edge cut (DES-023 X1) skips it */
+  exact?: boolean;
 }
 
 // ------------------------------------------------------------------ the atlas (Kenney Particle Pack 1.1, CC0; tools/exp/fxV2/build-atlas.mjs)

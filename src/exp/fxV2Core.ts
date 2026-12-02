@@ -66,6 +66,7 @@ export class FxV2Core {
   private now = 0;
   private swings: Swing[] = Array.from({ length: 4 }, () => ({ on: false, id: 0, step: 0, start: 0, face: 0, fx: 0, fz: 1, end: Infinity, seed: 0,
     P: { x: 0, z: 0, face: 0, half: HALF(NINJA.combo.cosHalf), dir: 1, R: 1, y0: 1, y1: 1, w: 0.3, sweep: 2, life: 3, heavy: 0, body: PAL.lumen, inner: PAL.teal, echo: null, seed: 0, intensity: 1 } }));
+  private hitOrder: number[] = []; private hitKey = new Float64Array(12);
   private hits: Hit[] = Array.from({ length: 12 }, () => ({ on: false, at: 0, target: 0, x: 0, z: 0, kind: 0, step: 0, crit: false, seed: 0,
     P: { x: 0, y: 0, z: 0, nx: 0, nz: 1, scale: 1, sparks: 6, crit: false, finisher: false, seed: 0, tx: 0, ty: 0, tz: 0, cap: 18, life: 3, gLife: 0, gscale: 1, spikes: false } }));
   private dodges: Dodge[] = Array.from({ length: 3 }, () => ({ on: false, id: 0, start: 0, end: Infinity, x0: 0, z0: 0, fx: 0, fz: 1, n: 0, px: new Float64Array(12), pz: new Float64Array(12), pt: new Float64Array(12), seed: 0 }));
@@ -199,8 +200,8 @@ export class FxV2Core {
 
     // ---- ground layers first (they sit under everything else in the one batch)
     // skill 2: the charge at the caster, then the field (the chosen variant)
-    if (this.cast.on) { const c = this.cast; aoeCharge(s, cam, T, c.x, c.z, t - c.start, NINJA.storm.spawnTick, c.start); if (t - c.start > NINJA.storm.end + 2) c.on = false; this.hook('skill2', 'storm', c.start, t, c.x, c.z); }
-    if (this.field.on) {
+    if (this.cast.on && this.only === 'all') { const c = this.cast; aoeCharge(s, cam, T, c.x, c.z, t - c.start, NINJA.storm.spawnTick, c.start); if (t - c.start > NINJA.storm.end + 2) c.on = false; this.hook('skill2', 'storm', c.start, t, c.x, c.z); }
+    if (this.field.on && this.only === 'all') {
       const f = this.field, age = t - f.at;
       if (age > f.P.life + 12) f.on = false;
       else { aoeField(s, cam, T, this.aoe, f.P, age); L.field = true; }
@@ -310,18 +311,27 @@ export class FxV2Core {
     // ---- hit pictures last (on top): the most important first when there are too many
     let shown = 0;
     const max = MAX_IMPACTS[T.id] ?? 6;
-    if (this.only === 'all' || this.only === 'impact' || this.only === 'spark') for (let pass = 0; pass < 2; pass++) for (const h of this.hits) {
-      if (!h.on) continue;
-      const age = t - h.at;
-      if (age > IMPACT_LIFE) { h.on = false; continue; }
-      if (age < 0 || (pass === 0) !== (h.crit || h.P.finisher)) continue; // crits and finishers first
-      if (shown >= max) continue;
-      const p = at(h.target), P = h.P;
-      const cx = p?.x ?? h.x, cz = p?.z ?? h.z, R = (p?.r ?? 0.45) * 0.85, top = p?.top ?? 1.4;
-      P.tx = cx; P.tz = cz; P.ty = Math.min(1.6, Math.max(0.4, top * 0.55));
-      P.x = cx + P.nx * R; P.z = cz + P.nz * R; P.y = Math.min(1.0, Math.max(0.35, 0.55 * top));
-      impactSpark(s, cam, T, P, age); if (this.only !== 'spark') impactGround(s, cam, T, P, age);
-      shown++; L.hits++;
+    if (this.only === 'all' || this.only === 'impact' || this.only === 'spark') {
+      // DES-007 §8.4.5: when there are more points than the tier allows, keep the important ones: a target with the ✦ (crit / knot / the last pulse), then the one nearest the player
+      const ord = this.hitOrder; ord.length = 0;
+      for (let i = 0; i < this.hits.length; i++) {
+        const h = this.hits[i]; if (!h.on) continue;
+        const age = t - h.at; if (age > IMPACT_LIFE) { h.on = false; continue; }
+        if (age < 0) continue;
+        const p = at(h.target), dx = (p?.x ?? h.x) - meX, dz = (p?.z ?? h.z) - meZ;
+        this.hitKey[i] = (h.crit || h.P.finisher ? 0 : 1e6) + dx * dx + dz * dz + i * 1e-6; ord.push(i);
+      }
+      ord.sort((a, b) => this.hitKey[a] - this.hitKey[b]);
+      for (const i of ord) {
+        const h = this.hits[i], age = t - h.at;
+        if (shown >= max) break;
+        const p = at(h.target), P = h.P;
+        const cx = p?.x ?? h.x, cz = p?.z ?? h.z, R = (p?.r ?? 0.45) * 0.85, top = p?.top ?? 1.4;
+        P.tx = cx; P.tz = cz; P.ty = Math.min(1.6, Math.max(0.4, top * 0.55));
+        P.x = cx + P.nx * R; P.z = cz + P.nz * R; P.y = Math.min(1.0, Math.max(0.35, 0.55 * top));
+        impactSpark(s, cam, T, P, age); if (this.only !== 'spark') impactGround(s, cam, T, P, age);
+        shown++; L.hits++;
+      }
     }
     this.lastT = t;
   }

@@ -6,12 +6,12 @@ import { NINJA } from '../shared/data/tuning.ts';
 import type { SimEvent } from '../shared/sim/world.ts';
 import { FxV2Core, V2_STEPS, HIT_LOOKS, ULT_LAST, KNOT_LIFE } from '../src/exp/fxV2Core.ts';
 import {
-  V2_TIERS, SLASH_LIFE, SIG_LIFE, IMPACT_LIFE, SPARK_EXT, RAIN, meteorRain, intensityGain, slash, impactSpark, impactGround, aoeField, rainLanding, motionStreaks, radialStreaks, STREAK_LIFE,
+  V2_TIERS, SLASH_LIFE, SIG_LIFE, IMPACT_LIFE, SPARK_EXT, RAIN, SPARK_LINES, SPARK_W, SPARK_ALPHA, meteorRain, intensityGain, slash, impactSpark, impactGround, aoeField, rainLanding, motionStreaks, radialStreaks, STREAK_LIFE,
   type V2Tier, type V2TierId, type SlashP, type ImpactP, type AoeP,
 } from '../src/exp/fxV2Concepts.ts';
 import { allColours, PAL, GAME_CAM, GAME_FOCAL, type RGB, type V2Sink, type V2Cam } from '../src/exp/fxV2Prims.ts';
 import { KIT, KIT_FILES, KIT_DISABLED, KIT_STATE, softRing, softStar, buildSoftKit, kitSoft, type KitMesh } from '../src/exp/fxV2Kit.ts';
-import { optionsFrom, DEFAULT_STORM, isSeyrinLook } from '../src/exp/fxV2.ts';
+import { optionsFrom, DEFAULT_STORM, isSeyrinLook, FxV2Batch, ADD_GAIN } from '../src/exp/fxV2.ts';
 import { script, TARGET, TX, TZ } from '../src/exp/fxV2Script.ts';
 
 /** a sink that records every vertex position and alpha */
@@ -160,13 +160,87 @@ describe('DES-007 §8.4.5: the spark group never projects over 18 / 24 CSS px at
       expect(w, `${key} ${tier} tex ${tex} crit ${crit} target ${tx},${tz}`).toBeLessThanOrEqual(L.cap);
     }
   });
-  it('the measured extent constant is honest: SPARK_EXT m across at scale 1 holds every group', () => {
-    // at scale 1 (no px fit) the widest group (crit, High) is no wider than SPARK_EXT metres across
-    for (const tier of TIER_IDS) for (const crit of [false, true]) {
-      const P: ImpactP = { x: 0, y: 0.9, z: -2, nx: 0, nz: 1, scale: 1, sparks: 10, crit, finisher: true, seed: 3, tx: 0, ty: 0.9, tz: -2, cap: 24, life: 4, gLife: 0, gscale: 1, spikes: false };
-      const far = { ...CAM, focal: 1e9 }; // a huge focal length = no reduction: the size the preset really has at its nominal scale
-      let wide = 0; for (let age = 0; age < 4; age += 0.25) { const s = new Pos(true); impactSpark(s, far, V2_TIERS[tier], { ...P, scale: 1 / ((24 * 8.4) / (GAME_FOCAL * SPARK_EXT)) }, age); for (let i = 0; i < s.n; i++) if (s.as[i] > 0.05) wide = Math.max(wide, 2 * Math.hypot(s.xs[i] - 0, s.zs[i] + 2, s.ys[i] - 0.9)); }
-      expect(wide).toBeLessThanOrEqual(SPARK_EXT * 1.001 + 1e-6);
+  it('the measured extent constant is honest: SPARK_EXT[cap] m across at scale 1 holds every group (any seed, any age, any tier)', () => {
+    const far = { ...CAM, focal: 1e-3 }; // a tiny focal length = no px reduction: the size the preset really has
+    for (const cap of [18, 24] as const) for (const tier of TIER_IDS) {
+      const P: ImpactP = { x: 0, y: 0.9, z: -2, nx: 0, nz: 1, scale: 1, sparks: 10, crit: true, finisher: true, seed: 3, tx: 0, ty: 0.9, tz: -2, cap, life: cap === 18 ? 3 : 4, gLife: 0, gscale: 1, spikes: false };
+      let wide = 0;
+      for (let seed = 1; seed <= 40; seed++) for (let age = 0; age < P.life; age += 0.5) {
+        const s = new Pos(true); impactSpark(s, far, V2_TIERS[tier], { ...P, seed }, age);
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let i = 0; i < s.n; i++) { if (s.as[i] < 0.01) continue; const u = s.xs[i] * CAM.rx + s.ys[i] * CAM.ry + s.zs[i] * CAM.rz, v = s.xs[i] * CAM.ux + s.ys[i] * CAM.uy + s.zs[i] * CAM.uz; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+        if (s.n) wide = Math.max(wide, x1 - x0, y1 - y0);
+      }
+      expect(wide, `cap ${cap} ${tier}`).toBeLessThanOrEqual(SPARK_EXT[cap]);
+    }
+  });
+});
+
+describe('DES-007 §8.4.5 (approved): two short parallel offset line-crescents + thin shards, no star, no flash, no bloom', () => {
+  const mk = (cap: 18 | 24, seed = 5): ImpactP => ({ x: 0, y: 0.9, z: -2, nx: 0, nz: 1, scale: 1, sparks: 10, crit: true, finisher: true, seed, tx: 0, ty: 0.9, tz: -2, cap, life: cap === 18 ? 3 : 4, gLife: 0, gscale: 1, spikes: false });
+  const far = { ...CAM, focal: 1e-3 }; // no px reduction (the size the design numbers give)
+  it('the design numbers: lengths 0.16 / 0.10 and 0.24 / 0.14 m, width 0.025 m, opacity <= 0.75, 3 / 4 ticks', () => {
+    expect(SPARK_LINES[18]).toEqual([0.16, 0.10]); expect(SPARK_LINES[24]).toEqual([0.24, 0.14]); expect(SPARK_W).toBe(0.025); expect(SPARK_ALPHA).toBe(0.75);
+    for (const [key, L] of Object.entries(HIT_LOOKS)) expect(L.life, key).toBe(L.cap === 18 ? 3 : 4);
+    for (const tier of TIER_IDS) for (const cap of [18, 24] as const) {
+      const P = mk(cap); let peak = 0;
+      for (let age = 0; age < P.life; age += 0.25) { const s = new Pos(true); impactSpark(s, far, V2_TIERS[tier], P, age); for (const a of s.as) peak = Math.max(peak, a); }
+      expect(peak, `${tier} ${cap}`).toBeLessThanOrEqual(SPARK_ALPHA + 1e-9);
+    }
+  });
+  it('Low draws the two lines only: the group is as wide as the design lines allow (>= the main line, <= SPARK_EXT)', () => {
+    for (const cap of [18, 24] as const) for (let seed = 1; seed <= 20; seed++) {
+      const s = new Pos(false); impactSpark(s, far, V2_TIERS.low, mk(cap, seed), 0);
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (let i = 0; i < s.n; i++) { const u = s.xs[i] * CAM.rx + s.ys[i] * CAM.ry + s.zs[i] * CAM.rz, v = s.xs[i] * CAM.ux + s.ys[i] * CAM.uy + s.zs[i] * CAM.uz; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+      const diag = Math.hypot(x1 - x0, y1 - y0);
+      expect(diag, `cap ${cap} seed ${seed}`).toBeGreaterThanOrEqual(SPARK_LINES[cap][0] * 0.95); expect(Math.max(x1 - x0, y1 - y0)).toBeLessThanOrEqual(SPARK_EXT[cap]);
+    }
+  });
+  it('linear fade: the opacity at age k is 0.75 (1 - k / life)', () => {
+    const P = mk(24); const peakAt = (age: number) => { const s = new Pos(true); impactSpark(s, far, V2_TIERS.medium, P, age); return Math.max(0, ...s.as); };
+    expect(peakAt(0)).toBeCloseTo(0.75, 6); expect(peakAt(2)).toBeCloseTo(0.375, 6); expect(peakAt(3)).toBeCloseTo(0.1875, 6); expect(peakAt(4)).toBe(0);
+  });
+  it('Low: no shards (2 line strips only); Medium / High: <= 3 shards per point', () => {
+    const lines = (tier: V2TierId, cap: 18 | 24) => { const s = new Pos(true); impactSpark(s, far, V2_TIERS[tier], mk(cap), 1); return s.tris; };
+    const low = lines('low', 24), med = lines('medium', 24), hi = lines('high', 24);
+    expect(low).toBeGreaterThan(0); expect(med - lines('low', 24)).toBeLessThanOrEqual(3 * 4 + 2 * 2 * 2); // <= 3 shards x 4 tris + the extra strip segments
+    expect(hi).toBeLessThanOrEqual(med + 0); expect(V2_TIERS.low.shards).toBe(false);
+    const noShard = new Pos(true); impactSpark(noShard, far, { ...V2_TIERS.medium, shards: false }, mk(24), 1);
+    const withShard = new Pos(true); impactSpark(withShard, far, V2_TIERS.medium, mk(24), 1);
+    expect((withShard.tris - noShard.tris) / 4).toBeLessThanOrEqual(3); expect((withShard.tris - noShard.tris) / 4).toBeGreaterThan(0);
+  });
+  it('a small group: well under 60 triangles at any tier (no glow disc, no star, no hoop)', () => {
+    for (const tier of TIER_IDS) for (const cap of [18, 24] as const) for (let age = 0; age < 4; age += 1) { const s = new Pos(true); impactSpark(s, far, V2_TIERS[tier], mk(cap), age); expect(s.tris).toBeLessThan(60); }
+  });
+  it('only real hits make a group: a swing or a skill with no hit event draws no spark', () => {
+    const core = new FxV2Core(V2_TIERS.medium); core.only = 'spark'; core.reset();
+    core.tick(0); core.observe([START(0, 1, 'attack', 0)]); for (let k = 1; k < 10; k++) core.tick(k);
+    for (let t = 0; t < 10; t += 0.5) expect(count(core, t, 'medium')).toBe(0);
+    const scr = script('combo'); const c2 = new FxV2Core(V2_TIERS.medium); c2.only = 'spark'; c2.reset(); let seen = 0;
+    for (let k = 0; k <= 40; k++) { c2.tick(k); const ev = scr.at.get(k); if (ev) c2.observe(ev, 0, 0); seen = Math.max(seen, count(c2, k + 0.5, 'medium')); }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it('points at once: Low <= 3, Medium <= 6; the ✦ (crit) target is kept first, then the nearest to the player', () => {
+    for (const [tier, max] of [['low', 3], ['medium', 6]] as const) {
+      const core = new FxV2Core(V2_TIERS[tier]); core.reset(); core.tick(0);
+      const evs: SimEvent[] = []; for (let i = 0; i < 9; i++) evs.push({ ...HIT(100 + i, 'attack', i === 8), target: 200 + i, x: 3 - i * 0.3, z: -3 } as SimEvent);
+      core.observe(evs, 0, 0);
+      const at9 = (id: number) => ({ x: 3 - (id - 200) * 0.3, z: -3, top: 1.4, r: 0.45 });
+      const s = new Pos(true); core.draw(s, 0.5, CAM, (id) => (id === 1 ? { x: 0, z: 0, top: 1.4, r: 0.45 } : id >= 200 ? at9(id) : null), { id: 1 });
+      expect(core.last.hits, tier).toBe(max);
+    }
+  });
+  it('every hit group (combo 1 / 2 / 3, skill 1, 2, 3, ult) projects within its cap near, far and to the side', () => {
+    for (const [key, L] of Object.entries(HIT_LOOKS)) for (const tier of TIER_IDS) for (const [tx, tz] of [[0, -1.9], [0.7, -2.3], [0, 2.2], [1.5, -5], [0, 1.2]] as const) for (let seed = 1; seed <= 8; seed++) {
+      const P: ImpactP = { ...mk(L.cap as 18 | 24, seed), x: tx, z: tz, tx, tz };
+      let w = 0;
+      for (let age = 0; age < L.life; age += 0.5) {
+        const s = new Pos(true); impactSpark(s, CAM, V2_TIERS[tier], P, age); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let i = 0; i < s.n; i++) { if (s.as[i] < 0.01) continue; const q = project(s.xs[i], s.ys[i], s.zs[i]); x0 = Math.min(x0, q.px); x1 = Math.max(x1, q.px); y0 = Math.min(y0, q.py); y1 = Math.max(y1, q.py); }
+        if (s.n) w = Math.max(w, x1 - x0, y1 - y0);
+      }
+      expect(w, `${key} ${tier} ${tx},${tz} seed ${seed}`).toBeLessThanOrEqual(L.cap);
     }
   });
 });
@@ -283,3 +357,51 @@ function fake(): KitMesh {
   const p = new Float32Array([1, 0, 0.5, 1, 0, -0.5, 1.2, 0, 0, 1, 0, -0.5, 1.2, 0.1, 0, 1, 0, 0.5]);
   return { n: 6, p, a: new Float32Array([1, 1, 0.5, 1, 0.5, 1]), u: new Float32Array([0, 1, 0.5, 1, 0.5, 0]), v: new Float32Array(6) };
 }
+
+describe('DES-023 X1 + readability: the telegraph shield and the blend', () => {
+  type Sh = Parameters<FxV2Batch['setShield']>[0];
+  // one frame, the way the game does it: begin(), setShield(world.tele); the factor the fragment shader applies at a ground point (the shader mirrors it)
+  const at = (sh: Sh, x: number, z: number) => { const b = new FxV2Batch(null, 100, 4, null); b.begin(); b.setShield(sh); return b.shieldAt(x, z); };
+  const circle: Sh = [{ shape: 'circle', x: 0, z: 0, dx: 0, dz: -1, r: 2, w: 0, cos: 0 }];
+  it('a circle telegraph dims the effect inside it (to the keep share), not outside; a short ramp across the edge', () => {
+    const inside = at(circle, 0, 0), outside = at(circle, 4, 0), edge = at(circle, 2.1, 0);
+    expect(inside).toBeCloseTo(0.05, 6); expect(outside).toBe(1); expect(edge).toBeGreaterThan(inside); expect(edge).toBeLessThan(1);
+  });
+  it('line and cone telegraphs shield too; begin() clears the shield for the next frame', () => {
+    const line: Sh = [{ shape: 'line', x: 0, z: 0, dx: 0, dz: -1, r: 6, w: 2, cos: 0 }], cone: Sh = [{ shape: 'cone', x: 0, z: 0, dx: 0, dz: -1, r: 4, w: 0, cos: 0.9 }];
+    expect(at(line, 0, -3)).toBeLessThan(at(line, 3, -3)); expect(at(line, 0, -7)).toBe(1);
+    expect(at(cone, 0, -2)).toBeLessThan(at(cone, 3, 0)); expect(at(cone, 0, 2)).toBe(1);
+    const b = new FxV2Batch(null, 100, 4, null); b.begin(); b.setShield(circle); b.begin(); expect(b.shieldAt(0, 0)).toBe(1);
+  });
+  it('the shader carries the same shield (a pixel test of the GLSL: the uniforms and the fragment hook exist)', () => {
+    const src = readFileSync(new URL('../src/exp/fxV2.ts', import.meta.url), 'utf8');
+    expect(src).toContain('gl_FragColor *= fxShield(vFxW.xz)'); expect(src).toContain('FRINGE_GLSL'); expect(src).toContain('uniform vec4 uSA'); expect(src).toContain('vFxW = position');
+  });
+  it('the batch blends toward the effect colour (ADD_GAIN = 0): an `add` layer still keeps (1 - a) of the scene in the alpha channel', () => {
+    expect(ADD_GAIN).toBe(0);
+    const b = new FxV2Batch(null, 100, 4, null); b.begin(); b.v(0, 0, 0, PAL.white, 0.5, 1);
+    expect((b as unknown as { col: Float32Array }).col[3]).toBeGreaterThan(0);
+  });
+});
+
+describe('Meteor A (denser rain, layered rune) stays inside every tier cap', () => {
+  const P: AoeP = { x: 0, z: 0, R: NINJA.storm.radius, life: NINJA.storm.life, waves: Array.from({ length: NINJA.storm.pulses }, (_, j) => NINJA.storm.firstPulse + NINJA.storm.every * j), perWave: 3, fall: 8, seed: 31 };
+  // geometry-only (`&fxstyle=1`, a dev fallback) uses more triangles per shape, so its margin is smaller
+  it.each(TIER_IDS)('the busiest tick of the storm alone is under the %s cap, with and without the atlas', (tier) => {
+    for (const tex of [true, false]) { let peak = 0; for (let age = 0; age <= P.life + 12; age += 1) { const s = new Pos(tex); aoeField(s, CAM, V2_TIERS[tier], 'A', P, age); peak = Math.max(peak, s.tris); } expect(peak, `${tier} tex ${tex}`).toBeLessThan(V2_TIERS[tier].cap * (tex ? 0.8 : 0.88)); }
+  });
+});
+
+describe('the hit lines keep their exact fade: the batch flags them so its soft-edge light cut skips them', () => {
+  it('every vertex of impactSpark is drawn with sink.exact = true, nothing else is, and exact is off again afterwards', () => {
+    const seen: boolean[] = []; let cur = false;
+    const sink = { tex: true, set exact(v: boolean | undefined) { cur = !!v; }, get exact() { return cur; }, room: () => true, v() { seen.push(cur); }, vt() { seen.push(cur); } } as unknown as V2Sink;
+    const P: ImpactP = { x: 0, y: 0.9, z: -2, nx: 0, nz: 1, scale: 1, sparks: 8, crit: false, finisher: false, seed: 5, tx: 0, ty: 0.9, tz: -2, cap: 24, life: 4, gLife: 8, gscale: 1, spikes: false };
+    impactSpark(sink, CAM, V2_TIERS.medium, P, 1); expect(seen.length).toBeGreaterThan(0); expect(seen.every(Boolean)).toBe(true); expect(cur).toBe(false);
+    seen.length = 0; impactGround(sink, CAM, V2_TIERS.medium, P, 1); expect(seen.length).toBeGreaterThan(0); expect(seen.some(Boolean)).toBe(false);
+  });
+  it('the batch writes the flag into the uv (+4) only while exact', () => {
+    const b = new FxV2Batch(null, 100, 4, null); b.begin(); b.v(0, 0, 0, PAL.white, 1, 0); b.exact = true; b.v(0, 0, 0, PAL.white, 1, 0); b.exact = false;
+    const uv = (b as unknown as { uv: Float32Array }).uv; expect(uv[0]).toBeLessThan(1); expect(uv[2]).toBeGreaterThan(2);
+  });
+});

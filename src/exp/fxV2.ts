@@ -14,7 +14,7 @@
 // it had (the layered-fx batch, kept for it here); v2 draws nothing for it.
 import {
   Box3, BufferAttribute, BufferGeometry, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, AddEquation, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial,
-  TextureLoader, NoColorSpace, Vector3, type Object3D, type Scene, type Texture,
+  TextureLoader, NoColorSpace, RepeatWrapping, Vector3, Vector4, type Object3D, type Scene, type Texture,
 } from 'three';
 import type { World, SimEvent } from '../../shared/sim/world.ts';
 import type { NinjaWorld } from '../../shared/sim/ninjaWorld.ts';
@@ -32,9 +32,52 @@ export const ATLAS_URL = './assets/exp/fx/vfx_prismatic_atlas_v01.png';
  *  shader's sRGB encode (normal blending in three.js happens on encoded values) */
 const GAM = new Float32Array(256).map((_, i) => Math.pow(i / 255, 2.2));
 
+/** DES-023 X1 (reserved orange / red): how much of an effect's `add` stays additive. 1 = every glow adds light on top of the scene, which pushes dark
+ *  brown / gold materials into the warning's hue band (hue 24 +- 15, S >= 0.6, V >= 0.5). 0 = every layer is a normal alpha blend toward its own cool
+ *  colour, which can only desaturate a material on its way to the effect colour (measured: tools/qa/fx-v2-r2.mjs colour). */
+export const ADD_GAIN = 0;
+const SHIELD_MAX = 6, SHIELD_KEEP = 0.05;
+export interface ShieldTele { shape: 'circle' | 'cone' | 'line'; x: number; z: number; dx: number; dz: number; r: number; w: number; cos: number }
+/** 1 outside every telegraph, `keep` deep inside, a 0.4 m ramp across the edge (the CPU twin of SHIELD_GLSL) */
+export function telegraphShield(tele: readonly ShieldTele[], n: number, keep: number, x: number, z: number): number {
+  let f = 1;
+  for (let i = 0; i < n; i++) {
+    const t = tele[i], rx = x - t.x, rz = z - t.z; let d: number; // metres outside the shape (< 0 inside)
+    if (t.shape === 'circle') d = Math.hypot(rx, rz) - t.r;
+    else {
+      const a = rx * t.dx + rz * t.dz, b = -rx * t.dz + rz * t.dx;
+      if (t.shape === 'line') d = Math.max(-a, a - t.r, Math.abs(b) - t.w / 2);
+      else { const h = Math.hypot(a, b); d = t.cos < 0 ? h - t.r : a >= t.cos * h ? h - t.r : 0.6; }
+    }
+    if (d < 0.2) { const u = d <= -0.2 ? 0 : (d + 0.2) / 0.4; f = Math.min(f, keep + (1 - keep) * u); }
+  }
+  return f;
+}
+/** DES-023 X1: the soft edge of an effect never tints. A violet / lavender fringe at low alpha pulls a gold-edge material (hue 39-41 deg) into the warning's
+ *  hue band (<= 39 deg), while a neutral light does not move its hue. So below alpha ~0.3 (premultiplied gain) the colour fades to its own luminance:
+ *  cores keep their colour, halos and antialiased edges are neutral light, and the faintest tail (gain < 0.1: an extra < ~8% of the scene) is cut, because a
+ *  few percent of light is exactly what lifts a dark brown trunk (V 0.42) over the warning's V >= 0.5 line. */
+const FRINGE_GLSL = `if (vFxX < 0.5) { float fa = gl_FragColor.a; if (fa > 0.0004) { vec3 fu = gl_FragColor.rgb / fa; float fl = dot(fu, vec3(0.2126, 0.7152, 0.0722)); float fw = 1.0 - smoothstep(0.02, 0.3, fa); gl_FragColor.rgb = fa * mix(fu, vec3(fl), fw * 0.9); gl_FragColor *= smoothstep(0.1, 0.3, fa); } }\n`;
+const SHIELD_GLSL = `uniform vec4 uSA[${SHIELD_MAX}]; uniform vec4 uSB[${SHIELD_MAX}]; uniform float uSN; uniform float uSKeep;
+float fxShield(vec2 p) {
+  float f = 1.0;
+  for (int i = 0; i < ${SHIELD_MAX}; i++) {
+    if (float(i) >= uSN) break;
+    vec4 A = uSA[i]; vec4 B = uSB[i]; vec2 r = p - A.yz; float d;
+    if (A.x < 0.5) d = length(r) - A.w;
+    else {
+      float a = dot(r, B.xy); float b = -r.x * B.y + r.y * B.x;
+      if (A.x < 1.5) d = max(max(-a, a - A.w), abs(b) - B.z * 0.5);
+      else { float h = length(r); d = B.z < 0.0 ? h - A.w : (a >= B.z * h ? h - A.w : 0.6); }
+    }
+    if (d < 0.2) { float u = clamp((d + 0.2) / 0.4, 0.0, 1.0); f = min(f, uSKeep + (1.0 - uSKeep) * u); }
+  }
+  return f;
+}
+`;
 /** the one dynamic mesh of v2 (sink for every primitive) */
 export class FxV2Batch implements V2Sink {
-  readonly mesh: Mesh; readonly maxTris: number; capTris: number; tex: boolean;
+  readonly mesh: Mesh; readonly maxTris: number; capTris: number; tex: boolean; exact = false;
   private pos: Float32Array; private col: Float32Array; private uv: Float32Array; private geo = new BufferGeometry(); n = 0;
   /** triangles refused because the cap was reached (QA) */ refused = 0;
   constructor(scene: Scene | null, maxTris: number, order: number, atlas: Texture | null) {
@@ -49,18 +92,41 @@ export class FxV2Batch implements V2Sink {
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
       ...(atlas ? { map: atlas, alphaMap: atlas } : {}),
     });
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.uni);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFxW;\nvarying float vFxX;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFxW = position; vFxX = uv.x > 2.0 ? 1.0 : 0.0;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFxW;\nvarying float vFxX;\n' + SHIELD_GLSL).replace('#include <dithering_fragment>', FRINGE_GLSL + 'gl_FragColor *= fxShield(vFxW.xz);\n#include <dithering_fragment>');
+    };
+    mat.customProgramCacheKey = () => 'fx-v2-shield';
     this.mesh = new Mesh(this.geo, mat);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; this.mesh.name = 'fx-v2';
     scene?.add(this.mesh);
   }
-  begin() { this.n = 0; this.refused = 0; }
+  /** the enemy telegraphs on screen this frame (<= 6), uploaded as shader uniforms: the fragment shader dims the effect inside a telegraph (to
+   *  `shieldKeep`) with a 0.4 m ramp across its edge, per PIXEL (a big ground quad has its vertices outside the warning and its pixels inside), so a
+   *  landing flash or a rain streak never washes the warning's colour (DES-007: the warning reads over every effect). `telegraphShield` is the same
+   *  maths on the CPU (the tests); SHIELD_GLSL mirrors it. */
+  private uni = { uSA: { value: Array.from({ length: SHIELD_MAX }, () => new Vector4()) }, uSB: { value: Array.from({ length: SHIELD_MAX }, () => new Vector4()) }, uSN: { value: 0 }, uSKeep: { value: SHIELD_KEEP } };
+  private shN = 0;
+  private cpu: ShieldTele[] = [];
+  setShield(tele: readonly ShieldTele[]) {
+    const n = Math.min(tele.length, SHIELD_MAX); this.shN = n; this.uni.uSN.value = n;
+    for (let i = 0; i < n; i++) {
+      const t = tele[i], k = t.shape === 'circle' ? 0 : t.shape === 'line' ? 1 : 2;
+      this.uni.uSA.value[i].set(k, t.x, t.z, t.r); this.uni.uSB.value[i].set(t.dx, t.dz, k === 1 ? t.w : t.cos, 0);
+      this.cpu[i] = t;
+    }
+  }
+  /** the shield factor at (x, z) now (tests / QA) */
+  shieldAt(x: number, z: number) { return telegraphShield(this.cpu, this.shN, this.uni.uSKeep.value, x, z); }
+  begin() { this.n = 0; this.refused = 0; this.shN = 0; this.uni.uSN.value = 0; }
   room(k: number) { if (this.n / 3 + k <= this.capTris) return true; this.refused += k; return false; }
   v(x: number, y: number, z: number, c: RGB, a: number, add: number) { this.vt(x, y, z, c, a, add, WHITE_U, WHITE_V); }
   vt(x: number, y: number, z: number, c: RGB, a: number, add: number, u: number, v: number) {
     const i = this.n++, p = i * 3, q = i * 4, w = i * 2, al = a < 0 ? 0 : a > 1 ? 1 : a, g = GAM[(al * 255 + 0.5) | 0];
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z;
-    this.col[q] = c.r * g; this.col[q + 1] = c.g * g; this.col[q + 2] = c.b * g; this.col[q + 3] = g * (1 - (add < 0 ? 0 : add > 1 ? 1 : add));
-    this.uv[w] = u; this.uv[w + 1] = v;
+    this.col[q] = c.r * g; this.col[q + 1] = c.g * g; this.col[q + 2] = c.b * g; this.col[q + 3] = g * (1 - ADD_GAIN * (add < 0 ? 0 : add > 1 ? 1 : add));
+    this.uv[w] = this.exact ? u + 4 : u; this.uv[w + 1] = v; // +4 = 'exact' flag (the atlas wraps: the same texel), read by the vertex shader
   }
   end() {
     const n = this.n - (this.n % 3);
@@ -78,7 +144,7 @@ export class FxV2Batch implements V2Sink {
 export async function loadAtlas(url = ATLAS_URL): Promise<Texture | null> {
   try {
     const t = await new TextureLoader().loadAsync(url);
-    t.colorSpace = NoColorSpace; // a coverage mask, not a colour
+    t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = NoColorSpace; // a coverage mask, not a colour
     t.anisotropy = 1;
     return t;
   } catch (err) { console.warn('fx-v2: atlas not loaded, geometry only', err); return null; }
@@ -166,6 +232,7 @@ export async function withFxV2(view: View, hero: SeyrinHero, opt: FxV2Options): 
       cam.focal = ch / 2 / Math.tan((view.camera.fov * Math.PI) / 360); cam.S = Math.min(1.25, Math.max(0.85, Math.min(cw / 844, ch / 390))); // DES-008 §3
       const sockets = inner.blade?.();
       if (sockets) { sockets[0].getWorldPosition(a); sockets[1].getWorldPosition(b); core.blade(t, a.x, a.y, a.z, b.x, b.y, b.z); }
+      buf.setShield(world.tele);
       core.draw(buf, t, cam, actorAt, world.player);
       if (core.hookQueue.length) {
         for (const h of core.hookQueue) { for (const l of hookListeners) l(h); dispatchEvent(new CustomEvent('synes-fx-phase', { detail: h })); }

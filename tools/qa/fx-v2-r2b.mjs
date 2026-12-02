@@ -118,7 +118,8 @@ if (mode === 'sheet') {
   await page.evaluate(() => { window.__vfxLab.ui(false); window.__vfxLab.stage(false); });
   const names = Object.keys(sheet), tiles = {}, offs = {};
   for (const n of names) {
-    const shot = () => page.evaluate(() => { const cv = document.querySelector('#game') ?? window.__synes?.view?.renderer.domElement ?? document.querySelector('canvas'); return cv.toDataURL('image/png'); });
+    // the fx batch alone over black (vfxLab.shot hides every other scene object for one direct render); the "off" frame is the same with no piece = black
+    const shot = () => page.evaluate(() => window.__vfxLab.shot());
     await page.evaluate((n) => { window.__vfxLab.kitPiece(n, true); window.__vfxLab.seek(8); }, n); const on = await shot();
     await page.evaluate(() => { window.__vfxLab.kitPiece('__none__', true); window.__vfxLab.seek(8); }); const off = await shot();
     tiles[n] = on; offs[n] = off;

@@ -189,7 +189,7 @@ if (mode === 'timing') {
 // ---------------------------------------------------------------- px (spark group size)
 if (mode === 'px') {
   const res = {};
-  for (const tier of TIERS) for (const E of pick(process.env.PXEFF || 'combo,skill1,skill3,ult')) for (const [near, lat] of (process.env.PXQUICK ? [[E.near, 0], [E.near, 1.5]] : [[1.1, 0], [E.near, 0], [3.4, 0], [E.near, 1.5], [1.1, -1.5]])) {
+  for (const tier of TIERS) for (const E of pick(process.env.PXEFF || 'combo,skill1,skill2A,skill3,ult')) for (const [near, lat] of (process.env.PXQUICK ? [[E.near, 0], [E.near, 1.5]] : [[1.1, 0], [E.near, 0], [3.4, 0], [E.near, 1.5], [1.1, -1.5]])) {
     const { ctx, page } = await open(GAME(tier, '&fx=v2'), tier); // a new page per run: the skills' cooldowns start fresh
     await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synesQA && window.__fxV2, null, { timeout: 120000 });
     await page.evaluate(HELPERS);
@@ -240,7 +240,11 @@ if (mode === 'px') {
     console.log(tier.padEnd(6), E.name.padEnd(8), 'near', String(near).padEnd(4), 'lat', String(lat).padEnd(4), `frames ${rows.length} (fx on ${r.fxFrames})  worst bbox ${worst.w ?? 0} x ${worst.h ?? 0} px (cap ${worst.cap ?? '-'}) step ${worst.step ?? '-'} @k${worst.k ?? '-'}`);
   }
   saveJson(`px-${gpuArg}.json`, { renderer: RENDERER, profile: gpuArg, viewport: VIEW, S: 1, note: 'bbox of the largest cluster of pixels the spark group changes (fx-v2 on minus off, `only(spark)`), threshold sum|dRGB| > 12, 4 px dilation to join the sparks of one hit; all frames of every hit; the ninja-fx batch is in both frames and cancels', res });
-  for (const [t, d] of Object.entries(res)) for (const [k, v] of Object.entries(d)) check(`px ${t} ${k}: a spark group was drawn (not behind the hero) and is within its cap`, (v.frames > 0 || k.includes('/lat') || k.startsWith('skill1')) && Math.max(v.maxW, v.maxH) <= (v.worst.cap ?? 24), `${v.maxW} x ${v.maxH} px, cap ${v.worst.cap}`);
+  for (const [t, d] of Object.entries(res)) {
+    for (const [k, v] of Object.entries(d)) check(`px ${t} ${k}: within its cap (${v.frames} frames measured)`, Math.max(v.maxW, v.maxH) <= (v.worst.cap ?? 24), `${v.maxW} x ${v.maxH} px, cap ${v.worst.cap ?? '-'}`);
+    // every group must really have been measured at least once (a hit with the spark in view: standing to the side, the hero does not cover it)
+    for (const name of new Set(Object.keys(d).map((k) => k.split('@')[0]))) { const m = Object.entries(d).filter(([k]) => k.split('@')[0] === name).reduce((a, [, v]) => a + v.frames, 0); check(`px ${t} ${name}: a spark group was actually measured (hits happened, ${m} frames)`, m > 0); }
+  }
 }
 
 // ---------------------------------------------------------------- colour (reserved orange / red)
