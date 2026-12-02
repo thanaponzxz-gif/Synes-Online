@@ -1,0 +1,7 @@
+﻿import fs from 'node:fs';
+import {chromium} from '../../../tools/qa/pw.mjs';
+import {LAUNCH_ARGS} from '../../../tools/qa/profiles.mjs';
+const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:LAUNCH_ARGS});const rows=[];
+try{const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1});await page.goto('http://127.0.0.1:5406/?offline&seed=1&start=boss&boss=old&bossfx=v2&autostart&qafreeze&q=high');await page.waitForFunction(()=>window.__synes?.state==='playing');for(let round=0;round<=5;round++){
+if(round){await page.evaluate(()=>window.__oldQAWorld=window.__synes.world);await page.click('#btn-pause');await page.click('#btn-restart');await page.waitForFunction(()=>window.__synes.world!==window.__oldQAWorld);await page.evaluate(()=>window.__oldQAWorld=null);}
+const r=await page.evaluate(()=>{const s=window.__synes,w=s.world;w.player.hp=99999;for(let n=0;n<200&&!w.bossStarted;n++){w.player.x=-2;w.player.z=-70;window.__synesQA.stepTicks(1);}window.__synesQA.stepTicks(20);const info=s.view.renderer.info;return {...info.memory,programs:info.programs.length,heap:performance.memory.usedJSHeapSize,fx:!!window.__synesBossFx,introFired:window.__synesBossFx?.fired.some(x=>x.hook==='onIntroPeak'),bossStarted:w.bossStarted,domCards:document.querySelectorAll('#bfx-card').length};});rows.push({round,...r});console.log(round,JSON.stringify(r));}fs.writeFileSync('docs/qa/w2-g-bossfx-qa/raw/restart-active.json',JSON.stringify(rows,null,2));}finally{await browser.close();}
