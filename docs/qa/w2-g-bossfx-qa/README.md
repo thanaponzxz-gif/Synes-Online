@@ -158,6 +158,6 @@ Dense sampling ที่ seed=11, on: peak calls **65/67/107**, tris **64,717/72
 
 เพิ่มเฉพาะไฟล์ใต้ `docs/qa/w2-g-bossfx-qa/`; ไม่แก้ source ผู้ผลิต ไม่ push/merge/deploy รายการ commit/ข้อจำกัด sandbox และการหยุด server จะบันทึกท้ายหัวข้อนี้หลังจบการตรวจ
 
-**ผลส่งงานสุดท้าย:** หยุด dev server 5406 และ static server 8080/5407 ของผู้ตรวจแล้ว `git diff --exit-code` ว่าง source ผู้ผลิตไม่เปลี่ยน Local commit = **BLOCKED**: `git add` ถูก filesystem sandbox ปฏิเสธการสร้าง `C:/Users/PC-01/Documents/ChatGPT/Synes Online/Synes-Online/.git/worktrees/boss-fx/index.lock` (Permission denied) จึงไม่มี QA commit ใหม่ และไม่มี push/merge/deploy
+**ผลส่งงานสุดท้าย:** หยุด dev server 5406 และ static server 8080/5407 ของผู้ตรวจแล้ว `git diff --exit-code` ว่าง source ผู้ผลิตไม่เปลี่ยน Local commit = **BLOCKED**: `git add` ถูก filesystem sandbox ปฏิเสธการสร้าง `%USERPROFILE%/Documents/ChatGPT/Synes Online/Synes-Online/.git/worktrees/boss-fx/index.lock` (Permission denied) จึงไม่มี QA commit ใหม่ และไม่มี push/merge/deploy
 
 HEAD ที่ตรวจและ HEAD สุดท้ายยังเป็น **d38f32c** เตรียมข้อความ commit ตาม trailer ที่เจ้าของกำหนดไว้ใน `commit-message.txt` แล้ว ไฟล์ QA 10 ไฟล์ยังเป็น untracked ภายใต้โฟลเดอร์ที่อนุญาต; raw/ และ harness ที่ generate ถูก ignore
