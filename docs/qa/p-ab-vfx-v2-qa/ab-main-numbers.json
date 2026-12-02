@@ -1,0 +1,122 @@
+{
+ "field/low": [
+  {
+   "tick": 30,
+   "calls": 106,
+   "tris": 168151,
+   "programs": 21,
+   "textures": 61,
+   "geometries": 79,
+   "sha": "42efecee5db42ce4"
+  },
+  {
+   "tick": 90,
+   "calls": 106,
+   "tris": 168151,
+   "programs": 21,
+   "textures": 61,
+   "geometries": 79,
+   "sha": "59e838329c90a747"
+  }
+ ],
+ "field/medium": [
+  {
+   "tick": 30,
+   "calls": 107,
+   "tris": 182429,
+   "programs": 22,
+   "textures": 62,
+   "geometries": 80,
+   "sha": "ecf54c751455d2bb"
+  },
+  {
+   "tick": 90,
+   "calls": 107,
+   "tris": 182429,
+   "programs": 22,
+   "textures": 62,
+   "geometries": 80,
+   "sha": "b3d4836561d885ff"
+  }
+ ],
+ "field/high": [
+  {
+   "tick": 30,
+   "calls": 168,
+   "tris": 341415,
+   "programs": 30,
+   "textures": 64,
+   "geometries": 80,
+   "sha": "6dcd9e28fb5def38"
+  },
+  {
+   "tick": 90,
+   "calls": 168,
+   "tris": 341415,
+   "programs": 30,
+   "textures": 64,
+   "geometries": 80,
+   "sha": "b76ec254501e8cc8"
+  }
+ ],
+ "boss/low": [
+  {
+   "tick": 30,
+   "calls": 99,
+   "tris": 156012,
+   "programs": 22,
+   "textures": 63,
+   "geometries": 77,
+   "sha": "32fa5e88d39cc2cd"
+  },
+  {
+   "tick": 90,
+   "calls": 104,
+   "tris": 156058,
+   "programs": 23,
+   "textures": 63,
+   "geometries": 77,
+   "sha": "bb3a3f3f98ee74d2"
+  }
+ ],
+ "boss/medium": [
+  {
+   "tick": 30,
+   "calls": 101,
+   "tris": 171844,
+   "programs": 23,
+   "textures": 64,
+   "geometries": 79,
+   "sha": "f42f5f758a2f07b6"
+  },
+  {
+   "tick": 90,
+   "calls": 106,
+   "tris": 171890,
+   "programs": 24,
+   "textures": 64,
+   "geometries": 79,
+   "sha": "6b1d28f108eff916"
+  }
+ ],
+ "boss/high": [
+  {
+   "tick": 30,
+   "calls": 153,
+   "tris": 314096,
+   "programs": 31,
+   "textures": 66,
+   "geometries": 79,
+   "sha": "870050289aead036"
+  },
+  {
+   "tick": 90,
+   "calls": 158,
+   "tris": 314142,
+   "programs": 32,
+   "textures": 66,
+   "geometries": 79,
+   "sha": "cd85fe1a3cf45340"
+  }
+ ]
+}
