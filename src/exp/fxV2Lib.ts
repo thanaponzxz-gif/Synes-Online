@@ -53,14 +53,15 @@ export interface Emit {
 
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
 /** draw one layer at `age` ticks after it began, from (ox,oy,oz); axis (ax,az) = the direction 'cone' sprays around (flat);
- *  scale multiplies sizes / speeds / radius; `seed` keeps two uses of one layer different. Returns particles drawn. */
-export function emit(s: V2Sink, cam: V2Cam, T: V2Tier, E: Emit, ox: number, oy: number, oz: number, ax: number, az: number, age: number, seed: number, scale = 1, alphaMul = 1, maxN = Infinity): number {
+ *  scale multiplies sizes / speeds / radius; `seed` keeps two uses of one layer different. `lifeCap` (REQ-020 r2, DES-007 lifetimes) =
+ *  the age by which every particle is gone: a particle's life is squeezed to fit (its fade still ends at zero), never cut off. Returns particles drawn. */
+export function emit(s: V2Sink, cam: V2Cam, T: V2Tier, E: Emit, ox: number, oy: number, oz: number, ax: number, az: number, age: number, seed: number, scale = 1, alphaMul = 1, maxN = Infinity, lifeCap = Infinity): number {
   if (age < 0 || alphaMul <= 0.01) return 0;
   const n = Math.min(maxN, Math.round(E.count * T.parts));
   let drawn = 0;
   for (let i = 0; i < n; i++) {
     const h0 = hash01(seed, i * 7), h1 = hash01(seed, i * 7 + 1), h2 = hash01(seed, i * 7 + 2), h3 = hash01(seed, i * 7 + 3), h4 = hash01(seed, i * 7 + 4);
-    const birth = (E.delay ?? 0) + (E.spread ?? 0) * h0, life = E.life[0] + (E.life[1] - E.life[0]) * h1, pa = age - birth;
+    const birth = (E.delay ?? 0) + (E.spread ?? 0) * h0, life = Math.min(E.life[0] + (E.life[1] - E.life[0]) * h1, lifeCap - birth), pa = age - birth;
     if (pa < 0 || pa >= life) continue;
     const k = pa / life;
     // start position
@@ -115,9 +116,10 @@ export function emit(s: V2Sink, cam: V2Cam, T: V2Tier, E: Emit, ox: number, oy: 
 
 /** one sprite over its life: grows size[0] -> size[1] (eased), alpha in / out, turns */
 export interface Pulse { frame: Frame; face: 'billboard' | 'ground'; life: number; size: readonly [number, number]; alpha: number; fadeIn?: number; fadeOut?: number; rot?: number; spin?: number; color: readonly [V2Hue, V2Hue]; add: number; ease?: 'out' | 'linear'; }
-export function pulse(s: V2Sink, cam: V2Cam, Pp: Pulse, x: number, y: number, z: number, age: number, scale = 1, alphaMul = 1, rot0 = 0) {
-  if (age < 0 || age >= Pp.life || alphaMul <= 0.01) return;
-  const k = age / Pp.life, e = Pp.ease === 'linear' ? k : easeOut(k), fi = Pp.fadeIn ?? 0, fo = Pp.fadeOut ?? 0.3;
+export function pulse(s: V2Sink, cam: V2Cam, Pp: Pulse, x: number, y: number, z: number, age: number, scale = 1, alphaMul = 1, rot0 = 0, lifeCap = Infinity) {
+  const life = Math.min(Pp.life, lifeCap);
+  if (age < 0 || age >= life || alphaMul <= 0.01) return;
+  const k = age / life, e = Pp.ease === 'linear' ? k : easeOut(k), fi = Pp.fadeIn ?? 0, fo = Pp.fadeOut ?? 0.3;
   const a = Pp.alpha * alphaMul * (fi > 0 ? Math.min(1, k / fi) : 1) * (k > fo ? Math.max(0, (1 - k) / (1 - fo)) : 1);
   const size = (Pp.size[0] + (Pp.size[1] - Pp.size[0]) * e) * scale, rot = rot0 + (Pp.rot ?? 0) + (Pp.spin ?? 0) * age, c = grad(Pp.color[0], Pp.color[1], k);
   if (Pp.face === 'ground') spriteGround(s, Pp.frame, x, y, z, size, rot, c, a, Pp.add);

@@ -1,0 +1,26 @@
+{
+ "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "profile": "gpu",
+ "tier": "medium",
+ "rows": 280,
+ "compare": {
+  "off2": {
+   "identicalTo": "off",
+   "rows": 280,
+   "firstDifference": -1,
+   "simOnlyFirstDifference": -1
+  },
+  "v2": {
+   "identicalTo": "off",
+   "rows": 280,
+   "firstDifference": -1,
+   "simOnlyFirstDifference": -1
+  },
+  "v2all": {
+   "identicalTo": "off",
+   "rows": 280,
+   "firstDifference": -1,
+   "simOnlyFirstDifference": -1
+  }
+ }
+}

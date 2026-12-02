@@ -1,0 +1,538 @@
+{
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "profile": "sw",
+ "viewport": {
+  "width": 844,
+  "height": 390
+ },
+ "S": 1,
+ "note": "bbox of the largest cluster of pixels the spark group changes (fx-v2 on minus off, `only(spark)`), threshold sum|dRGB| > 12, 4 px dilation to join the sparks of one hit; all frames of every hit; the ninja-fx batch is in both frames and cancels",
+ "res": {
+  "medium": {
+   "combo@1.6": {
+    "frames": 2,
+    "fxFrames": 10,
+    "worst": {
+     "ratio": 0.375,
+     "k": 32,
+     "step": 2,
+     "w": 9,
+     "h": 9,
+     "n": 63,
+     "clusters": 1,
+     "fxT": 132,
+     "cap": 24
+    },
+    "maxW": 9,
+    "maxH": 9,
+    "rows": [
+     {
+      "k": 32,
+      "step": 2,
+      "w": 9,
+      "h": 9,
+      "n": 63,
+      "clusters": 1,
+      "fxT": 132,
+      "cap": 24
+     },
+     {
+      "k": 33,
+      "step": 2,
+      "w": 5,
+      "h": 8,
+      "n": 20,
+      "clusters": 1,
+      "fxT": 172,
+      "cap": 24
+     }
+    ]
+   },
+   "combo@1.6/lat1.5": {
+    "frames": 7,
+    "fxFrames": 10,
+    "worst": {
+     "ratio": 0.4444444444444444,
+     "k": 5,
+     "step": 0,
+     "w": 8,
+     "h": 8,
+     "n": 47,
+     "clusters": 1,
+     "fxT": 58,
+     "cap": 18
+    },
+    "maxW": 8,
+    "maxH": 10,
+    "rows": [
+     {
+      "k": 5,
+      "step": 0,
+      "w": 8,
+      "h": 8,
+      "n": 47,
+      "clusters": 1,
+      "fxT": 58,
+      "cap": 18
+     },
+     {
+      "k": 6,
+      "step": 0,
+      "w": 8,
+      "h": 8,
+      "n": 51,
+      "clusters": 1,
+      "fxT": 66,
+      "cap": 18
+     },
+     {
+      "k": 7,
+      "step": 0,
+      "w": 8,
+      "h": 8,
+      "n": 50,
+      "clusters": 1,
+      "fxT": 66,
+      "cap": 18
+     },
+     {
+      "k": 16,
+      "step": 1,
+      "w": 7,
+      "h": 8,
+      "n": 45,
+      "clusters": 1,
+      "fxT": 128,
+      "cap": 18
+     },
+     {
+      "k": 17,
+      "step": 1,
+      "w": 8,
+      "h": 8,
+      "n": 51,
+      "clusters": 1,
+      "fxT": 144,
+      "cap": 18
+     },
+     {
+      "k": 18,
+      "step": 1,
+      "w": 8,
+      "h": 7,
+      "n": 46,
+      "clusters": 1,
+      "fxT": 144,
+      "cap": 18
+     },
+     {
+      "k": 32,
+      "step": 2,
+      "w": 6,
+      "h": 10,
+      "n": 32,
+      "clusters": 1,
+      "fxT": 132,
+      "cap": 24
+     }
+    ]
+   },
+   "skill3@1.8": {
+    "frames": 4,
+    "fxFrames": 4,
+    "worst": {
+     "ratio": 0.4583333333333333,
+     "k": 14,
+     "step": 0,
+     "w": 9,
+     "h": 11,
+     "n": 67,
+     "clusters": 1,
+     "fxT": 192,
+     "cap": 24
+    },
+    "maxW": 10,
+    "maxH": 11,
+    "rows": [
+     {
+      "k": 14,
+      "step": 0,
+      "w": 9,
+      "h": 11,
+      "n": 67,
+      "clusters": 1,
+      "fxT": 192,
+      "cap": 24
+     },
+     {
+      "k": 15,
+      "step": 0,
+      "w": 10,
+      "h": 9,
+      "n": 69,
+      "clusters": 1,
+      "fxT": 252,
+      "cap": 24
+     },
+     {
+      "k": 16,
+      "step": 0,
+      "w": 9,
+      "h": 10,
+      "n": 69,
+      "clusters": 1,
+      "fxT": 252,
+      "cap": 24
+     },
+     {
+      "k": 17,
+      "step": 0,
+      "w": 10,
+      "h": 9,
+      "n": 60,
+      "clusters": 1,
+      "fxT": 252,
+      "cap": 24
+     }
+    ]
+   },
+   "skill3@1.8/lat1.5": {
+    "frames": 4,
+    "fxFrames": 4,
+    "worst": {
+     "ratio": 0.4583333333333333,
+     "k": 16,
+     "step": 0,
+     "w": 10,
+     "h": 11,
+     "n": 147,
+     "clusters": 2,
+     "fxT": 252,
+     "cap": 24
+    },
+    "maxW": 10,
+    "maxH": 11,
+    "rows": [
+     {
+      "k": 14,
+      "step": 0,
+      "w": 10,
+      "h": 10,
+      "n": 133,
+      "clusters": 2,
+      "fxT": 192,
+      "cap": 24
+     },
+     {
+      "k": 15,
+      "step": 0,
+      "w": 9,
+      "h": 10,
+      "n": 151,
+      "clusters": 2,
+      "fxT": 252,
+      "cap": 24
+     },
+     {
+      "k": 16,
+      "step": 0,
+      "w": 10,
+      "h": 11,
+      "n": 147,
+      "clusters": 2,
+      "fxT": 252,
+      "cap": 24
+     },
+     {
+      "k": 17,
+      "step": 0,
+      "w": 8,
+      "h": 10,
+      "n": 118,
+      "clusters": 2,
+      "fxT": 252,
+      "cap": 24
+     }
+    ]
+   },
+   "ult@2": {
+    "frames": 12,
+    "fxFrames": 12,
+    "worst": {
+     "ratio": 0.4583333333333333,
+     "k": 10,
+     "step": 0,
+     "w": 9,
+     "h": 11,
+     "n": 67,
+     "clusters": 1,
+     "fxT": 210,
+     "cap": 24
+    },
+    "maxW": 10,
+    "maxH": 11,
+    "rows": [
+     {
+      "k": 9,
+      "step": 0,
+      "w": 10,
+      "h": 10,
+      "n": 65,
+      "clusters": 1,
+      "fxT": 186,
+      "cap": 24
+     },
+     {
+      "k": 10,
+      "step": 0,
+      "w": 9,
+      "h": 11,
+      "n": 67,
+      "clusters": 1,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 11,
+      "step": 0,
+      "w": 10,
+      "h": 9,
+      "n": 65,
+      "clusters": 1,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 12,
+      "step": 0,
+      "w": 9,
+      "h": 8,
+      "n": 53,
+      "clusters": 1,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 15,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 49,
+      "clusters": 1,
+      "fxT": 186,
+      "cap": 24
+     },
+     {
+      "k": 16,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 58,
+      "clusters": 1,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 17,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 57,
+      "clusters": 1,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 18,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 44,
+      "clusters": 1,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 21,
+      "step": 0,
+      "w": 10,
+      "h": 10,
+      "n": 67,
+      "clusters": 1,
+      "fxT": 198,
+      "cap": 24
+     },
+     {
+      "k": 22,
+      "step": 0,
+      "w": 9,
+      "h": 10,
+      "n": 74,
+      "clusters": 1,
+      "fxT": 258,
+      "cap": 24
+     },
+     {
+      "k": 23,
+      "step": 0,
+      "w": 9,
+      "h": 10,
+      "n": 71,
+      "clusters": 1,
+      "fxT": 258,
+      "cap": 24
+     },
+     {
+      "k": 24,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 63,
+      "clusters": 1,
+      "fxT": 258,
+      "cap": 24
+     }
+    ]
+   },
+   "ult@2/lat1.5": {
+    "frames": 12,
+    "fxFrames": 12,
+    "worst": {
+     "ratio": 1,
+     "k": 15,
+     "step": 0,
+     "w": 24,
+     "h": 24,
+     "n": 109,
+     "clusters": 1,
+     "fxT": 186,
+     "cap": 24
+    },
+    "maxW": 24,
+    "maxH": 24,
+    "rows": [
+     {
+      "k": 9,
+      "step": 0,
+      "w": 9,
+      "h": 8,
+      "n": 111,
+      "clusters": 2,
+      "fxT": 186,
+      "cap": 24
+     },
+     {
+      "k": 10,
+      "step": 0,
+      "w": 10,
+      "h": 11,
+      "n": 128,
+      "clusters": 2,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 11,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 139,
+      "clusters": 2,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 12,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 113,
+      "clusters": 2,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 15,
+      "step": 0,
+      "w": 24,
+      "h": 24,
+      "n": 109,
+      "clusters": 1,
+      "fxT": 186,
+      "cap": 24
+     },
+     {
+      "k": 16,
+      "step": 0,
+      "w": 9,
+      "h": 10,
+      "n": 121,
+      "clusters": 2,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 17,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 118,
+      "clusters": 2,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 18,
+      "step": 0,
+      "w": 9,
+      "h": 8,
+      "n": 101,
+      "clusters": 2,
+      "fxT": 210,
+      "cap": 24
+     },
+     {
+      "k": 21,
+      "step": 0,
+      "w": 10,
+      "h": 9,
+      "n": 137,
+      "clusters": 3,
+      "fxT": 198,
+      "cap": 24
+     },
+     {
+      "k": 22,
+      "step": 0,
+      "w": 9,
+      "h": 10,
+      "n": 153,
+      "clusters": 3,
+      "fxT": 258,
+      "cap": 24
+     },
+     {
+      "k": 23,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 148,
+      "clusters": 3,
+      "fxT": 258,
+      "cap": 24
+     },
+     {
+      "k": 24,
+      "step": 0,
+      "w": 9,
+      "h": 9,
+      "n": 128,
+      "clusters": 3,
+      "fxT": 258,
+      "cap": 24
+     }
+    ]
+   }
+  }
+ }
+}

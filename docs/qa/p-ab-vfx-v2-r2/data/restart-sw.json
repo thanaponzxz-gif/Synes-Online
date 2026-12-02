@@ -1,0 +1,63 @@
+{
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "profile": "sw",
+ "tier": "medium",
+ "flags": "&fx=v2&storm=B&streaks=1&fxhooks=1",
+ "rounds": [
+  {
+   "geometries": 83,
+   "textures": 63,
+   "programs": 25,
+   "fxTris": 0,
+   "fxRefused": 0,
+   "fxMax": 1394,
+   "storm": "B",
+   "streaks": true,
+   "heap": 50132416
+  },
+  {
+   "geometries": 82,
+   "textures": 63,
+   "programs": 24,
+   "fxTris": 0,
+   "fxRefused": 0,
+   "fxMax": 1394,
+   "storm": "B",
+   "streaks": true,
+   "heap": 55686691
+  },
+  {
+   "geometries": 82,
+   "textures": 63,
+   "programs": 24,
+   "fxTris": 0,
+   "fxRefused": 0,
+   "fxMax": 1394,
+   "storm": "B",
+   "streaks": true,
+   "heap": 56072551
+  },
+  {
+   "geometries": 82,
+   "textures": 63,
+   "programs": 24,
+   "fxTris": 0,
+   "fxRefused": 0,
+   "fxMax": 1394,
+   "storm": "B",
+   "streaks": true,
+   "heap": 49491540
+  },
+  {
+   "geometries": 82,
+   "textures": 63,
+   "programs": 24,
+   "fxTris": 0,
+   "fxRefused": 0,
+   "fxMax": 1394,
+   "storm": "B",
+   "streaks": true,
+   "heap": 62158477
+  }
+ ]
+}

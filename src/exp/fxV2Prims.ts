@@ -40,7 +40,22 @@ const FRAME_UV: readonly (readonly [number, number, number, number])[] = FRAMES.
   return Object.freeze([c * k + pad, 1 - (r + 1) * k + INSET, (c + 1) * k - INSET, 1 - r * k - pad] as const);
 });
 /** camera right / up / forward unit vectors (world), refreshed once per frame by the caller */
-export interface V2Cam { rx: number; ry: number; rz: number; ux: number; uy: number; uz: number; fx: number; fy: number; fz: number; }
+export interface V2Cam {
+  rx: number; ry: number; rz: number; ux: number; uy: number; uz: number; fx: number; fy: number; fz: number;
+  /** optional (REQ-020 r2): the eye, the focal length in CSS px (canvas height / 2 / tan(fov / 2)) and DES-008's screen factor S, so an
+   *  effect can keep its projected size under a DES-007 §8.4.5 pixel cap. Missing = the landscape game camera at 844 x 390, S = 1. */
+  ex?: number; ey?: number; ez?: number; focal?: number; S?: number;
+}
+/** the landscape game camera (view.ts: eye 4.5 m up / 5.5 m behind, looks at 0.15 m / 5 m ahead, fov 48) at 844 x 390 */
+export const GAME_CAM = Object.freeze({ eyeY: 4.5, eyeBack: 5.5, lookY: 0.15, lookAhead: 5, fov: 48, w: 844, h: 390 });
+export const GAME_FOCAL = GAME_CAM.h / 2 / Math.tan((GAME_CAM.fov * Math.PI) / 360);
+/** the world scale k (m per unit of a size that is 1 m across) that makes a thing `extentM` metres across at scale 1 project to at most
+ *  `capPx` CSS px (x S) wherever it is: DES-007 §8.4.5 "reduce the world size when it is nearer to the camera than the cap allows". */
+export function fitScale(cam: V2Cam, x: number, y: number, z: number, capPx: number, extentM: number): number {
+  const f = cam.focal ?? GAME_FOCAL, S = cam.S ?? 1;
+  const depth = cam.ex === undefined ? 8.4 : (x - cam.ex) * cam.fx + (y - (cam.ey ?? 0)) * cam.fy + (z - (cam.ez ?? 0)) * cam.fz;
+  return (capPx * S * Math.max(depth, 1.5)) / (f * extentM);
+}
 
 const s2l = (u: number) => (u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
 /** sRGB hex -> linear RGB (the working space of three.js `Color`), frozen */

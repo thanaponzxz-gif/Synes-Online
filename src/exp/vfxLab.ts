@@ -15,7 +15,7 @@ import { telegraphMaterial } from '../render/fx.ts';
 import { FxV2Batch, loadAtlas, loadKit } from './fxV2.ts';
 import { KIT, KIT_STATE } from './fxV2Kit.ts';
 import { FxV2Core } from './fxV2Core.ts';
-import { V2_TIERS, CONCEPTS, CONCEPT_LOOP, AOE_NAMES, drawConcept, type V2TierId, type AoeVariant, type ConceptId } from './fxV2Concepts.ts';
+import { V2_TIERS, CONCEPTS, CONCEPT_LOOP, AOE_NAMES, drawConcept, drawKitPiece, type V2TierId, type AoeVariant, type ConceptId } from './fxV2Concepts.ts';
 import type { V2Cam } from './fxV2Prims.ts';
 import { TARGET, TX, TZ, GAME, script, type GameFx } from './fxV2Script.ts';
 
@@ -121,13 +121,14 @@ export async function startVfxLab(view: View, Q: URLSearchParams): Promise<void>
   const at = { x: 0, z: 0, top: 1.4, r: 0.45 }, tat = { x: TX, z: TZ, top: 2.0, r: 0.45 };
   const actorAt = (id: number) => (id === world.player.id ? at : id === TARGET ? tat : null);
   const loopLen = () => (scr ? scr.len : CONCEPT_LOOP[fx as ConceptId]);
-  let fxOn = true;
+  let fxOn = true, kitView: { name: string } | null = null;
   const draw = (t: number) => {
     buf.begin(); buf.capTris = V2_TIERS[tier].cap; buf.tex = style === 3 && !!atlas; core.tier = V2_TIERS[tier]; core.aoe = aoe;
     // the camera's vectors in lab space (lab = world turned by PI about y: x and z change sign)
     F.from(view.camera);
     cam.rx = -F.r.x; cam.ry = F.r.y; cam.rz = -F.r.z; cam.ux = -F.u.x; cam.uy = F.u.y; cam.uz = -F.u.z; cam.fx = -F.f.x; cam.fy = F.f.y; cam.fz = -F.f.z;
-    if (fxOn) {
+    if (fxOn && kitView) drawKitPiece(buf, kitView.name, t);
+    else if (fxOn) {
       if (scr) {
         // replay the effect's events from tick 0 (deterministic: any moment can be sought)
         core.reset();
@@ -175,6 +176,10 @@ export async function startVfxLab(view: View, Q: URLSearchParams): Promise<void>
     aoe: (v: AoeVariant) => { aoe = v; sync(); },
     style: (s: 1 | 3) => { setStyle(s); sync(); },
     kit: (on: boolean) => { KIT_STATE.on = on; sync(); },
+    /** contact sheet: show one kit piece alone (null = back to the effects); `soft` picks the soft or the raw ring_flat / star */
+    kitPiece: (name: string | null, soft = true) => { kitView = name ? { name } : null; KIT_STATE.soft = soft; },
+    /** hide / show the training post and the reference warning ring (the contact sheet shows a piece alone) */
+    stage: (on: boolean) => { dummy.visible = on; warn.visible = on; },
     loopLen: () => loopLen(),
     ui: (show: boolean) => document.body.classList.toggle('vl-hide', !show),
     /** freeze the clock and draw exactly loop tick `t` */

@@ -12,7 +12,8 @@ import { PAL, hash01, sat, easeOut, quad, mote, shard, sprite, spriteGround, spr
 import { LIB, emit, pulse, phaseCrossed, type Phase } from './fxV2Lib.ts';
 import { kit, kitFacets } from './fxV2Kit.ts';
 import {
-  V2_TIERS, TIMELINES, nParts, slash, impact, aoeCharge, aoeField, lumenVortex, lotusSigil, signatureBurst, ultAura,
+  V2_TIERS, TIMELINES, slash, impactSpark, impactGround, aoeCharge, aoeField, lumenVortex, lotusSigil, signatureBurst, ultAura, motionStreaks, radialStreaks,
+  SLASH_LIFE, SIG_LIFE, STREAK_LIFE, IMPACT_LIFE,
   type V2Tier, type SlashP, type ImpactP, type AoeP, type AoeVariant, type VortexP,
 } from './fxV2Concepts.ts';
 
@@ -26,15 +27,20 @@ const HALF = (cosHalf: number) => Math.acos(Math.max(-1, Math.min(1, cosHalf)));
  *  The cone is the sim's (cosHalf 0.5); R = 0.72 x the step's sim range (the blade's reach, not the hit range drawn on the ground);
  *  sweep = the clip ticks the blade crosses (DES-007 answers F1: 3..5 / 3..5 / 6..9); intensity 1.0 / 1.2 / 1.5 = DES-022 §4 */
 export const V2_STEPS = [
-  { from: 3, to: 5, life: 3, R: 0.72 * NINJA.combo.steps[0].range, dir: 1, y0: 1.45, y1: 0.6, w: 0.3, body: PAL.lumen, inner: PAL.teal, echo: null, heavy: 0, I: 1.0, impact: 0.8, sparks: 6, arc: 'slash_a' },
-  { from: 3, to: 5, life: 3, R: 0.72 * NINJA.combo.steps[1].range, dir: -1, y0: 0.6, y1: 1.45, w: 0.36, body: PAL.violet, inner: PAL.deep, echo: PAL.lavender, heavy: 0, I: 1.2, impact: 0.9, sparks: 8, arc: 'slash_b' },
-  { from: 6, to: 9, life: 5, R: 0.72 * NINJA.combo.steps[2].range, dir: 1, y0: 1.75, y1: 0.45, w: 0.55, body: PAL.lavender, inner: PAL.violet, echo: PAL.lumen, heavy: 1, I: 1.5, impact: 1.15, sparks: 12, arc: 'slash_c' },
+  { from: 3, to: 5, life: SLASH_LIFE, R: 0.72 * NINJA.combo.steps[0].range, dir: 1, y0: 1.45, y1: 0.6, w: 0.3, body: PAL.lumen, inner: PAL.teal, echo: null, heavy: 0, I: 1.0, arc: 'slash_a' },
+  { from: 3, to: 5, life: SLASH_LIFE, R: 0.72 * NINJA.combo.steps[1].range, dir: -1, y0: 0.6, y1: 1.45, w: 0.36, body: PAL.violet, inner: PAL.deep, echo: PAL.lavender, heavy: 0, I: 1.2, arc: 'slash_b' },
+  { from: 6, to: 9, life: SLASH_LIFE, R: 0.72 * NINJA.combo.steps[2].range, dir: 1, y0: 1.75, y1: 0.45, w: 0.55, body: PAL.lavender, inner: PAL.violet, echo: PAL.lumen, heavy: 1, I: 1.5, arc: 'slash_c' },
 ] as const;
 /** T: how many hit pictures at once (DES-007 §8.4.5 gives 6 Medium / 3 Low for its spark lines; v2 keeps the same, High 8) */
 const MAX_IMPACTS: Record<string, number> = { low: 3, medium: 6, high: 8 };
-/** T: impact size / sparks of each source of a hit */
-const SRC: Record<string, { scale: number; sparks: number }> = {
-  echo_needle: { scale: 0.75, sparks: 5 }, chime_storm: { scale: 0.5, sparks: 3 }, resonant_knot: { scale: 1.2, sparks: 10 }, lumen_loom: { scale: 1.0, sparks: 8 }, shadow_thread: { scale: 0.9, sparks: 6 },
+/** What a hit looks like, by where it came from (DES-007 §8.4.5): the spark group's px cap at S = 1 (18: combo 1 / 2, 24: combo 3, skills, ult) and
+ *  life (3 / 4 ticks), its relative size, the sparks, and the ground reaction (life <= 8 ticks, size in m, crystals only on combo 3).
+ *  Skill 3 and the ult have no ground crystals (DES-007 §3.4). T: team B's values, "ค่าทดลอง รอทีม A". */
+interface HitLook { scale: number; sparks: number; cap: number; life: number; gLife: number; gscale: number; spikes: boolean; }
+const HL = (scale: number, sparks: number, cap: 18 | 24, gLife = 0, gscale = 1, spikes = false): HitLook => ({ scale, sparks, cap, life: cap === 18 ? 3 : 4, gLife, gscale, spikes });
+export const HIT_LOOKS: Readonly<Record<string, HitLook>> = {
+  attack0: HL(0.9, 6, 18), attack1: HL(1.0, 8, 18), attack2: HL(0.9, 10, 24, IMPACT_LIFE, 1.0, true),
+  echo_needle: HL(0.8, 5, 24), chime_storm: HL(0.6, 3, 18), resonant_knot: HL(1.0, 8, 24, IMPACT_LIFE, 1.2), lumen_loom: HL(0.9, 7, 24), lumen_loom_last: HL(1.0, 9, 24, IMPACT_LIFE, 1.3), shadow_thread: HL(0.9, 6, 24),
 };
 
 interface Swing { on: boolean; id: number; step: number; start: number; face: number; fx: number; fz: number; end: number; seed: number; P: SlashP; }
@@ -42,11 +48,18 @@ interface Hit { on: boolean; at: number; target: number; x: number; z: number; k
 interface Dodge { on: boolean; id: number; start: number; end: number; x0: number; z0: number; fx: number; fz: number; n: number; px: Float64Array; pz: Float64Array; pt: Float64Array; seed: number; }
 interface Needle { on: boolean; id: number; born: number; end: number; hit: boolean; dx: number; dz: number; n: number; px: Float64Array; pz: Float64Array; pt: Float64Array; seed: number; }
 const NPTS = 16;
+/** DES-007 §3.4 / DES-023 V3: the ult is gone this many ticks after its last pulse (all layers), skill 3 this many after its hit */
+export const ULT_LAST = SIG_LIFE;
+export const KNOT_LIFE = 8;
 
 export class FxV2Core {
   tier: V2Tier;
   /** skill 2's look (owner order item 4c): A Prismatic Meteor Rain, B Crystal Starfall, C Arcane Storm (same range / life / pulses) */
   aoe: AoeVariant = 'A';
+  /** abstract motion streaks (`&streaks=1`, DES-023 V4): straight light lines behind a dodge and out of the ult, never a figure; off by default */
+  streaks = false;
+  /** QA only: draw just some of the layers (to measure one part of the picture alone) */
+  only: 'all' | 'impact' | 'spark' | 'slash' | 'ult' = 'all';
   /** phase hooks (for audio): collected only when on */
   hooks = false;
   readonly hookQueue: PhaseHook[] = [];
@@ -54,15 +67,15 @@ export class FxV2Core {
   private swings: Swing[] = Array.from({ length: 4 }, () => ({ on: false, id: 0, step: 0, start: 0, face: 0, fx: 0, fz: 1, end: Infinity, seed: 0,
     P: { x: 0, z: 0, face: 0, half: HALF(NINJA.combo.cosHalf), dir: 1, R: 1, y0: 1, y1: 1, w: 0.3, sweep: 2, life: 3, heavy: 0, body: PAL.lumen, inner: PAL.teal, echo: null, seed: 0, intensity: 1 } }));
   private hits: Hit[] = Array.from({ length: 12 }, () => ({ on: false, at: 0, target: 0, x: 0, z: 0, kind: 0, step: 0, crit: false, seed: 0,
-    P: { x: 0, y: 0, z: 0, nx: 0, nz: 1, scale: 1, sparks: 6, crit: false, finisher: false, seed: 0, tx: 0, ty: 0, tz: 0 } }));
+    P: { x: 0, y: 0, z: 0, nx: 0, nz: 1, scale: 1, sparks: 6, crit: false, finisher: false, seed: 0, tx: 0, ty: 0, tz: 0, cap: 18, life: 3, gLife: 0, gscale: 1, spikes: false } }));
   private dodges: Dodge[] = Array.from({ length: 3 }, () => ({ on: false, id: 0, start: 0, end: Infinity, x0: 0, z0: 0, fx: 0, fz: 1, n: 0, px: new Float64Array(12), pz: new Float64Array(12), pt: new Float64Array(12), seed: 0 }));
   private perfects = new Float64Array(3).fill(-1e9);
   private needles: Needle[] = Array.from({ length: 6 }, () => ({ on: false, id: 0, born: 0, end: Infinity, hit: false, dx: 0, dz: 1, n: 0, px: new Float64Array(NPTS), pz: new Float64Array(NPTS), pt: new Float64Array(NPTS), seed: 0 }));
   private needleCast = { on: false, start: 0, x: 0, z: 0, fx: 0, fz: 1 };
   private cast = { on: false, id: 0, start: 0, x: 0, z: 0 };
   private field = { on: false, id: 0, at: 0, P: { x: 0, z: 0, R: NINJA.storm.radius, life: NINJA.storm.life, waves: Array.from({ length: NINJA.storm.pulses }, (_, j) => NINJA.storm.firstPulse + NINJA.storm.every * j), perWave: 3, fall: 8, seed: 0 } as AoeP };
-  private knot = { on: false, id: 0, start: 0, hit: Infinity, cancel: Infinity, x: 0, z: 0, fx: 0, fz: 1, P: { x: 0, z: 0, face: 0, half: HALF(NINJA.knot.cosHalf), dir: 1, R: 0.8 * NINJA.knot.range, y0: 1.5, y1: 0.5, w: 0.9, sweep: 3, life: 7, heavy: 1, body: PAL.lavender, inner: PAL.violet, echo: PAL.lumen, seed: 0, intensity: 1.5, arc: 'slash_c' } as SlashP, V: { x: 0, z: 0, R: 1.7, life: 16, seed: 3, y: 1.4 } as VortexP };
-  private loom = { on: false, id: 0, start: 0, x: 0, z: 0, fx: 0, fz: 1, end: Infinity, pulses: [Infinity, Infinity, Infinity], P: [0, 1, 2].map((i) => ({ x: 0, z: 0, face: 0, half: HALF(NINJA.loom.cosHalf), dir: i === 1 ? -1 : 1, R: 0.8 * NINJA.loom.range, y0: [1.6, 0.5, 1.4][i], y1: [0.5, 1.6, 0.4][i], w: [0.6, 0.6, 0.95][i], sweep: 2, life: [5, 5, 8][i], heavy: i === 2 ? 1 : 0.5, body: [PAL.violet, PAL.lumen, PAL.lavender][i], inner: PAL.deep, echo: [PAL.lumen, PAL.violet, PAL.lumen][i], seed: 0, intensity: [1.2, 1.2, 1.5][i], arc: (['slash_a', 'slash_b', 'slash_c'] as const)[i] } as SlashP)) };
+  private knot = { on: false, id: 0, start: 0, hit: Infinity, cancel: Infinity, x: 0, z: 0, fx: 0, fz: 1, P: { x: 0, z: 0, face: 0, half: HALF(NINJA.knot.cosHalf), dir: 1, R: 0.8 * NINJA.knot.range, y0: 1.5, y1: 0.5, w: 0.9, sweep: 3, life: SLASH_LIFE, heavy: 1, body: PAL.lavender, inner: PAL.violet, echo: PAL.lumen, seed: 0, intensity: 1.5, arc: 'slash_c' } as SlashP, V: { x: 0, z: 0, R: 1.7, life: 16, seed: 3, y: 1.4 } as VortexP };
+  private loom = { on: false, id: 0, start: 0, x: 0, z: 0, fx: 0, fz: 1, end: Infinity, pulses: [Infinity, Infinity, Infinity], P: [0, 1, 2].map((i) => ({ x: 0, z: 0, face: 0, half: HALF(NINJA.loom.cosHalf), dir: i === 1 ? -1 : 1, R: 0.8 * NINJA.loom.range, y0: [1.6, 0.5, 1.4][i], y1: [0.5, 1.6, 0.4][i], w: [0.6, 0.6, 0.95][i], sweep: 2, life: SLASH_LIFE, heavy: i === 2 ? 1 : 0.5, body: [PAL.violet, PAL.lumen, PAL.lavender][i], inner: PAL.deep, echo: [PAL.lumen, PAL.violet, PAL.lumen][i], seed: 0, intensity: [1.2, 1.2, 1.5][i], arc: (['slash_a', 'slash_b', 'slash_c'] as const)[i] } as SlashP)) };
   /** blade samples (t, base xyz, tip xyz) of the current swing: a ring buffer */
   private blades = new Float64Array(24 * 7); private bladeN = 0; private bladeSwing = -1;
   private lastT = -1e9;
@@ -138,10 +151,10 @@ export class FxV2Core {
           if (dup) break;
           const h = this.slot(this.hits, 'at');
           const sw = kind === 'attack' ? this.byId(this.swings, e.sourceActionId ?? -1) : null, step = sw?.step ?? 0;
-          const src = kind === 'attack' ? { scale: V2_STEPS[step].impact, sparks: V2_STEPS[step].sparks } : SRC[kind] ?? { scale: 0.8, sparks: 5 };
           const lp = kind === 'lumen_loom' && e.pulseIndex === NINJA.loom.hits.length - 1;
+          const L = kind === 'attack' ? HIT_LOOKS['attack' + step] : HIT_LOOKS[lp ? 'lumen_loom_last' : kind] ?? HIT_LOOKS.shadow_thread;
           h.on = true; h.at = this.now; h.target = e.target; h.x = e.x; h.z = e.z; h.kind = e.sourceActionId ?? 0; h.step = step; h.crit = !!e.crit; h.seed = this.seedN++;
-          Object.assign(h.P, { scale: src.scale * (lp ? 1.3 : 1), sparks: src.sparks, crit: !!e.crit, finisher: (kind === 'attack' && step === 2) || kind === 'resonant_knot' || lp, seed: h.seed });
+          Object.assign(h.P, { scale: L.scale, sparks: L.sparks, crit: !!e.crit, finisher: (kind === 'attack' && step === 2) || kind === 'resonant_knot' || lp, seed: h.seed, cap: L.cap, life: L.life, gLife: L.gLife, gscale: L.gscale, spikes: L.spikes });
           const l = Math.hypot(playerX - e.x, playerZ - e.z); h.P.nx = l > 1e-6 ? (playerX - e.x) / l : 0; h.P.nz = l > 1e-6 ? (playerZ - e.z) / l : 1;
           break;
         }
@@ -169,7 +182,7 @@ export class FxV2Core {
   blade(t: number, bx: number, by: number, bz: number, px: number, py: number, pz: number) {
     const s = this.byId(this.swings, this.bladeSwing); if (!s) return;
     const st = V2_STEPS[s.step];
-    if (t < s.start + st.from - 1 || t > Math.min(s.end, s.start + st.to + 1)) return;
+    if (t < s.start + st.from - 1 || t > Math.min(s.end, s.start + st.to)) return; // the blade ribbon is recorded until the cut ends (DES-007 §3.4)
     if (this.bladeN >= 24) { this.blades.copyWithin(0, 7); this.bladeN--; }
     const o = this.bladeN * 7; this.blades[o] = t; this.blades[o + 1] = bx; this.blades[o + 2] = by; this.blades[o + 3] = bz; this.blades[o + 4] = px; this.blades[o + 5] = py; this.blades[o + 6] = pz; this.bladeN++;
   }
@@ -192,12 +205,12 @@ export class FxV2Core {
       if (age > f.P.life + 12) f.on = false;
       else { aoeField(s, cam, T, this.aoe, f.P, age); L.field = true; }
     }
-    // ult: the aura while it charges, the lotus sigil under it from the cast to the end
+    // ult: the aura while it charges, the lotus sigil under it from the cast to the end; it fades over the 8 ticks after the last pulse (or after a cancel)
     const lm = this.loom;
-    if (lm.on) {
-      const age = t - lm.start, last = lm.pulses[2], fadeFrom = Math.min(lm.end, last === Infinity ? Infinity : last + 20);
-      const a = t < fadeFrom ? Math.min(1, age / 4) : 1 - sat((t - fadeFrom) / 10);
-      if (a <= 0 && t > fadeFrom) lm.on = false;
+    if (lm.on && this.only !== 'impact' && this.only !== 'spark' && this.only !== 'slash') {
+      const age = t - lm.start, fadeFrom = lm.end;
+      const a = t < fadeFrom ? Math.min(1, age / 4) : 1 - sat((t - fadeFrom) / ULT_LAST);
+      if (a <= 0 && t >= fadeFrom) lm.on = false;
       else {
         L.loom = true;
         lotusSigil(s, T, lm.x, lm.z, NINJA.loom.range, age * 0.02, a);
@@ -211,7 +224,7 @@ export class FxV2Core {
       const age = t - d.start, endAge = d.end === Infinity ? Infinity : t - d.end;
       if (endAge !== Infinity && endAge > 10) { d.on = false; continue; } // still dashing: endAge is Infinity
       L.dodges++;
-      this.drawDodge(s, cam, T, d, age, endAge, me);
+      if (this.only === 'all') this.drawDodge(s, cam, T, d, age, endAge, me);
       this.hook('dodge', 'dodge', d.start, t, d.x0, d.z0);
     }
     for (let i = 0; i < 3; i++) {
@@ -223,9 +236,10 @@ export class FxV2Core {
       this.hook('perfect', 'perfect', this.perfects[i], t, me.x, me.z);
     }
 
-    // ---- skill 3 (resonant knot): the vortex gathers to the player, then the Prismatic Slash on the sim's arc + crystals along it
+    // ---- skill 3 (resonant knot): the vortex gathers to the player, then the Prismatic Slash on the sim's arc. Everything is gone 8 ticks after the
+    // hit (DES-007 §3.4: the cut fades in 8 ticks, no crystals on the ground); the slash itself within 3.
     const kn = this.knot;
-    if (kn.on) {
+    if (kn.on && this.only !== 'impact' && this.only !== 'spark' && this.only !== 'ult') {
       const age = t - kn.start;
       if (kn.hit === Infinity && (t >= kn.cancel || age > NINJA.knot.end + 2)) kn.on = false;
       else {
@@ -233,34 +247,33 @@ export class FxV2Core {
         if (kn.hit === Infinity || t < kn.hit + 2) lumenVortex(s, cam, T, kn.V, Math.min(age, kn.hit === Infinity ? age : kn.hit - kn.start + 2));
         if (kn.hit !== Infinity) {
           const ha = t - kn.hit;
-          if (ha > 24) kn.on = false;
+          if (ha >= KNOT_LIFE) kn.on = false;
           else {
-            slash(s, cam, T, kn.P, ha + kn.P.sweep - 1);
-            // a row of crystals erupting along the cut (the silhouette of this skill: not a ground circle)
             const P = kn.P;
-            for (let i = 0; i < 5; i++) {
-              const u = 0.1 + 0.2 * i, th = P.face + P.dir * (-P.half + 2 * P.half * u), r = P.R * (0.95 + 0.1 * hash01(P.seed, i)), lx = P.x + Math.cos(th) * r, lz = P.z + Math.sin(th) * r;
-              this.spike(s, cam, T, lx, lz, ha - i * 0.6, P.seed + i, 0.7 + 0.3 * hash01(P.seed, i + 9));
-            }
-            pulse(s, cam, LIB.shockwave, P.x, 0.05, P.z, ha, 1.8);
+            slash(s, cam, T, P, ha + P.sweep);
+            pulse(s, cam, LIB.shockwave, P.x, 0.05, P.z, ha, 1.8, 1, 0, KNOT_LIFE);
             if (ha < 3) pulse(s, cam, LIB.flash, P.x + Math.cos(P.face) * 1.2, 1.0, P.z + Math.sin(P.face) * 1.2, ha, 2.2);
           }
         }
         this.hook('skill3', 'knot', kn.start, t, kn.x, kn.z);
       }
     }
-    // ---- ult pulses: a slash across the sim's cone per pulse; the climax (Signature Burst) on the last
-    if (lm.on) {
+    // ---- ult pulses: a slash across the sim's cone per pulse; the climax (Signature Burst) on the last. All of it is gone 8 ticks after the last pulse.
+    if (lm.on && this.only !== 'impact' && this.only !== 'spark' && this.only !== 'slash') {
       for (let i = 0; i < 3; i++) {
         const pt = lm.pulses[i]; if (pt === Infinity || t < pt - 1) continue;
-        slash(s, cam, T, lm.P[i], t - pt + lm.P[i].sweep - 1);
-        pulse(s, cam, LIB.shockwave, lm.x, 0.06, lm.z, t - pt, 1.4 + 0.4 * i);
+        slash(s, cam, T, lm.P[i], t - pt + lm.P[i].sweep);
+        pulse(s, cam, LIB.shockwave, lm.x, 0.06, lm.z, t - pt, 1.4 + 0.4 * i, 1, 0, ULT_LAST);
       }
-      if (lm.pulses[2] !== Infinity) signatureBurst(s, cam, T, lm.x, lm.z, t - lm.pulses[2], lm.start, 20);
+      if (lm.pulses[2] !== Infinity) {
+        const la = t - lm.pulses[2];
+        signatureBurst(s, cam, T, lm.x, lm.z, la, lm.start);
+        if (this.streaks) radialStreaks(s, cam, T, lm.x, lm.z, la, lm.start);
+      }
     }
 
     // ---- basic attacks: the slash (sim cone, the step's look), the blade trail, anticipation of the finisher
-    for (const sw of this.swings) {
+    if (this.only === 'all' || this.only === 'slash') for (const sw of this.swings) {
       if (!sw.on) continue;
       const st = V2_STEPS[sw.step], age = t - sw.start, cut = sw.end !== Infinity && sw.end < sw.start + st.from; // cancelled before the cut: nothing
       if (cut || age > st.to + st.life + 18) { sw.on = false; continue; }
@@ -279,7 +292,7 @@ export class FxV2Core {
     if (nc.on) {
       const age = t - nc.start;
       if (age > NINJA.needle.releaseTick + 1) nc.on = false;
-      else if (age >= 0) {
+      else if (age >= 0 && this.only === 'all') {
         const hx = (me?.x ?? nc.x) + nc.fx * 0.45, hz = (me?.z ?? nc.z) + nc.fz * 0.45, k = sat(age / NINJA.needle.releaseTick);
         if (s.tex) { sprite(s, cam, 'flare_01', hx, 1.1, hz, 0.25 + 0.35 * k, age * 0.2, PAL.lavender, 0.9, 1); sprite(s, cam, 'star_07', hx, 1.1, hz, 0.2 + 0.25 * k, age * 0.15, PAL.white, k, 1); }
         else mote(s, cam, hx, 1.1, hz, 0.06 + 0.08 * k, PAL.white, 0.9, 1);
@@ -291,23 +304,23 @@ export class FxV2Core {
       if (!n.on) continue;
       if (t > n.end + 18) { n.on = false; continue; }
       L.needles++;
-      this.drawNeedle(s, cam, T, n, t);
+      if (this.only === 'all') this.drawNeedle(s, cam, T, n, t);
     }
 
     // ---- hit pictures last (on top): the most important first when there are too many
     let shown = 0;
     const max = MAX_IMPACTS[T.id] ?? 6;
-    for (let pass = 0; pass < 2; pass++) for (const h of this.hits) {
+    if (this.only === 'all' || this.only === 'impact' || this.only === 'spark') for (let pass = 0; pass < 2; pass++) for (const h of this.hits) {
       if (!h.on) continue;
       const age = t - h.at;
-      if (age > 16) { h.on = false; continue; }
+      if (age > IMPACT_LIFE) { h.on = false; continue; }
       if (age < 0 || (pass === 0) !== (h.crit || h.P.finisher)) continue; // crits and finishers first
       if (shown >= max) continue;
       const p = at(h.target), P = h.P;
       const cx = p?.x ?? h.x, cz = p?.z ?? h.z, R = (p?.r ?? 0.45) * 0.85, top = p?.top ?? 1.4;
       P.tx = cx; P.tz = cz; P.ty = Math.min(1.6, Math.max(0.4, top * 0.55));
       P.x = cx + P.nx * R; P.z = cz + P.nz * R; P.y = Math.min(1.0, Math.max(0.35, 0.55 * top));
-      impact(s, cam, T, P, age);
+      impactSpark(s, cam, T, P, age); if (this.only !== 'spark') impactGround(s, cam, T, P, age);
       shown++; L.hits++;
     }
     this.lastT = t;
@@ -320,10 +333,11 @@ export class FxV2Core {
     if (s.tex) { sprite(s, cam, 'flare_01', hx, 1.25, hz, 0.2 + 0.4 * k, age * 0.3, PAL.lavender, 0.5 + 0.5 * k, 1); spriteGround(s, 'circle_02', sw.P.x, 0.06, sw.P.z, 1.1 - 0.5 * k, 0, PAL.lavender, 0.6 * k, 0.7); }
     emit(s, cam, T, X_GATHER, hx, 1.25, hz, 0, 0, age, sw.seed);
   }
-  /** the energy trail: the blade's own samples (Seyrin's sockets) as a 3-layer ribbon, gone within 3 ticks (DES-007 §3.4);
-   *  a body with no sockets (the placeholder, the lab dummy) gets a sweep from the chest to the slash's arc instead */
+  /** the energy trail: the blade's own samples (Seyrin's sockets) as a 3-layer ribbon, gone within 3 ticks of the cut's end (DES-007 §3.4):
+   *  samples stop at the cut's end (`to`) and each fades over 3 ticks; a body with no sockets (the placeholder, the lab dummy) gets a sweep
+   *  from the chest to the slash's arc instead, each piece fading 3 ticks after its own moment */
   private trail(s: V2Sink, cam: V2Cam, T: V2Tier, sw: Swing, st: (typeof V2_STEPS)[number], t: number, age: number) {
-    const B = this.blades, fade = 3;
+    const B = this.blades, fade = SLASH_LIFE;
     if (this.bladeSwing === sw.id && this.bladeN >= 2) {
       for (let i = 0; i + 1 < this.bladeN; i++) {
         const a = i * 7, b = a + 7, fa = sat(1 - (t - B[a]) / fade), fb = sat(1 - (t - B[b]) / fade);
@@ -333,12 +347,12 @@ export class FxV2Core {
       }
       return;
     }
-    // synthetic: a fan of the chest-to-arc line over the sweep window, fading 3 ticks after
+    // synthetic: a fan of the chest-to-arc line over the sweep window
     const P = sw.P, n = 6;
     for (let i = 0; i < n; i++) {
       const ta = st.from + ((st.to - st.from) * i) / n, tb = st.from + ((st.to - st.from) * (i + 1)) / n;
       if (age < tb) break;
-      const fa = sat(1 - (age - ta) / (fade + (st.to - st.from))), fb = sat(1 - (age - tb) / (fade + (st.to - st.from)));
+      const fa = sat(1 - (age - ta) / fade), fb = sat(1 - (age - tb) / fade);
       if (fa <= 0 && fb <= 0) continue;
       const ua = i / n, ub = (i + 1) / n, tha = P.face + P.dir * (-P.half + 2 * P.half * ua), thb = P.face + P.dir * (-P.half + 2 * P.half * ub);
       const ya = P.y0 + (P.y1 - P.y0) * ua, yb = P.y0 + (P.y1 - P.y0) * ub, r0 = 0.35, r1 = P.R * 0.92;
@@ -378,6 +392,11 @@ export class FxV2Core {
     }
     // dissipation: motes lifting from the path
     if (d.n > 1) emit(s, cam, T, LIB.dissipate, d.px[d.n - 1], 0.1, d.pz[d.n - 1], 0, 0, age - 4, d.seed + 1, 0.6, fadeK, 4);
+    // `&streaks=1`: abstract speed lines left along the path (straight lines, scattered: not a figure), each gone STREAK_LIFE ticks after it was left
+    if (this.streaks && d.n > 1) {
+      const dx = d.px[d.n - 1] - d.px[0], dz = d.pz[d.n - 1] - d.pz[0], l = Math.hypot(dx, dz) || 1;
+      for (let j = 1; j < d.n; j += 3) motionStreaks(s, cam, T, d.px[j], d.pz[j], dx / l, dz / l, age - (d.pt[j] - d.start), d.seed + j * 13, 1);
+    }
   }
   private drawNeedle(s: V2Sink, cam: V2Cam, T: V2Tier, n: Needle, t: number) {
     const y = 1.0, last = n.n - 1, alive = t <= n.end;

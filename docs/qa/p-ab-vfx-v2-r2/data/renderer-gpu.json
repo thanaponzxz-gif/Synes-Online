@@ -1,0 +1,9 @@
+{
+ "profile": "gpu",
+ "args": [
+  "--ignore-gpu-blocklist",
+  "--enable-precise-memory-info"
+ ],
+ "UNMASKED_RENDERER_WEBGL": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "isReal": true
+}

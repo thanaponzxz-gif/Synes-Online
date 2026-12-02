@@ -8,8 +8,10 @@
 // One batch for everything: position + RGBA colour + uv; premultiplied blending (src One, dst OneMinusSrcAlpha) so a vertex can be
 // normal-blended (alpha) or additive light in the same draw call. Plain shapes sample the atlas' white patch.
 // Cap: V2_TIERS[tier].cap triangles (Low 1400 / Medium 2800 / High 3600, ค่าทดลอง รอทีม A), this batch's own; the buffer is
-// allocated once at the High size. Flags: &storm=A|B|C (skill 2 look), &fxstyle=1, &afterimage=1 (DES-007 §3.4 conflict, opt-in),
-// &fxhooks=1 (timeline phase events for audio).
+// allocated once at the High size. Flags: &storm=A|B|C (skill 2 look; A, Prismatic Meteor Rain, is the default: DES-023 V2), &fxstyle=1,
+// &streaks=1 (abstract motion streaks, opt-in; the humanoid afterimage of round 1 is removed: DES-023 V4), &fxhooks=1 (timeline phase
+// events for audio). Whose look it is (DES-023 V10): the Prismatic Flow identity is Seyrin's. A KayKit body keeps the REQ-016 effects
+// it had (the layered-fx batch, kept for it here); v2 draws nothing for it.
 import {
   Box3, BufferAttribute, BufferGeometry, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, AddEquation, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial,
   TextureLoader, NoColorSpace, Vector3, type Object3D, type Scene, type Texture,
@@ -22,7 +24,7 @@ import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { WHITE_U, WHITE_V, PAL, type RGB, type V2Sink, type V2Cam } from './fxV2Prims.ts';
 import { V2_TIERS, type V2TierId, type AoeVariant } from './fxV2Concepts.ts';
 import { FxV2Core, type PhaseHook } from './fxV2Core.ts';
-import { KIT, KIT_FILES, type KitMesh } from './fxV2Kit.ts';
+import { KIT, KIT_FILES, buildSoftKit, type KitMesh } from './fxV2Kit.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const ATLAS_URL = './assets/exp/fx/vfx_prismatic_atlas_v01.png';
@@ -111,73 +113,33 @@ export async function loadKit(dir = './assets/exp/fx/kit/'): Promise<number> {
       ok++;
     } catch (err) { console.warn('fx-v2: kit piece not loaded', file, err); }
   }));
+  buildSoftKit(); // ring_flat / star -> the soft-edge versions (DES-023 V9)
   return ok;
 }
 
-// ------------------------------------------------------------------ afterimage (opt-in `&afterimage=1`)
-// DES-007 §3.4 forbids a copy of the whole character and "vanishing to show invulnerability"; owner P0 order (d) asks for
-// afterimages in the ult. This is the cheapest form: no mesh clone, no skinned copy, +0 draw calls. The world positions of the
-// body's bones (or, with no skeleton, three points up the placeholder) are kept every 2 ticks while dodging / during the ult's
-// pulses, and drawn as soft violet strokes fading over 8 ticks in the same batch. Listed as a conflict for team A.
-class Ghosts {
-  private segs = new Float32Array(4 * 28 * 6); private n = new Int32Array(4); private at = new Float64Array(4).fill(-1e9); private next = 0;
-  private bones = new WeakMap<Object3D, Object3D[]>(); private v = new Vector3(); private w = new Vector3();
-  last = -1e9;
-  capture(root: Object3D | null, t: number, px: number, pz: number, top: number) {
-    const g = this.next; this.next = (this.next + 1) % 4; this.at[g] = t; this.last = t;
-    let k = 0; const S = this.segs, o = g * 28 * 6;
-    let list = root ? this.bones.get(root) : undefined;
-    if (root && !list) { list = []; root.traverse((b) => { if ((b as { isBone?: boolean }).isBone && b.parent && (b.parent as { isBone?: boolean }).isBone) list!.push(b); }); this.bones.set(root, list); }
-    if (list && list.length) {
-      for (const b of list) {
-        if (k >= 28) break;
-        b.getWorldPosition(this.v); b.parent!.getWorldPosition(this.w);
-        const d = this.v.distanceTo(this.w); if (d < 0.05 || d > 0.8) continue;
-        S.set([this.w.x, this.w.y, this.w.z, this.v.x, this.v.y, this.v.z], o + k * 6); k++;
-      }
-    }
-    if (k === 0) { // no skeleton (the placeholder): legs, body, head as three strokes
-      const h = Math.max(1.2, top);
-      S.set([px, 0.1, pz, px, h * 0.45, pz], o); S.set([px, h * 0.45, pz, px, h * 0.78, pz], o + 6); S.set([px, h * 0.8, pz, px, h * 0.98, pz], o + 12); k = 3;
-    }
-    this.n[g] = k;
-  }
-  draw(s: V2Sink, cam: V2Cam, t: number) {
-    for (let g = 0; g < 4; g++) {
-      const age = t - this.at[g]; if (age < 0 || age > 8) continue;
-      const a = 0.42 * (1 - age / 8), o = g * 28 * 6, S = this.segs;
-      for (let i = 0; i < this.n[g]; i++) {
-        const j = o + i * 6, ax = S[j], ay = S[j + 1], az = S[j + 2], bx = S[j + 3], by = S[j + 4], bz = S[j + 5];
-        let dx = bx - ax, dy = by - ay, dz = bz - az; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
-        let sx = dy * cam.fz - dz * cam.fy, sy = dz * cam.fx - dx * cam.fz, sz = dx * cam.fy - dy * cam.fx; const sl = Math.hypot(sx, sy, sz) || 1;
-        const w = 0.07; sx = (sx / sl) * w; sy = (sy / sl) * w; sz = (sz / sl) * w;
-        if (!s.room(4)) return;
-        // centre bright (lavender light), edges clear
-        s.v(ax - sx, ay - sy, az - sz, PAL.violet, 0, 0.6); s.v(bx - sx, by - sy, bz - sz, PAL.violet, 0, 0.6); s.v(bx, by, bz, PAL.lavender, a, 0.6);
-        s.v(ax - sx, ay - sy, az - sz, PAL.violet, 0, 0.6); s.v(bx, by, bz, PAL.lavender, a, 0.6); s.v(ax, ay, az, PAL.lavender, a, 0.6);
-        s.v(ax, ay, az, PAL.lavender, a, 0.6); s.v(bx, by, bz, PAL.lavender, a, 0.6); s.v(bx + sx, by + sy, bz + sz, PAL.violet, 0, 0.6);
-        s.v(ax, ay, az, PAL.lavender, a, 0.6); s.v(bx + sx, by + sy, bz + sz, PAL.violet, 0, 0.6); s.v(ax + sx, ay + sy, az + sz, PAL.violet, 0, 0.6);
-      }
-    }
-  }
-}
-
-export interface FxV2Options { aoe: AoeVariant; style: 1 | 3; afterimage: boolean; hooks: boolean; kit: boolean; }
+export interface FxV2Options { aoe: AoeVariant; style: 1 | 3; streaks: boolean; hooks: boolean; kit: boolean; }
+/** A Prismatic Meteor Rain is the default storm (DES-023 V2); `&storm=B|C` still picks the others. There is no `afterimage` option any more (DES-023 V4). */
+export const DEFAULT_STORM: AoeVariant = 'A';
 export const optionsFrom = (Q: URLSearchParams): FxV2Options => ({
-  aoe: (['A', 'B', 'C'] as const).find((v) => v === (Q.get('storm') ?? '').toUpperCase()) ?? 'A',
-  style: Q.get('fxstyle') === '1' ? 1 : 3, afterimage: Q.get('afterimage') === '1', hooks: Q.get('fxhooks') === '1', kit: Q.get('fxkit') !== '0',
+  aoe: (['A', 'B', 'C'] as const).find((v) => v === (Q.get('storm') ?? '').toUpperCase()) ?? DEFAULT_STORM,
+  style: Q.get('fxstyle') === '1' ? 1 : 3, streaks: Q.get('streaks') === '1', hooks: Q.get('fxhooks') === '1', kit: Q.get('fxkit') !== '0',
 });
+/** DES-023 V10: the Prismatic Flow look is Seyrin's. `SeyrinHero.look()` is a KayKit adventurer's id, or null for Seyrin (and the placeholder
+ *  that stands in for her): only that gets v2. A KayKit body keeps its REQ-016 effects; whether it may share the look later is team A's call. */
+export const isSeyrinLook = (look: string | null | undefined) => !look;
 
-export async function withFxV2(view: View, inner: SeyrinHero, opt: FxV2Options): Promise<SeyrinHero> {
+export async function withFxV2(view: View, hero: SeyrinHero, opt: FxV2Options): Promise<SeyrinHero> {
   const [atlas] = await Promise.all([opt.style === 3 ? loadAtlas() : null, opt.kit ? loadKit() : 0]);
+  // KayKit bodies keep the REQ-016 layered effects (DES-023 V10); the layered batch is hidden whenever Seyrin is on screen and v2 draws instead
+  const inner = (await import('./vfxLayered.ts')).withLayeredFx(view, hero);
+  const layeredMesh = view.scene.getObjectByName('layered-fx') ?? null;
   const tierOf = (): V2TierId => view.q.tier;
   const buf = new FxV2Batch(view.scene, V2_TIERS.high.cap, 4, atlas);
   const core = new FxV2Core(V2_TIERS[tierOf()]);
-  core.aoe = opt.aoe; core.hooks = opt.hooks;
-  const ghosts = opt.afterimage ? new Ghosts() : null;
-  const F = new Facing(), cam: V2Cam = { rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, fx: 0, fy: 0, fz: -1 };
+  core.aoe = opt.aoe; core.hooks = opt.hooks; core.streaks = opt.streaks;
+  const F = new Facing(), cam: V2Cam = { rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, fx: 0, fy: 0, fz: -1, ex: 0, ey: 4.5, ez: 5.5, focal: 438, S: 1 };
   const box = new Box3(), a = new Vector3(), b = new Vector3(), at = { x: 0, z: 0, top: 0, r: 0 }, tops = new WeakMap<Object3D, number>();
-  let world: World | null = null, t = 0, on = true, dodging = false;
+  let world: World | null = null, t = 0, on = true, dodging = false, seyrinOn = true;
   const hookListeners: ((h: PhaseHook) => void)[] = [];
   const actorAt = (id: number) => {
     const m = view.actorModel(id), root = m?.parent;
@@ -193,17 +155,17 @@ export async function withFxV2(view: View, inner: SeyrinHero, opt: FxV2Options):
   view.scene.onBeforeRender = (...args) => {
     before.apply(view.scene, args);
     buf.begin();
-    if (world && on) {
+    seyrinOn = isSeyrinLook(inner.look?.());
+    if (layeredMesh && seyrinOn) layeredMesh.visible = false; // v2 draws Seyrin's effects; the layered batch only dresses a KayKit body
+    if (world && on && seyrinOn) {
       core.tier = V2_TIERS[tierOf()]; buf.capTris = core.tier.cap; buf.tex = !!atlas;
       F.from(view.camera);
       cam.rx = F.r.x; cam.ry = F.r.y; cam.rz = F.r.z; cam.ux = F.u.x; cam.uy = F.u.y; cam.uz = F.u.z; cam.fx = F.f.x; cam.fy = F.f.y; cam.fz = F.f.z;
+      const cv = view.renderer.domElement, ch = cv.clientHeight || 390, cw = cv.clientWidth || 844;
+      cam.ex = view.camera.position.x; cam.ey = view.camera.position.y; cam.ez = view.camera.position.z;
+      cam.focal = ch / 2 / Math.tan((view.camera.fov * Math.PI) / 360); cam.S = Math.min(1.25, Math.max(0.85, Math.min(cw / 844, ch / 390))); // DES-008 §3
       const sockets = inner.blade?.();
       if (sockets) { sockets[0].getWorldPosition(a); sockets[1].getWorldPosition(b); core.blade(t, a.x, a.y, a.z, b.x, b.y, b.z); }
-      if (ghosts) {
-        const nw = world as unknown as NinjaWorld, ult = nw.ns.action?.kind === 'lumen_loom';
-        if ((dodging || ult) && t - ghosts.last >= 2) { const p = actorAt(world.player.id), m = view.playerModel(world); ghosts.capture(m?.parent ?? null, t, p?.x ?? world.player.x, p?.z ?? world.player.z, p?.top ?? 1.4); }
-        ghosts.draw(buf, cam, t);
-      }
       core.draw(buf, t, cam, actorAt, world.player);
       if (core.hookQueue.length) {
         for (const h of core.hookQueue) { for (const l of hookListeners) l(h); dispatchEvent(new CustomEvent('synes-fx-phase', { detail: h })); }
@@ -215,7 +177,7 @@ export async function withFxV2(view: View, inner: SeyrinHero, opt: FxV2Options):
   };
   const stats = { tris: 0, maxTris: 0, refused: 0 };
   (window as unknown as Record<string, unknown>).__fxV2 = {
-    snapshot: () => ({ kit: Object.keys(KIT).length, tris: stats.tris, maxTris: stats.maxTris, refused: stats.refused, cap: buf.capTris, tier: core.tier.id, atlas: !!atlas, style: opt.style, aoe: core.aoe, afterimage: !!ghosts, last: { ...core.last }, visible: buf.mesh.visible }),
+    snapshot: () => ({ kit: Object.keys(KIT).length, tris: stats.tris, maxTris: stats.maxTris, refused: stats.refused, cap: buf.capTris, tier: core.tier.id, atlas: !!atlas, style: opt.style, aoe: core.aoe, streaks: core.streaks, seyrin: seyrinOn, look: inner.look?.() ?? null, last: { ...core.last }, visible: buf.mesh.visible }),
     /** QA: draw calls / triangles of this very frame with and without the v2 batch */
     calls: () => {
       const r = view.renderer, was = on, n = () => { r.render(view.scene, view.camera); return { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs?.length ?? 0, textures: r.info.memory.textures }; };
@@ -224,6 +186,9 @@ export async function withFxV2(view: View, inner: SeyrinHero, opt: FxV2Options):
     },
     set: (v: boolean) => { on = v; },
     aoe: (v: AoeVariant) => { core.aoe = v; },
+    streaks: (v: boolean) => { core.streaks = v; },
+    /** QA: draw only one part of the picture (the hit pictures, the slashes, or the skill 3 / ult layers), to measure it alone */
+    only: (v: 'all' | 'impact' | 'spark' | 'slash' | 'ult') => { core.only = v; },
     resetStats: () => { stats.maxTris = 0; stats.refused = 0; },
     set hooks(v: boolean) { core.hooks = v; },
     onPhase: (fn: (h: PhaseHook) => void) => { hookListeners.push(fn); core.hooks = true; },

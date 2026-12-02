@@ -10,15 +10,71 @@ export interface KitMesh { /** vertices (3 per triangle) */ n: number; p: Float3
 export const KIT_FILES = {
   slash_a: 'fx_slash_arc_a', slash_b: 'fx_slash_arc_b', slash_c: 'fx_slash_arc_c', meteor: 'fx_meteor_crystal', ring_wall: 'fx_ring_wall',
   rune_ring: 'fx_ground_rune_ring_segments', pillar: 'fx_light_pillar', vortex: 'fx_vortex_spiral', shard_a: 'fx_crystal_shard_a', shard_b: 'fx_crystal_shard_b',
+  /** REQ-020 r2 (DES-023 V9): the two pieces whose edge was hard in the kit (boundary alpha 0.35 / a flat quad): loaded raw, the batch
+   *  makes the soft versions (`ring_soft`, `star_soft`) from them: a vertex alpha falloff, no texture and no shader */
+  ring_flat: 'fx_ring_flat', star: 'fx_star_quad_cross',
 } as const;
+/** kit pieces that are NOT used on purpose: `afterimage_plane` stays disabled (DES-023 V4 / V9: a flat copy of a character is prohibited;
+ *  abstract motion streaks are a separate flag), the rest has no use yet (listed on the contact sheet) */
+export const KIT_DISABLED = ['fx_afterimage_plane'] as const;
 export type KitName = keyof typeof KIT_FILES;
 /** loaded meshes; rune_ring also has its 8 children as rune_ring_0..7 */
 export const KIT: Partial<Record<string, KitMesh>> = {};
 export const kitReady = () => Object.keys(KIT).length > 0;
-/** `&fxkit=0` / the lab's switch: draw the geometric fallbacks even when the kit is loaded (before / after of the kit itself) */
-export const KIT_STATE = { on: true };
+/** `&fxkit=0` / the lab's switch: draw the geometric fallbacks even when the kit is loaded (before / after of the kit itself).
+ *  `soft` = the soft-edge versions of ring_flat / star (DES-023 V9); off = the raw kit pieces, for the before / after sheet */
+export const KIT_STATE = { on: true, soft: true };
 /** a loaded kit mesh, or undefined (not loaded / switched off) */
 export const kit = (name: string): KitMesh | undefined => (KIT_STATE.on ? KIT[name] : undefined);
+/** ring_flat / star: the soft version (a vertex-alpha falloff) or, with the lab's switch off, the raw piece with its hard edge */
+export const kitSoft = (which: 'ring' | 'ring_s' | 'star'): KitMesh | undefined => (KIT_STATE.on ? (KIT_STATE.soft ? KIT[which === 'ring_s' ? 'ring_soft_s' : which + '_soft'] : KIT[which === 'star' ? 'star' : 'ring_flat']) : undefined);
+
+/** a soft ring from the raw fx_ring_flat (a 0.8..1 m band, one row of 48 segments, alpha 0.35 on both edges = a hard edge): read its inner /
+ *  outer radius, rebuild it as `segs` segments in 2 bands (3 rows) whose middle row is alpha 1 and whose edges are 0. U = around, V = across.
+ *  The piece lies in the x-z plane (glTF y up). 4 * segs triangles. */
+export function softRing(raw: KitMesh, segs = 24): KitMesh {
+  let r0 = Infinity, r1 = 0;
+  for (let i = 0; i < raw.n; i++) { const r = Math.hypot(raw.p[i * 3], raw.p[i * 3 + 2]); if (r < r0) r0 = r; if (r > r1) r1 = r; }
+  if (!(r1 > r0)) { r0 = 0.8; r1 = 1; }
+  const rm = (r0 + r1) / 2, rows = [r0, rm, r1], al = [0, 1, 0], n = segs * 2 * 2 * 3;
+  const p = new Float32Array(n * 3), a = new Float32Array(n), u = new Float32Array(n), v = new Float32Array(n);
+  let o = 0;
+  const put = (th: number, row: number, uu: number) => { p[o * 3] = Math.cos(th) * rows[row]; p[o * 3 + 1] = 0; p[o * 3 + 2] = Math.sin(th) * rows[row]; a[o] = al[row]; u[o] = uu; v[o] = row / 2; o++; };
+  for (let i = 0; i < segs; i++) {
+    const t0 = (i / segs) * Math.PI * 2, t1 = ((i + 1) / segs) * Math.PI * 2, u0 = i / segs, u1 = (i + 1) / segs;
+    for (let b = 0; b < 2; b++) { put(t0, b, u0); put(t1, b, u1); put(t1, b + 1, u1); put(t0, b, u0); put(t1, b + 1, u1); put(t0, b + 1, u0); }
+  }
+  return { n, p, a, u, v };
+}
+/** a soft star from the raw fx_star_quad_cross (two upright 1 x 1 m quads crossing at 90 degrees, a flat quad = a hard edge): each quad becomes
+ *  a fan of 4 triangles around its centre, alpha 1 at the centre and 0 on the quad's edge, so it fades out toward the rim. 8 triangles. */
+export function softStar(raw: KitMesh): KitMesh {
+  // the raw piece = 4 triangles = 2 upright quads; group the corners by the plane they lie in (x constant, or z constant)
+  const groups = new Map<string, number[][]>();
+  for (let t = 0; t + 2 < raw.n; t += 3) {
+    const q = [0, 1, 2].map((j) => [raw.p[(t + j) * 3], raw.p[(t + j) * 3 + 1], raw.p[(t + j) * 3 + 2]]);
+    const key = q.every((e) => Math.abs(e[0] - q[0][0]) < 1e-5) ? 'x' + q[0][0].toFixed(4) : q.every((e) => Math.abs(e[2] - q[0][2]) < 1e-5) ? 'z' + q[0][2].toFixed(4) : 'o';
+    const g = groups.get(key) ?? groups.set(key, []).get(key)!;
+    for (const e of q) if (!g.some((f) => Math.hypot(f[0] - e[0], f[1] - e[1], f[2] - e[2]) < 1e-5)) g.push(e);
+  }
+  const quads: { c: number[]; v: number[][] }[] = [];
+  for (const [key, pts] of groups) {
+    if (pts.length !== 4) continue;
+    const c = [0, 1, 2].map((k) => pts.reduce((m, e) => m + e[k], 0) / 4), ui = key[0] === 'x' ? 2 : 0;
+    pts.sort((m, q) => Math.atan2(m[1] - c[1], m[ui] - c[ui]) - Math.atan2(q[1] - c[1], q[ui] - c[ui]));
+    quads.push({ c, v: pts });
+  }
+  const n = quads.length * 4 * 3, p = new Float32Array(n * 3), a = new Float32Array(n), u = new Float32Array(n), v = new Float32Array(n);
+  let o = 0;
+  const put = (q: number[], al: number, uu: number, vv: number) => { p[o * 3] = q[0]; p[o * 3 + 1] = q[1]; p[o * 3 + 2] = q[2]; a[o] = al; u[o] = uu; v[o] = vv; o++; };
+  for (const q of quads) for (let i = 0; i < 4; i++) { put(q.c, 1, 0.5, 0.5); put(q.v[i], 0, i / 4, 0); put(q.v[(i + 1) % 4], 0, (i + 1) / 4, 0); }
+  return { n: o, p: p.subarray(0, o * 3), a: a.subarray(0, o), u: u.subarray(0, o), v: v.subarray(0, o) };
+}
+/** build the soft pieces once the raw ones are loaded (idempotent) */
+export function buildSoftKit() {
+  if (KIT.ring_flat) { KIT.ring_soft = softRing(KIT.ring_flat); KIT.ring_soft_s = softRing(KIT.ring_flat, 12); } // _s: a 12-segment ring (48 triangles) for small ripples
+  if (KIT.star) { const m = softStar(KIT.star); if (m.n) KIT.star_soft = m; }
+}
 
 /** the window of U that shows (soft both ends): u0..u1 */
 const win = (u: number, u0: number, u1: number, soft: number) => sat((u - u0) / soft + 0.5) * sat((u1 - u) / soft + 0.5);

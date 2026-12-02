@@ -6,11 +6,11 @@
 // Math.random or the sim: a picture of (parameters, age) only.
 import {
   PAL, prism, hash01, sat, easeOut, star, glow, mote, streak, shard, petal, ring, disc, polar, crescent, crescentRim, arcPoint, hoop, quad,
-  sprite, spritePlane, spriteStreak, spriteGround,
+  sprite, spritePlane, spriteStreak, spriteGround, fitScale, GAME_FOCAL,
   type RGB, type V2Sink, type V2Cam,
 } from './fxV2Prims.ts';
 import { LIB, emit, pulse, type Timeline, type Emit, type Pulse } from './fxV2Lib.ts';
-import { kit, kitArc, kitStamp, kitFacets } from './fxV2Kit.ts';
+import { KIT, kit, kitSoft, kitArc, kitStamp, kitFacets } from './fxV2Kit.ts';
 
 export type V2TierId = 'low' | 'medium' | 'high';
 /** one quality tier of v2. cap = the v2 batch's triangle ceiling for this tier (its own documented cap; no existing cap is raised);
@@ -30,7 +30,7 @@ const X = {
   chargeMotes: { ...LIB.dissipate, dir: 'in', shape: 'ring', radius: 1.6, speed: [0.06, 0.09], rise: 0.04, life: [8, 10], spread: 4, count: 10 } as Emit,
   mist: { ...LIB.smoke, count: 6, radius: 3.6, life: [24, 32], spread: 66, size: [0.5, 1.0], alpha: 0.14, color: ['hi', 'violet'], add: 0.5 } as Emit,
   skyStars: { ...LIB.twinkle, count: 10, radius: 3.2, shape: 'disc', life: [10, 16], spread: 76, size: [0.16, 0.04] } as Emit,
-  fieldEnd: { ...LIB.dissipate, radius: 3.8, count: 14 } as Emit,
+  fieldEnd: { ...LIB.dissipate, radius: 3.0, count: 14 } as Emit,
   ultShards: { ...LIB.crystals, count: 12, dir: 'out', speed: [0.12, 0.18], rise: 0.08, size: [0.22, 0.14] } as Emit,
   ultWave1: { ...LIB.shockwave, life: 12, size: [0.4, 3.6] } as Pulse,
   ultWave2: { ...LIB.shockwave, life: 12, size: [0.4, 3.2], color: ['lavender', 'violet'] } as Pulse,
@@ -39,6 +39,8 @@ const X = {
   ultSmoke: { ...LIB.smoke, count: 5, radius: 1.2 } as Emit,
   auraMotes: { ...LIB.dissipate, dir: 'in', shape: 'ring', radius: 1.4, speed: [0.05, 0.08], rise: 0.06, count: 12, spread: 4, life: [6, 9] } as Emit,
   auraStars: { ...LIB.twinkle, radius: 0.6, count: 6, spread: 9 } as Emit,
+  /** the slash's smoke: short wisps (DES-007 §3.4: the smoke of a cut is gone with it) */
+  slashSmoke: { ...LIB.smoke, life: [2, 3], spread: 0, fadeIn: 0.1, fadeOut: 0.3 } as Emit,
 } as const;
 const TAU = Math.PI * 2;
 
@@ -67,92 +69,125 @@ export interface SlashP {
   /** the CX-V kit arc used for the body when the kit is loaded (a 120 / b 160 / c 200 deg profile, bent onto the sim's cone) */
   arc?: 'slash_a' | 'slash_b' | 'slash_c';
 }
+/** DES-007 §3.4 / DES-023 V3: every layer of a slash (the trail ribbon, the arc, the bright core, the smoke, the sparks and shards) is gone this
+ *  many ticks after the cut ends (the tick the blade reaches the far edge: 5 / 5 / 9 of the action, the pulse for skill 3 and the ult) */
+export const SLASH_LIFE = 3;
+/** DES-023 V6: what the step's intensity (1.0 / 1.2 / 1.5) multiplies, and only this: the brightness of the edge and the core (`bright`), the
+ *  emphasis of the shape (the rim's width, the textured arc's weight) and the spark variation (how many). It never multiplies the radius, the
+ *  width of the band, the cone, the sweep or any size of the hit picture, and it has nothing to do with the hitbox or the damage. */
+export const intensityGain = (I: number) => ({ bright: Math.min(1.25, 0.75 + 0.25 * I), rim: Math.sqrt(I), emphasis: Math.min(1.15, I), sparks: I });
 export function slash(s: V2Sink, cam: V2Cam, T: V2Tier, p: SlashP, age: number) {
   if (age < -1) return;
-  const f = sat((age - p.sweep) / p.life);
+  const life = Math.min(p.life, SLASH_LIFE), f = sat((age - p.sweep) / life);
   if (f >= 1) return;
   const head = age <= p.sweep ? easeOut(sat((age + 1) / (p.sweep + 1))) : 1;
   const tail = age <= p.sweep ? Math.max(0, head - 0.85) : Math.min(0.97, 0.15 + f * 0.85);
-  const a = Math.pow(1 - f, 1.2), R = p.R + 0.3 * f, w = p.w * (1 - 0.45 * f), I = p.intensity, segs = T.segs;
+  const G = intensityGain(p.intensity), a = Math.pow(1 - f, 1.2), R = p.R + 0.3 * f, w = p.w * (1 - 0.45 * f), segs = T.segs;
   // 1. under-layer: a wide soft deep-violet band for contrast on the pale ground (not on Low)
-  if (T.ground) crescent(s, p.x, p.z, p.face, p.half, p.dir, R + 0.04, p.y0 - 0.04, p.y1 - 0.04, w * 1.6, tail, head, PAL.deep, 0, PAL.deep, 0.3 * a * T.glow * I, segs, 0);
+  if (T.ground) crescent(s, p.x, p.z, p.face, p.half, p.dir, R + 0.04, p.y0 - 0.04, p.y1 - 0.04, w * 1.6, tail, head, PAL.deep, 0, PAL.deep, 0.3 * a * T.glow * G.bright, segs, 0);
   // 2. the body: inner colour soft, outer colour strong, a little light added (the kit arc's feathered band when loaded)
   const km = kit(p.arc ?? 'slash_a');
-  if (km) { kitArc(s, km, p.x, p.z, p.face, p.half, p.dir, R - w * 0.3, p.y0 - 0.03, p.y1 - 0.03, w * 1.1, tail, head, p.inner, 0.55 * a, 0.1); kitArc(s, km, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, w * 0.8, tail, head, p.body, 0.95 * a, 0.3); }
-  else crescent(s, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, w, tail, head, p.inner, 0.35, p.body, 0.9 * a, segs, 0.2);
+  if (km) { kitArc(s, km, p.x, p.z, p.face, p.half, p.dir, R - w * 0.3, p.y0 - 0.03, p.y1 - 0.03, w * 1.1, tail, head, p.inner, 0.55 * a, 0.1); kitArc(s, km, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, w * 0.8, tail, head, p.body, Math.min(1, 0.95 * a * G.bright), 0.3); }
+  else crescent(s, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, w, tail, head, p.inner, 0.35, p.body, Math.min(1, 0.9 * a * G.bright), segs, 0.2);
   // 3. the textured arc (Kenney slash_02) laid on the slash plane at the peak: the soft painted edge
   if (s.tex && age >= p.sweep - 1) {
-    const k = sat((age - p.sweep + 1) / (p.life + 1)), fx = Math.cos(p.face), fz = Math.sin(p.face), sx = -fz * p.dir, sz = fx * p.dir, ym = (p.y0 + p.y1) / 2, tilt = (p.y1 - p.y0) * 0.5;
+    const k = sat((age - p.sweep + 1) / (life + 1)), fx = Math.cos(p.face), fz = Math.sin(p.face), sx = -fz * p.dir, sz = fx * p.dir, ym = (p.y0 + p.y1) / 2, tilt = (p.y1 - p.y0) * 0.5;
     const Ru = R * 1.15 * (1 + 0.15 * k), Rv = R * 0.95 * (1 + 0.15 * k);
-    spritePlane(s, p.heavy > 0 ? 'slash_04' : 'slash_02', p.x + fx * R * 0.05, ym + 0.05, p.z + fz * R * 0.05, sx * Ru, tilt, sz * Ru, -fx * Rv, 0.25, -fz * Rv, p.body, 0.75 * (1 - k) * Math.min(1.15, I), 0.85);
+    spritePlane(s, p.heavy > 0 ? 'slash_04' : 'slash_02', p.x + fx * R * 0.05, ym + 0.05, p.z + fz * R * 0.05, sx * Ru, tilt, sz * Ru, -fx * Rv, 0.25, -fz * Rv, p.body, 0.75 * (1 - k) * G.emphasis, 0.85);
   }
   // 4. the echo: a thinner crescent inside, mostly light
   if (p.echo) crescent(s, p.x, p.z, p.face, p.half, p.dir, R - w * 0.55, p.y0 + 0.05, p.y1 + 0.05, w * 0.5, Math.max(0, tail - 0.05), head * 0.97, p.echo, 0.2, p.echo, 0.75 * a, segs, 0.6);
   // 5. the bright core: a white additive rim on the outer edge
-  crescentRim(s, p.x, p.z, p.face, p.half, p.dir, R + 0.01, p.y0, p.y1, (0.05 + 0.05 * p.heavy) * Math.sqrt(I), tail, head, PAL.white, a, segs, 1);
-  // 6. sparks shed along the arc as the head passes them (they fly outward and fall)
-  const n = Math.round(nParts(T, 4 + 6 * p.heavy) * I);
+  crescentRim(s, p.x, p.z, p.face, p.half, p.dir, R + 0.01, p.y0, p.y1, (0.05 + 0.05 * p.heavy) * G.rim, tail, head, PAL.white, Math.min(1, a * G.bright), segs, 1);
+  // 6. sparks shed along the arc as the head passes them (they fly outward and fall); each is gone by the end of the slash's life
+  const n = Math.round(nParts(T, 4 + 6 * p.heavy) * G.sparks), end = p.sweep + life;
   for (let i = 0; i < n; i++) {
-    const u = 0.12 + 0.82 * hash01(p.seed, i), sa = age - u * p.sweep, life = 5 + 2 * hash01(p.seed, i + 50);
-    if (sa < 0 || sa > life) continue;
+    const u = 0.12 + 0.82 * hash01(p.seed, i), sa = age - u * p.sweep, sl = Math.min(5 + 2 * hash01(p.seed, i + 50), end - u * p.sweep);
+    if (sa < 0 || sa > sl) continue;
     arcPoint(AP, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, u);
-    const v = 0.08 + 0.07 * hash01(p.seed, i + 100), k = 1 - sa / life;
+    const v = 0.08 + 0.07 * hash01(p.seed, i + 100), k = 1 - sa / sl;
     streak(s, cam, AP.x + AP.c * v * sa, AP.y + 0.04 * sa - 0.006 * sa * sa, AP.z + AP.s * v * sa, AP.c, 0.3, AP.s, 0.2 * k + 0.05, 0.035, PAL.white, i & 1 ? PAL.lumen : PAL.lavender, k, 1);
   }
   // 7. heavy: crystal shards thrown off the arc when the sweep ends
   if (p.heavy > 0 && T.shards && age >= p.sweep) {
-    const m = Math.round(nParts(T, 6 * p.heavy) * I), sa = age - p.sweep;
+    const m = Math.round(nParts(T, 6 * p.heavy) * G.sparks), sa = age - p.sweep;
     for (let i = 0; i < m; i++) {
-      const life = 9 + 3 * hash01(p.seed, i + 200); if (sa > life) continue;
+      const sl = Math.min(9 + 3 * hash01(p.seed, i + 200), life); if (sa > sl) continue;
       arcPoint(AP, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, 0.1 + 0.8 * hash01(p.seed, i + 210));
-      const v = 0.07 + 0.06 * hash01(p.seed, i + 220), phi = hash01(p.seed, i + 230) * Math.PI + sa * 0.35, k = 1 - sa / life;
+      const v = 0.07 + 0.06 * hash01(p.seed, i + 220), phi = hash01(p.seed, i + 230) * Math.PI + sa * 0.35, k = 1 - sa / sl;
       const dx = AP.c * Math.cos(phi), dy = Math.sin(phi), dz = AP.s * Math.cos(phi), l = Math.hypot(dx, dy, dz) || 1;
       shard(s, cam, AP.x + AP.c * v * sa, AP.y + 0.12 * sa - 0.012 * sa * sa, AP.z + AP.s * v * sa, dx / l, dy / l, dz / l, 0.14 + 0.06 * hash01(p.seed, i + 240), 0.045, i & 1 ? PAL.lavender : PAL.hi, PAL.deep, k * 0.95, 0.15);
     }
   }
-  // 8. dissipation: a few soft wisps where the arc was (Medium+)
+  // 8. smoke: a few soft wisps where the arc was (Medium+), squeezed to end with the slash
   if (T.ground && f > 0) {
     arcPoint(AP, p.x, p.z, p.face, p.half, p.dir, R, p.y0, p.y1, 0.55);
-    emit(s, cam, T, LIB.smoke, AP.x, AP.y - 0.2, AP.z, 0, 0, age - p.sweep, p.seed + 7, 0.5 + 0.4 * p.heavy, 0.7 * I, 2 + Math.round(p.heavy * 2));
+    emit(s, cam, T, X.slashSmoke, AP.x, AP.y - 0.2, AP.z, 0, 0, age - p.sweep, p.seed + 7, 0.5 + 0.4 * p.heavy, 0.7 * G.emphasis, 2 + Math.round(p.heavy * 2), life);
   }
 }
 
 // ------------------------------------------------------------------ impact feedback (a real hit only) + the enemy's hit response
-export interface ImpactP { x: number; y: number; z: number; /** unit, from the target toward the player */ nx: number; nz: number; scale: number; sparks: number; crit: boolean; finisher: boolean; seed: number; /** target centre (the hit response) */ tx: number; tz: number; ty: number; }
-export const IMPACT_LIFE = 16;
-export function impact(s: V2Sink, cam: V2Cam, T: V2Tier, p: ImpactP, age: number) {
-  if (age < 0 || age > IMPACT_LIFE) return;
-  const { x, y, z } = p, sc = p.scale;
-  // 1. the bright core: a star flash (3-4 ticks) and a soft glow; geometry fallback when there is no atlas
-  if (s.tex) { pulse(s, cam, LIB.flash, x, y, z, age, sc * (p.crit ? 1.3 : 1), 1, p.seed * 0.37); pulse(s, cam, LIB.glow, x, y, z, age, sc, T.glow); }
-  else { const fl = 1 - age / 3; if (fl > 0) star(s, cam, x, y, z, 0.42 * sc * (0.6 + 0.4 * fl), 4, 0.35, PAL.white, PAL.lumen, fl, 0.14, 1); const gl = 1 - age / 5; if (gl > 0) glow(s, cam, x, y, z, 0.55 * sc, PAL.lavender, 0.5 * gl * T.glow, 1); }
-  // 2. the enemy's hit response: a lavender rim light on the target's body for 4 ticks and a small ring in the camera plane
-  if (age < 5) { const k = age / 5; hoop(s, cam, p.tx, p.ty, p.tz, (0.45 + 0.25 * k) * sc, 0.06, T.id === 'low' ? 12 : 18, PAL.lavender, 0.6 * (1 - k), 1); }
-  // 3. critical (the sim's `crit`: a counter, or a stunned boss): the 4-point crystal star with its ring + triple scratch
-  if (p.crit) {
-    if (s.tex) { pulse(s, cam, LIB.critStar, x, y + 0.05, z, age, sc); if (age < 6) sprite(s, cam, 'scratch_01', x, y, z, 0.55 * sc, 0.4, PAL.white, (1 - age / 6), 0.9); }
-    else { const ck = sat(age / 7); if (ck < 1) { star(s, cam, x, y, z, 0.7 * sc * (0.8 + 0.4 * ck), 8, 0.785, PAL.white, PAL.violet, (1 - ck) * 0.9, 0.08, 1); hoop(s, cam, x, y, z, (0.25 + 0.75 * easeOut(ck)) * sc, 0.08 * sc, 16, PAL.lavender, (1 - ck) * 0.85, 0.7); } }
-  }
-  // 4. secondary particles: sparks sprayed to the sides and toward the player (geometry + textured streaks), a burst of motes
-  const n = Math.round(p.sparks * (p.crit ? 1.5 : 1));
-  emit(s, cam, T, LIB.sparks, x, y, z, p.nx, p.nz, age, p.seed, sc, 1, nParts(T, n));
-  emit(s, cam, T, LIB.sparkTex, x, y, z, p.nx, p.nz, age, p.seed + 1, sc, 1, nParts(T, Math.ceil(n / 2)));
-  emit(s, cam, T, LIB.burst, x, y, z, p.nx, p.nz, age - 1, p.seed + 2, sc * 0.8, 1, nParts(T, p.finisher ? 10 : 4));
-  // 5. the finisher (combo 3): shockwave at the target's feet, crystal spikes, a dust ring, smoke as it settles
-  if (p.finisher) {
-    pulse(s, cam, LIB.shockwave, p.tx, 0.05, p.tz, age, sc * 1.1);
-    if (!s.tex) { const wk = sat(age / 9); if (wk < 1) ring(s, p.tx, p.tz, (0.35 + 1.25 * easeOut(wk)) * sc, 0.12 * sc, PAL.lumen, 0.8 * (1 - wk), T.ringN, 0.05, 0.2); }
-    if (T.shards) crystalSpikes(s, cam, T, p.tx, p.tz, age, 0.55 * sc, p.seed, 6);
-    emit(s, cam, T, LIB.dust, p.tx, 0.12, p.tz, 0, 0, age, p.seed + 3, sc);
-    emit(s, cam, T, LIB.smoke, p.tx, 0.3, p.tz, 0, 0, age - 4, p.seed + 4, sc * 0.8, 0.8);
-  }
+/** One hit = two parts. The SPARK GROUP (flash, glow, the hit response ring, sparks, motes, the crit star) is the confirmation mark: DES-007
+ *  §8.4.5 caps its projected size at 18 CSS px (combo 1 / 2) or 24 px (combo 3, skills, ult) at S = 1, and gives it 3 / 4 ticks. The GROUND
+ *  REACTION (a shockwave at the target's feet, dust, smoke, and for combo 3 only a few crystals) is a separate, short layer (<= 8 ticks). */
+export interface ImpactP {
+  x: number; y: number; z: number; /** unit, from the target toward the player */ nx: number; nz: number;
+  /** relative size of the spark group, 0..1 of its px cap (the cap, not this number, fixes the size on screen) */ scale: number;
+  sparks: number; crit: boolean; finisher: boolean; seed: number; /** target centre (the hit response) */ tx: number; tz: number; ty: number;
+  /** DES-007 §8.4.5: px cap of the spark group at S = 1 (18 or 24) and its life in ticks (3 or 4) */ cap: number; life: number;
+  /** the ground reaction: its life in ticks (0 = none, <= 8), its size in m, and whether crystals rise (combo 3 only: DES-007 gives skill 3 and the ult none) */ gLife: number; gscale: number; spikes: boolean;
 }
+/** the longest any part of a hit lives (the ground reaction) */
+export const IMPACT_LIFE = 8;
+/** how many metres across the spark group is at scale 1 (measured over every tier / crit / age: tests/fxV2.test.ts keeps it honest) */
+export const SPARK_EXT = 3.2;
+/** the world scale of the spark group: its design size at the nominal depth (8.4 m: the target as the game camera sees it), reduced when the
+ *  target is nearer so that it never projects over the cap (DES-007 §8.4.5: "reduce the world size when it is near the camera") */
+export const sparkScale = (cam: V2Cam, p: ImpactP) => p.scale * Math.min((p.cap * 8.4) / (GAME_FOCAL * SPARK_EXT), fitScale(cam, p.x, p.y, p.z, p.cap, SPARK_EXT));
+const HIT = {
+  flash: { ...LIB.flash, size: [1.0, 0.7] } as Pulse,
+  glow: { ...LIB.glow, size: [0.8, 1.0] } as Pulse,
+  sparks: { ...LIB.sparks, size: [0.16, 0.1] } as Emit,
+  sparkTex: { ...LIB.sparkTex, size: [0.26, 0.14] } as Emit,
+  burst: { ...LIB.burst, size: [0.3, 0.1] } as Emit,
+};
+export function impactSpark(s: V2Sink, cam: V2Cam, T: V2Tier, p: ImpactP, age: number) {
+  const L = p.life;
+  if (age < 0 || age >= L) return;
+  const { x, y, z } = p, sc = sparkScale(cam, p), k = age / L;
+  // 1. the bright core: a star flash and a soft glow; geometry fallback when there is no atlas
+  if (s.tex) { pulse(s, cam, HIT.flash, x, y, z, age, sc * (p.crit ? 1.2 : 1), 1, p.seed * 0.37, L); pulse(s, cam, HIT.glow, x, y, z, age, sc, T.glow, 0, L); }
+  else { const fl = 1 - k; if (fl > 0) star(s, cam, x, y, z, 0.5 * sc * (0.6 + 0.4 * fl), 4, 0.35, PAL.white, PAL.lumen, fl, 0.14, 1); const gl = 1 - k; if (gl > 0) glow(s, cam, x, y, z, 0.8 * sc, PAL.lavender, 0.5 * gl * T.glow, 1); }
+  // 2. the enemy's hit response: a small lavender ring in the camera plane at the hit point
+  if (k < 1) hoop(s, cam, x, y, z, (0.5 + 0.4 * k) * sc, 0.06 * Math.max(sc * 4, 0.3), T.id === 'low' ? 12 : 18, PAL.lavender, 0.5 * (1 - k), 1);
+  // 3. critical (the sim's `crit`: a counter, or a stunned boss): the 4-point crystal star + a scratch, inside the same cap
+  if (p.crit) {
+    if (s.tex) { pulse(s, cam, LIB.critStar, x, y + 0.02, z, age, sc * 0.9, 1, 0, L); if (k < 0.7) sprite(s, cam, 'scratch_01', x, y, z, 0.5 * sc, 0.4, PAL.white, 1 - k / 0.7, 0.9); }
+    else { const ck = k; if (ck < 1) star(s, cam, x, y, z, 0.7 * sc * (0.8 + 0.4 * ck), 8, 0.785, PAL.white, PAL.violet, (1 - ck) * 0.9, 0.08, 1); }
+  }
+  // 4. sparks sprayed to the sides and toward the player, a few motes
+  const n = Math.round(p.sparks * (p.crit ? 1.5 : 1));
+  emit(s, cam, T, HIT.sparks, x, y, z, p.nx, p.nz, age, p.seed, sc, 1, nParts(T, n), L);
+  emit(s, cam, T, HIT.sparkTex, x, y, z, p.nx, p.nz, age, p.seed + 1, sc, 1, nParts(T, Math.ceil(n / 2)), L);
+  emit(s, cam, T, HIT.burst, x, y, z, p.nx, p.nz, age - 0.5, p.seed + 2, sc * 0.8, 1, nParts(T, p.finisher ? 10 : 4), L);
+}
+export function impactGround(s: V2Sink, cam: V2Cam, T: V2Tier, p: ImpactP, age: number) {
+  const L = p.gLife, sc = p.gscale;
+  if (L <= 0 || age < 0 || age >= L) return;
+  pulse(s, cam, LIB.shockwave, p.tx, 0.05, p.tz, age, sc * 1.1, 1, 0, L);
+  if (!s.tex) { const wk = sat(age / L); if (wk < 1) ring(s, p.tx, p.tz, (0.35 + 1.25 * easeOut(wk)) * sc, 0.12 * sc, PAL.lumen, 0.8 * (1 - wk), T.ringN, 0.05, 0.2); }
+  if (p.spikes && T.shards) crystalSpikes(s, cam, T, p.tx, p.tz, age, 0.55 * sc, p.seed, 6, L);
+  emit(s, cam, T, LIB.dust, p.tx, 0.12, p.tz, 0, 0, age, p.seed + 3, sc, 1, Infinity, L);
+  emit(s, cam, T, LIB.smoke, p.tx, 0.3, p.tz, 0, 0, age - 2, p.seed + 4, sc * 0.8, 0.8, Infinity, L - 2);
+}
+/** both parts of a hit (the lab and the tests draw it this way; the game draws the same two calls) */
+export function impact(s: V2Sink, cam: V2Cam, T: V2Tier, p: ImpactP, age: number) { impactSpark(s, cam, T, p, age); impactGround(s, cam, T, p, age); }
 
-/** crystal spikes erupting from the ground in a ring around (x,z), then sinking: the shared part of Crystal Burst */
-function crystalSpikes(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, age: number, scale: number, seed: number, base: number) {
+/** crystal spikes erupting from the ground in a ring around (x,z), then sinking: the shared part of Crystal Burst. `cap` = the age by which all are gone */
+function crystalSpikes(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, age: number, scale: number, seed: number, base: number, cap = Infinity) {
   const n = nParts(T, base) + (T.id === 'low' ? 0 : 2);
   for (let i = 0; i < n; i++) {
-    const life = 14 + 4 * hash01(seed, i + 400), k = age / life; if (k >= 1 || age < 0) continue;
+    const life = Math.min(14 + 4 * hash01(seed, i + 400), cap), k = age / life; if (k >= 1 || age < 0) continue;
     const th = (i / n) * TAU + hash01(seed, i + 410) * 0.5, r = (0.35 + 0.45 * hash01(seed, i + 420)) * scale * 1.4, lean = 0.45 + 0.35 * hash01(seed, i + 430);
     const grow = easeOut(sat(age / 3)), sink = sat((k - 0.6) / 0.4), L = (0.35 + 0.35 * hash01(seed, i + 440)) * scale * 1.6 * grow * (1 - sink * 0.6);
     const dx = Math.cos(th) * lean, dy = 1, dz = Math.sin(th) * lean, l = Math.hypot(dx, dy, dz);
@@ -231,49 +266,120 @@ export function aoeField(s: V2Sink, cam: V2Cam, T: V2Tier, v: AoeVariant, p: Aoe
     const ph = (k2 & 1 ? 1 : -1) * age * 0.02, rr = R * 0.62, c2 = Math.cos(ph) * rr, s2 = Math.sin(ph) * rr;
     kitStamp(s, m, p.x, 0.07, p.z, c2, 0, -s2, 0, 1, 0, s2, 0, c2, k2 & 1 ? PAL.hi : PAL.lavender, 0.4 * a, 0.3);
   }
-  // the sky source of each variant
-  if (v === 'A') ring(s, p.x, p.z, R * 0.6, 0.1, PAL.lavender, 0.35 * a, Math.round(T.ringN * 0.7), 6.2, 0.4);
-  else if (v === 'B') emit(s, cam, T, X.skyStars, p.x, 5.2, p.z, 0, 0, age, p.seed + 11, R / 4.5, a);
-  else if (s.tex) { for (let i = 0; i < 3; i++) sprite(s, cam, 'smoke_07', p.x + (i - 1) * R * 0.45, 6.4 + 0.2 * (i & 1), p.z, R * 0.55, age * 0.01 + i, PAL.violet, 0.35 * a, 0.2); }
-  const per = Math.max(1, Math.round(p.perWave * (T.id === 'low' ? 0.5 : T.id === 'high' ? 1.4 : 1)));
-  for (let j = 0; j < p.waves.length; j++) {
-    const land0 = p.waves[j];
-    for (let i = 0; i < per; i++) {
-      const sd = j * 31 + i, u = R * 0.88 * Math.sqrt(hash01(p.seed, sd)), th = TAU * hash01(p.seed, sd + 1000), land = land0 + (hash01(p.seed, sd + 2000) - 0.5) * 4;
-      const lx = p.x + Math.cos(th) * u, lz = p.z + Math.sin(th) * u;
-      if (v === 'C') { arcBolt(s, cam, T, lx, lz, age - land, sd + p.seed, out); continue; }
-      const fall = v === 'B' ? p.fall + 3 : p.fall, fk = (age - (land - fall)) / fall;
-      if (fk >= 0 && fk < 1) {
-        if (v === 'A') { // slanted crystal meteors with a comet trail
-          const ox = -0.42, oz = -0.25, H = 7, e = fk * fk, hx = lx + ox * H * (1 - e), hy = H * (1 - e), hz = lz + oz * H * (1 - e);
-          const dl = Math.hypot(ox, 1, oz), dx = -ox / dl, dy = -1 / dl, dz = -oz / dl;
-          if (s.tex) spriteStreak(s, cam, 'trace_06', hx, hy, hz, dx, dy, dz, 2.0 + 0.8 * fk, 0.5, PAL.lumen, 0.9 * out, 1);
-          else streak(s, cam, hx, hy, hz, dx, dy, dz, 1.4 + 0.6 * fk, 0.16, PAL.lumen, PAL.violet, 0.85 * out, 0.8);
-          const km = kit('meteor');
-          if (km) { // tip at the head, its hollow tail (+Y) back along the fall
-            let ax = dy * 0 - dz * 1, ay = dz * 0 - dx * 0, az = dx * 1 - dy * 0; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al; // d x (0,1,0)
-            const cx2 = dy * az - dz * ay, cy2 = dz * ax - dx * az, cz2 = dx * ay - dy * ax, sc = 0.5;
-            kitStamp(s, km, hx, hy, hz, ax * sc * 0.8, ay * sc * 0.8, az * sc * 0.8, -dx * sc, -dy * sc, -dz * sc, cx2 * sc * 0.8, cy2 * sc * 0.8, cz2 * sc * 0.8, j & 1 ? PAL.lavender : PAL.hi, out, 0.5);
-          } else shard(s, cam, hx, hy, hz, dx, dy, dz, 0.34, 0.11, j & 1 ? PAL.lavender : PAL.hi, PAL.deep, out, 0.2);
-          if (s.tex) sprite(s, cam, 'flare_01', hx, hy, hz, 0.45, 0, PAL.lavender, 0.8 * out, 1);
-        } else { // B: straight-down stars that twinkle as they fall
+  if (v === 'A') meteorRain(s, cam, T, p, age, out, R); // A is the primary direction (DES-023 V2): its own, denser rain
+  else {
+    // the sky source of B and C
+    if (v === 'B') emit(s, cam, T, X.skyStars, p.x, 5.2, p.z, 0, 0, age, p.seed + 11, R / 4.5, a);
+    else if (s.tex) { for (let i = 0; i < 3; i++) sprite(s, cam, 'smoke_07', p.x + (i - 1) * R * 0.45, 6.4 + 0.2 * (i & 1), p.z, R * 0.55, age * 0.01 + i, PAL.violet, 0.35 * a, 0.2); }
+    const per = Math.max(1, Math.round(p.perWave * (T.id === 'low' ? 0.5 : T.id === 'high' ? 1.4 : 1)));
+    for (let j = 0; j < p.waves.length; j++) {
+      const land0 = p.waves[j];
+      for (let i = 0; i < per; i++) {
+        const sd = j * 31 + i, u = R * 0.88 * Math.sqrt(hash01(p.seed, sd)), th = TAU * hash01(p.seed, sd + 1000), land = land0 + (hash01(p.seed, sd + 2000) - 0.5) * 4;
+        const lx = p.x + Math.cos(th) * u, lz = p.z + Math.sin(th) * u;
+        if (v === 'C') { arcBolt(s, cam, T, lx, lz, age - land, sd + p.seed, out); continue; }
+        const fall = p.fall + 3, fk = (age - (land - fall)) / fall;
+        if (fk >= 0 && fk < 1) { // B: straight-down stars that twinkle as they fall
           const hy = 6 * (1 - fk * fk);
           if (s.tex) { spriteStreak(s, cam, 'trace_06', lx, hy + 0.1, lz, 0, -1, 0, 1.3, 0.3, PAL.lavender, 0.7 * out, 1); sprite(s, cam, 'star_07', lx, hy, lz, 0.32 + 0.08 * Math.sin(age * 1.3 + sd), 0, PAL.white, out, 1); }
           else mote(s, cam, lx, hy, lz, 0.12, PAL.white, out, 1);
+        } else if (fk >= 1) {
+          const ia = age - land, ik = ia / 12; if (ik >= 1) continue;
+          // the landing: a ripple, a flash, fragments
+          if (s.tex) { spriteGround(s, 'circle_02', lx, 0.06, lz, 0.25 + 1.0 * easeOut(ik), 0, PAL.lavender, 0.9 * (1 - ik) * out, 0.7); if (ia < 4) sprite(s, cam, 'magic_03', lx, 0.35, lz, 0.38 * (1 - ia / 4) + 0.12, sd, PAL.white, 0.85 * (1 - ia / 4) * out, 1); }
+          else ring(s, lx, lz, 0.2 + 0.9 * easeOut(ik), 0.07, PAL.lumen, 0.85 * (1 - ik) * out, Math.max(12, Math.round(T.ringN / 2)), 0.06, 0.4);
+          if (T.shards) crystalSpikes(s, cam, T, lx, lz, ia, 0.32, sd + p.seed, 3);
         }
-      } else if (fk >= 1) {
-        const ia = age - land, ik = ia / 12; if (ik >= 1) continue;
-        // the landing: a ripple, a flash, fragments
-        if (s.tex) { spriteGround(s, 'circle_02', lx, 0.06, lz, 0.25 + 1.0 * easeOut(ik), 0, v === 'A' ? PAL.lumen : PAL.lavender, 0.9 * (1 - ik) * out, 0.7); if (ia < 4) sprite(s, cam, v === 'A' ? 'star_09' : 'magic_03', lx, 0.35, lz, 0.38 * (1 - ia / 4) + 0.12, sd, PAL.white, 0.85 * (1 - ia / 4) * out, 1); }
-        else ring(s, lx, lz, 0.2 + 0.9 * easeOut(ik), 0.07, PAL.lumen, 0.85 * (1 - ik) * out, Math.max(12, Math.round(T.ringN / 2)), 0.06, 0.4);
-        if (v === 'B' && T.shards) crystalSpikes(s, cam, T, lx, lz, ia, 0.32, sd + p.seed, 3);
-        else if (T.shards) emit(s, cam, T, LIB.crystals, lx, 0.15, lz, 0, 0, ia, sd + p.seed, 0.55, out, 3);
       }
     }
   }
   // dissipation: motes rising from the circle as it fades
   if (out < 1) emit(s, cam, T, X.fieldEnd, p.x, 0.1, p.z, 0, 0, age - (p.life - 10), p.seed + 13, R / 4.5);
 }
+
+// ------------------------------------------------------------------ variant A: Prismatic Meteor Rain (DES-023 V2: the primary direction)
+/** What the game camera sees of a meteor storm: it looks down (the top of the picture is 4.6 m up over the field), so a meteor is the last 4-5 m of a long
+ *  slanted streak coming in from the top edge: a white-hot head and a long violet-white tail, landing in a burst of light on the ground. A wide scatter
+ *  of them covers the whole disc on the sim's pulses. The area is the sim's: the big landings of a wave are on the pulse tick (every 9 ticks from the
+ *  first, 7 waves), every landing is inside R (4.5 m) and every ground mark is inside R. Reference: Master Visual Reference Pack, the "AOE meteor
+ *  shower" panels (images 5-8): long diagonal streaks, rings on the ground, violet-white bursts with crystal sparks. */
+export const RAIN = {
+  /** big meteors (head mesh + bright trail + a burst + a ripple) and small ones (a streak + a glint) per wave, by tier */
+  big: { low: 1, medium: 3, high: 4 }, small: { low: 2, medium: 5, high: 8 },
+  /** m the big / small ones' ground marks reach beyond their landing point (the landing is kept this far inside R) */
+  bigReach: 1.5, smallReach: 0.8,
+  /** ticks of fall and of the ground burst */
+  fallBig: 9, fallSmall: 7, burstBig: 10, burstSmall: 6,
+} as const;
+const frac = (x: number) => x - Math.floor(x);
+const GOLD_ANGLE = 2.399963;
+/** where meteor `n` of the field lands (relative to its centre): a golden-angle scatter, sqrt radius, so waves fill the disc without clumping */
+export function rainLanding(seed: number, n: number, rMax: number, out: { x: number; z: number }) {
+  const th = n * GOLD_ANGLE + seed, r = Math.sqrt(frac(n * 0.7548776662 + 0.12 * hash01(seed, n))) * rMax;
+  out.x = Math.cos(th) * r; out.z = Math.sin(th) * r;
+  return out;
+}
+const LP = { x: 0, z: 0 };
+/** sparks thrown up from a big landing */
+const RAIN_BURST = { ...LIB.burst, count: 8, life: [7, 10], speed: [0.05, 0.11], size: [0.11, 0.03] } as Emit;
+export function meteorRain(s: V2Sink, cam: V2Cam, T: V2Tier, p: AoeP, age: number, out: number, R: number) {
+  const bigN = RAIN.big[T.id], smallN = RAIN.small[T.id], per = bigN + smallN;
+  for (let j = 0; j < p.waves.length; j++) {
+    const land0 = p.waves[j], wa = age - land0;
+    // the pulse: a soft ring leaves the centre and reaches the field's edge: the area the sim hits, once per wave
+    const ripple = kitSoft('ring');
+    if (T.ground && ripple && wa >= 0 && wa < 8) { const k = wa / 8, r = R * 0.98 * easeOut(k); kitStamp(s, ripple, p.x, 0.062, p.z, r, 0, 0, 0, 1, 0, 0, 0, r, PAL.lumen, 0.5 * (1 - k) * out, 0.6); }
+    for (let i = 0; i < per; i++) {
+      const big = i < bigN, n = j * per + i, rMax = R - (big ? RAIN.bigReach : RAIN.smallReach);
+      rainLanding(p.seed, n, rMax, LP);
+      const lx = p.x + LP.x, lz = p.z + LP.z, h1 = hash01(p.seed, n + 500), h2 = hash01(p.seed, n + 600);
+      const land = big ? land0 : land0 + Math.round((h1 - 0.5) * 5), fall = big ? RAIN.fallBig : RAIN.fallSmall, fk = (age - (land - fall)) / fall;
+      if (fk >= 0 && fk < 1) {
+        // the fall: a long slanted line in from the top edge (the slant is the same for all, a little different for each)
+        const ox = -(0.55 + 0.25 * h1), oz = -(0.3 + 0.15 * h2), H = big ? 9 : 8, e = 0.55 * fk + 0.45 * fk * fk;
+        const hx = lx + ox * H * (1 - e), hy = H * (1 - e), hz = lz + oz * H * (1 - e), dl = Math.hypot(ox, 1, oz), dx = -ox / dl, dy = -1 / dl, dz = -oz / dl;
+        const len = big ? 4.2 + 1.2 * fk : 2.6 + 0.6 * fk;
+        if (s.tex) {
+          if (big) spriteStreak(s, cam, 'trace_06', hx, hy, hz, dx, dy, dz, len * 1.1, 2.5, PAL.violet, 0.7 * out, 0.5); // wide violet body (reads on pale ground)
+          spriteStreak(s, cam, 'trace_06', hx, hy, hz, dx, dy, dz, len * (big ? 1 : 1.1), big ? 1.1 : 0.5, big ? PAL.hi : PAL.lavender, 0.95 * out, 1); // bright core
+        } else streak(s, cam, hx, hy, hz, dx, dy, dz, len * 0.6, big ? 0.3 : 0.14, PAL.white, PAL.violet, 0.9 * out, 0.8);
+        if (big) {
+          const km = kit('meteor');
+          if (km) { // tip at the head, its hollow tail (+Y) back along the fall
+            let ax = -dz; const ay = 0; let az = dx; const al = Math.hypot(ax, ay, az) || 1; ax /= al; az /= al; // d x (0,1,0)
+            const cx2 = dy * az - dz * ay, cy2 = dz * ax - dx * az, cz2 = dx * ay - dy * ax, sc = 0.5, wd = 0.42; // a compact head: the long tail is the streak sprite
+            kitStamp(s, km, hx, hy, hz, ax * sc * wd, ay * sc * wd, az * sc * wd, -dx * sc, -dy * sc, -dz * sc, cx2 * sc * wd, cy2 * sc * wd, cz2 * sc * wd, PAL.hi, 0.8 * out, 0.8);
+          } else shard(s, cam, hx, hy, hz, dx, dy, dz, 0.45, 0.14, PAL.hi, PAL.deep, out, 0.3);
+          if (s.tex) { sprite(s, cam, 'flare_01', hx, hy, hz, 1.25, 0, PAL.lavender, 0.9 * out, 1); sprite(s, cam, 'star_07', hx, hy, hz, 0.62, age * 0.3 + n, PAL.white, out, 1); }
+        } else if (s.tex) sprite(s, cam, 'flare_01', hx, hy, hz, 0.46, 0, PAL.white, 0.9 * out, 1);
+        else mote(s, cam, hx, hy, hz, 0.08, PAL.white, out, 1);
+      } else if (fk >= 1) {
+        const ia = age - land, life = big ? RAIN.burstBig : RAIN.burstSmall, ik = ia / life; if (ik >= 1) continue;
+        if (big) {
+          // the burst: a soft ring on the ground, a pool of light, a standing star flash, motes and crystal chips (all inside the field)
+          const rg = kitSoft('ring_s'), st = kitSoft('star');
+          if (rg) { const r = 0.3 + 0.75 * easeOut(ik), r2 = 0.15 + 0.6 * easeOut(sat((ia - 2) / life)); kitStamp(s, rg, lx, 0.064, lz, r, 0, 0, 0, 1, 0, 0, 0, r, PAL.lumen, 1.0 * (1 - ik) * out, 0.6); if (ia >= 2) kitStamp(s, rg, lx, 0.066, lz, r2, 0, 0, 0, 1, 0, 0, 0, r2, PAL.white, 0.7 * (1 - ik) * out, 0.8); }
+          else if (s.tex) spriteGround(s, 'circle_02', lx, 0.06, lz, 0.25 + 0.7 * easeOut(ik), 0, PAL.lumen, 0.9 * (1 - ik) * out, 0.7);
+          else ring(s, lx, lz, 0.2 + 0.7 * easeOut(ik), 0.07, PAL.lumen, 0.85 * (1 - ik) * out, Math.max(12, Math.round(T.ringN / 2)), 0.06, 0.4);
+          if (s.tex && T.ground) spriteGround(s, 'light_01', lx, 0.05, lz, 1.0, 0, PAL.lavender, 0.55 * (1 - ik) * out, 1);
+          if (s.tex && ia < 6) spriteStreak(s, cam, 'trace_06', lx, 0.05, lz, 0, -1, 0, 2.6 * (1 - 0.4 * ia / 6), 0.75, PAL.hi, 0.85 * (1 - ia / 6) * out, 1); // the landing's column of light
+          if (ia < 5) {
+            const q = 1 - ia / 5;
+            if (st) { const r = 0.7 + 0.5 * (1 - q); kitStamp(s, st, lx, 0.5, lz, r, 0, 0, 0, r * 1.2, 0, 0, 0, r, PAL.white, 0.95 * q * out, 1); }
+            else if (s.tex) sprite(s, cam, 'star_09', lx, 0.4, lz, 0.55 * q + 0.15, n, PAL.white, 0.9 * q * out, 1);
+            else star(s, cam, lx, 0.4, lz, 0.6 * q, 6, n, PAL.white, PAL.lavender, q * out, 0.1, 1);
+          }
+          emit(s, cam, T, RAIN_BURST, lx, 0.2, lz, 0, 0, ia, p.seed + n, 0.8, out, 8);
+          if (T.shards) emit(s, cam, T, LIB.crystals, lx, 0.15, lz, 0, 0, ia, p.seed + n + 99, 0.42, out, 3, life);
+        } else {
+          if (s.tex) { spriteGround(s, 'circle_02', lx, 0.06, lz, 0.18 + 0.4 * easeOut(ik), 0, PAL.lavender, 0.8 * (1 - ik) * out, 0.7); if (ia < 3) sprite(s, cam, 'star_07', lx, 0.25, lz, 0.22 * (1 - ia / 3) + 0.06, n, PAL.white, 0.85 * (1 - ia / 3) * out, 1); }
+          else ring(s, lx, lz, 0.15 + 0.4 * easeOut(ik), 0.05, PAL.lavender, 0.8 * (1 - ik) * out, 10, 0.06, 0.4);
+        }
+      }
+    }
+  }
+}
+
 /** variant C: one lightning strike (a spark_05 sprite stretched from the cloud + a geometric zig-zag core) */
 function arcBolt(s: V2Sink, cam: V2Cam, T: V2Tier, lx: number, lz: number, sa: number, seed: number, out: number) {
   if (sa < -2 || sa > 12) return;
@@ -332,47 +438,49 @@ export function lumenVortex(s: V2Sink, cam: V2Cam, T: V2Tier, p: VortexP, age: n
 }
 
 // ------------------------------------------------------------------ Ultimate Signature Burst (in game: the ult's climax)
-export const SIG_LIFE = 40;
+/** DES-007 §3.4 / DES-023 V3: the ult's layers fade within 8 ticks after the last pulse; the climax is drawn only inside that window (age = ticks
+ *  since the last pulse). The older 28-tick burst is not approved. */
+export const SIG_LIFE = 8;
 /** the climax over (x,z): lotus petals rising and opening, a narrow light column, crescents circling, shards, two shock rings,
- *  light accents on the ground around it. No full-screen flash; the column is 0.35 m wide so nothing behind it is hidden */
-export function signatureBurst(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, age: number, seed: number, fadeAt = SIG_LIFE) {
-  if (age < 0 || age > fadeAt + 8) return;
-  const out = 1 - sat((age - (fadeAt - 8)) / 14);
-  const open = easeOut(sat(age / 10));
+ *  light accents on the ground around it. No full-screen flash; the column is 0.35 m wide so nothing behind it is hidden. It opens in 3 ticks,
+ *  holds, and every layer is gone at SIG_LIFE. */
+export function signatureBurst(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, age: number, seed: number) {
+  if (age < 0 || age >= SIG_LIFE) return;
+  const out = 1 - sat((age - 3) / (SIG_LIFE - 3)), open = easeOut(sat(age / 3)), L = SIG_LIFE;
   // environment light accents: soft lights laid on the ground around the bloom (they fade with it)
-  if (s.tex && T.ground) for (let i = 0; i < 5; i++) { const th = i * 1.257 + seed, r = 2.2 + 0.8 * hash01(seed, i); pulse(s, cam, LIB.groundLight, x + Math.cos(th) * r, 0.04, z + Math.sin(th) * r, age - i, 0.8, out); }
-  if (s.tex) pulse(s, cam, LIB.groundLight, x, 0.05, z, age, 1.2, 0.6 * out);
+  if (s.tex && T.ground) for (let i = 0; i < 5; i++) { const th = i * 1.257 + seed, r = 2.2 + 0.8 * hash01(seed, i); pulse(s, cam, LIB.groundLight, x + Math.cos(th) * r, 0.04, z + Math.sin(th) * r, age - 0.3 * i, 0.8, out, 0, L - 0.3 * i); }
+  if (s.tex) pulse(s, cam, LIB.groundLight, x, 0.05, z, age, 1.2, 0.6 * out, 0, L);
   // petals: 8 large outer (lavender, white edge) and 8 inner (cyan), rising from the ground and opening
   const nOut = T.id === 'low' ? 6 : 8;
   for (let ring2 = 0; ring2 < 2; ring2++) {
     const n = ring2 === 0 ? nOut : (T.id === 'low' ? 0 : 8);
     for (let i = 0; i < n; i++) {
-      const th = (i / n) * TAU + (ring2 ? TAU / (2 * n) : 0) + age * 0.01, lean = (ring2 ? 0.25 : 0.45) + (ring2 ? 0.35 : 0.65) * open;
+      const th = (i / n) * TAU + (ring2 ? TAU / (2 * n) : 0) + age * 0.03, lean = (ring2 ? 0.25 : 0.45) + (ring2 ? 0.35 : 0.65) * open;
       const dx = Math.cos(th) * lean, dy = 1, dz = Math.sin(th) * lean, l = Math.hypot(dx, dy, dz);
       const len = (ring2 ? 1.1 : 1.7) * (0.3 + 0.7 * open), r0 = ring2 ? 0.2 : 0.35;
       petal(s, x + Math.cos(th) * r0, 0.04, z + Math.sin(th) * r0, dx / l, dy / l, dz / l, -Math.sin(th), 0, Math.cos(th), len, len * 0.34, ring2 ? PAL.lumen : PAL.lavender, PAL.white, 0.6 * out, ring2 ? 0.5 : 0.25);
     }
   }
   // the column: narrow, from above the head (1.8 m) up, so it never covers the body
-  const ck = sat(age / 14);
+  const ck = sat(age / L);
   const kp = kit('pillar');
-  if (kp && ck < 1) { const wk = 0.5 + 0.5 * easeOut(sat(age / 3)), r2 = 0.55 * wk; kitStamp(s, kp, x, 1.8, z, r2, 0, 0, 0, 1.25, 0, 0, 0, r2, PAL.lumen, 0.45 * (1 - ck) * out, 1, ck * 0.9 - 0.1, 2); }
-  else if (ck < 1) {
-    const w = 0.35 * (0.5 + 0.5 * easeOut(sat(age / 3))), H0 = 1.8, Hc = 5.5, rx = cam.rx * w, rz = cam.rz * w, ca = 0.45 * (1 - ck) * out;
+  if (kp) { const wk = 0.5 + 0.5 * easeOut(sat(age / 2)), r2 = 0.55 * wk; kitStamp(s, kp, x, 1.8, z, r2, 0, 0, 0, 1.25, 0, 0, 0, r2, PAL.lumen, 0.45 * (1 - ck) * out, 1, ck * 0.9 - 0.1, 2); }
+  else {
+    const w = 0.35 * (0.5 + 0.5 * easeOut(sat(age / 2))), H0 = 1.8, Hc = 5.5, rx = cam.rx * w, rz = cam.rz * w, ca = 0.45 * (1 - ck) * out;
     quad(s, x - rx, H0, z - rz, x, H0, z, x, Hc, z, x - rx, Hc, z - rz, PAL.lumen, 0, PAL.white, ca, PAL.white, 0, PAL.lumen, 0, 1);
     quad(s, x, H0, z, x + rx, H0, z + rz, x + rx, Hc, z + rz, x, Hc, z, PAL.white, ca, PAL.lumen, 0, PAL.lumen, 0, PAL.white, 0, 1);
   }
   // two crescents circling at waist height
-  if (age < 26) for (let c = 0; c < 2; c++) {
-    const face = age * 0.42 + c * Math.PI, k2 = sat(age / 26);
+  for (let c = 0; c < 2; c++) {
+    const face = age * 0.9 + c * Math.PI, k2 = sat(age / L);
     crescent(s, x, z, face, 1.1, 1, 1.25 + 0.3 * k2, 0.7, 1.1, 0.32, 0, 1, PAL.violet, 0.3, c ? PAL.lumen : PAL.lavender, 0.85 * (1 - k2) * out, T.segs, 0.4);
   }
   // shards flying out, shock rings, the crystal star at the heart
-  if (T.shards) emit(s, cam, T, X.ultShards, x, 1.0, z, 0, 0, age - 1, seed);
-  if (s.tex) { pulse(s, cam, X.ultWave1, x, 0.05, z, age, 1); pulse(s, cam, X.ultWave2, x, 0.06, z, age - 6, 1); pulse(s, cam, X.ultStar, x, 2.5, z, age, 1); }
-  else for (let w2 = 0; w2 < 2; w2++) { const wk = sat((age - w2 * 6) / 12); if (wk > 0 && wk < 1) ring(s, x, z, 0.4 + 3.2 * easeOut(wk), 0.14, w2 ? PAL.lumen : PAL.lavender, 0.8 * (1 - wk) * out, T.ringN, 0.05, 0.3); }
-  emit(s, cam, T, X.ultMotes, x, 0.3, z, 0, 0, age, seed + 3, 1, out);
-  emit(s, cam, T, X.ultSmoke, x, 0.2, z, 0, 0, age - (fadeAt - 14), seed + 4, 1.4, 0.8);
+  if (T.shards) emit(s, cam, T, X.ultShards, x, 1.0, z, 0, 0, age - 0.5, seed, 1, 1, Infinity, L);
+  if (s.tex) { pulse(s, cam, X.ultWave1, x, 0.05, z, age, 1, 1, 0, L); pulse(s, cam, X.ultWave2, x, 0.06, z, age - 2, 1, 1, 0, L - 2); pulse(s, cam, X.ultStar, x, 2.5, z, age, 1, 1, 0, L); }
+  else for (let w2 = 0; w2 < 2; w2++) { const wk = sat((age - w2 * 2) / 6); if (wk > 0 && wk < 1) ring(s, x, z, 0.4 + 3.2 * easeOut(wk), 0.14, w2 ? PAL.lumen : PAL.lavender, 0.8 * (1 - wk) * out, T.ringN, 0.05, 0.3); }
+  emit(s, cam, T, X.ultMotes, x, 0.3, z, 0, 0, age, seed + 3, 1, out, Infinity, L);
+  emit(s, cam, T, X.ultSmoke, x, 0.2, z, 0, 0, age - 2, seed + 4, 1.4, 0.8, Infinity, L - 2);
 }
 /** the lotus sigil of the ult on the ground (from the cast to the end) */
 export function lotusSigil(s: V2Sink, T: V2Tier, x: number, z: number, R: number, rot: number, a: number) {
@@ -390,11 +498,55 @@ export function ultAura(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, 
   emit(s, cam, T, X.auraStars, x, 0.8, z, 0, 0, age, seed + 1, 1, a);
 }
 
+// ------------------------------------------------------------------ abstract motion streaks (opt-in `&streaks=1`; DES-023 V4)
+/** Straight light streaks behind a moving point, and speed lines out of the ult's centre. They stand where the old afterimage was and replace it:
+ *  they are lines, never a figure (no copy of the character, no bone line, no body-height stack: the heights and the sideways offsets are scattered). */
+export const STREAK_LIFE = 8;
+export function motionStreaks(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, dx: number, dz: number, age: number, seed: number, alpha = 1) {
+  if (age < 0 || age >= STREAK_LIFE) return;
+  const n = nParts(T, 5), k = age / STREAK_LIFE;
+  for (let i = 0; i < n; i++) {
+    const lat = (hash01(seed, i) - 0.5) * 1.1, h = 0.25 + 1.15 * hash01(seed, i + 40), len = 1.1 + 1.2 * hash01(seed, i + 80), back = (0.2 + 0.6 * k) * len;
+    const px = x - dz * lat - dx * back, pz = z + dx * lat - dz * back;
+    if (s.tex) spriteStreak(s, cam, 'trace_06', px, h, pz, -dx, 0, -dz, len, 0.09, i & 1 ? PAL.lavender : PAL.hi, 0.7 * (1 - k) * alpha, 1);
+    else streak(s, cam, px, h, pz, -dx, 0, -dz, len, 0.05, PAL.white, PAL.lavender, 0.7 * (1 - k) * alpha, 1);
+  }
+}
+export function radialStreaks(s: V2Sink, cam: V2Cam, T: V2Tier, x: number, z: number, age: number, seed: number, alpha = 1) {
+  if (age < 0 || age >= STREAK_LIFE) return;
+  const n = nParts(T, 8), k = age / STREAK_LIFE;
+  for (let i = 0; i < n; i++) {
+    const th = (i / n) * TAU + 0.7 * hash01(seed, i), r = 0.9 + 1.9 * k + 0.5 * hash01(seed, i + 30), len = 0.8 + 0.8 * hash01(seed, i + 60), c = Math.cos(th), sn = Math.sin(th);
+    const ex = x + c * r, ez = z + sn * r;
+    if (s.tex) spriteStreak(s, cam, 'trace_06', ex, 0.12 + 0.5 * hash01(seed, i + 90), ez, -c, 0, -sn, len, 0.08, i & 1 ? PAL.lumen : PAL.lavender, 0.65 * (1 - k) * alpha, 1);
+    else streak(s, cam, ex, 0.2, ez, -c, 0, -sn, len, 0.05, PAL.white, PAL.lavender, 0.65 * (1 - k) * alpha, 1);
+  }
+}
+
+// ------------------------------------------------------------------ the kit's contact sheet (lab only)
+/** how the contact sheet shows each kit piece: scale, height, the x shift that centres it, and where the game uses it (the caption) */
+export const KIT_SHEET: Readonly<Record<string, { s: number; y: number; cx: number; use: string }>> = {
+  slash_a: { s: 1.5, y: 0.9, cx: 0.85, use: 'combo 1 (arc body)' }, slash_b: { s: 1.5, y: 0.9, cx: 0.7, use: 'combo 2 (arc body)' }, slash_c: { s: 1.5, y: 0.9, cx: 0.5, use: 'combo 3, skill 3, ult pulses' },
+  meteor: { s: 2.0, y: 1.0, cx: 0, use: 'skill 2 A: big meteor head' }, ring_wall: { s: 1.8, y: 0, cx: 0, use: 'skill 2 A/B/C: boundary wall (the 4.5 m edge)' },
+  rune_ring: { s: 1.8, y: 0.05, cx: 0, use: 'skill 2 B: turning rune segments' }, pillar: { s: 1.0, y: -1.2, cx: 0, use: 'ult: light column (in the game it starts 1.8 m up; lowered here to show it)' },
+  vortex: { s: 1.2, y: 0.05, cx: 0, use: 'skill 3 gather, ult aura' }, shard_a: { s: 3.0, y: 0, cx: 0, use: 'combo 3 ground chips, skill 2 B chips' }, shard_b: { s: 3.0, y: 0, cx: 0, use: 'combo 3 ground chips' },
+  ring_flat: { s: 1.8, y: 0.05, cx: 0, use: 'RAW: not drawn in the game (hard edge)' }, ring_soft: { s: 1.8, y: 0.05, cx: 0, use: 'skill 2 A: wave ripple + landing ripples (soft)' },
+  star: { s: 1.8, y: 0.9, cx: 0, use: 'RAW: not drawn in the game (hard edge)' }, star_soft: { s: 1.8, y: 0.9, cx: 0, use: 'skill 2 A: standing flash at a big landing (soft)' },
+};
+/** one kit piece alone, turning slowly, for the annotated contact sheet */
+export function drawKitPiece(s: V2Sink, name: string, age: number) {
+  const m = KIT[name], c = KIT_SHEET[name]; if (!m || !c) return;
+  const ph = age * 0.05, co = Math.cos(ph) * c.s, si = Math.sin(ph) * c.s;
+  const Z = 3; // 3 m in front of the hero (the lab's hero stands at its origin): nothing hides the piece
+  kitStamp(s, m, -c.cx * co, c.y + c.cx * 0, c.cx * si + Z, co, 0, -si, 0, c.s, 0, si, 0, co, PAL.lavender, 1, 0.25);
+  kitStamp(s, m, -c.cx * co, c.y + 0.002, c.cx * si + Z, co * 1.002, 0, -si * 1.002, 0, c.s * 1.002, 0, si * 1.002, 0, co * 1.002, PAL.white, 0.6, 1);
+}
+
 // ------------------------------------------------------------------ the lab's concepts (working names, NOT approved designs)
 export const CONCEPTS = ['prismatic-slash', 'crystal-burst', 'arcane-storm', 'meteor-rain', 'crystal-starfall', 'lumen-vortex', 'signature-burst'] as const;
 export type ConceptId = (typeof CONCEPTS)[number];
 /** loop length of each concept in ticks */
-export const CONCEPT_LOOP: Readonly<Record<ConceptId, number>> = { 'prismatic-slash': 40, 'crystal-burst': 30, 'arcane-storm': 110, 'meteor-rain': 110, 'crystal-starfall': 110, 'lumen-vortex': 48, 'signature-burst': 64 };
+export const CONCEPT_LOOP: Readonly<Record<ConceptId, number>> = { 'prismatic-slash': 40, 'crystal-burst': 30, 'arcane-storm': 110, 'meteor-rain': 110, 'crystal-starfall': 110, 'lumen-vortex': 48, 'signature-burst': 40 };
 const LAB_SLASH: SlashP[] = [0, 1, 2].map((i) => ({ x: 0, z: 0, face: Math.PI / 2, half: 1.05 + 0.15 * i, dir: i === 1 ? -1 : 1, R: 2.0 + 0.3 * i, y0: i === 1 ? 0.5 : 1.6, y1: i === 1 ? 1.6 : 0.5,
   w: 0.35 + 0.15 * i, sweep: 3 + i, life: 5 + i, heavy: i === 2 ? 1 : 0, body: i === 0 ? PAL.lumen : PAL.violet, inner: i === 0 ? PAL.teal : PAL.deep, echo: i === 0 ? null : PAL.lumen, seed: 11 + i, intensity: [1, 1.2, 1.5][i] }));
 /** the AOE in the lab: the sim field's numbers (NINJA.storm: radius 4.5, life 96, 7 pulses 9 apart from 18 after it appears) */
@@ -410,6 +562,6 @@ export function drawConcept(s: V2Sink, cam: V2Cam, T: V2Tier, id: ConceptId, age
       aoeCharge(s, cam, T, 0, 0, age, 10, 33); aoeField(s, cam, T, v, LAB_AOE, age - 10); break;
     }
     case 'lumen-vortex': lumenVortex(s, cam, T, LAB_VORTEX, age); if (age >= LAB_VORTEX.life - 2) crystalBurst(s, cam, T, 0, 0, age - LAB_VORTEX.life + 2, 0.7, 61); break;
-    case 'signature-burst': ultAura(s, cam, T, 0, 0, age, 9, 70); lotusSigil(s, T, 0, 0, 3.6, age * 0.02, Math.min(1, age / 6) * (1 - sat((age - 52) / 10))); signatureBurst(s, cam, T, 0, 0, age - 12, 71, 40); break;
+    case 'signature-burst': ultAura(s, cam, T, 0, 0, age, 9, 70); lotusSigil(s, T, 0, 0, 3.6, age * 0.02, Math.min(1, age / 6) * (1 - sat((age - 21) / SIG_LIFE))); signatureBurst(s, cam, T, 0, 0, age - 21, 71); break;
   }
 }
