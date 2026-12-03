@@ -37,6 +37,6 @@ export const LOOK = {
   blobWithShadows: 0.5,
   bloom: { strength: 0.28, radius: 0.45, threshold: 0.88 },
   /** grade in display space: saturation, contrast, warm lift (rgb multiplier), vignette strength */
-  grade: { sat: 1.14, contrast: 1.05, warm: [1.035, 1.0, 0.955] as [number, number, number], vignette: 0.22 },
-  exposure: 1.06,
+  grade: { sat: 1.02, contrast: 1.12, warm: [1.035, 1.0, 0.955] as [number, number, number], vignette: 0.22 },
+  exposure: 1.0,
 } as const;

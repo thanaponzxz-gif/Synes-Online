@@ -35,7 +35,7 @@ export const V2 = {
   mountains: [[0x9db3e2, 0.42], [0x7c9fd0, 0.3], [0x5f8fb4, 0.22]] as [number, number][],
   forest: [0x3c7c5c, 0.32] as [number, number],
   tone: {
-    fog: 0xc9e8f6, fogNear: 34, fogFar: 60, hemiSky: 0xcfe5ff, hemiGround: 0x6aa257, hemiI: 1.45, sun: 0xffe5bb, sunI: 2.6,
+    fog: 0xc9e8f6, fogNear: 34, fogFar: 60, hemiSky: 0xa9c4e8, hemiGround: 0x4e7a45, hemiI: 1.24, sun: 0xffe5bb, sunI: 3.0, // 2026-12-03 designer review: less fill light so shadows hold
   },
   /** trees/bushes: colour multiplier at the base and at the top of the crown */
   foliage: { lo: [0.8, 0.85, 0.94] as [number, number, number], hi: [1.1, 1.08, 0.97] as [number, number, number] },

@@ -35,7 +35,9 @@ export const FOREST = {
   /** warm sun flecks on the ground under the canopy edge */
   fleck: 0xfff0b8,
   /** forest floor multiply (0..1 rgb) at full depth under the woods */
-  floor: [0.5, 0.66, 0.6],
+  floor: [0.42, 0.58, 0.52],
+  /** multiply on the open meadow (0 = none): pulls the lime base toward a deeper grass green */
+  meadow: 0.28,
   /** lumen wisps (sRGB): the palette teal-blue, kept cool (no orange/red) */
   wisp: 0x7fe8ff,
 } as const;
@@ -46,7 +48,7 @@ const FILES: Record<string, string> = {
   birch: 'env_tree_birch_a_v01.glb', pine: 'env_pine_tall_a_v01.glb', pine_w: 'env_pine_wide_v01.glb',
   bush_r: 'env_bush_round_v01.glb', bush_rf: 'env_bush_round_flowers_v01.glb', bush_lf: 'env_bush_long_flowers_v01.glb', bush_low: 'env_bush_low_flowers_v01.glb',
   fl_pink: 'env_flower_pink_clump_v01.glb', fl_purple: 'env_flower_purple_clump_v01.glb', fl_blue: 'env_flower_blue_clump_v01.glb',
-  grass_t: 'env_grass_tuft_large_v01.glb', fern_a: 'env_grass_leafy_a_v01.glb', fern_b: 'env_grass_leafy_b_v01.glb',
+  grass_t: 'env_grass_tuft_large_v01.glb', grass_s: 'env_grass_tuft_small_v01.glb', fern_a: 'env_grass_leafy_a_v01.glb', fern_b: 'env_grass_leafy_b_v01.glb',
   rock_t: 'env_rock_tall_v01.glb', bridge: 'env_bridge_wood_v01.glb',
   rock_a: 'env_rock_a_v01.glb', rock_b: 'env_rock_b_v01.glb', rock_c: 'env_rock_c_v01.glb', rock_k: 'env_rock_cluster_v01.glb',
 };
@@ -152,7 +154,7 @@ export function buildForest(o: {
   const { set, L, field, path } = o, rnd = prng(o.seed * 7477 + 11), zc = FOREST.zCut;
   const items: Item[] = [];
   const H = (k: string) => set.dims.get(k)!.h;
-  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (o.low) k = LOW_SWAP[k] ?? k; const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
+  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (o.low) k = LOW_SWAP[k] ?? k; if (h !== null && k.startsWith('fern')) h *= 0.62; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
   const waters = L.obstacles.filter((b) => b.kind === 'water');
   const solid = L.obstacles.filter((b) => b.kind !== 'water');
   const inWater = (x: number, z: number, pad: number) => waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + pad);
@@ -196,7 +198,7 @@ export function buildForest(o: {
   const flowerCols = ['fl_white', 'fl_purple', 'fl_pink', 'fl_white', 'fl_blue'];
   const flowerAt = (x: number, z: number, n: number) => { // a small clump of one colour, colour by place (patches)
     const c = flowerCols[Math.floor(nz(x + 40, z - 17, 2.1) * 4.99) % flowerCols.length];
-    for (let i = 0; i < n; i++) add(c === 'fl_blue' && rnd() < 0.6 ? 'fl_purple' : c, x + (rnd() - 0.5) * 1.0, z + (rnd() - 0.5) * 1.0, 0.45 + rnd() * 0.3);
+    for (let i = 0; i < n; i++) add(c === 'fl_blue' && rnd() < 0.6 ? 'fl_purple' : c, x + (rnd() - 0.5) * 1.0, z + (rnd() - 0.5) * 1.0, 0.3 + rnd() * 0.18);
   };
   for (let z = 15.5; z > zc; z -= 0.75) for (let x = -30; x < 30; x += 0.75) {
     const jx = x + (rnd() - 0.5) * 0.7, jz = z + (rnd() - 0.5) * 0.7, d = field(jx, jz), p = path(jx, jz), r = rnd() / df, n = nz(jx, jz, 1.7);
@@ -226,12 +228,21 @@ export function buildForest(o: {
     }
     // walkable ground: walk-through flowers and grass only; thick along the trail edge, patchy in the meadow, never on the trail
     if (p < -0.15) { if (p > -0.6 && r < 0.05) add('fern_b', jx, jz, 0.3 + rnd() * 0.15); continue; }
-    if (p < 1.8) { if (r < 0.42) flowerAt(jx, jz, 2 + Math.floor(rnd() * 2)); else if (r < 0.6) add(pick(['grass_t', 'fern_b', 'fern_b']), jx, jz, 0.4 + rnd() * 0.3); continue; }
+    if (p < 1.8) { if (r < 0.17 && n > 0.45) flowerAt(jx, jz, 3 + Math.floor(rnd() * 3)); else if (r < 0.3) add(pick(['grass_t', 'grass_s', 'grass_s']), jx, jz, 0.3 + rnd() * 0.2); continue; }
     const patch = n > 0.58 ? 1 : 0.35; // flower meadows in patches
     if (r < 0.12 * patch) flowerAt(jx, jz, 2 + Math.floor(rnd() * 3));
-    else if (r < 0.12 * patch + 0.07) add(pick(['grass_t', 'fern_b']), jx, jz, 0.38 + rnd() * 0.3);
+    else if (r < 0.12 * patch + 0.07) add(pick(['grass_t', 'grass_s']), jx, jz, 0.3 + rnd() * 0.22);
     // low walk-through flowering bushes away from the trail (no taller than the old walk-through bushes)
     else if (p > 2.8 && d < -1.2 && r < 0.12 * patch + 0.1) add(pick(['bush_rf', 'bush_low', 'bush_rf']), jx, jz, 0.5 + rnd() * 0.22);
+  }
+
+  // 3b. small grass: tufts leaning over the trail edge (hides the painted edge) and a carpet on the open meadow
+  for (let z = 15.5; z > zc; z -= 0.34) for (let x = -30; x < 30; x += 0.34) {
+    const jx = x + (rnd() - 0.5) * 0.3, jz = z + (rnd() - 0.5) * 0.3, r = rnd() / df, p = path(jx, jz);
+    if (p < -0.22 || field(jx, jz) > 0.6) continue;
+    const edge = p < 0.45;
+    if (r > (edge ? 0.7 : p < 4 ? 0.3 : 0.16) || inWater(jx, jz, 0.2) || sD(jx, jz) < 0.15) continue;
+    add('grass_s', jx, jz, edge ? 0.24 + rnd() * 0.16 : 0.26 + rnd() * 0.2);
   }
 
   // 4. rock clusters at the meadow edges (2-4 mossy rocks each, outside the walkable ground)
@@ -418,7 +429,7 @@ export function paintForestGround(c: Paint, casters: Caster[], L: LevelDef, fiel
     const mg = cv.getContext('2d')!, img = mg.createImageData(mw, mh), [sr, sg, sb] = FOREST.floor;
     for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
       const x = x0 + (i + 0.5) / res, z = z0 + (j + 0.5) / res, d = field(x, z);
-      const a = (0.2 + 0.8 * Math.min(1, Math.max(0, (d - 0.3) / 3.2))) * Math.min(1, Math.max(0, (z - z0) / 3)) * (0.7 + 0.3 * nz(x, z, 2.5)), o = (j * mw + i) * 4; // 0.2 on the meadow: a deeper green than the lime base
+      const a = (FOREST.meadow + (1 - FOREST.meadow) * Math.min(1, Math.max(0, (d - 0.3) / 3.2))) * Math.min(1, Math.max(0, (z - z0) / 3)) * (0.7 + 0.3 * nz(x, z, 2.5)), o = (j * mw + i) * 4; // 0.2 on the meadow: a deeper green than the lime base
       img.data[o] = 255 * (1 - a * (1 - sr)); img.data[o + 1] = 255 * (1 - a * (1 - sg)); img.data[o + 2] = 255 * (1 - a * (1 - sb)); img.data[o + 3] = 255;
     }
     mg.putImageData(img, 0, 0);

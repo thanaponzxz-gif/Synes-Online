@@ -231,12 +231,14 @@ export class View {
   /** DES-018 stage 3 canyon look (owner 2026-11-30 "ด่านใหม่ทำไมรู้สึกเหมือนเดิม"): dry ground paint, rock walls, warm rock tint */
   private get canyon() { return this.L === NINJA_STAGE3_LEVEL; }
   private get worn() { return this.L === NINJA_LEVEL && !!this.envArt && this.flags.get('worn') !== '0'; }
-  private groundKey(seed: number) { return `${seed}|${this.q.groundRes}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}|${this.forestHere ? 'forest' : ''}`; }
+  /** ground canvas height (px). The forest stage paints at twice the tier's size on Medium/High: at the 47 degree camera the old 9 px/m read as blur. */
+  private get groundPx() { return this.forestHere && this.q.tier !== 'low' ? this.q.groundRes * 2 : this.q.groundRes; }
+  private groundKey(seed: number) { return `${seed}|${this.groundPx}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}|${this.forestHere ? 'forest' : ''}`; }
   /** The painted ground canvas (cached; the caller must not draw on it). */
   private paintedGround(seed: number): HTMLCanvasElement {
     const key = this.groundKey(seed);
     if (this.groundCache?.key === key) { this.envProf.paintInBuild = 0; return this.groundCache.canvas; }
-    const t0 = performance.now(), W = this.q.groundRes / 2, H = this.q.groundRes;
+    const t0 = performance.now(), W = this.groundPx / 2, H = this.groundPx;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const gc = this.groundCtx(c.getContext('2d')!, W, H, seed);
     paintGround(gc);
@@ -323,7 +325,7 @@ export class View {
     this.env.clear();
     this.flames = []; this.pillars = []; this.gates.clear(); this.occluders = [];
     // ground canvas texture (paths drawn from the same LEVEL data the sim uses)
-    const W = this.q.groundRes / 2, H = this.q.groundRes;
+    const W = this.groundPx / 2, H = this.groundPx;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d')!;
     const sx = W / (BOUNDS.x1 - BOUNDS.x0), sz = H / (BOUNDS.z1 - BOUNDS.z0);
@@ -535,7 +537,7 @@ export class View {
       if (!this.realShadows) bakeContactShadows(gctx, casters, env.sun);
       paintUnderTrees(gctx, casters);
       this.envProf.bake = performance.now() - t0;
-      if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid }); this.env.add(this.grass.mesh); }
+      if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid, mult: this.forestHere ? 3 : 1 }); this.env.add(this.grass.mesh); }
       this.envProf.grass = performance.now() - t0 - this.envProf.bake; this.envProf.tufts = this.grass?.tufts ?? 0; this.envProf.flowers = this.grass?.flowers ?? 0;
     }
     this.envGen++;

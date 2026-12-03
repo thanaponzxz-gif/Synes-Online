@@ -372,6 +372,7 @@ export interface GrassField { mesh: Mesh; update(time: number): void; dispose():
 export function buildGrass(opts: {
   q: QualitySettings; art: EnvArt; tone: Tone; seed: number; bounds: { x0: number; x1: number; z0: number; z1: number };
   sdf: (x: number, z: number) => number; casters: Caster[]; avoid: { x: number; z: number; r: number }[];
+  /** more grass clumps (forest stage); 1 = the old count */ mult?: number;
 }): GrassField {
   // r3 (R2, E18): low keeps 65% of the clump/flower attempts (build time on the slowest phones; the low tier is the 760x360 one)
   const { q, tone: t, bounds: B, sdf } = opts, rnd = prng(opts.seed * 65537 + 11), dens = q.decoDensity * (q.tier === 'low' ? 0.65 : 1);
@@ -388,13 +389,13 @@ export function buildGrass(opts: {
   const heightAt = (d: number) => d < 0 ? 0.08 + rnd() * 0.04 : d < 0.9 ? 0.13 + rnd() * 0.07 : 0.2 + rnd() * 0.12;
   const rx = () => B.x0 + rnd() * (B.x1 - B.x0), rz = () => B.z0 + rnd() * (B.z1 - B.z0);
   // path-edge clumps: 2-4 tufts close together, in the band -0.4 .. 1.8 m from the walkable edge
-  for (let i = 0, n = Math.round(3400 * dens); i < n; i++) {
+  for (let i = 0, n = Math.round(3400 * dens * (opts.mult ?? 1)); i < n; i++) {
     const x = rx(), z = rz(), d = sdf(x, z); if (d < -0.4 || d > 1.8) continue;
     const k = 2 + Math.floor(rnd() * 3);
     for (let j = 0; j < k; j++) { const tx = x + (rnd() - 0.5) * 0.32, tz = z + (rnd() - 0.5) * 0.32, dd = sdf(tx, tz); if (dd < -0.4) continue; tuft(tx, tz, heightAt(dd)); }
   }
   // field clumps (sparser with distance from the path)
-  for (let i = 0, n = Math.round(1200 * dens); i < n; i++) {
+  for (let i = 0, n = Math.round(1200 * dens * (opts.mult ?? 1)); i < n; i++) {
     const x = rx(), z = rz(), d = sdf(x, z); if (d < 1.8 || d > 15 || rnd() > 1.2 / (1 + d * 0.15)) continue;
     const k = 3 + Math.floor(rnd() * 3);
     for (let j = 0; j < k; j++) tuft(x + (rnd() - 0.5) * 0.5, z + (rnd() - 0.5) * 0.5, 0.22 + rnd() * 0.12);
