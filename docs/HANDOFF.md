@@ -946,3 +946,12 @@ npm install && npm test && npm run build && npm run server
 - เจ้าของตอบ DES-033 §E: มอนดรอปถึงม่วง/ทอง, บอสทอง/แดง, ของล้นเข้าช่องจดหมาย, Soul = การ์ดหายาก (ความรู้สึกเท่านั้น), สิทธิ์บอสรายวันภายหลัง · ข้อเก็บของ "ไม่เข้าใจ" → ทีม A เขียนใหม่เป็น DES-037 I1
 - REQ-034 (`03f5491`) → DES-037 (ทีม A ผ่าน Codex gpt-6.1-sol medium, `0b9fafe`) push แล้ว · เจ้าของสั่ง "เริ่มเลย" ทำ slice 1 ในเซสชันใหม่
 - ค้าง: DES-037 slice 1 (ทีม B ทำได้เลย ยังไม่เปิดคลังจริงจนเจ้าของตอบ I1), ไอคอน 14 ชิ้นรอบรีฟ/อนุมัติ, DES-036 18 รันเล่นมือ + มือถือ
+
+## 2026-12-03 รอบ 14 (PM): DES-037 slice 1 ดรอป · อาวุธ · ตีบวก · กระเป๋า + จดหมาย
+- เจ้าของสั่ง "เริ่มเลย" · ลงตาม DES-037 §G "ทีม B ทำได้เลย" · รายงานเต็ม + 16 ข้อที่ต่างจากดีไซน์: ท้าย `docs/design/DES-037-loot-farm-upgrade.md`
+- โค้ด (`e7e31aa`): `shared/rules/loot.ts` (ตาราง/อาวุธ/ตีบวก) · `shared/rules/vault.ts` (กระเป๋า/จดหมาย/สวม/ตีบวก แบบ pure) · `shared/sim/loadout.ts` + `NinjaWorld.weaponPct` · `server/loot/service.ts` (HMAC roll, 1 รันค้าง/ผู้เล่น, operationId, Journal: memory/file) · `server/index.ts` = `makeServer(opts)` + `/api/vault`, `/api/vault/op` · `src/ui/vault.ts` (ปุ่มกระเป๋า/ป้ายกำจัด/หน้าคลัง) · `tools/qa/loot-shots.mjs`
+- **ที่เก็บยังไม่เปิดจริง (รอ I1):** ไม่ตั้ง env = ไม่มี loot (เหมือนเดิม) · `SYNES_LOOT=memory` = คลังทดลอง (หายเมื่อปิด server) · `SYNES_LOOT=file` + `SYNES_LOOT_DIR` (นอก repo) + `SYNES_LOOT_PERSIST_OK=1` = เก็บถาวร **ใช้หลังเจ้าของตอบ I1 เท่านั้น** · เปิด loot แล้ว server ฟัง 127.0.0.1 เท่านั้น
+- **บิลด์ส่วนตัว:** `C:/SYNES_ASSETS/playable/daily-2026-12-03` (จาก `e7e31aa`) + `synes-server.mjs` (server bundle ด้วย esbuild) · `เล่น-ล่าสุด.cmd` = server + คลังทดลอง ที่ `http://127.0.0.1:8090/` · `เล่น-ล่าสุด-ออฟไลน์.cmd` = แบบเดิม (`?offline`)
+  - วิธีบิลด์ซ้ำ: `SYNES_SEYRIN_PUBLIC=1 SYNES_SEYRIN_DIR=C:/SYNES_ASSETS/seyrin/public-build-source npx vite build --outDir C:/SYNES_ASSETS/playable/daily-2026-12-03 --emptyOutDir` แล้ว `npx esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=C:/SYNES_ASSETS/playable/daily-2026-12-03/synes-server.mjs`
+- **ผลทดสอบ:** `npx vitest run` 1020/1020 · `npx tsc --noEmit -p .` ผ่าน · lifecycle 20/20 · ภาพ 844×390 16 ภาพ `docs/qa/des037/` (บอท + Edge headless) · Android: ยังไม่ได้ทดสอบ · iPhone: ยังไม่ได้ทดสอบ · PC: เฉพาะ Edge headless + บอท ยังไม่มีคนเล่นมือ
+- ค้าง: เจ้าของตอบ I1 · ทีม A ตรวจ slice 1 (16 ข้อ) · บรีฟไอคอน 14 ชิ้น · Soul slice 2 · DES-036 18 รันเล่นมือ + มือถือ · archive แชตรอบ 13 (Remote Control ยังต่ออยู่)

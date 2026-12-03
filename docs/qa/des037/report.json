@@ -1,0 +1,74 @@
+{
+  "build": "C:\\SYNES_ASSETS\\playable\\daily-2026-12-03",
+  "base": "in-process server, memory loot",
+  "shots": [
+    {
+      "name": "loot-01-title-bag.png",
+      "note": "title card with the bag button at (788,62,44,44): [788,62,44,44]"
+    },
+    {
+      "name": "loot-02-vault-empty.png",
+      "note": "vault page before any run (memory store note in the purse)"
+    },
+    {
+      "name": "loot-03-run-kill-note.png",
+      "note": "kill note (300,140,308,44) right after the first kill: [300,140,308,44] shown=true"
+    },
+    {
+      "name": "loot-04-run-bag-blocked.png",
+      "note": "bag button during the run: only the banner \"ดูคลังหลังจบรัน\""
+    },
+    {
+      "name": "loot-05-result-items.png",
+      "note": "result card: items, bag count, weapon of the run, trial note: ✅ บันทึกผลแล้ว: อันดับ A · 💰 180 ทอง · ✨ 450 EXPได้รับ: เศษน้ำค้างแสง ×6 · เศษเขาปริซึม ×3 · ดาบกังวาน · ธรรมดา ชั้น1 · ดาบกังวาน · ธรรมดา ชั้น1 · ดาบกังวาน · ธรรมดา ชั้น1 · ดาบกังวาน · หายาก ชั้น3เข้ากระเป๋า 6 รายการ · เปิดดูที่ปุ่มกระเป๋ามุมขวาบนรันนี้ใช้ ดาบกังวาน ธรรมดา · ดาเมจ +0%คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย"
+    },
+    {
+      "name": "loot-06-bag.png",
+      "note": "bag after the run (6 shards + 3 fragments + weapons)"
+    },
+    {
+      "name": "loot-07-bag-weapon.png",
+      "note": "a dropped weapon selected: tier shape + name + number, wear / go to enhance"
+    },
+    {
+      "name": "loot-08-upgrade.png",
+      "note": "enhance: worn starter common +0 -> +1, 3 shards + 20 gold, 100 %"
+    },
+    {
+      "name": "loot-09-upgrade-confirm.png",
+      "note": "confirm once (the button asks again)"
+    },
+    {
+      "name": "loot-10-upgrade-done.png",
+      "note": "enhanced: สำเร็จ! +0 → +1"
+    },
+    {
+      "name": "loot-11-next-run-weapon.png",
+      "note": "next run: ออนไลน์ · อาวุธ +2% · sim weaponPct 2"
+    },
+    {
+      "name": "loot-12-result-mailed.png",
+      "note": "full bag: ✅ บันทึกผลแล้ว: อันดับ S · 💰 240 ทอง · ✨ 600 EXPได้รับ: เศษน้ำค้างแสง ×6 · เศษเขาปริซึม ×3 · ดาบกังวาน · ธรรมดา ชั้น1 · ดาบกังวาน · ธรรมดา ชั้น1 · ดาบกังวาน · ประณีต ชั้น2 · ดาบกังวาน · ธรรมดา ชั้น1 · ดาบกังวาน · ธรรมดา ชั้น1 · ดาบกังวาน · หายาก ชั้น3เข้ากระเป๋า 0 รายการ · กระเป๋าเต็ม ส่งจดหมาย 8 รายการ · เปิดดูที่ปุ่มกระเป๋ามุมขวาบนรันนี้ใช้ ดาบกังวาน ธรรมดา · ดาเมจ +0%คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย"
+    },
+    {
+      "name": "loot-13-mail.png",
+      "note": "mailbox: entries, total + page, claim / claim what fits"
+    },
+    {
+      "name": "loot-14-mail-claim-fitting.png",
+      "note": "claim what fits with a full bag: รับแล้ว 0 รายการ · ใส่ไม่พอ 8 รายการยังอยู่"
+    },
+    {
+      "name": "loot-15-pause-endrun.png",
+      "note": "pause menu: \"จบการสำรวจ · รับของจากมอนที่กำจัดแล้ว\" (farming runs only)"
+    },
+    {
+      "name": "loot-16-endrun-result.png",
+      "note": "end of exploration: จบการสำรวจ · ✅ บันทึกผลแล้ว: อันดับ C · 💰 0 ทอง · ✨ 40 EXPได้รับ: เศษน้ำค้างแสง ×2 · ดาบกังวาน · หายาก ชั้น3เข้ากระเป๋า 2 รายการ · เปิดดูที่ปุ่มกระเป๋ามุมขวาบนรันนี้ใช้ ดาบกังวาน ธรรมดา · ดาเมจ +0%คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย"
+    }
+  ],
+  "notes": [
+    "run A loot: {\"chip\":\"ออนไลน์\",\"pct\":0}",
+    "run A victory: true ticks 2130"
+  ]
+}
