@@ -38,6 +38,9 @@
 ## 3. งานที่มอบ (ใหม่สุดอยู่บน)
 | ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
 |---|---|---|---|---|---|---|
+| HR-3 | ผัง 16 สาขา + ข้อเสนอ 8 บทบาทแรก (เจ้าของสั่ง 2026-12-03) | Claude PM · Opus 5.5 | 🟢 MAIN รอบ 14 · `main` | `docs/team/2026-12-03-org-chart-16.md` | **ส่ง Owner + Team A ตรวจ** · ไม่สร้างเอเจนต์ | พบข้อมูลในทะเบียนไม่ตรงความจริง 3 จุด (เสนอแก้ใน R8 รอตรวจ) |
+| ICON-K | วาดรูปสกิลอัศวิน 5 รูปตามภาพดีไซน์ look A | Codex · gpt-6.1-sol · medium (image_gen) | codex exec · worktree `pm-main` → `assets/_inbox/` | `ui_skill_knight_*_v02.png` + provenance | เสร็จ 2026-12-03 · นำเข้าแล้ว `e2495bb` | ผ่านไฟล์ครั้งแรก (สีสงวน 0 px, 13–18 KB หลังแปลง) · รอบแก้ 0 · รอเจ้าของ/ทีม A ตรวจภาพ |
+| REQ-035-X | ขอ DES-038 หน้าตา HUD A จากทีม A | Codex · gpt-6.1-sol · medium | codex exec · worktree `pm-main` | – | **หยุดกลางทาง 2026-12-03** (ยังไม่เขียนไฟล์) เพราะเจ้าของยืนยันว่าภาพที่ส่งมาคือดีไซน์ทีม A แล้ว | ผิดกฎข้อ "ตรวจของที่มีอยู่ก่อน" (บทเรียน HR) · โควตาที่ใช้: ไม่ได้วัด |
 | MG-C | DES-026 แพ็กเกจ C: เชื่อมเข้าเกม + ปิดเอฟเฟกต์เก่าของนักเวท + ตรวจรับ/ภาพเทียบ | Claude PM · Fable 5.2 | เซสชัน PM · `main` (ในเครื่อง) | `src/main.ts`, `src/exp/kaykitFx.ts`, `src/seyrin/ninjaFx*.ts`, `src/exp/vfxLayered.ts` | เสร็จ 2026-12-03 · รอทีม A ตรวจภาพ | เทสต์ 941/941 · รอบแก้ 1 (ภาพจางเกิน → stage gain + วงเวท) |
 | MG-B | DES-026 แพ็กเกจ B: ตัววาดเอฟเฟกต์นักเวท | Claude · Sonnet 5.5 | subagent ของ PM (ใช้แล้วจบ) · worktree `pm-main` | `src/exp/mageGrandFx.ts`, `tests/mageGrandFx.test.ts` | เสร็จ 2026-12-03 · รอทีม A ตรวจภาพ | เทสต์ 941/941 · รอบแก้ 1 (ภาพจางเกิน → stage gain + วงเวท) |
 | MG-A | DES-026 แพ็กเกจ A: texture 4 แผ่นวาดด้วยโค้ด | Codex · gpt-6.1-sol · medium | codex exec · worktree `pm-main` | `src/exp/mageGrandTextures.ts` | เสร็จ 2026-12-03 · รอทีม A ตรวจภาพ | เทสต์ 941/941 · รอบแก้ 1 (ภาพจางเกิน → stage gain + วงเวท) |
