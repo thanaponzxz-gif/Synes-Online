@@ -34,7 +34,7 @@ export const ROCK_BURST = {
   /** m/s² of the picture: a little heavier than real so a burst settles in ~0.6 s */
   gravity: 14,
   /** pool sizes per tier. Low draws no kit rocks: its chunks are big bits (one draw call less) */
-  caps: { low: { rock: 0, bit: 24, sprite: 10 }, medium: { rock: 20, bit: 56, sprite: 24 }, high: { rock: 28, bit: 80, sprite: 32 } } as Record<Tier, Record<PoolId, number>>,
+  caps: { low: { rock: 0, bit: 32, sprite: 10 }, medium: { rock: 20, bit: 56, sprite: 24 }, high: { rock: 28, bit: 80, sprite: 32 } } as Record<Tier, Record<PoolId, number>>,
   /** pieces of one burst at the unit radius, before the radius scale */
   per: {
     low: { chunk: 3, shard: 2, pebble: 0, puff: 1, crack: 1, rubble: 0 },
