@@ -9,6 +9,7 @@ import { replayRun } from '../shared/rules/validate.ts';
 import { HYMAR, NINJA, TICK, type AttackDef } from '../shared/data/tuning.ts';
 import { NINJA_STAGE2_FROST_RULESET, tuningHash } from '../shared/sim/ruleset.ts';
 import type { SimEvent, Telegraph } from '../shared/sim/world.ts';
+import { DIRS16, norm } from '../shared/sim/math.ts';
 import { Bot } from './bot.ts';
 
 const A = HYMAR.attacks, REACT = 0.25, SPEED = NINJA.speed, PAD = NINJA.radius * 0.5;
@@ -345,6 +346,166 @@ describe('the ult "หัวใจหิมะถล่ม" at 25%', () => {
     expect(w.hy.ultDone).toBe(true);
     for (let i = 0; i < 30 * 40; i++) { w.step(NONE); w.player.hp = w.player.maxHp; expect(w.boss.state.startsWith('ult')).toBe(false); }
     expect(w.pillars.every((p) => !p.alive)).toBe(true); // no pillar to lure into for the rest of the fight
+  });
+});
+
+describe('S6 ice prison (phase 2, owner 2026-12-04)', () => {
+  const P = HYMAR.prison, IN = P.R - P.wallT - NINJA.radius; // the farthest a player's centre gets from the middle inside the walls
+  /** the boss `d` m from the player along -z (inside the arena), S6 forced; returns the world with the walls up */
+  const prison = (px = 2, pz = -82, d = 8, seed = 1) => { const r = fight('ice_prison', px, pz - d, px, pz, seed); r.w.phase = 2; r.w.boss.r = HYMAR.radiusP2; return r.w; };
+  const exitsOf = (w: FrostWorld) => w.tele.find((t) => t.atk.id === 'ice_prison')!.exits!;
+  /** after REACT, run to a point 1.2 m past the nearest exit gap */
+  const escape = (w: FrostWorld) => { let k = 0; return () => {
+    if (k++ < REACT / TICK) return NONE;
+    const t = w.tele.find((x) => x.atk.id === 'ice_prison'); if (!t) return NONE;
+    let best = t.exits![0], bd = Infinity; for (const e of t.exits!) { const d = Math.hypot(e.x - w.player.x, e.z - w.player.z); if (d < bd) { bd = d; best = e; } }
+    const gx = (best.x - t.x) / P.R, gz = (best.z - t.z) / P.R;
+    return stick(t.x + gx * (P.R + 1.2) - w.player.x, t.z + gz * (P.R + 1.2) - w.player.z);
+  }; };
+
+  it('the numbers: warning >= 0.65 s and heavy, the warned disc is the inside of the walls, the boss leaps out of the ring first', () => {
+    expect(A.ice_prison.windup).toBeGreaterThanOrEqual(0.65);
+    expect(A.ice_prison.heavy).toBe(true); expect(A.ice_prison.pierce).toBeFalsy(); // a dodge's i-frames help, as with every move but the ult
+    expect(A.ice_prison.r).toBeCloseTo(P.R - P.wallT, 9);
+    expect(P.minD).toBeGreaterThanOrEqual(P.R + P.wallT + HYMAR.radiusP2); // closer than this the boss leaps back first
+    expect(P.leapTo).toBeGreaterThan(P.minD); expect(P.leap).toBeLessThanOrEqual(0.5);
+    expect(P.exitCos * P.exitCos + P.exitSin * P.exitSin).toBeCloseTo(1, 5);
+    // a gap leaves room to pass: chord between the two wall ends, less their round ends, wider than the player
+    expect(2 * P.R * P.exitSin - 2 * P.wallT).toBeGreaterThan(2 * NINJA.radius + 0.5);
+  });
+  it('from anywhere inside, a gap is in reach on foot (0.25 s reaction, no dodge): one gap from the far side, two gaps from the side', () => {
+    const walk = SPEED * (A.ice_prison.windup - REACT), clear = A.ice_prison.r + PAD; // out of the warned disc = past `clear` from the middle
+    expect(IN + clear).toBeLessThanOrEqual(walk); // a single gap straight across
+    expect(Math.hypot(IN, clear)).toBeLessThanOrEqual(walk); // two opposite gaps, from the spot halfway between them
+    expect(clear).toBeLessThan(P.R); // the middle of a gap is clear of the warning
+  });
+  it('walls rise round the player with 2 opposite-ish gaps from the tick (not the rng); standing still is one hit of the burst', () => {
+    const w = prison();
+    const pr = w.hy.prison!, t = w.tele.find((x) => x.atk.id === 'ice_prison')!;
+    expect([pr.x, pr.z]).toEqual([w.player.x, w.player.z]);
+    expect([t.x, t.z, t.shape, t.r]).toEqual([pr.x, pr.z, 'circle', A.ice_prison.r]);
+    expect(pr.exits.length).toBe(2);
+    const [a, b] = t.exits!.map((e) => [(e.x - t.x) / P.R, (e.z - t.z) / P.R]);
+    pr.exits.forEach((k, i) => { expect(a === undefined || b === undefined).toBe(false); expect(t.exits![i].x).toBeCloseTo(pr.x + DIRS16[k][0] * P.R, 9); });
+    expect(a[0] * b[0] + a[1] * b[1]).toBeLessThan(-0.7); // at least 135 degrees apart
+    for (const e of t.exits!) expect(w.insideTele(t, e.x, e.z, PAD)).toBe(false); // the middle of a gap is not warned
+    expect(w.insideTele(t, t.x, t.z, PAD)).toBe(true);
+    // the same tick and spot give the same gaps on other seeds
+    expect(prison(2, -82, 8, 5).hy.prison!.exits).toEqual(pr.exits);
+    const ev = run(w, 70);
+    expect(hurtBy(w, ev).map((h) => h.amount)).toEqual([A.ice_prison.dmg]);
+    expect(ev.some((e) => e.t === 'prison-burst')).toBe(true);
+    expect(w.hy.prison).toBeNull();
+  });
+  it('the walls hold: walking or dodging into a wall (not a gap) keeps the player inside, and the burst hits', () => {
+    for (const dodge of [false, true]) {
+      const w = prison(), pr = w.hy.prison!;
+      // the direction farthest from both gaps
+      let best = 0, bs = Infinity; for (let k = 0; k < 16; k++) { const s = Math.max(...pr.exits.map((e) => DIRS16[k][0] * DIRS16[e][0] + DIRS16[k][1] * DIRS16[e][1])); if (s < bs) { bs = s; best = k; } }
+      const [ux, uz] = DIRS16[best];
+      let maxD = 0;
+      const ev = run(w, 60, (i) => { maxD = Math.max(maxD, Math.hypot(w.player.x - pr.x, w.player.z - pr.z)); return dodge && i === 8 ? quantize(ux, uz, BTN.DODGE) : stick(ux, uz); });
+      expect(maxD, `dodge ${dodge}`).toBeLessThanOrEqual(IN + 1e-6);
+      expect(hurtBy(w, ev).map((h) => h.amount), `dodge ${dodge}`).toEqual([A.ice_prison.dmg]);
+    }
+  });
+  it('running out through a gap (0.25 s reaction) takes no damage, from every spot of the platform, the boss close or far', () => {
+    let tried = 0, leaps = 0;
+    for (const bd of [3.6, P.minD + 0.6]) for (let gx = -10.5; gx <= 10.5; gx += 1.5) for (let gz = -10.5; gz <= 10.5; gz += 1.5) {
+      const c = { x: 2, z: -86, r: 12 }, x = c.x + gx, z = c.z + gz;
+      if (Math.hypot(gx, gz) > c.r - NINJA.radius) continue;
+      const w0 = createWorld(1, undefined, NINJA_STAGE2_FROST_RULESET) as FrostWorld;
+      if (w0.pillars.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + NINJA.radius + 0.05)) continue;
+      // the boss `bd` m away toward the middle of the platform (or straight across when the player is in the middle)
+      const l = Math.hypot(gx, gz), ux = l > 1 ? -gx / l : 0, uz = l > 1 ? -gz / l : 1;
+      let bx = x + ux * bd, bz = z + uz * bd;
+      if (Math.hypot(bx - c.x, bz - c.z) > c.r - HYMAR.radiusP2) { bx = x - ux * bd; bz = z - uz * bd; }
+      if (Math.hypot(bx - c.x, bz - c.z) > c.r - HYMAR.radiusP2) continue;
+      if (w0.pillars.some((p) => Math.hypot(bx - p.x, bz - p.z) < p.r + HYMAR.radiusP2)) continue;
+      const { w } = fight('ice_prison', bx, bz, x, z);
+      w.phase = 2; w.boss.r = HYMAR.radiusP2;
+      if (w.boss.state === 'prison_leap') leaps++;
+      for (let i = 0; i < 20 && w.boss.state === 'prison_leap'; i++) w.step(NONE); // (the leap: no damage, no warning)
+      if (!w.hy.prison) continue; // no way out from here: the boss threw S2 instead
+      tried++;
+      // the boss's body is never inside the ring
+      expect(Math.hypot(w.boss.x - w.hy.prison.x, w.boss.z - w.hy.prison.z)).toBeGreaterThanOrEqual(P.R + P.wallT + w.boss.r);
+      const ev = run(w, Math.ceil(A.ice_prison.windup / TICK) + 3, escape(w));
+      expect(hurtBy(w, ev), `from ${gx},${gz} boss ${bd}`).toEqual([]);
+    }
+    expect(tried).toBeGreaterThan(300);
+    expect(leaps).toBeGreaterThan(100);
+  });
+  it('close to the player the boss leaps back first (no damage, no warning), then the walls rise round the player', () => {
+    const { w } = fight('ice_prison', 2, -86, 2, -82.6);
+    expect(w.boss.state).toBe('prison_leap');
+    expect(w.tele.filter((t) => t.owner === w.boss.id)).toEqual([]);
+    let n = 0; const hp = w.player.hp;
+    while (w.boss.state === 'prison_leap') { w.step(NONE); n++; }
+    expect(n).toBe(Math.round(P.leap / TICK) + 0); expect(w.player.hp).toBe(hp);
+    expect(Math.hypot(w.boss.x - w.player.x, w.boss.z - w.player.z)).toBeCloseTo(P.leapTo, 5);
+    expect([w.hy.prison!.x, w.hy.prison!.z]).toEqual([w.player.x, w.player.z]);
+  });
+  it('the burst leaves wall chunks for 4 s, never in a gap; they stop the player; a lance at a player behind one is stopped', () => {
+    const w = prison();
+    const pr = { ...w.hy.prison! }, exits = exitsOf(w), go = escape(w);
+    for (let i = 0; i < 80 && w.hy.prison; i++) w.step(go());
+    expect(w.hy.prison).toBeNull(); w.step(NONE);
+    w.player.hp = w.player.maxHp;
+    const sh = w.hy.shards;
+    expect(sh.length).toBeGreaterThanOrEqual(4); expect(sh.length).toBeLessThanOrEqual(P.shards);
+    for (const s of sh) {
+      expect(Math.hypot(s.x - pr.x, s.z - pr.z)).toBeCloseTo(P.R, 6);
+      for (const e of exits) expect(Math.hypot(s.x - e.x, s.z - e.z)).toBeGreaterThan(s.r + NINJA.radius + 0.5);
+    }
+    expect(w.boss.state).toBe('recover'); expect(w.bossNext).toBe('ice_lances'); // S2 always follows
+    // behind a chunk as the boss sees it: the lances fly, the chunk takes the one aimed at the player
+    const s = sh[0], [ux, uz] = norm(s.x - w.boss.x, s.z - w.boss.z);
+    w.player.x = s.x + ux * (s.r + NINJA.radius + 0.25); w.player.z = s.z + uz * (s.r + NINJA.radius + 0.25);
+    const ev = run(w, 70);
+    expect(ev.some((e) => e.t === 'telegraph')).toBe(true);
+    expect(w.boss.lastAtk).toBe('ice_lances');
+    expect(hurtBy(w, ev)).toEqual([]);
+    expect(ev.some((e) => e.t === 'lance-block')).toBe(true);
+    // the chunks are solid for the player
+    const s2 = w.hy.shards[1];
+    w.player.x = s2.x + 0.1; w.player.z = s2.z; w.step(NONE);
+    expect(Math.hypot(w.player.x - s2.x, w.player.z - s2.z)).toBeGreaterThanOrEqual(s2.r + NINJA.radius - 1e-9);
+    // and gone after shardTicks (a later prison may have made new ones)
+    run(w, P.shardTicks, () => { w.player.hp = w.player.maxHp; return NONE; });
+    expect(w.hy.shards.some((x) => sh.includes(x))).toBe(false);
+  });
+  it('without a chunk in the way the same lance hits', () => {
+    const w = prison();
+    run(w, 80, escape(w));
+    w.player.hp = w.player.maxHp;
+    const s = w.hy.shards[0], [ux, uz] = norm(s.x - w.boss.x, s.z - w.boss.z);
+    w.hy.shards = []; // no cover
+    w.player.x = s.x + ux * (s.r + NINJA.radius + 0.25); w.player.z = s.z + uz * (s.r + NINJA.radius + 0.25);
+    const ev = run(w, 70);
+    expect(hurtBy(w, ev).map((h) => h.amount)).toEqual([A.ice_lances.dmg]);
+  });
+  it('a fall or a respawn takes the walls and chunks away', () => {
+    const w = prison();
+    w.player.hp = 1;
+    run(w, 70);
+    expect(w.ps.down).toBe(true);
+    expect(w.hy.prison).toBeNull(); expect(w.hy.shards).toEqual([]);
+  });
+  it('the boss picks it only in phase 2 and at range; the bot gets out and still wins', () => {
+    let seen = 0;
+    for (const [seed, skill] of [[1, 1], [2, 0.6], [3, 1], [4, 0.6], [5, 1], [6, 0.8]] as const) {
+      const w = createWorld(seed, { dodgeCdTicks: 17, start: 'boss' }, NINJA_STAGE2_FROST_RULESET) as FrostWorld, bot = new Bot(skill);
+      let hits = 0;
+      while (!w.finished && w.tick < 30 * 60 * 10) {
+        const ev = w.step(bot.think(w));
+        for (const e of ev) if (e.t === 'prison-rise') { seen++; expect(w.phase, `seed ${seed}`).toBe(2); expect(Math.hypot(w.boss.x - e.x, w.boss.z - e.z)).toBeGreaterThanOrEqual(P.R + P.wallT + w.boss.r); }
+        if (w.ps.cause?.attackId === 'ice_prison' && ev.some((e) => e.t === 'hit' && !e.byPlayer)) hits++;
+      }
+      expect(w.victory, `seed ${seed} skill ${skill}`).toBe(true);
+      void hits;
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 
