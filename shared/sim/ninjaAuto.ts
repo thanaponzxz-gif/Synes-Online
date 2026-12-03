@@ -3,7 +3,9 @@
 // area. Everything decided per tick is here:
 //  - telegraphs (DES-025 §8 rev 2) stop the walking only: no step while one covers the body ('inside') and no step into one
 //    ('path'); targets, facing, the combo and skills 1-2 go on as usual. Auto never walks out of a ring and never dodges;
-//  - targets: alive, kind filter, inside the area, with a route to a standing point; nearest centre first, then the lowest id;
+//  - targets: alive, kind filter, inside the area, with a route to a standing point; nearest centre first, then the lowest id.
+//    DES-025 §9 rev 3: "whole hall" = every saved zone; otherwise the radius is measured from where the player is NOW, not from
+//    where Auto was switched on. With no target Auto stands where it is: it never walks back, never explores;
 //  - walking: breadth-first search on a 0.5 m world grid (+X,+Z,-X,-Z, no diagonals) around trees, rocks, gates and zone edges;
 //    no route = the target rests for `banTicks`. Team B addition (not in DES-025, for team A to review): while following the route
 //    Auto heads for the farthest of the next `look` waypoints it can reach in a straight line, so it does not walk in stair steps;
@@ -49,8 +51,7 @@ export class NinjaAuto extends AutoState {
     const k = KEY(i, j), v = this.ok.get(k);
     if (v !== undefined) return v;
     const x = i * A.cell, z = j * A.cell;
-    // outside the radius mode's reach nothing is searched (the centre and every target lie inside the radius)
-    const r = this.s.hall || dist2(x, z, this.cx, this.cz) <= (this.s.radius + A.margin) * (this.s.radius + A.margin) ? this.standable(w, x, z) : false;
+    const r = this.standable(w, x, z); // the whole saved zone set: the radius limits targets, not the way to them (§9)
     this.ok.set(k, r);
     return r;
   }
@@ -63,7 +64,7 @@ export class NinjaAuto extends AutoState {
 
   /** breadth-first search from the player's position over the whole reachable grid (one search serves every target) */
   private search(w: World): Search {
-    const key = `${this.zones}|${this.s.hall ? 'h' : this.s.radius}|${this.cx}|${this.cz}|${Object.keys(w.gates).sort().map((g) => (w.gates[g] ? 1 : 0)).join('')}|${w.pillars.map((p) => (p.alive ? 1 : 0)).join('')}`;
+    const key = `${this.zones}|${Object.keys(w.gates).sort().map((g) => (w.gates[g] ? 1 : 0)).join('')}|${w.pillars.map((p) => (p.alive ? 1 : 0)).join('')}`;
     if (key !== this.okKey) { this.okKey = key; this.ok.clear(); }
     const p = w.player, order = new Map<number, number>(), prev = new Map<number, number>(), qi: number[] = [], qj: number[] = [];
     const i0 = Math.ceil((p.x - A.linkM) / A.cell), i1 = Math.floor((p.x + A.linkM) / A.cell), j0 = Math.ceil((p.z - A.linkM) / A.cell), j1 = Math.floor((p.z + A.linkM) / A.cell);
@@ -137,7 +138,8 @@ export class NinjaAuto extends AutoState {
 
   // ---------------------------------------------------------------- targets
   private wanted(w: World, e: Actor): boolean {
-    return e.kind !== 'player' && e.alive && this.kindOk(e) && (this.banned.get(e.id) ?? 0) <= w.tick && this.inArea(w, e);
+    if (e.kind === 'player' || !e.alive || !this.kindOk(e) || (this.banned.get(e.id) ?? 0) > w.tick || !(zonesAt(w, e.x, e.z) & this.zones)) return false;
+    return this.s.hall || dist2(e.x, e.z, w.player.x, w.player.z) <= this.s.radius * this.s.radius;
   }
   private rest(w: World, e: Actor) { this.banned.set(e.id, w.tick + A.banTicks); if (this.target === e.id) this.target = 0; }
   /** keep `cur` when it still has a route, else the nearest wanted enemy that has one (distance, then id); sets the route */
@@ -151,8 +153,7 @@ export class NinjaAuto extends AutoState {
       this.rest(w, e);
     }
     this.target = 0;
-    const home = dist(p.x, p.z, this.cx, this.cz) > A.waitM ? this.routeHome(w, s) : null;
-    this.setPath(home ?? [], home ? 0 : -1, w);
+    this.setPath([], -1, w); // nothing to fight: stand here and look again in `replanTicks` (§9: no way home)
     return null;
   }
 
@@ -182,14 +183,12 @@ export class NinjaAuto extends AutoState {
     if (nw.ns.action) return this.idle(); // no new command and no buffered press while an action runs
 
     let e: Actor | null = this.target ? (w.actors.find((a) => a.id === this.target) ?? null) : null;
-    if (e && !this.wanted(w, e)) { e = null; this.target = 0; }
-    const stale = w.tick - this.planAt >= A.replanTicks || (e ? this.planFor !== e.id : this.planFor > 0);
+    const lost = this.target !== 0 && (!e || !this.wanted(w, e));
+    if (lost) { e = null; this.target = 0; this.path = []; this.pathI = 0; this.planFor = -1; } // dead / filtered / out of the area: the old way is dropped at once
+    const stale = lost || w.tick - this.planAt >= A.replanTicks || (e ? this.planFor !== e.id : this.planFor > 0);
     if (stale) e = this.plan(w, e);
 
-    if (!e) { // no target: back to the centre by the same route system, then wait
-      if (this.planFor !== 0) return this.idle();
-      return this.step(w) ?? this.idle();
-    }
+    if (!e) return this.idle(); // no target: wait where she stands
     const d = dist(p.x, p.z, e.x, e.z), edge = d - e.r;
     const sight = !nw.lineBlocked(p.x, p.z, e.x, e.z, 0);
     let want = 0, aim: [number, number] = [0, 0];

@@ -155,7 +155,7 @@ const qaLog: { t: number; e: string }[] = [];
     await runStudy(view, hud, Q.get('study')!, toneById(Q.get('tone')));
     return;
   }
-  if (isNinja(ruleset)) { autoManual3 = true; autoSet = { ...autoSet, skills: [true, true, false] }; autoPanel.setManual([2]); }
+  if (isNinja(ruleset)) { autoManual3 = true; autoSet = { ...autoSet, hall: true, skills: [true, true, false] }; autoPanel.setManual([2]); }
   if (import.meta.env.DEV && Q.get('seyrin') === 'preview') { // DES-009 P1: pose viewer, dev server on this machine only
     const { startSeyrinPreview } = await import('./seyrin/previewMode.ts');
     if (await startSeyrinPreview(view, location.hostname, Q)) return;

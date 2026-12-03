@@ -146,6 +146,28 @@ describe('Auto rebuilt (DES-025)', () => {
     const z = ahead.player.z; ahead.tele = []; run(ahead, 10, quantize(0, 0, 0));
     expect(ahead.player.z).toBeLessThan(z - 1); // the ring is gone: it walks on at once
   });
+  it('after a kill it goes on to the next target and never walks back to where it was switched on (DES-025 §9)', () => {
+    const w = field(), b = dummy(w, 'puffcap', 0, -3, { hp: 20 }), c = dummy(w, 'puffcap', 0, -14);
+    let back = 0, z = w.player.z, killed = -1;
+    const ev = run(w, 500, on(), () => { if (killed < 0 && !b.alive) killed = w.tick; if (killed >= 0 && w.player.z > z + 1e-9) back++; z = w.player.z; });
+    expect(killed).toBeGreaterThan(0);
+    expect(back).toBe(0);
+    expect(ev.some((e) => e.t === 'hit' && e.byPlayer && e.target === c.id)).toBe(true);
+  });
+  it('with nothing left it stands where it is; the radius is measured from the player, not from the start (DES-025 §9)', () => {
+    const near = (hall: boolean) => ({ ...quantize(0, 0, 0), auto: packAuto({ ...defaultAuto(), enabled: true, hall, radius: 8, skills: [true, true, false] }) });
+    const w = field(), far = dummy(w, 'puffcap', 0, -8.01);
+    const ev = run(w, 90, near(false));
+    expect(starts(ev)).toEqual([]);
+    expect([w.player.x, w.player.z]).toEqual([-3, -10]);
+    for (let i = 0; i < 10; i++) w.step(quantize(0, -1, 0)); // the player walks 1.7 m towards it by hand
+    const p0 = w.player.z;
+    const ev2 = run(w, 200, quantize(0, 0, 0));
+    expect(ev2.some((e) => e.t === 'hit' && e.byPlayer && e.target === far.id)).toBe(true);
+    expect(p0).toBeLessThan(-11);
+    const edge = field(); dummy(edge, 'puffcap', 0, -8); // exactly 8.00 m: inside
+    expect(run(edge, 200, near(false)).some((e) => e.t === 'hit' && e.byPlayer)).toBe(true);
+  });
   it('the player presses and wins: slot 3 by hand works while Auto is on', () => {
     const w = field(); dummy(w, 'puffcap', 0, -8);
     run(w, 3);
