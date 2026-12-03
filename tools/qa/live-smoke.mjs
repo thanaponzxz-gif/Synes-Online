@@ -1,8 +1,8 @@
 // After a Pages update (synes-pm skill §F step 5): open the live link, start a run, list page errors, console errors and any
-// response >= 400 (except /api/health, which a static host never has).   node tools/qa/live-smoke.mjs <url> [tier=low] [sec=20]
+// response >= 400 (except /api/health, which a static host never has).   node tools/qa/live-smoke.mjs <url> [tier=low] [sec=20] [extraQuery]
 import fs from 'node:fs';
 import { chromium } from './pw.mjs';
-const [url, tier = 'low', secArg = '20'] = process.argv.slice(2);
+const [url, tier = 'low', secArg = '20', extra = ''] = process.argv.slice(2); // extra: more query, e.g. '&stage=2'
 if (!url) { console.error('usage: live-smoke.mjs <url> [tier] [sec]'); process.exit(2); }
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
@@ -13,7 +13,7 @@ page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text(
 // DevTools network log: also sees what Playwright's response event does not (the browser's own favicon request)
 const cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable');
 cdp.on('Network.responseReceived', (e) => { const r = e.response; if (r.status >= 400) (r.url.includes('/api/health') ? health : r.url.endsWith('/favicon.ico') ? favicon : bad).push(`${r.status} ${r.url}`); });
-await page.goto(`${url.replace(/\/?$/, '/')}?offline&q=${tier}&bot=1&seed=3&nc=${Date.now()}`);
+await page.goto(`${url.replace(/\/?$/, '/')}?offline&q=${tier}&bot=1&seed=3${extra}&nc=${Date.now()}`);
 await page.waitForFunction(() => window.__synes?.state === 'playing', null, { timeout: 180000 });
 await page.waitForTimeout(+secArg * 1000);
 const js = await page.evaluate(() => [...document.scripts].map((s) => s.src.split('/').pop()).filter(Boolean));
