@@ -1,4 +1,5 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
+import { SceneFire } from './sceneFire.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
@@ -82,6 +83,8 @@ export class View {
   private playerMark: Mesh | null = null;
   private springGem: Object3D | null = null;
   private flames: Object3D[] = [];
+  /** DES-028 §3: the campfire's crossed flames, lantern flames, ground glows, sparks and its one light */
+  private fire: SceneFire | null = null;
   private arenaFloor: ArenaFloor | null = null;
   private arenaRuins: Group | null = null;
   /** DES-004 step 2 prototype deco (`?arena=A|B`, null by default) */
@@ -304,6 +307,7 @@ export class View {
     this.L = world.level;
     this.paths = this.forestHere ? forestPaths(this.L) : this.L.paths;
     this.forestB?.dispose(); this.forestB = null; this.forestWater = null;
+    this.fire?.dispose(); this.fire = null;
     const L = this.L, roam = L.roam;
     this.water?.dispose(); this.water = null;
     this.arenaFloor?.material.map?.dispose();
@@ -546,11 +550,15 @@ export class View {
     const camp2 = !!this.forestB; // forest stage: forest.ts draws the tent, fences and signpost (same spots)
     if (!camp2) put('tent', -3.6, -1.2, 0.4);
     const fire = put('campfire', 1.6, 1.2);
-    this.flames = ['flame', 'flame2', 'campfire_flame'].map((n) => fire.getObjectByName(n)).filter(Boolean) as Object3D[];
+    // DES-028 §3: the old cone flames give way to the crossed flame planes of SceneFire (same spot)
+    for (const n of ['flame', 'flame2', 'campfire_flame']) { const f = fire.getObjectByName(n); if (f) f.visible = false; }
+    this.flames = [];
+    this.fire = new SceneFire(this.scene, this.q.tier === 'low'); this.fire.addCamp(1.6, 1.2);
+    const lantern = (x: number, z: number) => this.fire!.addLantern(put('lantern_post', x, z));
     if (!camp2) put('signpost', 2.6, -4.2, -0.5);
-    put('lantern_post', -2.4, -6); put('lantern_post', 2.8, -10);
+    lantern(-2.4, -6); lantern(2.8, -10);
     if (!camp2) { put('fence', -4.5, 3.5, 0.3); put('fence', 4.8, 3.2, -0.4); }
-    put('lantern_post', 6.5, -44); put('lantern_post', -0.4, -46);
+    lantern(6.5, -44); lantern(-0.4, -46);
     const spring = put('lumen_spring', L.spring.x, L.spring.z);
     this.springGem = spring.getObjectByName('gem') ?? null;
     if (roam) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
@@ -570,7 +578,7 @@ export class View {
       if (this.opening) patchGate(this.occluders[this.occluders.length - 1].mats, this.opening);
       if (this.v2) for (const m of this.occluders[this.occluders.length - 1].mats) patchCrystal(m, this.v2Cr!); // P-D: gate crystals glow like the field crystals
     }
-    put('lantern_post', -6, -63.5); put('lantern_post', 2, -63.5);
+    lantern(-6, -63.5); lantern(2, -63.5);
     if (this.opening) this.openingFx = addOpeningProps(this.env, this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
     // actors
     // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
@@ -738,6 +746,7 @@ export class View {
       gv.g.position.y = gv.y; if (gv.open && gv.y < -3.9) gv.g.visible = false;
     }
     for (const f of this.flames) { f.scale.y = 0.85 + Math.sin(this.time * 17 + f.id) * 0.15; f.rotation.y += dt * 2; }
+    this.fire?.update(this.time, this.camera, world.player.x, world.player.z);
     this.openingFx?.update(this.time);
     this.grass?.update(this.time);
     this.forestB?.update(this.time); this.forestWater?.update(this.time);
