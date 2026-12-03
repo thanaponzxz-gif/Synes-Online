@@ -184,6 +184,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   addEventListener('pagehide', () => { sprites?.dispose(); for (const m of [rocks, bits]) { m.removeFromParent(); m.geometry.dispose(); (m.material as MeshLambertMaterial).dispose(); m.dispose(); } tex?.dispose(); });
   (window as unknown as Record<string, unknown>).__rockBurst = {
     last: () => ({ ...core.last, tier: core.tier }),
+    total: () => core.total,
     pools: () => ({ rock: [core.pools.rock.live, core.pools.rock.cap], bit: [core.pools.bit.live, core.pools.bit.cap], sprite: [core.pools.sprite.live, core.pools.sprite.cap], lent: core.pools.bit.lent + core.pools.rock.lent + core.pools.sprite.lent }),
     /** QA only: a burst at (x, z) of radius r on the current tick (frame strips of a chosen look) */
     test: (spec: BurstSpec) => core.burst(spec, Math.floor(rt) + 1),

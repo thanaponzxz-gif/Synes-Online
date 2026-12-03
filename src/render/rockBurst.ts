@@ -154,6 +154,8 @@ export class RockBurstCore {
   /** what the last draw made (QA) */
   last = { rock: 0, bit: 0, sprite: 0, bursts: 0 };
   private bursts = 0;
+  /** bursts made since the page opened (QA) */
+  get total() { return this.bursts; }
   constructor(theme: ThemeId, tier: Tier) { this.theme = THEMES[theme]; this.tier = tier; this.build(); }
 
   private build() {
