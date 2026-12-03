@@ -30,11 +30,19 @@ const errors = [];
 async function open(base, tier, q, seeded = false) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
   // `same`: the renderer's own Math.random (particles) is seeded so two runs draw the same; the sim never uses it (ADR-002)
-  if (seeded) await ctx.addInitScript(() => { let a = 12345; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
+  // and the game's own frame loop is stopped once it plays (it keeps drawing while the sim is frozen, as often as real time allows,
+  // and some drawing takes random numbers per frame): only the QA steps draw, the same number of times in both builds
+  if (seeded) await ctx.addInitScript(() => {
+    let a = 12345; window.__qaSeed = (s) => { a = s | 0; };
+    Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const raf = window.requestAnimationFrame.bind(window); window.__qaBlockRaf = false;
+    window.requestAnimationFrame = (f) => (window.__qaBlockRaf ? 0 : raf(f));
+  });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${tier} ${q}: ${e.message}`));
   await page.goto(`${base}?offline&seed=1&q=${tier}&autostart&qafreeze&party=0${q}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synes.world, null, { timeout: 180000 });
+  if (seeded) { await page.waitForTimeout(1500); await page.evaluate(() => { window.__qaBlockRaf = true; }); await page.waitForTimeout(200); await page.evaluate(() => window.__qaSeed(777)); }
   await page.evaluate(() => window.__synesQA.stepTicks(0));
   return { ctx, page };
 }
