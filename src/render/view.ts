@@ -988,7 +988,8 @@ export class View {
       // picture hangs under the same root, so both stand-ins do it
       if (this.frost) {
         const up = a.state === 'ult_rise' ? Math.min(1, Math.max(0, 1 - a.st / HYMAR.ult.rise)) : a.state === 'ult_cast' ? 1 : 0;
-        v.root.position.y = up * up * (3 - 2 * up) * 2.2 + (a.state === 'ult_cast' ? Math.sin(T * 2.2) * 0.12 : 0);
+        const hop = a.state === 'prison_leap' ? Math.min(1, Math.max(0, 1 - a.st / HYMAR.prison.leap)) : 0; // S6: the leap back is a hop
+        v.root.position.y = up * up * (3 - 2 * up) * 2.2 + (a.state === 'ult_cast' ? Math.sin(T * 2.2) * 0.12 : 0) + 4 * hop * (1 - hop) * 1.4;
         v.root.scale.setScalar(1.05 * a.r / HYMAR.radius);
       }
       // drawn by its own module (DES-010 crab profile): none of the old bob / lean / horn / dust / shell glow, only the stun stars
@@ -1005,7 +1006,8 @@ export class View {
       else if (horn) horn.rotation.y *= 0.8;
       if (a.state === 'charge') { v.model.rotation.x = 0.18; if (!this.frost && Math.random() < 0.5) this.particles.burst(a.x, 0.2, a.z, 0xd9c7a5, 2, 1.5, 1, 0.4, 1.4, 3); } // (frost: Hymar's frost trail)
       if (a.state === 'recover' && atk === 'slam') v.model.position.y = Math.max(0, 0.15 - a.st * 0.1);
-      if (this.frost && (a.state === 'cast' || a.state === 'ult_cast')) { v.model.rotation.y += dt * (a.state === 'ult_cast' ? 2.5 : 1.2); } // the storm / the ult: it turns as the ice whirls
+      if (this.frost && ((a.state === 'cast' && a.atk !== 'ice_prison') || a.state === 'ult_cast')) { v.model.rotation.y += dt * (a.state === 'ult_cast' ? 2.5 : 1.2); } // the storm / the ult: it turns as the ice whirls
+      if (this.frost && a.state === 'cast' && a.atk === 'ice_prison') { const k = Math.min(1, prog * 4); v.model.rotation.x = -0.2 * k; v.model.position.y = 0.35 * k; } // S6: rears up holding the prison
       const stunned = a.state === 'stunned';
       if (stunned) { v.model.rotation.z = Math.sin(T * 4) * 0.08; v.stars.visible = true; this.spinStars(v, 4.2, 1.2); }
       if (a.state === 'roar' || a.state === 'intro') { const s = 1 + Math.sin(T * 30) * 0.02; v.model.scale.set(s, s, s); if (body) body.rotation.x = -0.1; }

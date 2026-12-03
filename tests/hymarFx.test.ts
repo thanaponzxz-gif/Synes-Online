@@ -71,6 +71,58 @@ describe('Hymar effects', () => {
     expect(L.tris.length).toBe(0);
     expect(L.inst.length).toBeLessThan(M.inst.length);
   });
+  it('S6: the prison walls and their glowing exits are drawn first (on Low too), never inside a gap; the burst and the chunks follow', () => {
+    const R = 3.2, prison = { x: 0, z: 0, R, wallT: 0.35, exitCos: 0.906308, exits: [[1, 0], [-1, 0]] as [number, number][], at: 100 };
+    for (const low of [true, false]) {
+      const core = new HymarFxCore(low);
+      core.observe(snap(101, [tele(5, 'ice_prison', 1.4, { r: 2.85, exits: [{ x: R, z: 0 }, { x: -R, z: 0 }] })], { prison, phase: 2 }), [{ t: 'prison-rise' }]);
+      const up = draw(core, 108);
+      const wall = up.inst.filter((i) => Math.abs(Math.hypot(i.pos[0], i.pos[2]) - R) < 0.05 && i.pos[1] > 0.2);
+      expect(wall.length, `low ${low}`).toBeGreaterThan(12);
+      for (const i of wall) { // no slab stands in a gap (a wall end glows lumen at its edge)
+        const c = Math.abs(i.pos[0]) / Math.hypot(i.pos[0], i.pos[2]);
+        if (c > 0.906308 + 0.01) throw new Error(`slab inside a gap at ${i.pos}`);
+      }
+      const lumen = up.inst.filter((i) => i.c === HY_PAL.lumen);
+      expect(lumen.length).toBeGreaterThanOrEqual(2 * 2 + 2 * 3); // 2 glowing wall ends + 3 ground marks per gap
+      for (const i of up.inst) { expect(far(i.c)).toBe(true); expect(warm(i.c)).toBe(false); }
+      // the burst: the warning resolved, the walls are gone, the chunks stand
+      core.observe(snap(145, [tele(5, 'ice_prison', 1 / 30, { r: 2.85, exits: [{ x: R, z: 0 }, { x: -R, z: 0 }] })], { prison, phase: 2 }), []);
+      const shards = [{ x: 0, z: R, r: 0.55, from: 146, until: 266 }, { x: 0, z: -R, r: 0.55, from: 146, until: 266 }];
+      core.observe(snap(146, [], { prison: null, shards, phase: 2 }), [{ t: 'prison-burst' }]);
+      const b = draw(core, 149);
+      expect(b.inst.length).toBeGreaterThan(low ? 10 : 20);
+      expect(b.inst.length).toBeLessThanOrEqual(low ? HYMAR_FX.cap.low : HYMAR_FX.cap.medium);
+      expect(b.inst.some((i) => Math.hypot(i.pos[0], i.pos[2] - R) < 0.1)).toBe(true); // a chunk where the sim has it
+      for (const i of b.inst) expect(far(i.c)).toBe(true);
+      expect(draw(core, 270).inst.filter((i) => Math.hypot(i.pos[0], i.pos[2] - R) < 0.1).length).toBe(0); // gone with the sim's chunk
+    }
+  });
+  it('S6: a lance a wall chunk stopped flies only up to the chunk', () => {
+    const core = new HymarFxCore(false), lance = tele(9, 'ice_lances', 1 / 30, { shape: 'line', x: 0, z: 0, dx: 0, dz: 1, r: 14 });
+    core.observe(snap(10, [lance]), []);
+    core.observe(snap(11, []), [{ t: 'lance-block', tele: 9, x: 0, z: 4 }]);
+    let far2 = 0;
+    for (let k = 0; k < 10; k++) for (const i of draw(core, 11 + k).inst) if (Math.abs(i.pos[0]) < 0.01) far2 = Math.max(far2, i.pos[2]);
+    expect(far2).toBeGreaterThan(2); expect(far2).toBeLessThanOrEqual(4.01);
+  });
+  it('S6 from a real fight: walls, burst and chunks stay in budget and in the cold palette', async () => {
+    const { hymarSnap } = await import('../src/boss/hymarFx.ts');
+    const w = createWorld(3, { dodgeCdTicks: 17, start: 'boss' }, NINJA_STAGE2_FROST_RULESET) as FrostWorld, core = new HymarFxCore(true);
+    w.player.x = 2; w.player.z = -80;
+    for (let i = 0; i < 60 && w.boss.state !== 'approach'; i++) w.step(quantize(0, 0, 0));
+    w.phase = 2; w.boss.state = 'approach'; w.boss.st = 0.01; w.bossNext = 'ice_prison';
+    let maxI = 0, walls = 0;
+    for (let i = 0; i < 120; i++) {
+      const ev = w.step(quantize(0, 0, 0)); w.player.hp = w.player.maxHp;
+      core.observe(hymarSnap(w), ev);
+      const f = draw(core, w.tick - 0.5); maxI = Math.max(maxI, f.inst.length);
+      if (w.hy.prison) walls = Math.max(walls, f.inst.length);
+      for (const x of f.inst) expect(far(x.c)).toBe(true);
+    }
+    expect(walls).toBeGreaterThan(12);
+    expect(maxI).toBeLessThanOrEqual(HYMAR_FX.cap.low);
+  });
   it('fed by a real fight (sim snapshots + events), it stays in budget and in the cold palette', async () => {
     const { hymarSnap } = await import('../src/boss/hymarFx.ts'); // the snapshot the scene wrapper feeds the core with
     const w = createWorld(3, { dodgeCdTicks: 17, start: 'boss' }, NINJA_STAGE2_FROST_RULESET) as FrostWorld, bot = new Bot(1), core = new HymarFxCore(false);
