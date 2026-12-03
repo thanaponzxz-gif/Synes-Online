@@ -12,6 +12,7 @@ import { addWindleafPieces } from './render/windleaf.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
+import { fullscreenState, toggleFullscreen, isStandalone, type FsDoc } from './ui/fullscreen.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
@@ -496,6 +497,13 @@ sel.addEventListener('change', () => {
   stillFrame.invalidate();
 });
 $<HTMLInputElement>('#chk-sound').addEventListener('change', (e) => sfx.setMuted(!(e.target as HTMLInputElement).checked));
+// owner 2026-12-04: fullscreen on / off in the pause menu, only where the page can go fullscreen (not on iPhone: use the home screen)
+{
+  const row = $('#row-fullscreen'), chk = $<HTMLInputElement>('#chk-fullscreen'), fsDoc = document as unknown as FsDoc;
+  const sync = () => { const s = fullscreenState(fsDoc, isStandalone()); row.hidden = !s.show; chk.checked = s.on; };
+  chk.addEventListener('change', () => { sfx.tap(); void toggleFullscreen(fsDoc, screen.orientation as unknown as { lock?: (o: 'landscape') => Promise<void> }).then(sync); });
+  document.addEventListener('fullscreenchange', sync); sync();
+}
 
 // back from the background: the next frame's dt starts now (time spent hidden adds no age to anything on screen)
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause('hidden'); else { last = performance.now(); stillFrame.invalidate(); } }); // (a phone may drop the canvas while away)
