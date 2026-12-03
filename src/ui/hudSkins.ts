@@ -3,11 +3,11 @@
 // only adds a body class. To add a look: one entry here + its CSS block in style.css (+ optional DOM extras in its own module).
 export interface HudSkinDef { id: string; th: string; cls: string }
 export const HUD_SKINS: readonly HudSkinDef[] = [
-  { id: 'A', th: 'A · ปริซึมทอง (ต้นแบบ · รอดีไซน์)', cls: 'skinP' }, // owner's reference "A / PRISMATIC" (2026-12-03); team B prototype, owner: "ยังไม่เหมือน" -> REQ-035 to team A
+  { id: 'A', th: 'A · ปริซึมทอง', cls: 'skinP' }, // the owner's image "A / PRISMATIC" = team A's design (2026-12-03 "ทำตามให้เหมือน")
   { id: 'B', th: 'B · หมึกครีม (Bold Toon)', cls: '' }, // DES-027 / DES-028 par.1 (team A): heavy ink + cream
 ];
-/** B stays the default until team A's look-A design (REQ-035) is in and the owner likes it */
-export const DEFAULT_HUD_SKIN = 'B';
+/** A = the owner's design image (2026-12-03); B is one tap away in the pause menu */
+export const DEFAULT_HUD_SKIN = 'A';
 const KEY = 'synes.hudskin';
 export const hudSkinOf = (id: string | null | undefined): HudSkinDef => HUD_SKINS.find((s) => s.id === id) ?? HUD_SKINS.find((s) => s.id === DEFAULT_HUD_SKIN)!;
 export function loadHudSkin(q?: URLSearchParams): HudSkinDef {

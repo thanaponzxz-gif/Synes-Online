@@ -8,13 +8,13 @@ import { RECIPES } from '../tools/art/skill-icons/recipes.mjs';
 
 const CLASSES = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded'];
 describe('HUD looks', () => {
-  it('A and B with unique ids; B (Bold Toon) stays the default until the look-A design is in; unknown ids fall back to it', () => {
+  it('A and B with unique ids; A (the owner design image) is the default; unknown ids fall back to it', () => {
     expect(HUD_SKINS.map((s) => s.id)).toEqual(['A', 'B']);
     expect(new Set(HUD_SKINS.map((s) => s.id)).size).toBe(HUD_SKINS.length);
-    expect(DEFAULT_HUD_SKIN).toBe('B');
+    expect(DEFAULT_HUD_SKIN).toBe('A');
     expect(hudSkinOf('B').cls).toBe('');
-    expect(hudSkinOf('Z').id).toBe('B');
-    expect(loadHudSkin(new URLSearchParams('skin=a')).id).toBe('A');
+    expect(hudSkinOf('Z').id).toBe('A');
+    expect(loadHudSkin(new URLSearchParams('skin=b')).id).toBe('B');
   });
   it('applying a look puts only its class on the body', () => {
     const on = new Set<string>(['hud3', 'skinP']);

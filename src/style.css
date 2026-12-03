@@ -600,37 +600,44 @@ body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
 .act .pico, .act .pframe, .act .marc, #stick-base .pgems, #top-left .pgem { display: none; }
 body.hud3.skinP { --gd: #C9A04F; --gl: #F3D98E; --gk: #2A1A08; --gs: rgba(10, 18, 30, 0.84); --gt: #F4ECD6; }
 body.hud3.skinP #hud { color: var(--gt); }
-/* buttons: painted disc (z 0) -> cooldown shade (1) -> frame with its centre cut out (2) -> numbers and badges (3) */
+/* buttons, as the reference: a bright gold ring (z 0) under the painted art (z 1, covers the ring's centre), the cooldown shade (2),
+   a cyan gem on the ring top (3), round number badges + the ULT pill (4); the attack button keeps the painted DES-013 gold frame */
+.act .pgm, .act .parc, .act .ulab { display: none; }
 body.hud3.skinP .act .plate, body.hud3.skinP .act > svg.ico { display: none; }
-body.hud3.skinP .act .pico { display: block; position: absolute; left: 12%; top: 12%; width: 76%; height: 76%; border-radius: 50%; z-index: 0; pointer-events: none; transition: opacity 0.1s, filter 0.1s; -webkit-user-drag: none; user-select: none; }
-body.hud3.skinP .act .pframe { display: block; position: absolute; left: 50%; top: 50%; width: 110.3%; height: 110.3%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
-  background: url('/assets/ui/ui_btn_frame_v02.png') center / 100% 100% no-repeat; filter: hue-rotate(12deg) saturate(0.95) brightness(1.22) drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5)); /* the DES-013 bronze, pulled toward the attack frame's gold */
-  -webkit-mask: radial-gradient(circle closest-side, transparent 63%, #000 65.5%); mask: radial-gradient(circle closest-side, transparent 63%, #000 65.5%); transition: opacity 0.1s; }
-body.hud3.skinP #btn-attack .pframe { width: 114.04%; height: 114.04%; background-image: url('/assets/ui/ui_btn_attack_frame_v01.png'); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
-  -webkit-mask: radial-gradient(circle closest-side, transparent 61%, #000 63.5%); mask: radial-gradient(circle closest-side, transparent 61%, #000 63.5%); }
-body.hud3.skinP .act.cooling::after { inset: 12%; z-index: 1; background: conic-gradient(rgba(6, 12, 22, 0.7) calc(var(--cd) * 1turn), transparent 0); }
-body.hud3.skinP .act.cooling .pico { filter: saturate(0.45) brightness(0.75); }
-body.hud3.skinP .act .cdnum { z-index: 3; color: #fff; -webkit-text-stroke: 0; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 2px 0 #000; }
+body.hud3.skinP .act .pico { display: block; position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; border-radius: 50%; z-index: 1; pointer-events: none; transition: opacity 0.1s, filter 0.1s; -webkit-user-drag: none; user-select: none; }
+body.hud3.skinP .act .pframe { display: block; position: absolute; left: 50%; top: 50%; width: 106%; height: 106%; transform: translate(-50%, -50%); z-index: 0; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #0A1320 0 80%, #2A1A08 80.8% 82.6%, rgba(255, 246, 214, 0.9) 83.4%, transparent 85.5%, transparent 95.5%, rgba(42, 26, 8, 0.85) 98%),
+    conic-gradient(from 200deg, #FFF4CC, #E8BE5A 14%, #A06E22 30%, #F6D98A 46%, #C28A2E 62%, #FFF1BE 78%, #D7A548 90%, #FFF4CC);
+  box-shadow: 0 0 0 1.5px #2A1A08, 0 3px 4px rgba(0, 0, 0, 0.55); transition: opacity 0.1s; }
+body.hud3.skinP #btn-attack .pframe { width: 114.04%; height: 114.04%; border-radius: 0; box-shadow: none; background: url('/assets/ui/ui_btn_attack_frame_v01.png') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
+body.hud3.skinP #btn-attack .pico { left: 13%; top: 13%; width: 74%; height: 74%; }
+body.hud3.skinP .act .pgm { display: block; position: absolute; z-index: 3; left: 50%; top: -3%; width: 17%; height: 17%; transform: translate(-50%, -50%) rotate(45deg); pointer-events: none;
+  background: linear-gradient(135deg, #F0FFFD, #5CF2E6 45%, #138076); border: 1.5px solid #FFF1BE; box-shadow: 0 0 0 1px #2A1A08, 0 0 6px rgba(92, 242, 230, 0.85); transition: opacity 0.1s; }
+body.hud3.skinP .act.cooling::after { inset: 8%; z-index: 2; background: conic-gradient(rgba(6, 12, 22, 0.72) calc(var(--cd) * 1turn), transparent 0); }
+body.hud3.skinP .act.cooling .pico { filter: saturate(0.45) brightness(0.72); }
+body.hud3.skinP .act .cdnum { z-index: 4; color: #fff; -webkit-text-stroke: 0; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 2px 0 #000; }
 body.hud3.skinP .act.down { transform: translateY(2px) scale(0.97); }
-body.hud3.skinP .act.empowered .pframe { filter: hue-rotate(12deg) brightness(1.3) drop-shadow(0 0 6px #5CF2E6) drop-shadow(0 0 2px #5CF2E6); }
-body.hud3.skinP .act.skill .slot { z-index: 3; left: 50%; right: auto; bottom: calc(-8 * var(--u)); transform: translateX(-50%); min-width: calc(24 * var(--u)); height: calc(20 * var(--u)); padding: 0 calc(5 * var(--u));
-  display: flex; align-items: center; justify-content: center; background: linear-gradient(#1A2A40, #0A121E); color: var(--gt); border: 1.5px solid var(--gd); border-radius: 99px;
-  box-shadow: 0 0 0 1px var(--gk), 0 2px 3px rgba(0, 0, 0, 0.5); font-size: max(12px, calc(14 * var(--u))); font-weight: 900; line-height: 1; box-sizing: border-box; }
-body.hud3.skinP #btn-potion .count { z-index: 3; right: calc(-6 * var(--u)); bottom: calc(-4 * var(--u)); min-width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 50%; background: linear-gradient(#1A2A40, #0A121E); color: var(--gt); border: 1.5px solid var(--gd); box-shadow: 0 0 0 1px var(--gk); }
+body.hud3.skinP .act.empowered .pframe { box-shadow: 0 0 0 1.5px #2A1A08, 0 0 8px #5CF2E6, 0 0 3px #5CF2E6; }
+body.hud3.skinP #btn-attack.empowered .pframe { filter: drop-shadow(0 0 6px #5CF2E6); }
+/* the readiness arc (lumen, outside the ring at the upper right) and the ult meter arc */
+body.hud3.skinP .act .parc, body.hud3.skinP .act.ult .marc { display: block; position: absolute; inset: -12%; border-radius: 50%; z-index: -1; pointer-events: none;
+  -webkit-mask: radial-gradient(circle closest-side, transparent 84%, #000 86%, #000 97%, transparent 100%); mask: radial-gradient(circle closest-side, transparent 84%, #000 86%, #000 97%, transparent 100%); }
+body.hud3.skinP .act .parc { background: conic-gradient(from -14deg, #8FF8EE, #5CF2E6 60deg, rgba(92, 242, 230, 0) 104deg, transparent 0); filter: drop-shadow(0 0 3px rgba(92, 242, 230, 0.9)); transition: opacity 0.15s; }
+body.hud3.skinP .act.cooling .parc { opacity: 0; }
+body.hud3.skinP .act.ult .meter, body.hud3.skinP .act.ult .mnum { display: none; }
+body.hud3.skinP .act.ult .marc { background: conic-gradient(#5CF2E6 calc(var(--m, 0) * 1turn), rgba(10, 18, 30, 0.55) 0); filter: drop-shadow(0 0 3px rgba(92, 242, 230, 0.8)); }
+body.hud3.skinP .act.skill .slot, body.hud3.skinP .act.ult .ulab { display: flex; position: absolute; z-index: 4; left: 50%; right: auto; bottom: calc(-9 * var(--u)); transform: translateX(-50%); height: calc(22 * var(--u)); min-width: calc(22 * var(--u)); padding: 0;
+  align-items: center; justify-content: center; background: radial-gradient(circle at 50% 35%, #233A57, #0A121E 80%); color: #fff; border: 1.5px solid #D9AE55; border-radius: 99px;
+  box-shadow: 0 0 0 1px #2A1A08, 0 2px 3px rgba(0, 0, 0, 0.55); font-size: max(12px, calc(14 * var(--u))); font-weight: 900; line-height: 1; box-sizing: border-box; pointer-events: none; }
+body.hud3.skinP .act.ult .ulab { padding: 0 calc(8 * var(--u)); letter-spacing: 0.04em; }
+body.hud3.skinP .act.ult.ready .ulab { color: #1A1206; background: linear-gradient(#FFF1BE, #D9AE55); }
+body.hud3.skinP #btn-potion .count { z-index: 4; right: calc(-6 * var(--u)); bottom: calc(-4 * var(--u)); min-width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #233A57, #0A121E 80%); color: #fff; border: 1.5px solid #D9AE55; box-shadow: 0 0 0 1px #2A1A08; }
 body.hud3.skinP #hud #btn-potion.empty .pico { filter: saturate(0.2) brightness(0.6); }
-/* ult: the sim's meter as a lumen arc around the rim; the badge under it says how full it is */
-body.hud3.skinP .act.ult .meter { display: none; }
-body.hud3.skinP .act.ult .marc { display: block; position: absolute; inset: -9%; border-radius: 50%; z-index: 1; pointer-events: none;
-  background: conic-gradient(#5CF2E6 calc(var(--m, 0) * 1turn), rgba(10, 18, 30, 0.6) 0);
-  -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 88%, #000 99%, transparent 100%); mask: radial-gradient(circle closest-side, transparent 86%, #000 88%, #000 99%, transparent 100%); }
-body.hud3.skinP .act.ult .mnum { z-index: 3; left: 50%; right: auto; bottom: calc(-9 * var(--u)); transform: translateX(-50%); width: auto; min-width: calc(40 * var(--u)); height: calc(20 * var(--u)); padding: 0 calc(6 * var(--u));
-  display: flex; align-items: center; justify-content: center; background: linear-gradient(#3A1E52, #160A24); color: var(--gt); border: 1.5px solid var(--gd); border-radius: 99px; box-shadow: 0 0 0 1px var(--gk); box-sizing: border-box; line-height: 1; }
-body.hud3.skinP .act.ult.notready .pico { filter: saturate(0.35) brightness(0.65); }
-body.hud3.skinP .act.ult.ready .pframe { filter: hue-rotate(12deg) brightness(1.35) drop-shadow(0 0 7px #FFC857); }
-body.hud3.skinP .act.ult.ready .mnum { color: #1A1206; background: linear-gradient(#F3D98E, #C9A04F); }
+body.hud3.skinP .act.ult.notready .pico { filter: saturate(0.4) brightness(0.7); }
+body.hud3.skinP .act.ult.ready .pframe { box-shadow: 0 0 0 1.5px #2A1A08, 0 0 9px #FFC857; }
 /* see-through over the player / enemies / warnings: the picture layers drop, never the hit box */
 body.hud3.skinP .act.seethru .pico { opacity: 0.18; }
-body.hud3.skinP .act.seethru .pframe, body.hud3.skinP .act.seethru .marc { opacity: 0.14; }
+body.hud3.skinP .act.seethru .pframe, body.hud3.skinP .act.seethru .pgm, body.hud3.skinP .act.seethru .parc, body.hud3.skinP .act.seethru .marc { opacity: 0.14; }
 /* the skill row under the field (reference layout; landscape only, portrait keeps the look-B columns) */
 @media (orientation: landscape) {
   body.hud3.skinP #btn-attack { --d: 104; --r: 14; --b: 22; }
@@ -644,6 +651,26 @@ body.hud3.skinP .act.seethru .pframe, body.hud3.skinP .act.seethru .marc { opaci
 /* top left: framed portrait with a gem, name, gold-rimmed HP */
 body.hud3.skinP #top-left { background: none; border: 0; box-shadow: none; }
 body.hud3.skinP #top-left .face { box-shadow: 0 0 0 2px var(--gl), 0 0 0 4px var(--gd), 0 0 0 5.5px var(--gk), 0 0 10px rgba(255, 200, 87, 0.45); }
+body.hud3.skinP #top-left .pgem.b { top: calc(48 * var(--u)); }
+body.hud3.skinP #potions { display: inline-flex; gap: 2px; margin-left: calc(8 * var(--u)); height: calc(18 * var(--u)); align-items: center; }
+body.hud3.skinP #potions svg { width: calc(14 * var(--u)); height: calc(18 * var(--u)); filter: drop-shadow(0 0 3px rgba(92, 242, 230, 0.6)); }
+body.hud3.skinP .who { font-size: max(15px, calc(19 * var(--u))); }
+body.hud3.skinP #objective, body.hud3.skinP #objective.aside { left: calc(var(--sl) + 12 * var(--u)); top: calc(var(--st) + 84 * var(--u)); transform: none; width: calc(272 * var(--u)); min-height: calc(36 * var(--u));
+  padding: calc(6 * var(--u)) calc(30 * var(--u)) calc(6 * var(--u)) calc(40 * var(--u)); text-align: left; border-radius: 99px; -webkit-line-clamp: 1; line-height: calc(24 * var(--u)); }
+body.hud3.skinP #objective::before { content: ''; position: absolute; left: calc(10 * var(--u)); top: 50%; width: calc(22 * var(--u)); height: calc(22 * var(--u)); transform: translateY(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 23 12 12 23 1 12Z' fill='%23E9C678' stroke='%232A1A08' stroke-width='1.6'/%3E%3Cpath d='M12 6v8' stroke='%231A1206' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17.6' r='1.7' fill='%231A1206'/%3E%3C/svg%3E") center / contain no-repeat; }
+body.hud3.skinP #objective::after { content: ''; position: absolute; right: calc(12 * var(--u)); top: 50%; width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-right: 2.5px solid #F4ECD6; border-bottom: 2.5px solid #F4ECD6; transform: translateY(-70%) rotate(45deg); }
+body.hud3.skinP #hint { top: calc(var(--st) + 128 * var(--u)); min-height: calc(54 * var(--u)); }
+body.hud3.skinP .ptitle { display: block; position: absolute; z-index: 2; left: 50%; top: calc(var(--st) + 10 * var(--u)); transform: translateX(-50%); padding: 0 calc(46 * var(--u)); pointer-events: none; white-space: nowrap;
+  font-size: max(16px, calc(24 * var(--u))); font-weight: 800; letter-spacing: 0.06em; color: #F6E2A8; text-shadow: 0 1px 0 #5A3A10, 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 10px rgba(255, 200, 87, 0.35); transition: opacity 0.2s; }
+body.hud3.skinP .ptitle::before, body.hud3.skinP .ptitle::after { content: ''; position: absolute; top: 50%; width: calc(40 * var(--u)); height: 2px; background: linear-gradient(90deg, transparent, #E9C678 70%, #FFF1BE); }
+body.hud3.skinP .ptitle::before { left: 0; }
+body.hud3.skinP .ptitle::after { right: 0; transform: scaleX(-1); }
+body.hud3.skinP #boss.show ~ .ptitle { opacity: 0; }
+.ptitle { display: none; }
+@media (max-width: 759px) { body.hud3.skinP .ptitle { display: none; } }
+body.hud3.skinP #timer::before { content: ''; flex: none; width: calc(16 * var(--u)); height: calc(16 * var(--u)); margin-right: calc(6 * var(--u));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E9C678' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='13' r='9'/%3E%3Cpath d='M12 8v5l3 2M9 2h6'/%3E%3C/svg%3E") center / contain no-repeat; }
 body.hud3.skinP #top-left .pgem { display: block; position: absolute; z-index: 3; left: calc(21 * var(--u)); top: calc(-7 * var(--u)); width: calc(14 * var(--u)); height: calc(14 * var(--u)); transform: rotate(45deg); pointer-events: none;
   background: linear-gradient(135deg, #E9FFFC, #5CF2E6 45%, #1E8F84); border: 1.5px solid var(--gd); box-shadow: 0 0 0 1px var(--gk), 0 0 6px rgba(92, 242, 230, 0.7); }
 body.hud3.skinP .who { color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.8); }
