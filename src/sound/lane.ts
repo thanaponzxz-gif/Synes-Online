@@ -16,7 +16,8 @@ import {
 import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
 
 export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean }
-export interface LaneOpts { look: () => string | null; camYaw: () => number; rock?: boolean; amb?: boolean }
+/** offline: QA renders only (an OfflineAudioContext stepped with suspend(t) reads 'suspended' while the lane schedules) */
+export interface LaneOpts { look: () => string | null; camYaw: () => number; rock?: boolean; amb?: boolean; offline?: boolean }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 /** the bed is re-aimed every this many sim steps (5 Hz), and at once on a boss event */
 const BED_EVERY = 6;
@@ -31,7 +32,7 @@ export class SoundLane {
   private lastRock = -9; private lastDust = -9;
   constructor(host: Host, o: LaneOpts) {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-    this.host = host; this.o = { rock: q.get('rocksfx') !== '0', amb: q.get('amb') !== '0', ...o };
+    this.host = host; this.o = { rock: q.get('rocksfx') !== '0', amb: q.get('amb') !== '0', offline: false, ...o };
   }
   private bus(): LaneBus | null { const c = this.host.ctx, m = this.host.master; return c && m ? laneBus(c, m) : null; }
 
@@ -65,7 +66,7 @@ export class SoundLane {
     const c = this.host.ctx, bus = this.bus();
     if (!c || !bus) return; // before the first tap
     if (this.host.muted) { if (this.bed) { this.bed.stop(c.currentTime, 0.05); this.bed = null; } return; }
-    if (c.state !== 'running') { this.qa.skippedPaused++; return; } // paused (suspended): nothing is scheduled
+    if (c.state !== 'running' && !this.o.offline) { this.qa.skippedPaused++; return; } // paused (suspended): nothing is scheduled
     const now = c.currentTime;
     if (warnMs) { duckLane(bus, warnMs, now); this.qa.ducks++; }
     if (this.o.rock && hits.length) this.rock(bus, w, hits, bossHit, now);
