@@ -6,7 +6,8 @@ const [url, tier = 'low', secArg = '20', extra = ''] = process.argv.slice(2); //
 if (!url) { console.error('usage: live-smoke.mjs <url> [tier] [sec]'); process.exit(2); }
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
-const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+const [vw, vh] = (process.env.SYNES_VIEWPORT || '844x390').split('x').map(Number); // SYNES_VIEWPORT=390x844 = portrait
+const page = await browser.newPage({ viewport: { width: vw, height: vh } });
 const pageErrors = [], consoleErrors = [], bad = [], health = [], favicon = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
