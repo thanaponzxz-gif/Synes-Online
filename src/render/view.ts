@@ -25,6 +25,7 @@ import { makeArenaFloor, makeArenaRuins, type ArenaFloor } from './arena.ts';
 import { makeArenaDeco, glowPillars, type ArenaDeco } from './arenaDeco.ts';
 import { ARENA_ATMOS, BASE_SUN_OFFSET, arenaWeight, makeGlowHalos, makeLightShafts } from './atmosphere.ts';
 import { openingFromQuery, openingTone, openingPathFill, nearGuide, patchGate, patchHeroRim, addOpeningProps } from './opening.ts';
+import { PuppetCuller } from './puppetCull.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
@@ -82,6 +83,8 @@ export class View {
   private arenaDeco: ArenaDeco | null = null;
   /** DES-004 step 1 (arena light + atmosphere); `?atmos=0`, `?glow=0`, `?rays=0` switch parts off for A/B shots */
   private readonly flags = new URLSearchParams(location.search);
+  /** perf set A (docs/qa/perf-stage1 on main): monster puppets off screen are not drawn (same picture); `?cull=0` = as before */
+  private puppetCull = new PuppetCuller(); private readonly cullOn = this.flags.get('cull') !== '0';
   atmosOn = this.flags.get('atmos') !== '0';
   /** ?opening=A|B: opening-scene look prototypes (opening.ts, docs/qa/opening-v01). null = the current look; every hook below is skipped */
   readonly opening = openingFromQuery(this.flags);
@@ -663,6 +666,8 @@ export class View {
     if (this.shafts) { this.shafts.mesh.visible = w > 0.01; this.shafts.mat.uniforms.uI.value = 0.16 * w; }
     this.arenaDeco?.update(this.time);
     this.updateCamera(world, dt);
+    if (this.cullOn) this.puppetCull.update(this.actors.values(), this.camera, dt);
+    else for (const v of this.actors.values()) if (v.lib && (v.a.alive || v.deathT < 0.9)) v.lib.update(v.a.alive, v.a.state, v.flash, dt);
     // after the camera: the stage VFX read this frame's camera and target (they were one frame behind while this ran before updateCamera)
     if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.viewTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
     if (this.envArt) this.updateEnvArt(world);
@@ -738,7 +743,7 @@ export class View {
     const hit = v.flash > 0 && !this.fxOwner ? 1 + v.flash * 0.9 : 1; // (the owner's profile has no hit bounce: answers round 2, item 7)
     v.model.position.set(0, 0, 0); v.model.rotation.x = 0; v.model.rotation.z = 0; v.model.scale.set(hit, hit, hit);
     v.stars.visible = false;
-    if (v.lib && (a.alive || v.deathT < 0.9)) v.lib.update(a.alive, a.state, v.flash, dt); // ?dense experiment: clips follow the same states
+    // (the library puppet's clips run in puppetCull.update after the camera moved: only puppets in view are posed and drawn)
     if (!a.alive) {
       if (v.lib) { v.deathT += dt; const k = v.deathT < 0.6 ? 1 : Math.max(0, 1 - (v.deathT - 0.6) / 0.3); v.model.scale.setScalar(k); v.shadow.visible = k > 0; v.root.visible = k > 0; return; }
       v.deathT += dt; const k = Math.max(0, 1 - v.deathT / 0.45);

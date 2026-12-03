@@ -23,7 +23,7 @@ const FILES = ['Blob_Mushnub', 'Blob_Mushnub_Evolved', 'Blob_GreenSpikyBlob', 'B
 const SIZE = { Blob: 2.2, Big: 3.2, Flying: 2.4, Skel: 3.4 } as const;
 const FADE = 0.12;
 
-interface Species { name: string; cat: keyof typeof CLIPS; scene: Object3D; clips: Record<Slot, AnimationClip | null>; unit: number; lift: number }
+export interface Species { name: string; cat: keyof typeof CLIPS; scene: Object3D; clips: Record<Slot, AnimationClip | null>; unit: number; lift: number }
 const species: Species[] = [];
 let loaded = false;
 
@@ -67,16 +67,21 @@ export const monlibSpecies = () => species.map((s) => s.name);
 export class MonlibPuppet {
   readonly model = new Group();
   readonly species: string;
+  /** the model's largest size in metres (its feet at the actor's position): puppetCull.ts tests this much around it against the view */
+  readonly extent: number;
   private mixer: AnimationMixer;
   private actions = {} as Record<Slot, AnimationAction | null>;
   private cur: Slot | null = null;
   private prevState = ''; private prevFlash = 0; private prevAlive = true;
   private shot: Slot | null = null; private shotT = 0;
+  /** clip time not yet given to the mixer while the puppet was off screen (puppetCull.ts) */
+  private wait = 0;
 
   constructor(s: Species, radius: number) {
     const body = cloneSkinned(s.scene); // own skeleton per copy; geometry and material are shared
     body.scale.multiplyScalar(s.unit * radius); body.position.y = s.lift;
     this.species = s.name; this.model.name = 'monlib'; this.model.add(body);
+    this.extent = SIZE[s.cat] * radius + s.lift;
     this.mixer = new AnimationMixer(body);
     for (const k of SLOTS) {
       const clip = s.clips[k];
@@ -90,14 +95,19 @@ export class MonlibPuppet {
   private play(k: Slot, fade = FADE) {
     const name: Slot = this.actions[k] ? k : 'idle';
     if (this.cur === name && (name === 'idle' || name === 'walk')) return;
+    this.catchUp(); // off screen: bring the clock up to now first, so the fade starts when it would have
     const next = this.actions[name]!, prev = this.cur ? this.actions[this.cur] : null;
     next.reset().play();
     if (prev && prev !== next) { if (fade > 0) prev.crossFadeTo(next, fade, false); else prev.stop(); }
     this.cur = name;
   }
+  /** give the mixer the clip time it waited while off screen (a one-off shot from another camera) */
+  catchUp() { if (this.wait > 0) { this.mixer.update(this.wait); this.wait = 0; } }
   private oneShot(k: Slot) { this.shot = k; this.shotT = this.actions[k]?.getClip().duration ?? 0; this.play(k); }
   /** `flash` = the view's hit-flash timer (set when the actor is hit) */
-  update(alive: boolean, st: string, flash: number, dt: number) {
+  /** `animate` false = off screen: the clip choices still follow the states every frame, but the mixer (the pose) waits and catches
+   *  up with the whole time when the puppet is drawn again (puppetCull.ts) */
+  update(alive: boolean, st: string, flash: number, dt: number, animate = true) {
     if (!alive) { if (this.prevAlive) { this.shot = null; this.play('death'); } }
     else {
       const strike = st === 'hop' || st === 'rush';
@@ -107,7 +117,7 @@ export class MonlibPuppet {
       if (!this.shot) this.play(st === 'approach' ? 'walk' : 'idle');
     }
     this.prevAlive = alive; this.prevState = st; this.prevFlash = flash;
-    this.mixer.update(dt);
+    if (animate) { this.mixer.update(dt + this.wait); this.wait = 0; } else this.wait += dt;
   }
 }
 
