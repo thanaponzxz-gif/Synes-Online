@@ -25,6 +25,9 @@ export type SimEvent =
   /** dodgeId: ninja-roam-1 only */
   | { t: 'perfect'; x: number; z: number; dodgeId?: number }
   | { t: 'telegraph'; id: number }
+  /** DES-034: a common monster began its ring-less basic attack (the hit lands `hit` ticks after `tick`, in a cone along dx,dz) / it struck */
+  | { t: 'mob-tell'; id: number; tick: number; hit: number; dx: number; dz: number }
+  | { t: 'mob-strike'; id: number }
   | { t: 'death'; id: number }
   | { t: 'hint'; id: string }
   | { t: 'gate'; id: string; open: boolean }

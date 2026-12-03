@@ -66,7 +66,7 @@ export class HudSkin3 {
     document.querySelector('#stick-base')?.prepend(html(svg(ARROWS, 'dirs')));
     const tl = document.querySelector('#top-left');
     if (tl) { this.face = html(`<span class="face">${svg(HEAD, 'ph')}<canvas width="128" height="128"></canvas></span>`); tl.prepend(this.face); }
-    for (const sel of ['#btn-skill', '#btn-skill2']) {
+    for (const sel of ['#btn-skill', '#btn-skill2', '#btn-skill3']) {
       const btn = document.querySelector(sel) as HTMLElement, tag = html('<span class="atag" aria-hidden="true"></span>');
       btn.append(html('<span class="aring" aria-hidden="true"></span>'), tag);
       this.rings.push({ btn, tag, state: '', base: '' });
@@ -98,7 +98,7 @@ export class HudSkin3 {
   private autoRings(w: World) {
     const a = w.auto as unknown as { s: { enabled: boolean; skills: boolean[] }; paused: boolean };
     const ns = (w as unknown as { ns?: { down?: unknown; action?: { kind: string; start: number; auto?: boolean } | null } }).ns, act = ns?.action;
-    const first = [N.spin.hits[0], N.knot.hit], kinds = ['spin_slash', 'resonant_knot'];
+    const first = [N.spin.hits[0], N.knot.hit, N.storm.firstPulse], kinds = ['spin_slash', 'resonant_knot', 'chime_storm'];
     const TXT: Record<string, [string, string]> = { off: ['A ปิด', 'ออโต้ปิด'], on: ['AUTO', 'ออโต้เปิด'], pause: ['A พัก', 'ออโต้พัก'], use: ['A ใช้', 'ออโต้กำลังใช้'] };
     this.rings.forEach((r, i) => {
       const st = !a.s.skills[i] ? '' : !a.s.enabled ? 'off' : act?.auto && act.kind === kinds[i] && w.tick - act.start <= first[i] ? 'use' : a.paused || ns?.down ? 'pause' : 'on';

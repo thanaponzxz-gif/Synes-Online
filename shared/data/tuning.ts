@@ -118,7 +118,15 @@ export const NINJA = {
   mark: { ticks: 90, bonus: 8 },
   /** Auto (DES-025 §4): grid step, link distance from the player to the grid, straight-walk sample step, waypoints looked ahead (team B),
    *  replan period, standing distance from the target's edge, waypoint / centre arrival, search margin past the radius, stuck rule */
-  auto: { cell: 0.5, linkM: 1, sampleM: 0.25, look: 8, replanTicks: 15, standM: 1.6, arriveM: 0.1, waitM: 0.3, margin: 4, stuckTicks: 30, banTicks: 90, progressM: 0.02 },
+  // DES-034 (team A, 2026-12-03): common monsters walk in and use a ring-less basic attack; the ringed skill (hop / rush) is a
+  // chance per attack round. Ticks count from the start of the tell. At most `ringCap` common rings in the whole sim, and two
+  // common monsters never start an attack less than `gapTicks` apart.
+  mob: {
+    gapTicks: 18, ringCap: 2,
+    puffcap: { startR: 1.6, skillPct: 20, basic: { id: 'cap_bash', nameTh: 'กระแทกหมวก', hit: 21, end: 46, dmg: 6, r: 1.6, cosHalf: 0.5, tipTh: 'ท่านี้ไม่มีวง ดูตอนมันย่อตัวและขีดคู่เหนือหัว แล้วเดินออกด้านข้างหรือกด ↯' } },
+    thornling: { startR: 1.8, skillPct: 25, basic: { id: 'thorn_swipe', nameTh: 'ปัดหนาม', hit: 24, end: 52, dmg: 8, r: 1.8, cosHalf: 0.70710678, tipTh: 'ท่านี้ไม่มีวง ดูตอนมันเอนหลังและขีดคู่เหนือหัว แล้วเดินออกด้านข้างหรือกด ↯' } },
+  },
+  auto: { stormM: 3, cell: 0.5, linkM: 1, sampleM: 0.25, look: 8, replanTicks: 15, standM: 1.6, arriveM: 0.1, waitM: 0.3, margin: 4, stuckTicks: 30, banTicks: 90, progressM: 0.02 },
   // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting. One gain per (action, pulse) that takes HP off at least one enemy.
   meter: { max: 100, perfect: 0, stunnedHit: 0, pillar: 0, attack: [4, 5, 8], spin: 6, knot: 12, storm: 2 },
   bossStunMul: 1.5,

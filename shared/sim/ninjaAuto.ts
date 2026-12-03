@@ -1,4 +1,4 @@
-// Auto for `ninja-roam-1`, rebuilt for DES-025 §4 (owner 2026-12-03: "เปลี่ยนระบบออโต้เป็นใหม่ทั้งหมด", Auto may use skills 1-2 only).
+// Auto for `ninja-roam-1`, rebuilt for DES-025 §4 (owner 2026-12-03: "เปลี่ยนระบบออโต้เป็นใหม่ทั้งหมด", Auto may use skills 1-2 only; owner later that day: skills 1-3, the ult by hand).
 // The base class (auto.ts) still owns the settings, the zones, manual-input-wins, death / respawn and switching off in the boss
 // area. Everything decided per tick is here:
 //  - telegraphs (DES-025 §8 rev 2) stop the walking only: no step while one covers the body ('inside') and no step into one
@@ -10,7 +10,8 @@
 //    no route = the target rests for `banTicks`. Team B addition (not in DES-025, for team A to review): while following the route
 //    Auto heads for the farthest of the next `look` waypoints it can reach in a straight line, so it does not walk in stair steps;
 //  - skills: knot (slot 2) on a stunned target in reach -> spin slash (slot 1) when the target is inside its radius -> combo.
-//    Slot 3 (the magic circle), the ult, dodge, potion and retry are never sent, whatever the settings bits say.
+//    Slot 3 (the magic circle) goes between the two when the target is within `stormM` of where she stands.
+//    The ult, dodge, potion and retry are never sent, whatever the settings bits say.
 // Pure and deterministic: + - * / sqrt and comparisons only, no random, no clock.
 import { NINJA, TICK } from '../data/tuning.ts';
 import { BTN, quantize, type TickInput } from './input.ts';
@@ -200,6 +201,7 @@ export class NinjaAuto extends AutoState {
     const sight = !nw.lineBlocked(p.x, p.z, e.x, e.z, 0);
     let want = 0, aim: [number, number] = [0, 0];
     if (sk[1] && nw.ready(2) && e.state === 'stunned' && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
+    else if (sk[2] && nw.ready(3) && d <= A.stormM + e.r) want = BTN.SKILL3; // owner 2026-12-03: Auto uses slots 1-3 (the circle is laid where she stands); the ult stays manual
     else if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL;
     else if (sight && edge <= (nw.mage ? (this.hold ? N.mageBolt.aimRange : N.mageBolt.standM) : N.combo.steps[0].range)) want = BTN.ATTACK; // mage: shoots from the standing range, or from up to 6 m while a telegraph stops the walk // the combo aims itself; a centred stick = no drift
     if (want) {

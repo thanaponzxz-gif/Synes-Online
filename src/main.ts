@@ -75,7 +75,7 @@ input.bindButton($('#btn-potion'), 'potion');
 // ---- Auto attack (DES-001 §4). autoSet = the UI's copy of the settings; every change goes through Input.queueAuto so it rides on the next
 // TickInput and ends up in the input log (the server replays the same Auto). Only `enabled` is mirrored back from the sim (boss area / death turn it off).
 let autoSet: AutoSettings = defaultAuto();
-const sendAuto = (next: AutoSettings) => { autoSet = autoManual3 ? { ...next, skills: [next.skills[0], next.skills[1], false] } : next; input.queueAuto(packAuto(autoSet)); };
+const sendAuto = (next: AutoSettings) => { autoSet = next; input.queueAuto(packAuto(autoSet)); };
 /** DES-025: with the ninja rules Auto uses slots 1-2 only (both on by default); slot 3 is pressed by hand */
 let autoManual3 = false;
 const HOLD_TH: Record<string, string> = { inside: 'ออโต้หยุดเดิน: อยู่ในวงเตือน · หลบเอง', path: 'ออโต้หยุดเดิน: ทางมีวงเตือน' };
@@ -166,7 +166,7 @@ const qaLog: { t: number; e: string }[] = [];
     await runStudy(view, hud, Q.get('study')!, toneById(Q.get('tone')));
     return;
   }
-  if (isNinja(ruleset)) { autoManual3 = true; autoSet = { ...autoSet, hall: true, skills: [true, true, false] }; autoPanel.setManual([2]); }
+  if (isNinja(ruleset)) { autoSet = { ...autoSet, hall: true, skills: [true, true, true] }; } // owner 2026-12-03: Auto uses slots 1-3, the ult by hand
   if (import.meta.env.DEV && Q.get('seyrin') === 'preview') { // DES-009 P1: pose viewer, dev server on this machine only
     const { startSeyrinPreview } = await import('./seyrin/previewMode.ts');
     if (await startSeyrinPreview(view, location.hostname, Q)) return;

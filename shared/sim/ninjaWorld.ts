@@ -101,8 +101,8 @@ export class NinjaWorld extends World {
       if (!a.alive) { a.deadT += TICK; continue; }
       if (a.flinch > 0) a.flinch -= TICK;
       this.src = a.id;
-      if (a.kind === 'puffcap') this.puffcap(a);
-      else if (a.kind === 'thornling') this.thornling(a);
+      if (a.kind === 'puffcap') this.common(a, 'puffcap', now);
+      else if (a.kind === 'thornling') this.common(a, 'thornling', now);
       else this.prismback(a);
     }
     this.src = 0;
@@ -256,6 +256,54 @@ export class NinjaWorld extends World {
   // ---------------------------------------------------------------- 4. enemies (World's AI; hits on the player are queued)
   protected override hurtPlayer(dmg: number, enemyTh: string, atk: AttackDef, token: number | null = null) {
     this.hurtQ.push({ src: this.src, dmg, enemyTh, atk, token });
+  }
+
+  /** DES-034: the earliest tick the next common attack may start, and the start tick of each running basic attack */
+  protected mobNext = 0;
+  protected mobT0 = new Map<number, number>();
+  /** DES-034: walk in to `startR`, then one attack round: the ringed skill by chance (while fewer than `ringCap` common rings
+   *  are up), else the ring-less basic attack. The skill itself (tell, hop / rush, rest) is World's own code. */
+  protected common(a: Actor, kind: 'puffcap' | 'thornling', now: number) {
+    const D = this.E[kind], M = N.mob[kind], B = M.basic, p = this.player;
+    if (a.state === 'idle') { this.aggroCheck(a, D.aggro); return; }
+    if (a.atk === 'basic' && (a.state === 'windup' || a.state === 'recover')) {
+      const t0 = this.mobT0.get(a.id);
+      if (t0 === undefined) { a.atk = ''; a.state = 'approach'; return; }
+      const k = now - t0;
+      if (a.state === 'windup') {
+        a.st = (B.hit - k) * TICK;
+        if (k >= B.hit) { // one check, at the hit tick: the player's centre inside the cone locked at the start, nothing solid between
+          const dx = p.x - a.x, dz = p.z - a.z, d = Math.sqrt(dx * dx + dz * dz);
+          if (d <= B.r && (d < 1e-6 || (dx * a.fx + dz * a.fz) / d >= B.cosHalf) && !this.lineBlocked(a.x, a.z, p.x, p.z, 0))
+            this.hurtPlayer(B.dmg, D.nameTh, { id: B.id, nameTh: B.nameTh, shape: 'cone', windup: B.hit * TICK, dmg: B.dmg, r: B.r, w: B.cosHalf, tipTh: B.tipTh }, null);
+          this.events.push({ t: 'mob-strike', id: a.id });
+          a.state = 'recover'; a.st = (B.end - k) * TICK; this.hint('counter');
+        }
+      } else { a.st -= TICK; if (k >= B.end || a.st <= 0) { a.state = 'approach'; a.atk = ''; this.mobT0.delete(a.id); } } // an interrupt shortens the rest (World.interrupt)
+      return;
+    }
+    if (a.state !== 'approach') { if (kind === 'puffcap') this.puffcap(a); else this.thornling(a); return; }
+    a.st -= TICK;
+    const d = this.chase(a, D.speed, M.startR - 0.2);
+    if (d > M.startR || a.flinch > 0 || now < this.mobNext || this.bossStarted || this.lineBlocked(a.x, a.z, p.x, p.z, 0)) return;
+    this.mobNext = now + N.mob.gapTicks;
+    const rings = this.actors.reduce((n, e) => n + (e.alive && e.kind !== 'prismback' && (e.atk === 'hop' || e.atk === 'rush') && (e.state === 'windup' || e.state === 'hop' || e.state === 'rush') ? 1 : 0), 0);
+    const skill = this.rng.int(100) < M.skillPct && rings < N.mob.ringCap; // one roll per round; a roll lost to the cap is not kept
+    if (!skill) {
+      const [fx, fz] = d > 1e-6 ? norm(p.x - a.x, p.z - a.z) : [a.fx, a.fz];
+      a.fx = fx; a.fz = fz; a.atk = 'basic'; a.state = 'windup'; a.st = B.hit * TICK; this.mobT0.set(a.id, now);
+      this.events.push({ t: 'mob-tell', id: a.id, tick: now, hit: B.hit, dx: fx, dz: fz });
+      this.hint('dodge');
+    } else if (kind === 'puffcap') {
+      const atk = (D.attacks as { hop: AttackDef }).hop, [tx, tz] = this.clampWalk(p.x, p.z, a.r);
+      a.atk = 'hop'; a.tx = tx; a.tz = tz; a.ox = a.x; a.oz = a.z; a.state = 'windup'; a.st = atk.windup - 0.3;
+      this.addTele(a, D.nameTh, atk, tx, tz, 0, 1, atk.windup, true);
+    } else {
+      const atk = (D.attacks as { rush: AttackDef }).rush, [dx, dz] = d > 1e-6 ? norm(p.x - a.x, p.z - a.z) : [a.fx, a.fz];
+      a.atk = 'rush'; a.dx = dx; a.dz = dz; a.fx = dx; a.fz = dz; a.state = 'windup'; a.st = atk.windup;
+      this.addTele(a, D.nameTh, atk, a.x, a.z, dx, dz, atk.windup, false);
+      this.hint('line');
+    }
   }
 
   protected override updateTelegraphs() {
@@ -524,6 +572,7 @@ export class NinjaWorld extends World {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
     for (const f of this.ns.fields.slice()) this.removeField(f, 'respawn', this.tick);
     super.respawn();
+    this.mobNext = 0; this.mobT0.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
     Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], needleAt: freshNeedles(), lastStep: -1, chainUntil: 0, bufAttack: -1e9 });
     this.setMeter(0);
   }

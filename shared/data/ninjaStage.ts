@@ -125,7 +125,7 @@ export const NINJA_ENEMIES: EnemyTable = {
   "thornling": {
     "nameTh":"ธอร์นลิง","radius":0.5,"maxHp":55,"speed":3,"aggro":9,"attackRange":7,"recover":1.2,"rushSpeed":14,
     "attacks": {
-      "rush": {"id":"rush","nameTh":"พุ่งหนาม","shape":"line","windup":0.9,"dmg":16,"r":7.5,"w":1.4,"tipTh":"แถบยาวคือแนวพุ่งชน ให้ก้าวออกด้านข้าง ไม่ใช่ถอยหลัง"},
+      "rush": {"id":"rush","nameTh":"พุ่งหนาม","shape":"line","windup":0.9,"dmg":16,"r":7.5,"w":1.84,"tipTh":"แถบยาวคือแนวพุ่งชน ให้ก้าวออกด้านข้าง ไม่ใช่ถอยหลัง"},
     },
   },
   "prismback": {
