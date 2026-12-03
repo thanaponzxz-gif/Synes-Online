@@ -148,6 +148,7 @@
 ## 7. บันทึกเซสชัน (ใหม่สุดอยู่บน)
 | วันที่ | เซสชัน | สิ่งที่ทำ | commit/branch |
 |---|---|---|---|
+| 2026-12-03 | ⚪ (เดิม 🟢 MAIN · Synes · รับคำตอบทีม A ต่อ DES-022) `local_94fd6a3a-bf2c-464d-baab-79d97fa5bb91` | DES-032 ขั้น 1, DES-034, DES-035 (อัลติ/ดึง/DPS/5 อาชีพ), DES-036 ด่าน 1 ส่วนทีม B (เป้าหมาย/หน้าสรุป/HP72/hit-stun), บีบอัด Auto, REQ-034 → DES-037 | `a0869d7` … `b654ed8`, `03f5491`, `0b9fafe` |
 | 2026-12-02/03 | PM เซสชันย่อย (Claude-only, Gaming Mode) | REQ-020 → DES-023, งาน A–F รอบ 2, QA อิสระ (Opus/Sonnet), Gaming Mode governor + heavylock, ตรวจไฟดับ 16 ครั้ง, ทดลอง Codex Astra vs Sol → DES-024, เสียง Meteor/สตัน, REQ-021, บิลด์ส่วนตัว VFX v2 | main ในเครื่อง `4880170`→`37eeb22` + handoff · `8944366` (vfx) · `fb0866e` (audio) · `9747573` (boss) |
 | 2026-12-02 | PM กะกลางคืน (เซสชันย่อยของ MAIN บนเครื่องเจ้าของ) | AUD-1, อนุมัติถาวรของเจ้าของ (ADR-019), ศึกษา N-01…N-13, Codex CX-1/CX-3/ตรวจ Blender, แก้ texture รั่ว, ประเมินชุดธรรมชาติ 2 ชุด + 7 บทบาท, รายงานเช้า | `70a213e`, `093e39f` (push แล้ว) · `6b06578` + commit เอกสารกะกลางคืน (ในเครื่อง) |
 | 2026-11-25 | 🟡 MAIN · รอบ 2-G `session_01A1roa5SiRHs91xT3uQQqXP` | ปิดแชต 2-F, เตรียม WP C-6/SEC, กระทบยอด P1 (C-2 QA ทำแล้ว, C-4 Codex ทำแล้ว → QA-only), D1 รับ C-2, SEC-1/2a/3/5 (Sonnet) + QA อิสระ, คุ้มครอง worktree/Env R4 · **ไม่ push** (รออนุมัติ) | `art/env-polish` (commit ในเครื่อง), `lane/claude-sec` (ในเครื่อง) |
