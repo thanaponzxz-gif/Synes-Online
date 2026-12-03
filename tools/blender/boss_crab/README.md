@@ -84,3 +84,30 @@ mask is measured separately for the slam17/roar15 target (Y >=70, gain >=15).
 The temporary mask shader is used only for review and never enters the GLB.
 Read `comparison.json.targetAccepted`; the renderer writes measurements even
 when that visual target is false. Game/mobile/fade/telegraph QA remains separate.
+
+## v04 gait
+
+RIG-CRAB-1, owner order 2026-12-04. Run sequentially, from the repository root:
+
+```powershell
+& $crabBlender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/boss_crab/gait_v04.py -- --inbox assets/_inbox
+& $crabNode tools/blender/boss_crab/patch_v04.mjs assets/_inbox
+& $crabNode tools/blender/boss_crab/audit_v04.mjs assets/_inbox
+& $crabBlender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/boss_crab/render_v04.py -- --inbox assets/_inbox
+& $crabNode tools/blender/boss_crab/finish_v04.mjs assets/_inbox
+```
+
+The author opens the immutable v03 master and saves a new v04 master. Its baseline
+export is compared with delivered v03 locomotion before accepting the new keys.
+Only walk/idle channels are transplanted by name; all 401 original buffer views
+are retained byte for byte (including now-unused old locomotion data). No mesh,
+skin, texture, bone or other clip is changed. Walk lands FL/BR/FR/BL at 0/3/12/15,
+swings for eight ticks and keeps the marker contract at 0/12. Idle plants all feet.
+Quarter-tick audit uses Three.js CPU skinning; contacts use a 2 mm tolerance.
+Leg stretch compares hip-knee and knee-ankle distances to bind lengths; body
+translation is measured separately from segment length. Walk stance follows a
+linear in-place path; this does not assert zero world-space sliding at game speed.
+Strips are top v03/bottom v04, with tick order in their adjacent README.
+Finalization refreshes locomotion measurements, runs the actual boss checker,
+hashes inputs/deliverables and writes the English RESULT and provenance.
+Stop on any failure. REVIEW only; Team B integration and device QA still required.

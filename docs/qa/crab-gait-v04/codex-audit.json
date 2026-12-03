@@ -1,0 +1,168 @@
+{
+  "accepted": true,
+  "seconds": 0.6497124,
+  "sourceSha256": "8ed6f5e570027f261714e44c332a8e6c07fc4633ec014d4b45fa2b7c3acdaae4",
+  "outputSha256": "09175f5d47baa14db8e6f8abcb112d7d6cdb66bed7ab6b59da1bbc867193c01b",
+  "bytes": 1931468,
+  "unchangedOriginalBufferViews": 401,
+  "unchangedOtherClips": 8,
+  "masterBaselineMaxWorldMatrixError": 0.0000018828353610597648,
+  "contactDetectionToleranceM": 0.002,
+  "clips": {
+    "walk": {
+      "seconds": 0.800000011920929,
+      "maxHorizontalRadiusM": 1.8467859326923355,
+      "lowestMeshM": 0.0030938714614169435,
+      "lowestFootSurfaceM": 0.0030938714614169435,
+      "lowestFootBoneM": 0.10683592042808704,
+      "worstBoneStretch": 8.144490835082507e-7,
+      "stretchBone": "leg_fl_lower",
+      "loopError": 5.108930023478564e-8,
+      "stancePathErrorM": 0.0024493844195089863,
+      "events": {
+        "fl": {
+          "liftOffTicks": [
+            16
+          ],
+          "touchDownTicks": [
+            0
+          ]
+        },
+        "br": {
+          "liftOffTicks": [
+            19
+          ],
+          "touchDownTicks": [
+            3
+          ]
+        },
+        "fr": {
+          "liftOffTicks": [
+            4
+          ],
+          "touchDownTicks": [
+            12
+          ]
+        },
+        "bl": {
+          "liftOffTicks": [
+            7
+          ],
+          "touchDownTicks": [
+            15
+          ]
+        }
+      },
+      "feetInAirPerTick": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2
+      ],
+      "maxFeetInAir": 2,
+      "maxQuarterTickSwingFeet": 2
+    },
+    "idle": {
+      "seconds": 1.600000023841858,
+      "maxHorizontalRadiusM": 1.7891114980221674,
+      "lowestMeshM": 0.0036632017509183913,
+      "lowestFootSurfaceM": 0.0036632017509183913,
+      "lowestFootBoneM": 0.09999523037297431,
+      "worstBoneStretch": 0.0000013600256157930701,
+      "stretchBone": "leg_br_foot",
+      "loopError": 4.7650043910607565e-9,
+      "stancePathErrorM": 0.000006556879848523627,
+      "events": {
+        "fl": {
+          "liftOffTicks": [],
+          "touchDownTicks": []
+        },
+        "br": {
+          "liftOffTicks": [],
+          "touchDownTicks": []
+        },
+        "fr": {
+          "liftOffTicks": [],
+          "touchDownTicks": []
+        },
+        "bl": {
+          "liftOffTicks": [],
+          "touchDownTicks": []
+        }
+      },
+      "feetInAirPerTick": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maxFeetInAir": 0,
+      "maxQuarterTickSwingFeet": 0
+    }
+  },
+  "scope": "Delivered GLB, Three.js CPU skinning, quarter-tick samples; foot bone is ankle; foot surface vertices have >25% foot-bone weight. No WebGL/device claim."
+}
