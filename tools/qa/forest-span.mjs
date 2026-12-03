@@ -52,7 +52,10 @@ for (const tier of tiersArg.split(',')) {
   await page.goto(`${base}?offline&q=${tier}&autostart&qafreeze&seed=3${QS}`);
   await page.waitForFunction(() => window.__synes?.state === 'playing', null, { timeout: 180000 });
   if (noHint) await page.addStyleTag({ content: '#hint{visibility:hidden!important}' });
-  const t = { spots: {}, errors };
+  // level build time on this PC (ms; SwiftShader, so only the before/after ratio means anything) and how many forest items were placed
+  const build = await page.evaluate(() => { const v = window.__synes.view, p = v.envProf ?? {}; return { buildMs: Math.round(v.buildMs ?? -1), paintMs: Math.round(p.paint ?? -1), forestItems: p.forestItems ?? 0 }; });
+  console.log(tier, 'build', JSON.stringify(build));
+  const t = { build, spots: {}, errors };
   for (const [name, x, z, open] of SPOTS) {
     await page.evaluate(([x, z, open]) => { const w = window.__synes.world; if (open) w.gates.clearingExit = true; w.player.x = x; w.player.z = z; w.player.fx = 0; w.player.fz = -1; window.__synesQA.stepTicks(20); window.__synesQA.stepTicks(20); }, [x, z, !!open]);
     await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); // (the HUD portrait shot draws everything once)
