@@ -1,0 +1,12 @@
+{
+  "name": "Synes Online",
+  "short_name": "Synes",
+  "description": "Synes Online test build: a 3D fantasy action game in the browser.",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1d2340",
+  "theme_color": "#1d2340"
+}

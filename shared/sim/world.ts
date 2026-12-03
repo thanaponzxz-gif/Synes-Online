@@ -36,6 +36,8 @@ export type SimEvent =
   | { t: 'boss-start' } | { t: 'boss-phase' } | { t: 'boss-roar' }
   | { t: 'stun'; id: number; long: boolean }
   | { t: 'pillar-break'; i: number } | { t: 'pillars-regrow' }
+  /** DES-023 S6 (Hymar, ninja-stage2-2 only): the ice prison rose round (x,z) / burst; a wall shard took an S2 lance (its telegraph id) */
+  | { t: 'prison-rise'; x: number; z: number } | { t: 'prison-burst'; x: number; z: number } | { t: 'lance-block'; tele: number; x: number; z: number }
   | { t: 'swing'; step: number } | { t: 'skill' } | { t: 'potion' }
   /** ninja-roam-1 adds the dodge's action id, the facing kept during it (hold-start) and the dash direction the sim moves along */
   | { t: 'dodge'; id?: number; preFx?: number; preFz?: number; dashX?: number; dashZ?: number }
@@ -75,6 +77,8 @@ export interface Telegraph {
    *  cos of its half-angle), the arena warning's safe discs, and a group id: telegraphs of one group that resolve on the same tick
    *  hit at most once */
   ri?: number; gap?: { dx: number; dz: number; cos: number }; safe?: { x: number; z: number; r: number }[]; group?: number;
+  /** DES-023 S6: the ice prison's exit gaps, as the point in the middle of each gap on the wall line (outside the warned disc) */
+  exits?: { x: number; z: number }[];
 }
 
 export interface Actor {

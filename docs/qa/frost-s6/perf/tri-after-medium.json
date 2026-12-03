@@ -1,0 +1,397 @@
+{
+  "build": "daily-2026-12-04-frost-s6",
+  "tier": "medium",
+  "scenes": {
+    "camp": {
+      "total": 64933,
+      "meshes": 40,
+      "offscreenSkinned": {
+        "meshes": 1,
+        "tris": 3296,
+        "names": {
+          "Hywirl": 1
+        }
+      },
+      "rendererTris": 111971,
+      "rendererCalls": 69,
+      "byGroup": [
+        [
+          "Group",
+          64755
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "Mesh ×113",
+          14012
+        ],
+        [
+          "Mesh ×82",
+          10496
+        ],
+        [
+          "Hywirl",
+          9888
+        ],
+        [
+          "Mesh ×76",
+          9500
+        ],
+        [
+          "kaykit_body",
+          5800
+        ],
+        [
+          "Mesh ×16",
+          2336
+        ],
+        [
+          "frost_sky",
+          2208
+        ],
+        [
+          "arena_rim_cards ×255",
+          2040
+        ],
+        [
+          "Mesh ×11",
+          1584
+        ],
+        [
+          "prismatic_ruins ×44",
+          1408
+        ],
+        [
+          "crystal_spire ×4",
+          876
+        ],
+        [
+          "prismatic_ruins ×23",
+          828
+        ],
+        [
+          "Mesh ×5",
+          585
+        ],
+        [
+          "frost_ice",
+          450
+        ],
+        [
+          "prismatic_ruins ×20",
+          400
+        ]
+      ]
+    },
+    "meadow": {
+      "total": 36512,
+      "meshes": 31,
+      "offscreenSkinned": {
+        "meshes": 2,
+        "tris": 4664,
+        "names": {
+          "Yeti_Blob001": 1,
+          "Glub": 1
+        }
+      },
+      "rendererTris": 144619,
+      "rendererCalls": 77,
+      "byGroup": [
+        [
+          "Group",
+          36334
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "Hywirl",
+          16480
+        ],
+        [
+          "kaykit_body",
+          5800
+        ],
+        [
+          "Glub",
+          5056
+        ],
+        [
+          "Ghost",
+          3192
+        ],
+        [
+          "frost_sky",
+          2208
+        ],
+        [
+          "Yeti_Blob001",
+          2136
+        ],
+        [
+          "frost_ice",
+          450
+        ],
+        [
+          "sword_1handed",
+          300
+        ],
+        [
+          "shield_badge_color",
+          262
+        ],
+        [
+          "lantern_post_geo",
+          194
+        ],
+        [
+          "crystal_cluster_geo_1",
+          128
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "Mesh",
+          84
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "arena_spray",
+          20
+        ]
+      ]
+    },
+    "clearing": {
+      "total": 41346,
+      "meshes": 36,
+      "offscreenSkinned": {
+        "meshes": 0,
+        "tris": 0,
+        "names": {}
+      },
+      "rendererTris": 158895,
+      "rendererCalls": 83,
+      "byGroup": [
+        [
+          "Group",
+          41164
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "mob-tell",
+          4
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "Yeti_Blob001",
+          12816
+        ],
+        [
+          "Yeti",
+          12188
+        ],
+        [
+          "Hywirl",
+          6592
+        ],
+        [
+          "kaykit_body",
+          5800
+        ],
+        [
+          "frost_sky",
+          2208
+        ],
+        [
+          "frost_ice",
+          450
+        ],
+        [
+          "lantern_post_geo",
+          388
+        ],
+        [
+          "sword_1handed",
+          300
+        ],
+        [
+          "shield_badge_color",
+          262
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "Mesh",
+          116
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "arena_spray",
+          20
+        ],
+        [
+          "frost_halo",
+          20
+        ],
+        [
+          "mob-tell",
+          4
+        ]
+      ]
+    },
+    "arena": {
+      "total": 20036,
+      "meshes": 24,
+      "offscreenSkinned": {
+        "meshes": 1,
+        "tris": 8988,
+        "names": {
+          "boss_crab_body": 1
+        }
+      },
+      "rendererTris": 118816,
+      "rendererCalls": 70,
+      "byGroup": [
+        [
+          "Group",
+          19858
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "boss_crab_body",
+          8988
+        ],
+        [
+          "kaykit_body",
+          5800
+        ],
+        [
+          "frost_sky",
+          2208
+        ],
+        [
+          "crystal_gate_geo_baked",
+          610
+        ],
+        [
+          "frost_ice",
+          450
+        ],
+        [
+          "crystal_pillar_geo_baked",
+          440
+        ],
+        [
+          "lantern_post_geo",
+          388
+        ],
+        [
+          "lumen_spring_geo",
+          352
+        ],
+        [
+          "sword_1handed",
+          300
+        ],
+        [
+          "shield_badge_color",
+          262
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "Mesh",
+          20
+        ],
+        [
+          "arena_spray",
+          20
+        ],
+        [
+          "arena_glow",
+          14
+        ]
+      ]
+    }
+  }
+}

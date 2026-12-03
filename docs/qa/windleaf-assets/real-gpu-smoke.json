@@ -1,0 +1,38 @@
+[
+ {
+  "q": "low",
+  "fps": 177.7,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "level": "windleaf-forest-1",
+  "tick": 447,
+  "calls": 51,
+  "tris": 96435,
+  "px": 1,
+  "errors": [],
+  "httpErrors": []
+ },
+ {
+  "q": "medium",
+  "fps": 177.3,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "level": "windleaf-forest-1",
+  "tick": 458,
+  "calls": 104,
+  "tris": 421053,
+  "px": 1.5,
+  "errors": [],
+  "httpErrors": []
+ },
+ {
+  "q": "high",
+  "fps": 179.6,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "level": "windleaf-forest-1",
+  "tick": 457,
+  "calls": 104,
+  "tris": 433646,
+  "px": 2,
+  "errors": [],
+  "httpErrors": []
+ }
+]

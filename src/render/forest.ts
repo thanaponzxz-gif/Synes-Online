@@ -60,11 +60,11 @@ const FILES: Record<string, string> = {
   log_l: 'env_log_large_v01.glb', mush_g: 'env_mushroom_group_v01.glb', mush_t: 'env_mushroom_tall_v01.glb', stones: 'env_path_stones_v01.glb',
   rock_a: 'env_rock_a_v01.glb', rock_b: 'env_rock_b_v01.glb', rock_c: 'env_rock_c_v01.glb', rock_k: 'env_rock_cluster_v01.glb',
 };
-type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine' | 'wood' | 'mush' | 'plain' | 'prop';
-interface Part { geometry: BufferGeometry; material: Material; matrix: Matrix4; look: Look }
+export type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine' | 'wood' | 'mush' | 'plain' | 'prop';
+export interface Part { geometry: BufferGeometry; material: Material; matrix: Matrix4; look: Look }
 export interface ForestSet { parts: Map<string, Part[]>; dims: Map<string, { h: number; r: number; lx: number; lz: number }> }
 
-const lookOf = (kind: string, mat: Material): Look => {
+export const lookOf = (kind: string, mat: Material): Look => {
   if (kind.startsWith('rock')) return 'rock';
   if (kind === 'bridge' || kind.startsWith('log')) return 'wood';
   if (kind.startsWith('mush')) return 'mush';
@@ -102,7 +102,7 @@ export async function loadForest(base = './assets/models/forest_v1/'): Promise<F
 
 // ------------------------------------------------------------------ painted paths (render only)
 /** Catmull-Rom through `pts`, as short capsules of radius r */
-function trail(id: string, pts: [number, number][], r: number, sub = 4): Shape[] {
+export function trail(id: string, pts: [number, number][], r: number, sub = 4): Shape[] {
   const out: Shape[] = [];
   const P = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))];
   let prev = pts[0];
@@ -238,7 +238,7 @@ type Sdf = (x: number, z: number) => number;
 const LOW_SWAP: Record<string, string> = { grass_t: 'fern_b', fl_blue: 'fl_purple' };
 interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number; /** full matrix instead of x/z/s/rot */ m?: Matrix4; /** placed by the pass past the clearing */ south?: boolean }
 /** `casters`: the camp -> clearing ones first (`northCasters` of them, in their old order), then those past the clearing */
-export interface ForestBuild { group: Group; casters: Caster[]; northCasters: number; items: number; update(time: number): void; dispose(): void }
+export interface ForestBuild { group: Group; casters: Caster[]; northCasters?: number; items: number; update(time: number): void; dispose(): void }
 type Ok = (x: number, z: number) => boolean;
 const ALL: Ok = () => true;
 /** the forest past the clearing may stand here: north of FOREST_SOUTH.zEnd, outside the arena ring + pad, off the spring's stone
@@ -250,7 +250,7 @@ function southZone(L: LevelDef): Ok {
 }
 
 /** smooth value-ish noise from sines (render side: trig is fine here), about 0..1 */
-const nz = (x: number, z: number, f = 1) => 0.5 + 0.28 * Math.sin(x * 0.37 * f + Math.sin(z * 0.23 * f) * 1.7) + 0.22 * Math.sin(z * 0.41 * f + Math.sin(x * 0.29 * f) * 1.3);
+export const nz = (x: number, z: number, f = 1) => 0.5 + 0.28 * Math.sin(x * 0.37 * f + Math.sin(z * 0.23 * f) * 1.7) + 0.22 * Math.sin(z * 0.41 * f + Math.sin(x * 0.29 * f) * 1.3);
 
 export function buildForest(o: {
   set: ForestSet; L: LevelDef; field: Sdf; path: Sdf; seed: number; dens: number; low: boolean;
@@ -587,7 +587,7 @@ export function buildForest(o: {
 }
 
 /** per-instance value / hue variation (white = unchanged) */
-function tint(look: Look, i: number, out: Color, flower = false) {
+export function tint(look: Look, i: number, out: Color, flower = false) {
   const r = prng(i * 2654435761 + 7);
   if (look === 'leaf' || look === 'pine' || look === 'bark') { const v = 0.86 + r() * 0.24, h = r(); return out.setRGB(v * (0.94 + h * 0.1), v, v * (0.92 + (1 - h) * 0.12)); }
   if (look === 'rock') { const v = 0.85 + r() * 0.3; return out.setRGB(v, v, v * (1 + r() * 0.06)); }
@@ -599,7 +599,7 @@ function tint(look: Look, i: number, out: Color, flower = false) {
 
 const V3 = (v: readonly number[]) => ({ value: new Vector3(v[0], v[1], v[2]) });
 /** Shader touches on the (already near-faded) Lambert: wind sway on foliage, stone + moss on rocks, whitened petals, greener pines. */
-function patchLook(m: Material, look: Look, uT: { value: number }): Material {
+export function patchLook(m: Material, look: Look, uT: { value: number }): Material {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   if (look === 'wood') (m as MeshLambertMaterial).color.setRGB(0.4, 0.27, 0.17); // one weathered brown for the kit's orange / tan planks (orange stays reserved)
   if (look === 'prop') { // the kit's red canvas and orange wood -> cream canvas, teal trim, weathered browns (red / orange stay reserved)

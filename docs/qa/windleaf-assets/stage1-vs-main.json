@@ -1,0 +1,115 @@
+{
+ "build": "build-new",
+ "stage": "1",
+ "note": "Edge + SwiftShader 844x390 DPR1; diff = pixels with any channel off by more than 8",
+ "tiers": {
+  "low": {
+   "errors": [],
+   "envProf": {
+    "paint": 26.399999999906868,
+    "spots": 2.099999999627471,
+    "strokes": 3.2999999998137355,
+    "pathfill": 5.199999999720603,
+    "blotchRuts": 13.399999999906868,
+    "pebbles": 16.799999999813735,
+    "creep": 23.5,
+    "paintInBuild": 26.399999999906868,
+    "hudDrop": 22,
+    "ledges": 23,
+    "hudMs": 2.7000000001862645,
+    "scatter": 89.5,
+    "forestItems": 2471,
+    "bake": 3.2000000001862645,
+    "grass": 16.700000000186265,
+    "tufts": 2366,
+    "flowers": 313,
+    "firstRender": 1328.3999999999069,
+    "buildMs": 213
+   },
+   "spots": {
+    "camp": {
+     "calls": 86,
+     "tris": 280606,
+     "cmpCalls": 86,
+     "cmpTris": 280606,
+     "pixelsChanged": 0
+    },
+    "meadow": {
+     "calls": 79,
+     "tris": 246524,
+     "cmpCalls": 79,
+     "cmpTris": 246524,
+     "pixelsChanged": 0
+    },
+    "clearing": {
+     "calls": 76,
+     "tris": 101258,
+     "cmpCalls": 76,
+     "cmpTris": 101258,
+     "pixelsChanged": 0
+    },
+    "arena": {
+     "calls": 46,
+     "tris": 52451,
+     "cmpCalls": 46,
+     "cmpTris": 52451,
+     "pixelsChanged": 0
+    }
+   }
+  },
+  "medium": {
+   "errors": [],
+   "envProf": {
+    "paint": 89.8000000002794,
+    "spots": 5.899999999906868,
+    "strokes": 51,
+    "pathfill": 53,
+    "blotchRuts": 67.20000000018626,
+    "pebbles": 73.39999999990687,
+    "creep": 82.79999999981374,
+    "paintInBuild": 89.8000000002794,
+    "hudDrop": 27,
+    "ledges": 23,
+    "hudMs": 2.3999999999068677,
+    "scatter": 5053.399999999907,
+    "forestItems": 4386,
+    "bake": 1,
+    "grass": 30.600000000093132,
+    "tufts": 5377,
+    "flowers": 559,
+    "firstRender": 912.3000000002794,
+    "buildMs": 5179
+   },
+   "spots": {
+    "camp": {
+     "calls": 160,
+     "tris": 865264,
+     "cmpCalls": 160,
+     "cmpTris": 865264,
+     "pixelsChanged": 0
+    },
+    "meadow": {
+     "calls": 150,
+     "tris": 880154,
+     "cmpCalls": 150,
+     "cmpTris": 880154,
+     "pixelsChanged": 1
+    },
+    "clearing": {
+     "calls": 149,
+     "tris": 458728,
+     "cmpCalls": 149,
+     "cmpTris": 458728,
+     "pixelsChanged": 0
+    },
+    "arena": {
+     "calls": 85,
+     "tris": 98625,
+     "cmpCalls": 85,
+     "cmpTris": 98625,
+     "pixelsChanged": 1
+    }
+   }
+  }
+ }
+}
