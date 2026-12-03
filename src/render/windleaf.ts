@@ -1,4 +1,6 @@
-// Stage 2 "ป่าใบลมผลึก" (ruleset ninja-stage2-1, DES-017 step 3 "ฉากและแสง"; owner 2026-12-04 "แมพที่ 2 ให้ทีมใส่ asset เข้าไปด้วย").
+// "ป่าใบลมผลึก" windleaf forest (ruleset ninja-stage2-1 on the DES-017 layout, opened with `?stage=windleaf`; the owner's stage 3 since
+// 2026-12-04, when the frost lake became stage 2), DES-017 step 3 "ฉากและแสง" (owner 2026-12-04 "ให้ทีมใส่ asset เข้าไปด้วย").
+// Gated by the level id only: the frost lake (same layout, own id) never gets any of this.
 // Team B designs in team A's place (ADR-016) under the lean proof mode (ADR-020): every value below is a team B pick, written down for
 // team A's review afterwards (DES-017 §7.2). Render only: the sim never reads any of this and no collision is added or moved
 // (the obstacle trees / rocks keep their sim circles; their picture is a forest_v1 model on the same spot).
@@ -11,7 +13,7 @@
 //   - crystal clusters on the creek banks, around the crystal hollow and the arena rim; glinting crystal leaves in the crowns
 //   - drifting crystal-leaf particles and soft light shafts (both off on Low)
 // Low tier: cheaper models, fewer of everything. Every instanced mesh goes through InstanceCuller (view.ts), like the stage-1 forest.
-// `?forest=0` = the stage-2 picture before (graybox dressing).
+// `?forest=0` = the forest's picture before (graybox dressing).
 import {
   Group, InstancedMesh, Matrix4, Quaternion, Euler, Vector3, Color, Box3, Mesh, DoubleSide, MeshLambertMaterial, OctahedronGeometry,
   BufferGeometry, BufferAttribute, ShaderMaterial, AdditiveBlending, Points, type Material, type Object3D,

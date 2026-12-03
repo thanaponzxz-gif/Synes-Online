@@ -46,6 +46,16 @@ export const WINDLEAF_TONE: Tone = {
   grassA: 0x5a9e6c, grassB: 0x4a8e66, path: 0xab9f82, pathEdge: 0x716c58, rune: 0x5cf2e6, treeMix: ['tree_pine', 'tree_round'],
 };
 
+/** DES-023 stage 2 "ทะเลสาบผลึกเยือกแข็ง" (owner 2026-12-03 "สั่งให้ทำด่าน2"): snow #E8F1F8 with shade #9FB6CC, toned down to a grey-blue
+ *  white (DES-023 §1.1: bright white glares on a phone in the sun), cold white low sun, light blue haze far away. The lake, ice,
+ *  aurora and snowfall are in frost.ts. Not in the TONES gallery; the stage picks it unless ?tone= is given. No orange, no red.
+ *  Values are team B placeholders, to be checked on a real phone screen. */
+export const FROST_TONE: Tone = {
+  id: 'frostglass', nameTh: 'ทะเลสาบผลึกเยือกแข็ง', nameEn: 'Frostglass Lake', noteTh: 'หิมะขาวอมเทาฟ้า น้ำแข็งใส ผลึก lumen แสงต่ำขาวเย็น ออโรร่าบนฟ้า',
+  fog: 0xd2e2ef, fogNear: 20, fogFar: 60, hemiSky: 0xe8f1ff, hemiGround: 0x8ea3bf, hemiI: 1.3, sun: 0xf2f6ff, sunI: 1.55, exposure: 0.92,
+  grassA: 0xd3dfea, grassB: 0xc6d4e2, path: 0xb9cbdd, pathEdge: 0x9fb6cc, rune: 0x5cf2e6, treeMix: ['tree_pine'],
+};
+
 export const TONES: Tone[] = [
   DEFAULT_TONE,
   { id: 'blossom', nameTh: 'กลีบบุปผาล่องลม', nameEn: 'Blossom Drift', noteTh: 'ต้นไม้ชมพู ทางเดินลาเวนเดอร์ แสงนุ่ม เหมาะกับเมืองริมน้ำ',

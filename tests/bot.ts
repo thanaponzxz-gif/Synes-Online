@@ -8,8 +8,37 @@ import { STAGE3_ROUTE } from '../shared/data/ninjaStage3.ts';
 import { STAGE4_ROUTE } from '../shared/data/ninjaStage4.ts';
 import { STAGE5_ROUTE } from '../shared/data/ninjaStage5.ts';
 
-const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE, 'chimewind-canyon-graybox': STAGE3_ROUTE, 'goldbell-outskirts-graybox': STAGE4_ROUTE, 'sunbloom-woods-graybox': STAGE5_ROUTE };
+const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE, 'frostglass-lake-graybox': STAGE2_ROUTE, 'chimewind-canyon-graybox': STAGE3_ROUTE, 'goldbell-outskirts-graybox': STAGE4_ROUTE, 'sunbloom-woods-graybox': STAGE5_ROUTE };
 const ROUTE1: [number, number][] = [[0, -4], [1.5, -15], [3, -28], [3, -37], [3, -44], [-0.4, -52], [-2, -60], [-2, -70]];
+
+type Tele = World['tele'][number];
+/** DES-023 ring: through the gap when it is near (along the arc), else straight to the nearer edge of the band (inward or outward) */
+function ringEscape(t: Tele, x: number, z: number): [number, number] {
+  const d = len(x - t.x, z - t.z) || 1e-6, ox = (x - t.x) / d, oz = (z - t.z) / d, ri = t.ri ?? 0;
+  const radial: [number, number] = ri > 0 && d - ri < t.r - d ? [-ox, -oz] : [ox, oz], radialM = Math.min(ri > 0 ? d - ri : Infinity, t.r - d);
+  if (!t.gap) return radial;
+  const ang = Math.acos(Math.max(-1, Math.min(1, ox * t.gap.dx + oz * t.gap.dz))) - Math.acos(t.gap.cos);
+  if (ang * d > radialM) return radial;
+  const side = ox * t.gap.dz - oz * t.gap.dx; // which way round to the gap
+  return side > 0 ? [oz, -ox] : [-oz, ox];
+}
+/** DES-023 ult: the nearest safe disc; walk to it, around the pillar that stands in front of it */
+function safeSpot(w: World, t: Tele, x: number, z: number): [number, number] {
+  let best: { x: number; z: number; r: number } | null = null, bd = Infinity;
+  for (const s of t.safe ?? []) { const d = len(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } }
+  if (!best) return norm(x - t.x, z - t.z);
+  if (bd < best.r * 0.35) return [0, 0];
+  let [ux, uz] = norm(best.x - x, best.z - z);
+  for (const pl of w.pillars) {
+    if (!pl.alive) continue;
+    const px = pl.x - x, pz = pl.z - z, along = px * ux + pz * uz, perp = px * -uz + pz * ux;
+    if (along > 0 && along < bd && Math.abs(perp) < pl.r + 0.9) { // go round it, on the side we already lean to
+      const side = perp > 0 ? -1 : 1, wx = pl.x + -uz * side * (pl.r + 1.3), wz = pl.z + ux * side * (pl.r + 1.3);
+      [ux, uz] = norm(wx - x, wz - z);
+    }
+  }
+  return [ux, uz];
+}
 
 export class Bot {
   wp = -1; t = 0; skill: number; useSkills: boolean; route?: [number, number][];
@@ -34,10 +63,12 @@ export class Bot {
       threat = true;
       let ax: number, az: number;
       if (t.shape === 'line') { const s = (p.x - t.x) * -t.dz + (p.z - t.z) * t.dx; [ax, az] = s >= 0 ? [-t.dz, t.dx] : [t.dz, -t.dx]; }
+      else if (t.shape === 'ring') [ax, az] = ringEscape(t, p.x, p.z); // DES-023 (Hymar): rings and their gaps
+      else if (t.shape === 'arena') [ax, az] = safeSpot(w, t, p.x, p.z); // DES-023 ult: run to the nearest safe disc behind a pillar
       else [ax, az] = norm(p.x - t.x, p.z - t.z);
       mx += ax; mz += az;
       const react = 0.45 / this.skill;
-      if (t.t < react && t.t > 0.05 && ps.dodgeCd <= 0) b |= BTN.DODGE;
+      if (t.t < react && t.t > 0.05 && ps.dodgeCd <= 0 && !t.atk.pierce) b |= BTN.DODGE; // (a pierce attack: i-frames do not help, keep running)
       if (charging && t.t < 0.3) b |= BTN.DODGE;
     }
     // boss charging right at us

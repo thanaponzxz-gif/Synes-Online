@@ -143,13 +143,14 @@ export class Hud {
         if (e.byPlayer && e.counterApplied && e.amount > 0 && e.sourceActionId !== this.counterShown) { this.counterShown = e.sourceActionId ?? -1; this.showBanner('✦ เสียงสวน', 0.6); } // DES-032 stage 1
         if (!e.byPlayer) { this.vignette.classList.remove('flash'); void this.vignette.offsetWidth; this.vignette.classList.add('flash'); try { navigator.vibrate?.(35); } catch { /* not allowed */ } }
       }
-      else if (e.t === 'stun' && e.long) this.showBanner('✦ ช่องสวน · บอสชนเสา ตีสวนเลย!', 2.6); // DES-032 stage 1: the stun's real length (78 ticks)
+      else if (e.t === 'stun' && e.long) this.showBanner(w.bossStunTh(), 2.6); // DES-032 stage 1: the stun's real length (78 ticks); DES-023 Hymar words its own
       else if (e.t === 'stun' && w.actors.find((a) => a.id === e.id)?.kind === 'prismback') this.showBanner('✦ ช่องสวน', 0.9); // 27 ticks // the "เสียหลัก" word comes from the floaters (DES-008 §2)
       else if (e.t === 'gate' && e.open && e.id === 'clearingExit') this.showBanner('ประตูคริสตัลเปิดแล้ว เดินต่อตามทางข้างหน้า', 2.5);
       else if (e.t === 'auto-off') this.showBanner(e.reason === 'boss' ? 'ออโต้ปิด: เขตบอส · ควบคุมเอง' : 'ออโต้ปิด: ล้มแล้ว · เปิดใหม่หลังคืนชีพ', 2.6);
       else if (e.t === 'checkpoint') this.showBanner('💧 บันทึกจุดเกิดใหม่แล้ว', 1.8);
-      else if (e.t === 'boss-start') this.showBanner(`⚔ ${ENEMIES.prismback.nameTh}`, 2.4, true);
-      else if (e.t === 'boss-phase') this.showBanner('⚠ ปริซึมแบ็กเกรี้ยวกราด!', 2, true);
+      else if (e.t === 'boss-start') { this.bossName.textContent = w.bossNameTh(); this.showBanner(`⚔ ${w.bossNameTh()}`, 2.4, true); } // DES-023: stage 2 has its own boss
+      else if (e.t === 'boss-phase') this.showBanner(w.bossPhaseTh(), 2, true);
+      else if (e.t === 'boss-roar') { const u = w.bossUltTh(); if (u) this.showBanner(u, 2.6, true); } // DES-023 ult
     }
   }
 

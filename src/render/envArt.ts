@@ -60,6 +60,9 @@ export interface GroundCtx {
   worn?: boolean;
   /** DES-018 stage 3 canyon: sand and stone patches, dry strokes and dry creep instead of the meadow greens */
   arid?: boolean;
+  /** DES-023 stage 2 frost lake: snow light / shade patches, wind-swept snow streaks, snow drifting over the trail edges, ice glints
+   *  instead of the meadow greens (the lake, river, cave and spring are painted after this by frost.ts paintFrostGround) */
+  frost?: boolean;
 }
 
 /** Outline of a walkable shape grown by `pad` m, with a smooth wobble of `amp` m (irregular, hand-painted edge). */
@@ -113,9 +116,9 @@ export function paintGround(c: GroundCtx) {
   const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, rgba(t.grassB, 1)); grad.addColorStop(1, rgba(t.grassA, 1));
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
   // macro value/hue patches: sunlit yellow-green, lush blue-green, olive, cool dark (sizes in metres, independent of groundRes)
-  const A = !!c.arid;
-  const lightG = A ? mix(t.grassA, 0xf6e6c4, 0.5) : mix(t.grassA, 0xd8eb8a, 0.55), lushG = A ? mix(t.grassB, 0x96805f, 0.45) : mix(t.grassB, 0x2f8a63, 0.5);
-  const olive = A ? mix(t.grassA, 0xa39a64, 0.4) : mix(t.grassA, 0x9c9a4e, 0.55), coolD = A ? mix(t.grassB, 0x7c706a, 0.5) : mix(t.grassB, 0x3d7468, 0.6);
+  const A = !!c.arid, F = !!c.frost;
+  const lightG = F ? mix(t.grassA, 0xf4f9fd, 0.5) : A ? mix(t.grassA, 0xf6e6c4, 0.5) : mix(t.grassA, 0xd8eb8a, 0.55), lushG = F ? mix(t.grassB, 0xa9bfd6, 0.45) : A ? mix(t.grassB, 0x96805f, 0.45) : mix(t.grassB, 0x2f8a63, 0.5);
+  const olive = F ? mix(t.grassA, 0xdce6ef, 0.4) : A ? mix(t.grassA, 0xa39a64, 0.4) : mix(t.grassA, 0x9c9a4e, 0.55), coolD = F ? mix(t.grassB, 0x93a9c2, 0.5) : A ? mix(t.grassB, 0x7c706a, 0.5) : mix(t.grassB, 0x3d7468, 0.6);
   const macro = [lightG, lushG, olive, coolD, lightG];
   const T0 = performance.now();
   // r2 (load time): detail counts scale with the canvas resolution (low = half), the canvas has fewer pixels to fill anyway
@@ -124,26 +127,27 @@ export function paintGround(c: GroundCtx) {
   for (let i = 0, n = Math.round(2200 * k); i < n; i++) spot(c, rx(), rz(), 0.35 + rnd() * 1.1, rnd() < 0.5 ? lightG : lushG, 0.05 + rnd() * 0.07);
   paintProf.spots = performance.now() - T0;
   // the boss grove keeps the old cool tint (same values as View)
-  if (c.arena) {
+  if (c.arena && !F) {
     const x = U(c.arena.x), z = V(c.arena.z), grove = g.createRadialGradient(x, z, 6 * sx, x, z, 31 * sx);
     grove.addColorStop(0, '#526f65'); grove.addColorStop(0.44, '#526f65e6'); grove.addColorStop(1, '#526f6500');
     g.fillStyle = grove; g.fillRect(0, 0, W, H);
   }
   // painted blade strokes: short near-vertical (in world -z, i.e. "up" on screen) marks, light tips and dark gaps, batched per colour
-  const strokes: [number, number][] = A ? [[0xfaedd0, 0.12], [0x6f5a42, 0.1], [0xb9ab6c, 0.1], [0x54473a, 0.07]] : [[0xe9ffb0, 0.16], [0x245f34, 0.17], [0xbfe48a, 0.14], [0x1d4f3c, 0.12]];
+  const strokes: [number, number][] = F ? [[0xffffff, 0.16], [0x8ea6c0, 0.11], [0xeef6fc, 0.12], [0x7891ae, 0.07]] : A ? [[0xfaedd0, 0.12], [0x6f5a42, 0.1], [0xb9ab6c, 0.1], [0x54473a, 0.07]] : [[0xe9ffb0, 0.16], [0x245f34, 0.17], [0xbfe48a, 0.14], [0x1d4f3c, 0.12]];
   const nStroke = Math.round(W * H / 14);
   g.lineWidth = Math.max(1, sx * 0.09); g.lineCap = 'round';
   for (const [col, a] of strokes) {
     g.strokeStyle = rgba(col, a); g.beginPath();
     for (let i = 0; i < nStroke / strokes.length; i++) {
       const x = rnd() * W, y = rnd() * H, len = (0.12 + rnd() * 0.22) * sz, lean = (rnd() - 0.5) * 0.9;
+      if (F) { g.moveTo(x, y); g.lineTo(x + len * 2.2, y + lean * len * 0.35); continue; } // wind-swept snow streaks run across the slope
       g.moveTo(x, y); g.lineTo(x + lean * len, y - len);
     }
     g.stroke();
   }
   paintProf.strokes = performance.now() - T0;
   // path: damp darker rim outside the edge (two soft passes) -> edge -> fill; every layer with its own wobble
-  const rimCol = mix(t.grassB, 0x3e5a3a, 0.45), edgeCol = t.pathEdge;
+  const rimCol = F ? mix(t.grassB, 0x8aa2bd, 0.5) : mix(t.grassB, 0x3e5a3a, 0.45), edgeCol = t.pathEdge;
   const nRim = c.walkable.map(() => wave(rnd)), nEdge = c.walkable.map(() => wave(rnd)), nFill = c.walkable.map(() => wave(rnd));
   g.fillStyle = rgba(rimCol, 0.16); c.walkable.forEach((s, i) => wobblyPath(c, s, 1.45, 0.45, nRim[i]));
   g.fillStyle = rgba(rimCol, 0.2); c.walkable.forEach((s, i) => wobblyPath(c, s, 0.75, 0.3, nRim[i]));
@@ -151,7 +155,7 @@ export function paintGround(c: GroundCtx) {
   g.fillStyle = c.pathFill; c.walkable.forEach((s, i) => wobblyPath(c, s, -0.22, 0.26, nFill[i]));
   paintProf.pathfill = performance.now() - T0;
   // inside the path: soft lighter/darker blotches (worn and packed earth) and faint ruts along the trails
-  const pathLight = 0xfff3d6, pathDark = mix(t.path, 0x8a6a48, 0.5);
+  const pathLight = F ? 0xf5fbff : 0xfff3d6, pathDark = F ? mix(t.path, 0x7f97b2, 0.45) : mix(t.path, 0x8a6a48, 0.5);
   for (let i = 0, n = Math.round(1400 * k); i < n; i++) { const x = rx(), z = rz(); if (sdf(x, z) > -0.5) continue; spot(c, x, z, 0.4 + rnd() * 1.3, rnd() < 0.55 ? pathLight : pathDark, 0.07 + rnd() * 0.08); }
   for (const s of c.walkable) {
     if (s.type !== 'capsule') continue;
@@ -196,7 +200,7 @@ export function paintGround(c: GroundCtx) {
   for (let i = 0; i < pebs.length; i += 3) { const [px, py, r] = [pebs[i], pebs[i + 1], pebs[i + 2]]; g.fillRect(px - r * 0.6, py - r * 0.7, Math.max(1, r * 0.7), Math.max(1, r * 0.5)); }
   paintProf.pebbles = performance.now() - T0;
   // grass creeping in over the path edge: small green tongues and blobs
-  const creep = A ? mix(t.grassA, 0xa9a25a, 0.45) : mix(t.grassA, t.grassB, 0.5), creepD = A ? mix(t.grassB, 0x8a7d52, 0.4) : mix(t.grassB, 0x2f6b42, 0.35);
+  const creep = F ? 0xf1f7fc : A ? mix(t.grassA, 0xa9a25a, 0.45) : mix(t.grassA, t.grassB, 0.5), creepD = F ? mix(t.grassB, 0xc5d6e6, 0.5) : A ? mix(t.grassB, 0x8a7d52, 0.4) : mix(t.grassB, 0x2f6b42, 0.35);
   for (let i = 0, n = Math.round(8000 * k); i < n; i++) {
     const x = rx(), z = rz(), d = sdf(x, z); if (d < -0.6 || d > 0.2) continue;
     const r = 0.12 + rnd() * 0.3; spot(c, x, z, r, rnd() < 0.6 ? creep : creepD, 0.3 + rnd() * 0.3);
@@ -206,7 +210,7 @@ export function paintGround(c: GroundCtx) {
   const specks = new Map<number, number[]>();
   for (let i = 0, n = Math.round(2600 * k); i < n; i++) {
     const x = rx(), z = rz(), d = sdf(x, z); if (d < 1.2) continue;
-    const col = rnd() < 0.55 ? 0xdff7c4 : rnd() < 0.6 ? 0xf6f1ff : 0xc9b6ff;
+    const col = F ? (rnd() < 0.55 ? 0xffffff : rnd() < 0.6 ? 0xd8f6ff : 0xc9b6ff) : rnd() < 0.55 ? 0xdff7c4 : rnd() < 0.6 ? 0xf6f1ff : 0xc9b6ff;
     let l = specks.get(col); if (!l) specks.set(col, (l = [])); l.push(U(x), V(z));
   }
   const kw = Math.max(1, sx * 0.08), kh = Math.max(1, sz * 0.08);

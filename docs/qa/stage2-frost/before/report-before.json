@@ -1,0 +1,414 @@
+{
+ "tag": "before",
+ "base": "http://localhost:5190",
+ "size": "844x390",
+ "seed": 1,
+ "generatedAt": "2026-12-03T13:35:43.651Z",
+ "note": "Chromium headless + SwiftShader on a PC container, not a real device",
+ "shots": [
+  {
+   "name": "a1-camp-medium",
+   "scene": "a1-camp",
+   "tier": "medium",
+   "calls": 69,
+   "tris": 128637,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    0,
+    1.5
+   ]
+  },
+  {
+   "name": "a2-creek-medium",
+   "scene": "a2-creek",
+   "tier": "medium",
+   "calls": 70,
+   "tris": 128487,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08",
+    "hop:circle:0.08"
+   ],
+   "player": [
+    3.5,
+    -13
+   ]
+  },
+  {
+   "name": "a3-lake-medium",
+   "scene": "a3-lake",
+   "tier": "medium",
+   "calls": 68,
+   "tris": 132259,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08"
+   ],
+   "player": [
+    2,
+    -35.5
+   ]
+  },
+  {
+   "name": "a3b-cave-medium",
+   "scene": "a3b-cave",
+   "tier": "medium",
+   "calls": 48,
+   "tris": 126700,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    -14,
+    -42
+   ]
+  },
+  {
+   "name": "a4-bridge-medium",
+   "scene": "a4-bridge",
+   "tier": "medium",
+   "calls": 56,
+   "tris": 133170,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -53
+   ]
+  },
+  {
+   "name": "a4b-spring-medium",
+   "scene": "a4b-spring",
+   "tier": "medium",
+   "calls": 55,
+   "tris": 133154,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -59.5
+   ]
+  },
+  {
+   "name": "a5-arena-medium",
+   "scene": "a5-arena",
+   "tier": "medium",
+   "calls": 71,
+   "tris": 121189,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -74.2
+   ]
+  },
+  {
+   "name": "b1-sweep-medium",
+   "scene": "b1-sweep",
+   "tier": "medium",
+   "calls": 57,
+   "tris": 75217,
+   "tick": 194,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "windup",
+    "atk": "sweep",
+    "hp": 1000,
+    "phase": 1
+   },
+   "tele": [
+    "sweep:cone:0.60"
+   ],
+   "stepped": 116
+  },
+  {
+   "name": "b2-slam-medium",
+   "scene": "b2-slam",
+   "tier": "medium",
+   "calls": 57,
+   "tris": 75217,
+   "tick": 286,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "windup",
+    "atk": "slam",
+    "hp": 1000,
+    "phase": 1
+   },
+   "tele": [
+    "slam:circle:0.59"
+   ],
+   "stepped": 56
+  },
+  {
+   "name": "b3-charge-medium",
+   "scene": "b3-charge",
+   "tier": "medium",
+   "calls": 57,
+   "tris": 75217,
+   "tick": 378,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "windup",
+    "atk": "charge",
+    "hp": 1000,
+    "phase": 1
+   },
+   "tele": [
+    "charge:line:0.59"
+   ],
+   "stepped": 43
+  },
+  {
+   "name": "b4-shard-medium",
+   "scene": "b4-shard",
+   "tier": "medium",
+   "calls": 61,
+   "tris": 75225,
+   "tick": 481,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "cast",
+    "atk": "shard",
+    "hp": 450,
+    "phase": 1
+   },
+   "tele": [
+    "shard:circle:0.57",
+    "shard:circle:0.46",
+    "shard:circle:0.39",
+    "shard:circle:0.34",
+    "shard:circle:0.30"
+   ],
+   "stepped": 46
+  },
+  {
+   "name": "a1-camp-low",
+   "scene": "a1-camp",
+   "tier": "low",
+   "calls": 69,
+   "tris": 115369,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    0,
+    1.5
+   ]
+  },
+  {
+   "name": "a2-creek-low",
+   "scene": "a2-creek",
+   "tier": "low",
+   "calls": 70,
+   "tris": 115219,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08",
+    "hop:circle:0.08"
+   ],
+   "player": [
+    3.5,
+    -13
+   ]
+  },
+  {
+   "name": "a3-lake-low",
+   "scene": "a3-lake",
+   "tier": "low",
+   "calls": 68,
+   "tris": 118127,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08"
+   ],
+   "player": [
+    2,
+    -35.5
+   ]
+  },
+  {
+   "name": "a3b-cave-low",
+   "scene": "a3b-cave",
+   "tier": "low",
+   "calls": 47,
+   "tris": 113294,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    -14,
+    -42
+   ]
+  },
+  {
+   "name": "a4-bridge-low",
+   "scene": "a4-bridge",
+   "tier": "low",
+   "calls": 55,
+   "tris": 118894,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -53
+   ]
+  },
+  {
+   "name": "a4b-spring-low",
+   "scene": "a4b-spring",
+   "tier": "low",
+   "calls": 54,
+   "tris": 118878,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -59.5
+   ]
+  },
+  {
+   "name": "a5-arena-low",
+   "scene": "a5-arena",
+   "tier": "low",
+   "calls": 70,
+   "tris": 113977,
+   "tick": 4,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -74.2
+   ]
+  },
+  {
+   "name": "b1-sweep-low",
+   "scene": "b1-sweep",
+   "tier": "low",
+   "calls": 56,
+   "tris": 68005,
+   "tick": 194,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "windup",
+    "atk": "sweep",
+    "hp": 1000,
+    "phase": 1
+   },
+   "tele": [
+    "sweep:cone:0.60"
+   ],
+   "stepped": 116
+  },
+  {
+   "name": "b2-slam-low",
+   "scene": "b2-slam",
+   "tier": "low",
+   "calls": 56,
+   "tris": 68005,
+   "tick": 286,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "windup",
+    "atk": "slam",
+    "hp": 1000,
+    "phase": 1
+   },
+   "tele": [
+    "slam:circle:0.59"
+   ],
+   "stepped": 56
+  },
+  {
+   "name": "b3-charge-low",
+   "scene": "b3-charge",
+   "tier": "low",
+   "calls": 56,
+   "tris": 68005,
+   "tick": 378,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "windup",
+    "atk": "charge",
+    "hp": 1000,
+    "phase": 1
+   },
+   "tele": [
+    "charge:line:0.59"
+   ],
+   "stepped": 43
+  },
+  {
+   "name": "b4-shard-low",
+   "scene": "b4-shard",
+   "tier": "low",
+   "calls": 60,
+   "tris": 68013,
+   "tick": 481,
+   "level": "windleaf-forest-graybox",
+   "ruleset": "ninja-stage2-1",
+   "boss": {
+    "state": "cast",
+    "atk": "shard",
+    "hp": 450,
+    "phase": 1
+   },
+   "tele": [
+    "shard:circle:0.57",
+    "shard:circle:0.46",
+    "shard:circle:0.39",
+    "shard:circle:0.34",
+    "shard:circle:0.30"
+   ],
+   "stepped": 46
+  }
+ ],
+ "notes": [],
+ "errors": []
+}

@@ -1,12 +1,13 @@
-// Stage dressing QA (stage 2 asset pass, 2026-12-04): the same frozen frame (seed 3, qafreeze) at fixed spots of a stage, per tier:
-// a screenshot, the renderer's draw calls + triangles; optional pixel diff against a second build (stage 1 must not change).
-//   node tools/qa/stage-shots.mjs <build dir> <outDir> [stage=2] [tiers=low,medium] [compare build dir]
+// Stage dressing QA (windleaf forest asset pass, 2026-12-04): the same frozen frame (seed 3, qafreeze) at fixed spots of a stage, per
+// tier: a screenshot, the renderer's draw calls + triangles; optional pixel diff against a second build (stage 1 must not change).
+//   node tools/qa/stage-shots.mjs <build dir> <outDir> [stage=windleaf] [tiers=low,medium] [compare build dir]
+// stage: 1 (no ?stage), or the ?stage= value of a level on the DES-017 layout (windleaf = the forest, 2 = the frost lake)
 // Edge + SwiftShader at 844x390 DPR 1: the picture is exact; calls / triangles transfer to a phone, time numbers do not.
 // Env PERF_Q = extra query (e.g. '&forest=0').
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium } from './pw.mjs';
 
-const [build, out = 'docs/qa/stage2-assets', stage = '2', tiersArg = 'low,medium', cmp] = process.argv.slice(2);
+const [build, out = 'docs/qa/windleaf-assets', stage = 'windleaf', tiersArg = 'low,medium', cmp] = process.argv.slice(2);
 if (!build || !fs.existsSync(build)) { console.error('usage: stage-shots.mjs <build dir> <outDir> [stage] [tiers] [compare build dir]'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.gltf': 'model/gltf+json' };
@@ -15,7 +16,7 @@ const A = await serve(build), B = cmp ? await serve(cmp) : null;
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 // [name, x, z]: player spots (stage 1 = the cull-compare spots)
-const SPOTS = stage === '2'
+const SPOTS = stage !== '1'
   ? [['camp', 0, 1.5], ['creekA', 3, -12], ['creekB', 1.5, -22], ['clearing', 2, -42], ['grove', 9, -50], ['hollow', -21, -36], ['bridge', 2, -61], ['arena', 2, -78]]
   : [['camp', 0, 1.5], ['meadow', 1.5, -15], ['clearing', 3, -33.5], ['arena', -2, -66]];
 const extra = process.env.PERF_Q ?? '';

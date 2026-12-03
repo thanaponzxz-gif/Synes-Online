@@ -231,7 +231,7 @@ export async function withFxV2(view: View, hero: SeyrinHero, opt: FxV2Options): 
       cam.focal = ch / 2 / Math.tan((view.camera.fov * Math.PI) / 360); cam.S = Math.min(1.25, Math.max(0.85, Math.min(cw / 844, ch / 390))); // DES-008 §3
       const sockets = inner.blade?.();
       if (sockets) { sockets[0].getWorldPosition(a); sockets[1].getWorldPosition(b); core.blade(t, a.x, a.y, a.z, b.x, b.y, b.z); }
-      buf.setShield(world.tele);
+      buf.setShield(world.tele.filter((t): t is typeof t & ShieldTele => t.shape === 'circle' || t.shape === 'cone' || t.shape === 'line')); // DES-023 ring / arena warnings: not shielded in this ?fx=v2 prototype (it knows 3 shapes)
       core.draw(buf, t, cam, actorAt, world.player);
       if (core.hookQueue.length) {
         for (const h of core.hookQueue) { for (const l of hookListeners) l(h); dispatchEvent(new CustomEvent('synes-fx-phase', { detail: h })); }
