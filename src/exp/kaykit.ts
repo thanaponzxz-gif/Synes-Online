@@ -345,7 +345,6 @@ export function playerChoice(q: URLSearchParams | string | null): (typeof ADVENT
  *  front, ult = 3 hits when the meter is full). Names: team B in team A's place (ADR-016), for team A's review. */
 export interface PlayerPick { id: string; th: string; weapon: string; skills: readonly [string, string, string, string] }
 export const PLAYER_PICKS: readonly PlayerPick[] = [
-  { id: 'seyrin', th: 'เซย์ริน', weapon: 'ดาบ + เข็มแสง', skills: ['เข็มสะท้อน', 'วงเวทพายุระฆัง', 'ปมคมสะท้อน', 'ร้อยเงารวมคม'] },
   { id: 'knight', th: 'อัศวิน', weapon: 'ดาบ + โล่', skills: ['กระแทกโล่', 'วงปฏิญาณ', 'ฟันตัดสิน', 'ระฆังปราการ'] },
   { id: 'barbarian', th: 'นักรบเถื่อน', weapon: 'ขวาน + โล่กลม', skills: ['ขว้างขวานเสียง', 'หมุนขวาน', 'ผ่าผลึก', 'คำรามป่าลูเมน'] },
   { id: 'mage', th: 'นักเวท', weapon: 'ไม้เท้า', skills: ['หอกเสียง', 'ม่านปริซึม', 'เสาแสง', 'คณะประสานดาว'] },

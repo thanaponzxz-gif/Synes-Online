@@ -19,7 +19,7 @@ import { Net } from './net.ts';
 import { rewardHtml } from './rewardText.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
 import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET } from '../shared/sim/ruleset.ts';
-import { ninjaQaAllowed, heroChoiceFor } from './seyrin/gate.ts';
+import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
 import { Bot } from '../tests/bot.ts';
@@ -143,10 +143,6 @@ const qaLog: { t: number; e: string }[] = [];
     await runStudy(view, hud, Q.get('study')!, toneById(Q.get('tone')));
     return;
   }
-  if (import.meta.env.DEV && Q.get('seyrin') === 'preview') { // DES-009 P1: pose viewer, dev server on this machine only
-    const { startSeyrinPreview } = await import('./seyrin/previewMode.ts');
-    if (await startSeyrinPreview(view, location.hostname, Q)) return;
-  }
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
     btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
@@ -155,23 +151,22 @@ const qaLog: { t: number; e: string }[] = [];
       // companions (?party=0 = none). The wrappers below hold one slot; the picker swaps the body inside it before the first round.
       const kk = await import('./exp/kaykit.ts');
       const bodies = new Map<string, Promise<SeyrinHero | null>>();
-      const seyrinBody = () => (bodies.get('seyrin') ?? bodies.set('seyrin', import('./seyrin/ninjaHero.ts').then((m) => m.loadSeyrinHero(view, say, heroChoiceFor(import.meta.env.DEV, __SEYRIN_PUBLIC__, Q)))).get('seyrin')!); // ?hero=hero002: DES-011 trial, dev server only
       const bodyFor = (id: string): Promise<SeyrinHero | null> => {
         if (Q.has('placeholder')) return Promise.resolve(null);
         const who = kk.playerChoice(id);
-        if (!who) return seyrinBody();
-        if (!bodies.has(id)) bodies.set(id, kk.loadKayKitPlayer(view, who, say).then((b) => b ?? seyrinBody()));
+        if (!who) return Promise.resolve(null); // Seyrin cut from the game (owner 2026-12-03): no pick -> the placeholder body
+        if (!bodies.has(id)) bodies.set(id, kk.loadKayKitPlayer(view, who, say));
         return bodies.get(id)!;
       };
-      let pickId = kk.playerChoice(Q)?.toLowerCase() ?? (() => { try { return localStorage.getItem('synes.player'); } catch { return null; } })() ?? 'seyrin';
-      if (!kk.PLAYER_PICKS.some((p) => p.id === pickId)) pickId = 'seyrin';
+      let pickId = kk.playerChoice(Q)?.toLowerCase() ?? (() => { try { return localStorage.getItem('synes.player'); } catch { return null; } })() ?? kk.PLAYER_PICKS[0].id;
+      if (!kk.PLAYER_PICKS.some((p) => p.id === pickId)) pickId = kk.PLAYER_PICKS[0].id;
       let body: SeyrinHero | null = null;
       const slot: SeyrinHero = {
         blade: () => body?.blade?.() ?? null, look: () => body?.look?.() ?? null,
         onRun: (w) => body?.onRun(w), afterStep: (w, e) => body?.afterStep(w, e), beforeRender: (w, a, dt) => body?.beforeRender(w, a, dt),
       };
       const nameRow = (await import('./seyrin/reviewLabel.ts')).reviewHud();
-      heroReady = () => bodyFor(pickId).then((b) => { body = b; nameRow.name(kk.PLAYER_PICKS.find((p) => p.id === pickId)?.th ?? 'เซย์ริน'); }); // startGame waits for it (the first round only: the card is gone after)
+      heroReady = () => bodyFor(pickId).then((b) => { body = b; nameRow.name(kk.PLAYER_PICKS.find((p) => p.id === pickId)?.th ?? ''); }); // startGame waits for it (the first round only: the card is gone after)
       void bodyFor(pickId); // load the remembered pick while the card is up
       const row = $('#pick');
       const draw = () => row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.id === pickId)));

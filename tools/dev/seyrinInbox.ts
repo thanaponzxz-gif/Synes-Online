@@ -28,8 +28,6 @@ export function seyrinPublicFiles(): Plugin {
     async generateBundle() {
       if (!seyrinPublic()) return;
       const dir = path.resolve(process.env.SYNES_SEYRIN_DIR || 'assets/_inbox'), stem = path.basename(process.env.SYNES_SEYRIN_STEM || STEM);
-      this.emitFile({ type: 'asset', fileName: 'seyrin-hero/hero.glb', source: fs.readFileSync(path.join(dir, `${stem}.glb`)) });
-      this.emitFile({ type: 'asset', fileName: 'seyrin-hero/hero.manifest.json', source: fs.readFileSync(path.join(dir, `${stem}.manifest.json`)) });
       const boss = path.basename(process.env.SYNES_BOSS_STEM || BOSS_STEM);
       const glb = fs.readFileSync(path.join(dir, `${boss}.glb`)), manifest = fs.readFileSync(path.join(dir, `${boss}.manifest.json`));
       const report = await inspectBossFiles(new Uint8Array(glb), manifest.toString('utf8'), 'combat');
@@ -46,15 +44,8 @@ export function seyrinInbox(): Plugin {
     apply: 'serve',
     configureServer(server) {
       const dir = path.resolve(process.env.SYNES_SEYRIN_DIR || 'assets/_inbox');
-      const stem = path.basename(process.env.SYNES_SEYRIN_STEM || STEM);
       const boss = path.basename(process.env.SYNES_BOSS_STEM || BOSS_STEM);
       const files: Record<string, [string, string]> = {
-        '/__seyrin/hero.glb': [`${stem}.glb`, 'model/gltf-binary'],
-        '/__seyrin/hero.manifest.json': [`${stem}.manifest.json`, 'application/json'],
-        // Hero 002 trial (DES-011 §5, REVIEW): its own pair, picked with ?hero=hero002; the Seyrin stem above is not changed. Dev server only:
-        // the build plugin above never emits it
-        '/__seyrin/hero002.glb': [`${path.basename(process.env.SYNES_HERO002_STEM || HERO002_STEM)}.glb`, 'model/gltf-binary'],
-        '/__seyrin/hero002.manifest.json': [`${path.basename(process.env.SYNES_HERO002_STEM || HERO002_STEM)}.manifest.json`, 'application/json'],
         // the crab boss C1 pair (DES-010, REVIEW): same folder, same gate (a build emits it only with SYNES_SEYRIN_PUBLIC=1, above)
         '/__seyrin/boss.glb': [`${boss}.glb`, 'model/gltf-binary'],
         '/__seyrin/boss.manifest.json': [`${boss}.manifest.json`, 'application/json'],
