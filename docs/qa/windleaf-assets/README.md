@@ -13,6 +13,7 @@ ruleset `ninja-windleaf-1` · `?stage=windleaf` · ผัง DES-017 §2.1 (`doc
 | `perf-whole-run.json` | บอทเล่นทั้งด่านแบบเวลาจริง (`tools/qa/perf-stage1.mjs`, `PERF_Q='&stage=windleaf'`) |
 | `restart-leak.txt` | เริ่มใหม่ 4 รอบ: geometry/texture คงที่หลังรอบแรก (PASS) |
 | `lifecycle.txt`, `vitest.txt` | lifecycle 20/20 · vitest 1134/1134 |
+| `real-gpu-smoke.json`, `real-gpu-high.jpg` | บิลด์ส่วนตัวบน GPU จริงของ PC นี้ (RTX 3060 Ti, Edge, บอทเดิน 12 วินาที): Low/Medium/High ~178 fps, ไม่มี error, ไม่มีไฟล์ 4xx |
 | `old-layout/` | ฉากรอบแรกบนผัง DES-017 เดิม (ก่อนเจ้าของสั่งร่างผังใหม่) เก็บไว้เทียบ |
 
 ## ตัวเลข
