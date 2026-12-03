@@ -1,0 +1,198 @@
+// Rock shatter in the scene (owner 2026-12-04, see rockBurst.ts). main.ts wraps the hero hooks with it on every ninja stage
+// (`?rock=0` = without). Render only: it reads the sim after each step and never writes it.
+// What fires a burst (the sim's own facts, nothing predicted): an attack pulse of a ground-hitting skill, the knight's field
+// spawn, a boss warning that really ran out (there before a step, gone after it, its timer used up: the same rule as
+// src/boss/bossClock.ts), a pillar the boss broke, and the boss stopping at the end of a missed charge / slide.
+// Draw calls, only while something shows: kit-rock chunks (Medium / High, InstancedMesh) + bits (crystal / ice / pebbles,
+// InstancedMesh) + one sprite batch (puffs, cracks, rubble) = +3 at most, +2 on Low (no kit rocks).
+// Everything draws under the warnings: renderOrder 4-5 with depth test, the telegraphs are 10 without (ADR-005). No flash, no bloom.
+// Assets (asset first, docs/ASSETS.md): the kit's `rock_b` (synes_kit.glb), CX-V `fx_crystal_shard_b.glb`, and a Kenney
+// Particle Pack 1.1 atlas (smoke_07, spark_02, dirt_01, smoke_02; CC0) built by tools/exp/rockBurst/build-atlas.mjs.
+import {
+  BufferAttribute, BufferGeometry, Color, DodecahedronGeometry, DoubleSide, DynamicDrawUsage, Euler, InstancedMesh, Matrix4,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type Texture,
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { World, SimEvent } from '../../shared/sim/world.ts';
+import { TICK } from '../../shared/data/tuning.ts';
+import type { View } from './view.ts';
+import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
+import { Facing } from './vfxskill.ts';
+import { flattenProp, kitHas } from './models.ts';
+import {
+  RockBurstCore, ROCK_BURST, themeFor, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts,
+  type BurstSpec, type RockSink, type SpriteKind, type ThemeId, type TeleFact,
+} from './rockBurst.ts';
+
+const BASE = import.meta.env.BASE_URL;
+const ATLAS = `${BASE}assets/fx/kenney/fx_rock_burst_atlas_v01.png`;
+const SHARD = `${BASE}assets/exp/fx/kit/fx_crystal_shard_b.glb`;
+/** atlas cells (2 x 2 of 128 px): 0 puff, 1 crack, 2 rubble, 3 puff 2 */
+const CELL: Record<SpriteKind, readonly [number, number]> = { puff: [0, 0], crack: [1, 0], rubble: [0, 1] };
+const PUFF2: readonly [number, number] = [1, 1];
+const MAX = ROCK_BURST.caps.high, ORDER = { rock: 5, bit: 5, sprite: 4 };
+
+/** a geometry centred on the origin with its largest side 1 m, position + normal only (instances scale it per axis in metres) */
+function unitGeometry(g: BufferGeometry): BufferGeometry {
+  const out = new BufferGeometry(); out.setAttribute('position', (g.index ? g.toNonIndexed() : g).getAttribute('position').clone());
+  out.computeBoundingBox(); const b = out.boundingBox!, c = new Vector3(), s = new Vector3(); b.getCenter(c); b.getSize(s);
+  out.translate(-c.x, -c.y, -c.z); const m = Math.max(s.x, s.y, s.z) || 1; out.scale(1 / m, 1 / m, 1 / m);
+  out.computeVertexNormals(); out.computeBoundingSphere();
+  return out;
+}
+function kitRock(): BufferGeometry {
+  if (kitHas('rock_b')) {
+    const parts = flattenProp('rock_b');
+    if (parts.length) { const g = parts[0].geometry.clone(); g.applyMatrix4(parts[0].matrix); const u = unitGeometry(g); g.dispose(); return u; }
+  }
+  return unitGeometry(new DodecahedronGeometry(0.5, 0));
+}
+async function crystalShard(): Promise<BufferGeometry> {
+  try {
+    const gltf = await new GLTFLoader().loadAsync(SHARD);
+    let g: BufferGeometry | null = null;
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => { const m = o as Mesh; if (!g && m.isMesh) { g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld); } });
+    if (g) return unitGeometry(g);
+  } catch (err) { console.warn('[rock burst] crystal shard GLB unavailable, using an octahedron', err); }
+  const o = new OctahedronGeometry(0.5, 0); o.scale(0.45, 1, 0.45); return unitGeometry(o);
+}
+
+/** one dynamic quad batch with uv + RGBA vertex colours over the atlas (one draw call, hidden when empty) */
+class SpriteBatch {
+  readonly mesh: Mesh; private pos: Float32Array; private uv: Float32Array; private col: Float32Array; private geo = new BufferGeometry(); n = 0; private cap: number;
+  constructor(view: View, tex: Texture, cap: number) {
+    this.cap = cap;
+    this.pos = new Float32Array(cap * 18); this.uv = new Float32Array(cap * 12); this.col = new Float32Array(cap * 24);
+    this.geo.setAttribute('position', new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage));
+    this.geo.setAttribute('uv', new BufferAttribute(this.uv, 2).setUsage(DynamicDrawUsage));
+    this.geo.setAttribute('color', new BufferAttribute(this.col, 4).setUsage(DynamicDrawUsage));
+    this.geo.setDrawRange(0, 0);
+    const mat = new MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, fog: false,
+      forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const m = new Mesh(this.geo, mat);
+    this.mesh = m; m.frustumCulled = false; m.renderOrder = ORDER.sprite; m.visible = false; m.name = 'rock-burst-sprites'; view.scene.add(m);
+  }
+  begin() { this.n = 0; }
+  quad(c: number[], cell: readonly [number, number], r: number, g: number, b: number, a: number) {
+    if (this.n >= this.cap) return;
+    const o = this.n * 18, uo = this.n * 12, co = this.n * 24; this.n++;
+    // corners 0..3 = (-,-) (+,-) (+,+) (-,+); two triangles 0 1 2 / 0 2 3
+    const order = [0, 1, 2, 0, 2, 3], e = 1 / 256, u0 = cell[0] * 0.5 + e, u1 = cell[0] * 0.5 + 0.5 - e, v1 = 1 - cell[1] * 0.5 - e, v0 = 1 - cell[1] * 0.5 - 0.5 + e;
+    const U = [u0, u1, u1, u0], V = [v0, v0, v1, v1];
+    for (let k = 0; k < 6; k++) {
+      const i = order[k]; this.pos[o + k * 3] = c[i * 3]; this.pos[o + k * 3 + 1] = c[i * 3 + 1]; this.pos[o + k * 3 + 2] = c[i * 3 + 2];
+      this.uv[uo + k * 2] = U[i]; this.uv[uo + k * 2 + 1] = V[i];
+      this.col[co + k * 4] = r; this.col[co + k * 4 + 1] = g; this.col[co + k * 4 + 2] = b; this.col[co + k * 4 + 3] = a;
+    }
+  }
+  end() {
+    this.geo.setDrawRange(0, this.n * 6);
+    for (const [name, size] of [['position', 18], ['uv', 12], ['color', 24]] as const) {
+      const at = this.geo.getAttribute(name) as BufferAttribute; at.clearUpdateRanges();
+      if (this.n) { at.addUpdateRange(0, this.n * size); at.needsUpdate = true; }
+    }
+    this.mesh.visible = this.n > 0;
+  }
+  dispose() { this.geo.dispose(); (this.mesh.material as MeshBasicMaterial).dispose(); this.mesh.removeFromParent(); }
+}
+
+/** ruleset = the stage being played (its theme: meadow stone, frost ice, windleaf moss, graybox sandstone); theme overrides it */
+export interface RockBurstOptions { ruleset: string; theme?: ThemeId }
+
+export async function withRockBurst(view: View, inner: SeyrinHero | null, o: RockBurstOptions): Promise<SeyrinHero> {
+  const tex = await new TextureLoader().loadAsync(ATLAS).catch(() => null);
+  if (tex) tex.colorSpace = SRGBColorSpace;
+  const core = new RockBurstCore(o.theme ?? themeFor(o.ruleset), view.q.tier), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const rockGeo = kitRock(), bitGeo = await crystalShard();
+  const inst = (geo: BufferGeometry, cap: number, name: string) => {
+    const m = new InstancedMesh(geo, new MeshLambertMaterial({ flatShading: true }), cap);
+    m.name = name; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
+    m.renderOrder = ORDER.rock; m.count = 0; m.visible = false; m.setColorAt(0, new Color(1, 1, 1)); view.scene.add(m); return m;
+  };
+  const rocks = inst(rockGeo, MAX.rock, 'rock-burst-rocks'), bits = inst(bitGeo, MAX.bit, 'rock-burst-bits');
+  const sprites = tex ? new SpriteBatch(view, tex, MAX.sprite) : null;
+  const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3(), C = new Color(), F = new Facing();
+  const n = { rock: 0, bit: 0 };
+  const lit = (hex: number) => { C.setHex(hex); const m = Math.max(C.r, C.g, C.b); if (m > ROCK_BURST.litMax) C.multiplyScalar(ROCK_BURST.litMax / m); return C; };
+  const corners: number[] = new Array(12).fill(0);
+  const sink: RockSink = {
+    piece(pool, x, y, z, sx, sy, sz, rx, ry, rz, color) {
+      const mesh = pool === 'rock' ? rocks : bits, i = n[pool]; if (i >= mesh.instanceMatrix.count) return;
+      M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)); mesh.setMatrixAt(i, M); mesh.setColorAt(i, lit(color)); n[pool]++;
+    },
+    sprite(kind, variant, x, y, z, w, h, rot, a, color) {
+      if (!sprites) return;
+      const cs = Math.cos(rot), sn = Math.sin(rot), hw = w / 2, hh = h / 2;
+      if (kind === 'puff') { // facing the camera, turned in its own plane
+        const rx = F.r.x * cs + F.u.x * sn, ry = F.r.y * cs + F.u.y * sn, rz = F.r.z * cs + F.u.z * sn;
+        const ux = -F.r.x * sn + F.u.x * cs, uy = -F.r.y * sn + F.u.y * cs, uz = -F.r.z * sn + F.u.z * cs;
+        const sx = [-1, 1, 1, -1], sy = [-1, -1, 1, 1];
+        for (let k = 0; k < 4; k++) { corners[k * 3] = x + rx * hw * sx[k] + ux * hh * sy[k]; corners[k * 3 + 1] = y + ry * hw * sx[k] + uy * hh * sy[k]; corners[k * 3 + 2] = z + rz * hw * sx[k] + uz * hh * sy[k]; }
+      } else { // flat on the ground: w across, h along the turn (a stretched crack runs along the cut)
+        const ax = cs, az = -sn, bx = sn, bz = cs, sx = [-1, 1, 1, -1], sy = [-1, -1, 1, 1];
+        for (let k = 0; k < 4; k++) { corners[k * 3] = x + ax * hw * sx[k] + bx * hh * sy[k]; corners[k * 3 + 1] = y; corners[k * 3 + 2] = z + az * hw * sx[k] + bz * hh * sy[k]; }
+      }
+      C.setHex(color);
+      sprites.quad(corners, kind === 'puff' && variant === 1 ? PUFF2 : CELL[kind], C.r, C.g, C.b, a);
+    },
+  };
+
+  // ---- the sim facts
+  let rt = 0;
+  const look = (): string | null => inner?.look?.() ?? null;
+  const teles = new Map<number, { left: number; fact: TeleFact }>();
+  const fire = (list: BurstSpec[], tick: number) => { for (const b of list) core.burst(b, tick); };
+  function observe(w: World, events: readonly SimEvent[]) {
+    const now = w.tick - 1, boss = w.boss;
+    for (const e of events) {
+      if (e.t === 'attack-pulse') fire(playerBursts(look(), e, true), now);
+      else if (e.t === 'field-spawn') fire(fieldBursts(look(), e.x, e.z), now);
+      else if (e.t === 'pillar-break') {
+        const p = w.pillars[e.i]; if (!p) continue;
+        const dl = Math.hypot(boss.dx, boss.dz), dir: [number, number] | null = dl > 1e-6 ? [boss.dx / dl, boss.dz / dl] : null;
+        fire(pillarBursts(p.x, p.z, dir), now);
+      } else if (e.t === 'stun' && e.id === boss.id && !e.long) fire(wallBursts(boss.x, boss.z, boss.fx, boss.fz, boss.r), now);
+      else if (e.t === 'respawn') { core.clear(); teles.clear(); }
+    }
+    // boss warnings: an impact only when it was there before this step, is gone after it, and its timer ran out on this step
+    const seen = new Set<number>();
+    for (const t of w.tele) {
+      if (t.owner !== boss.id) continue;
+      seen.add(t.id);
+      teles.set(t.id, { left: t.t, fact: { atk: t.atk.id, shape: t.shape, x: t.x, z: t.z, dx: t.dx, dz: t.dz, r: t.r, ri: t.ri, cos: t.cos, gap: t.gap } });
+    }
+    for (const [id, tr] of teles) {
+      if (seen.has(id)) continue;
+      teles.delete(id);
+      if (tr.left - TICK <= 1e-9 && boss.alive) fire(bossBursts(tr.fact, boss.r, now), now);
+    }
+  }
+
+  const before = view.scene.onBeforeRender;
+  view.scene.onBeforeRender = (...args) => {
+    before.apply(view.scene, args);
+    F.from(view.camera); n.rock = 0; n.bit = 0; sprites?.begin();
+    core.setTier(view.q.tier); core.still = reduced.matches;
+    core.draw(rt, sink);
+    for (const [mesh, k] of [[rocks, n.rock], [bits, n.bit]] as const) {
+      mesh.count = k; mesh.visible = k > 0;
+      if (k) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
+    }
+    sprites?.end();
+  };
+  addEventListener('pagehide', () => { sprites?.dispose(); for (const m of [rocks, bits]) { m.removeFromParent(); m.geometry.dispose(); (m.material as MeshLambertMaterial).dispose(); m.dispose(); } tex?.dispose(); });
+  (window as unknown as Record<string, unknown>).__rockBurst = {
+    last: () => ({ ...core.last, tier: core.tier }),
+    pools: () => ({ rock: [core.pools.rock.live, core.pools.rock.cap], bit: [core.pools.bit.live, core.pools.bit.cap], sprite: [core.pools.sprite.live, core.pools.sprite.cap], lent: core.pools.bit.lent + core.pools.rock.lent + core.pools.sprite.lent }),
+    /** QA only: a burst at (x, z) of radius r on the current tick (frame strips of a chosen look) */
+    test: (spec: BurstSpec) => core.burst(spec, Math.floor(rt) + 1),
+  };
+  return {
+    blade: () => inner?.blade?.() ?? null,
+    look: () => inner?.look?.() ?? null,
+    onRun(w) { inner?.onRun(w); core.clear(); teles.clear(); },
+    afterStep(w, events) { inner?.afterStep(w, events); observe(w, events); },
+    beforeRender(w, alpha, dt) { inner?.beforeRender(w, alpha, dt); rt = w.tick - 2 + alpha; },
+  };
+}

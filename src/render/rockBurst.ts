@@ -95,8 +95,9 @@ export interface Sprite {
 
 /** fixed-size pool: take() hands out a free slot, or lends the oldest live one when full; release() gives it back */
 export class Pool<T extends { live: boolean; t0: number; idx: number }> {
-  readonly items: T[]; private free: number[] = []; lent = 0;
-  constructor(readonly cap: number, make: (i: number) => T) {
+  readonly items: T[]; readonly cap: number; private free: number[] = []; lent = 0;
+  constructor(cap: number, make: (i: number) => T) {
+    this.cap = cap;
     this.items = Array.from({ length: cap }, (_, i) => make(i));
     for (let i = cap - 1; i >= 0; i--) this.free.push(i);
   }
@@ -147,6 +148,8 @@ export interface RockSink {
 
 export class RockBurstCore {
   tier: Tier; theme: Theme;
+  /** prefers-reduced-motion: no pebbles and no tumbling (the chunks still break out and settle) */
+  still = false;
   pools!: { rock: Pool<Piece>; bit: Pool<Piece>; sprite: Pool<Sprite> };
   /** what the last draw made (QA) */
   last = { rock: 0, bit: 0, sprite: 0, bursts: 0 };
@@ -170,7 +173,7 @@ export class RockBurstCore {
   counts(r: number, amount = 1): Record<PieceKind | SpriteKind, number> {
     const P = ROCK_BURST.per[this.tier], k = clamp(Math.sqrt(r / ROCK_BURST.unitR), ROCK_BURST.scale[0], ROCK_BURST.scale[1]) * amount;
     const n = (x: number) => Math.round(x * k);
-    return { chunk: n(P.chunk), shard: n(P.shard), pebble: n(P.pebble), puff: Math.max(P.puff ? 1 : 0, n(P.puff)), crack: P.crack, rubble: P.rubble };
+    return { chunk: n(P.chunk), shard: n(P.shard), pebble: this.still ? 0 : n(P.pebble), puff: Math.max(P.puff ? 1 : 0, n(P.puff)), crack: P.crack, rubble: P.rubble };
   }
 
   /** a burst that lands on render tick `tick` (the sim tick the impact was processed on) */
@@ -243,7 +246,7 @@ export class RockBurstCore {
       const age = t - p.t0; if (age < 0) continue;
       const u = age / p.life, fade = u > 1 - R.fade ? (u - (1 - R.fade)) / R.fade : 0, k = shrink(fade);
       if (k <= 0.001) continue;
-      const at = pieceAt(p, age / 30), rot = at.moving * p.spin;
+      const at = pieceAt(p, age / 30), rot = this.still ? 0 : at.moving * p.spin;
       // the size shrinks to nothing and the piece sinks by half its height while it fades
       sink.piece(id, at.x, at.y - p.sy * 0.5 * fade, at.z, p.sx * k, p.sy * k, p.sz * k, p.ax * rot, p.yaw, p.az * rot, p.color);
       out[id]++;

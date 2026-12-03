@@ -280,6 +280,7 @@ const qaLog: { t: number; e: string }[] = [];
     }
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
     if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await import('./boss/hymarFx.ts')).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
+    if (Q.get('rock') !== '0') seyrin = await (await import('./render/rockBurstFx.ts')).withRockBurst(view, seyrin, { ruleset }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
     btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
   }
   if (Q.has('bot') || Q.has('autostart')) startGame();
