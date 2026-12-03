@@ -40,7 +40,7 @@ export const HYMAR_FX = {
   /** S6 (2026-12-04): wall slabs every `step` radians round the ring (they rise in `riseTicks`), a lumen crystal at each wall end of a
    *  gap and `chevrons` lumen marks on the ground leading out; at the burst a cold wave, `puffs` snow puffs and `debris` wall chunks;
    *  the standing chunks drop in `dropTicks` and sink in the last `sinkTicks` of their life; a lance a chunk stopped throws `block` bits */
-  prison: { step: 0.2244, riseTicks: 6, h: 2.1, w: 0.95, endH: 2.8, chevrons: 3, wave: 12, puffs: 14, debris: 18, debrisTicks: 24, dropTicks: 6, sinkTicks: 15, block: 8 },
+  prison: { step: 0.2244, riseTicks: 6, h: 2.1, w: 0.95, baseH: 1.0, endH: 2.8, chevrons: 3, wave: 12, puffs: 14, debris: 18, debrisTicks: 24, dropTicks: 6, sinkTicks: 15, block: 8 },
 } as const;
 
 /** fixed pseudo-random in [0, 1) from two integers: the same picture on every run */
@@ -250,7 +250,11 @@ export class HymarFxCore {
           const sy = h * up * (0.8 + 0.4 * hash01(seed, 3)), x = pr.x + Math.cos(a) * pr.R, z = pr.z + Math.sin(a) * pr.R;
           add(0, x, sy * 0.32, z, w, sy, pr.wallT * 2, -a - Math.PI / 2, (hash01(seed, 5) - 0.5) * 0.25, c);
         };
-        for (let i = 0, n = Math.round(TAU / D.step); i < n; i++) { const a = (i / n) * TAU; if (!inGap(a, D.step * 0.45)) slab(a, D.h, D.w, i % 3 ? P.ice : P.white, i + 1); }
+        for (let i = 0, n = Math.round(TAU / D.step); i < n; i++) {
+          const a = (i / n) * TAU, b = a + Math.PI / n;
+          if (!inGap(a, D.step * 0.45)) slab(a, D.h, D.w, i % 3 ? P.ice : P.white, i + 1);
+          if (!inGap(b, D.step * 0.5)) add(0, pr.x + Math.cos(b) * pr.R, 0.3 * up, pr.z + Math.sin(b) * pr.R, D.w * 1.25, D.baseH * up, pr.wallT * 2.3, -b - Math.PI / 2, 0, P.deep); // a low solid base between the crystals
+        }
         const pulse = 0.85 + 0.15 * Math.sin(r * 0.5);
         for (const g of gaps) {
           for (const sgn of [1, -1]) slab(g + sgn * half, D.endH * pulse, 0.7, P.lumen, 50 + Math.round(g * 10) + sgn); // the wall ends of a gap glow
@@ -266,8 +270,9 @@ export class HymarFxCore {
         const D = F.prison, left = c.until - r, age = r - c.from, drop = Math.min(1, Math.max(0, age / D.dropTicks)), sink = Math.min(1, Math.max(0, left / D.sinkTicks));
         if (left <= 0) continue;
         const seed = Math.round(c.x * 13 + c.z * 7), y = (1 - drop) * 1.4 - (1 - sink) * 0.6;
-        add(0, c.x, 0.45 * sink + y, c.z, c.r * 1.7 * sink, c.r * 1.6 * sink, c.r * 1.5 * sink, hash01(seed, 1) * TAU, 0.35, P.ice);
-        add(1, c.x + 0.35, 0.25 * sink + y, c.z - 0.2, c.r * 0.9 * sink, c.r * 0.8 * sink, c.r * 0.9 * sink, hash01(seed, 2) * TAU, -0.4, P.white);
+        // as wide as the sim's solid circle (2 r), deep ice blue so it reads on the snow, a white chip on top
+        add(0, c.x, c.r * 2.6 * 0.35 * sink + y, c.z, c.r * 2 * sink, c.r * 2.6 * sink, c.r * 2 * sink, hash01(seed, 1) * TAU, 0.2, P.deep);
+        add(1, c.x + 0.2, c.r * 2.1 * sink + y, c.z - 0.1, c.r * 0.9 * sink, c.r * 1.1 * sink, c.r * 0.9 * sink, hash01(seed, 2) * TAU, -0.3, P.white);
       }
       // S5: each meteor falls onto its warning in the warning's last ticks
       for (const t of this.pending) {
