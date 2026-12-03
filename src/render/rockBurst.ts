@@ -21,8 +21,8 @@ export interface Theme { stone: readonly number[]; crystal: readonly number[]; d
 export const THEMES: Readonly<Record<ThemeId, Theme>> = {
   // stage 1 meadow: the kit's lavender-grey stone, lumen / lumen-white / violet crystal, pale grey dust, dark violet-grey cracks
   meadow: { stone: [0xc9c5d8, 0xa9a5bb, 0xdcd8e6, 0x8f8ba3], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xd6d6dc, crack: 0x47435a, rubble: 0x6f6b80 },
-  // stage 2 frost lake: ice blocks, ice-blue shards, snow puffs, blue-grey cracks in the ice (DES-023 cold palette)
-  frost: { stone: [0xeaf6ff, 0xc4e6f8, 0x9fd6f2], crystal: [0x8fd3f4, 0xeaf6ff, 0x5cf2e6], dust: 0xf4f9ff, crack: 0x4f7c9e, rubble: 0x9cc6e0 },
+  // stage 2 frost lake: mid ice-blue blocks and shards (near-white ice vanished on the pale ice floor), snow puffs, blue-grey cracks
+  frost: { stone: [0x8cc0e0, 0x6aa6cf, 0xb3dcf2, 0x5a92bd], crystal: [0x5cf2e6, 0x8fd3f4, 0x6aa6cf], dust: 0xf4f9ff, crack: 0x3f6f93, rubble: 0x7aaed2 },
   // windleaf forest: moss-grey stone
   windleaf: { stone: [0xaab4a2, 0x8e9a86, 0xc2c9b8], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xd2d6c8, crack: 0x45483f, rubble: 0x6b7462 },
   // graybox stages 3-4 (canyon / bell town): pale sandstone, kept under 15% saturation so it never reads as a warm hue
