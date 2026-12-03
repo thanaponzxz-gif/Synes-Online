@@ -16,9 +16,10 @@ const A = await serve(build), B = cmp ? await serve(cmp) : null;
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 // [name, x, z]: player spots (stage 1 = the cull-compare spots)
-const SPOTS = stage !== '1'
-  ? [['camp', 0, 1.5], ['creekA', 3, -12], ['creekB', 1.5, -22], ['clearing', 2, -42], ['grove', 9, -50], ['hollow', -21, -36], ['bridge', 2, -61], ['arena', 2, -78]]
-  : [['camp', 0, 1.5], ['meadow', 1.5, -15], ['clearing', 3, -33.5], ['arena', -2, -66]];
+const SPOTS = stage === '1' ? [['camp', 0, 1.5], ['meadow', 1.5, -15], ['clearing', 3, -33.5], ['arena', -2, -66]]
+  : stage === 'windleaf' // the stage-3 layout (shared/data/ninjaWindleaf.ts)
+    ? [['camp', 0, 1.5], ['ford', -5.4, -10.2], ['glade', -11.5, -19.5], ['lanes', -4.4, -29.2], ['ring', 1, -45], ['grotto', 24, -59.5], ['bridge', -3.6, -54], ['spring', -7.7, -60], ['arena', -13, -77]]
+    : [['camp', 0, 1.5], ['creekA', 3, -12], ['creekB', 1.5, -22], ['clearing', 2, -42], ['grove', 9, -50], ['hollow', -21, -36], ['bridge', 2, -61], ['arena', 2, -78]]; // DES-017 layout (frost lake)
 const extra = process.env.PERF_Q ?? '';
 const report = { build: path.basename(build), stage, note: 'Edge + SwiftShader 844x390 DPR1; diff = pixels with any channel off by more than 8', tiers: {} };
 

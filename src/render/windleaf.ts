@@ -413,7 +413,7 @@ export function buildWindleaf(o: {
   const crystals = new InstancedMesh(cg, cMat, shards.length);
   const cL = new Color(WINDLEAF.crystal.lumen), cV = new Color(WINDLEAF.crystal.violet);
   shards.forEach((sh, i) => {
-    crystals.setMatrixAt(i, M.compose(P.set(sh.x, -0.12 * sh.h, sh.z), Q.setFromEuler(E.set(sh.tz, sh.ry, -sh.tx, 'YXZ')), S.set(sh.w, sh.h, sh.w)));
+    crystals.setMatrixAt(i, M.compose(P.set(sh.x, (sh.y ?? 0) - 0.12 * sh.h, sh.z), Q.setFromEuler(E.set(sh.tz, sh.ry, -sh.tx, 'YXZ')), S.set(sh.w, sh.h, sh.w)));
     crystals.setColorAt(i, (sh.violet ? cV : cL).clone().multiplyScalar(0.9 + ((i * 2654435761) % 1000) / 4000));
   });
   crystals.name = 'windleaf_crystals'; crystals.castShadow = false; crystals.receiveShadow = false; crystals.computeBoundingSphere();
