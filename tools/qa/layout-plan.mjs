@@ -41,20 +41,20 @@ const panel = (lv, s, ox, oy, full) => {
   return { svg: parts.join('\n'), X, Y };
 };
 
-const S = 7, W = (X1 - X0) * S, H = (Z1 - Z0) * S, PAD = 20, inset = 2.4, IW = (X1 - X0) * inset;
+const S = 7, W = (X1 - X0) * S, H = (Z1 - Z0) * S, PAD = 20, inset = 2.5, IW = Math.ceil((X1 - X0) * inset), RW = 300; // right column: legend + the DES-017 inset
 const main = panel(L, S, PAD, 70, true), old = panel(G, inset, PAD * 2 + W, 380, false);
 const t = (x, y, s, size = 13, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="#fff" ${extra}>${s}</text>`;
 const lab = (n, s, x, z, dx = 10, dy = 0) => t(main.X(x) + dx, main.Y(z) + dy, `(${n}) ${s}`, 13, 'font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke"');
 const labels = [
   lab(1, 'ลานต้นน้ำ (ค่าย)', 0, 1, 34, 4), lab(2, 'ท่าข้ามลำธาร', -6, -10.6, 14, 0), lab(3, 'ลานเฟิร์น', -12, -20, -96, 4),
-  lab(4, 'ทางคู่สันผลึก', -6, -31, -150, 0), lab(5, 'ดงวงแหวนใบลม (ประตู A เปิดเมื่อ 8 ตัวล้ม)', 5, -46, 40, -10), lab('5ข', 'ถ้ำผลึก (ไม่บังคับ)', 24, -60, -40, 58),
+  lab(4, 'ทางคู่สันผลึก', -6, -31, -150, 0), lab(5, 'ดงวงแหวนใบลม', 5, -46, 40, -10), t(main.X(5) + 40, main.Y(-46) + 6, '(ประตู A เปิดเมื่อ 8 ตัวล้ม)', 11, 'stroke="#10241e" stroke-width="3" paint-order="stroke"'), lab('5ข', 'ถ้ำผลึก', 24, -60, -30, 58), t(main.X(24) - 30, main.Y(-60) + 72, '(ไม่บังคับ)', 11, 'stroke="#10241e" stroke-width="3" paint-order="stroke"'),
   lab(6, 'สะพานราก', -4.8, -56.3, 14, 4), lab(7, 'น้ำพุ (จุดเซฟ)', -7.7, -61, 18, 8), lab(8, 'ลานบอส + เสา 4 ต้น', -13, -85, 60, 4),
   t(main.X(-2.25) + 10, main.Y(-52.2) - 6, 'A', 14, 'fill="#ffc857" font-weight="700"'), t(main.X(-11.85) + 10, main.Y(-73.05) + 4, 'B', 14, 'fill="#ffc857" font-weight="700"'),
 ];
 const legend = [['#d8cfae', 'พื้นที่เดิน'], ['#b9ad8a', 'พื้นที่หลังประตู'], ['#5cf2e6', 'ลำธาร / ผลึก (มีการชน)'], ['#2fa7b0', 'บ่อน้ำ'], ['#2e7d4f', 'ต้นไม้กำบัง (มีการชน)'], ['#ffc857', 'ประตู A/B · ตะเกียง'],
   ['#ffffff', 'มอนทางเดิน (○ พัฟแคป △ ธอร์นลิง)'], ['#ff9ec7', 'มอนดงใบลม 8 ตัว'], ['#a78bfa', 'มอนถ้ำ · บอส ◆ · เสา ■']]
   .map(([c, s], i) => `<rect x="${PAD * 2 + W}" y="${80 + i * 22}" width="14" height="14" fill="${c}"/>` + t(PAD * 2 + W + 20, 92 + i * 22, s, 12));
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAD * 3 + W + IW + 10}" height="${H + 100}" font-family="Sarabun, Tahoma, sans-serif">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAD * 3 + W + RW}" height="${H + 100}" font-family="Sarabun, Tahoma, sans-serif">
 <defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs>
 <rect width="100%" height="100%" fill="#13221d"/>
 ${t(PAD, 30, 'ผังใหม่ ด่าน 3 ป่าใบลมผลึก (ruleset ninja-windleaf-1) · ทีม B ร่างแทนทีม A (ADR-016/022) · ร่าง รอตรวจ', 16, 'font-weight="700"')}
@@ -69,10 +69,11 @@ fs.writeFileSync(path.join(out, 'plan.svg'), svg);
 try {
   const { chromium } = await import('./pw.mjs');
   const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-  const b = await chromium.launch(fs.existsSync(edge) ? { executablePath: edge } : {});
-  const p = await b.newPage({ viewport: { width: PAD * 3 + W + IW + 10, height: H + 100 } });
+  const b = await chromium.launch({ timeout: 60000, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
+  const p = await b.newPage({ viewport: { width: PAD * 3 + W + RW, height: H + 100 } });
   await p.setContent(`<html><body style="margin:0">${svg}</body></html>`);
   await p.screenshot({ path: path.join(out, 'plan.png') });
   await b.close();
   console.log('plan.svg + plan.png ->', out);
 } catch (e) { console.log('plan.svg ->', out, '(no PNG:', e.message, ')'); }
+process.exit(0);
