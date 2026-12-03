@@ -20,6 +20,7 @@
 | วิศวกร HUD/UI | agent `synes-ui-engineer` (Opus) · แต่งตั้ง 2026-12-04 ADR-023 | HUD, เมนู, รองรับจอ/แนวตั้ง ตามดีไซน์/mockup | `.claude/agents/synes-ui-engineer.md` |
 | ผู้ทำ VFX | agent `synes-vfx-artist` (Opus) · 2026-12-04 | เอฟเฟกต์สกิล/บอส/เศษหิน (asset ที่มีก่อน) | `.claude/agents/synes-vfx-artist.md` |
 | ผู้ดูแลริก/อนิเมชัน | agent `synes-rig-animator` (Opus) สั่ง Codex ผลิต · 2026-12-04 | ริก กระดูก ท่า แล้วนำเข้า + ตรวจ | `.claude/agents/synes-rig-animator.md` |
+| ผู้ตรวจรับ asset | agent `synes-asset-inspector` (Opus) · แต่งตั้ง 2026-12-04 ADR-023 | ตรวจรับโมเดล/asset ใหม่ก่อนนำเข้า READY / NEEDS FIX / BLOCKED | `.claude/agents/synes-asset-inspector.md` |
 | ผู้ทำเสียง | agent `synes-audio-designer` (Opus) · แต่งตั้ง 2026-12-04 ADR-023 | เสียงเอฟเฟกต์ + บรรยากาศด่าน (สังเคราะห์ก่อน) | `.claude/agents/synes-audio-designer.md` |
 | ผู้วัด perf/อุปกรณ์ | agent `synes-perf-device` (Sonnet) · 2026-12-04 | วัดภาระต่อเฟรม หน่วยความจำ ตาราง PC/Android/iPhone | `.claude/agents/synes-perf-device.md` |
 | ทีม A | ChatGPT | ออกแบบ/บรีฟทุกงาน, Art Direction, ตรวจผล | ADR-007, `AGENTS.md` |
@@ -43,6 +44,7 @@
 ## 3. งานที่มอบ (ใหม่สุดอยู่บน)
 | ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
 |---|---|---|---|---|---|---|
+| ACCEPT-S2MON-1 | ตรวจรับโมเดลมอนด่าน 2 จำนวน 4 ไฟล์ (เจ้าของ 2026-12-04) ไม่นำเข้าเกม ไม่ push | `synes-asset-inspector` · Opus | สาย 🔵 ตรวจรับมอนด่าน 2 | `C:/SYNES_ASSETS/incoming/stage2-monsters-2026-12-04/` | ทำอยู่ | – |
 | AUDIO-1 | เสียงหินแตก + เสียงบรรยากาศแต่ละด่าน (เจ้าของ 2026-12-04) | `synes-audio-designer` · Opus | สาย 🔵 เสียง | โมดูลเสียงใหม่ + hook ใน `src/audio.ts` / `handleEvents` | ทำอยู่ | – |
 | PORTRAIT-1 | รองรับจอแนวตั้งตาม mockup เจ้าของ 2026-12-04 | `synes-ui-engineer` · Opus | สาย 🔵 แนวตั้ง | `index.html`, `src/style.css`, `src/ui/*`, กล้องแนวตั้งใน `view.ts` | ทำอยู่ | – |
 | RIG-CRAB-1 | บอสปู: ริกขาแยก ท่าเดินขาไม่พร้อมกัน (Codex ผลิต) | `synes-rig-animator` + Codex · Opus | สาย 🔵 ริกบอสปู | `mon_boss_crab_v04.glb` (นอก repo), การนำเข้าใน `src/boss/*` | ทำอยู่ | – |
