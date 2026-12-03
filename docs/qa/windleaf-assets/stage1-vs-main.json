@@ -6,25 +6,25 @@
   "low": {
    "errors": [],
    "envProf": {
-    "paint": 28.30000000447035,
-    "spots": 2.399999998509884,
-    "strokes": 3.600000001490116,
-    "pathfill": 5.600000001490116,
-    "blotchRuts": 15.799999997019768,
-    "pebbles": 19.19999999552965,
-    "creep": 24.299999997019768,
-    "paintInBuild": 28.30000000447035,
+    "paint": 26.399999999906868,
+    "spots": 2.099999999627471,
+    "strokes": 3.2999999998137355,
+    "pathfill": 5.199999999720603,
+    "blotchRuts": 13.399999999906868,
+    "pebbles": 16.799999999813735,
+    "creep": 23.5,
+    "paintInBuild": 26.399999999906868,
     "hudDrop": 22,
     "ledges": 23,
-    "hudMs": 2.5,
-    "scatter": 96.40000000596046,
+    "hudMs": 2.7000000001862645,
+    "scatter": 89.5,
     "forestItems": 2471,
-    "bake": 2.899999998509884,
-    "grass": 20.399999998509884,
+    "bake": 3.2000000001862645,
+    "grass": 16.700000000186265,
     "tufts": 2366,
     "flowers": 313,
-    "firstRender": 1475.5999999940395,
-    "buildMs": 233
+    "firstRender": 1328.3999999999069,
+    "buildMs": 213
    },
    "spots": {
     "camp": {
@@ -46,7 +46,7 @@
      "tris": 101258,
      "cmpCalls": 76,
      "cmpTris": 101258,
-     "pixelsChanged": 1
+     "pixelsChanged": 0
     },
     "arena": {
      "calls": 46,
@@ -60,25 +60,25 @@
   "medium": {
    "errors": [],
    "envProf": {
-    "paint": 85.60000000149012,
-    "spots": 3.899999998509884,
-    "strokes": 20.19999999552965,
-    "pathfill": 22.19999999552965,
-    "blotchRuts": 48.79999999701977,
-    "pebbles": 58.5,
-    "creep": 76.19999999552965,
-    "paintInBuild": 85.60000000149012,
+    "paint": 89.8000000002794,
+    "spots": 5.899999999906868,
+    "strokes": 51,
+    "pathfill": 53,
+    "blotchRuts": 67.20000000018626,
+    "pebbles": 73.39999999990687,
+    "creep": 82.79999999981374,
+    "paintInBuild": 89.8000000002794,
     "hudDrop": 27,
     "ledges": 23,
-    "hudMs": 2.2999999970197678,
-    "scatter": 4839.89999999851,
+    "hudMs": 2.3999999999068677,
+    "scatter": 5053.399999999907,
     "forestItems": 4386,
-    "bake": 1.1999999955296516,
-    "grass": 34,
+    "bake": 1,
+    "grass": 30.600000000093132,
     "tufts": 5377,
     "flowers": 559,
-    "firstRender": 1069.1000000014901,
-    "buildMs": 4975
+    "firstRender": 912.3000000002794,
+    "buildMs": 5179
    },
    "spots": {
     "camp": {
@@ -86,14 +86,14 @@
      "tris": 865264,
      "cmpCalls": 160,
      "cmpTris": 865264,
-     "pixelsChanged": 1
+     "pixelsChanged": 0
     },
     "meadow": {
      "calls": 150,
      "tris": 880154,
      "cmpCalls": 150,
      "cmpTris": 880154,
-     "pixelsChanged": 0
+     "pixelsChanged": 1
     },
     "clearing": {
      "calls": 149,

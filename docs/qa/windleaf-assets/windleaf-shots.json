@@ -6,243 +6,183 @@
   "low": {
    "errors": [],
    "envProf": {
-    "paint": 31,
-    "spots": 2,
-    "strokes": 3.0999999940395355,
-    "pathfill": 6,
-    "blotchRuts": 10.199999995529652,
-    "pebbles": 17.19999999552965,
-    "creep": 27.69999999552965,
-    "paintInBuild": 31,
-    "hudDrop": 13,
-    "hudMs": 2.6999999955296516,
-    "scatter": 78.19999999552965,
-    "forestItems": 1091,
-    "bake": 1.5999999940395355,
-    "grass": 15.800000004470348,
-    "tufts": 1374,
-    "flowers": 268,
-    "firstRender": 1368.7000000029802,
-    "buildMs": 192
+    "paint": 59.39999999990687,
+    "spots": 2.1000000000931323,
+    "strokes": 3.2999999998137355,
+    "pathfill": 8.799999999813735,
+    "blotchRuts": 18,
+    "pebbles": 32,
+    "creep": 52.5,
+    "paintInBuild": 59.39999999990687,
+    "hudDrop": 15,
+    "hudMs": 2.2999999998137355,
+    "scatter": 110.5,
+    "forestItems": 1226,
+    "bake": 2.1000000000931323,
+    "grass": 29.299999999813735,
+    "tufts": 1441,
+    "flowers": 265,
+    "firstRender": 1748.2999999998137,
+    "buildMs": 255
    },
    "spots": {
     "camp": {
-     "calls": 66,
-     "tris": 57194,
-     "cmpCalls": 34,
-     "cmpTris": 85656,
-     "pixelsChanged": 263609
+     "calls": 64,
+     "tris": 86719
     },
-    "creekA": {
-     "calls": 57,
-     "tris": 87056,
-     "cmpCalls": 41,
-     "cmpTris": 98829,
-     "pixelsChanged": 260700
+    "ford": {
+     "calls": 51,
+     "tris": 94701
     },
-    "creekB": {
-     "calls": 85,
-     "tris": 180868,
-     "cmpCalls": 69,
-     "cmpTris": 123905,
-     "pixelsChanged": 274205
+    "glade": {
+     "calls": 71,
+     "tris": 147303
     },
-    "clearing": {
-     "calls": 79,
-     "tris": 165256,
-     "cmpCalls": 59,
-     "cmpTris": 108234,
-     "pixelsChanged": 272030
+    "lanes": {
+     "calls": 78,
+     "tris": 164915
     },
-    "grove": {
-     "calls": 72,
-     "tris": 137294,
-     "cmpCalls": 56,
-     "cmpTris": 99620,
-     "pixelsChanged": 266929
+    "ring": {
+     "calls": 76,
+     "tris": 174965
     },
-    "hollow": {
-     "calls": 85,
-     "tris": 151748,
-     "cmpCalls": 68,
-     "cmpTris": 111356,
-     "pixelsChanged": 263296
+    "grotto": {
+     "calls": 50,
+     "tris": 69299
     },
     "bridge": {
-     "calls": 61,
-     "tris": 99752,
-     "cmpCalls": 44,
-     "cmpTris": 96118,
-     "pixelsChanged": 271616
+     "calls": 89,
+     "tris": 175407
+    },
+    "spring": {
+     "calls": 62,
+     "tris": 148559
     },
     "arena": {
-     "calls": 48,
-     "tris": 55804,
-     "cmpCalls": 41,
-     "cmpTris": 82571,
-     "pixelsChanged": 81195
+     "calls": 46,
+     "tris": 81746
     }
    }
   },
   "medium": {
    "errors": [],
    "envProf": {
-    "paint": 64.89999999850988,
-    "spots": 3.600000001490116,
-    "strokes": 19.100000001490116,
-    "pathfill": 22.5,
-    "blotchRuts": 29.400000005960464,
-    "pebbles": 40.900000005960464,
-    "creep": 58.600000001490116,
-    "paintInBuild": 64.89999999850988,
-    "hudDrop": 22,
-    "hudMs": 2.5,
-    "scatter": 3937.1999999955297,
-    "forestItems": 2740,
-    "bake": 1.8999999985098839,
-    "grass": 37.5,
-    "tufts": 4265,
-    "flowers": 682,
-    "firstRender": 915.7000000029802,
-    "buildMs": 4106
+    "paint": 189.6999999997206,
+    "spots": 6.199999999720603,
+    "strokes": 33,
+    "pathfill": 41.799999999813735,
+    "blotchRuts": 63.6999999997206,
+    "pebbles": 104.5,
+    "creep": 168.29999999981374,
+    "paintInBuild": 189.6999999997206,
+    "hudDrop": 24,
+    "hudMs": 2.1999999997206032,
+    "scatter": 4711.5999999996275,
+    "forestItems": 2760,
+    "bake": 1.3000000002793968,
+    "grass": 61,
+    "tufts": 4534,
+    "flowers": 783,
+    "firstRender": 880.7000000001863,
+    "buildMs": 4918
    },
    "spots": {
     "camp": {
-     "calls": 117,
-     "tris": 253738,
-     "cmpCalls": 70,
-     "cmpTris": 178163,
-     "pixelsChanged": 260010
+     "calls": 119,
+     "tris": 319033
     },
-    "creekA": {
-     "calls": 111,
-     "tris": 371820,
-     "cmpCalls": 81,
-     "cmpTris": 204313,
-     "pixelsChanged": 253264
+    "ford": {
+     "calls": 110,
+     "tris": 404719
     },
-    "creekB": {
-     "calls": 144,
-     "tris": 699702,
-     "cmpCalls": 117,
-     "cmpTris": 251659,
-     "pixelsChanged": 270089
+    "glade": {
+     "calls": 136,
+     "tris": 555791
     },
-    "clearing": {
-     "calls": 130,
-     "tris": 691644,
-     "cmpCalls": 101,
-     "cmpTris": 219418,
-     "pixelsChanged": 270134
+    "lanes": {
+     "calls": 133,
+     "tris": 612465
     },
-    "grove": {
-     "calls": 118,
-     "tris": 589988,
-     "cmpCalls": 95,
-     "cmpTris": 201225,
-     "pixelsChanged": 273315
-    },
-    "hollow": {
+    "ring": {
      "calls": 134,
-     "tris": 608712,
-     "cmpCalls": 110,
-     "cmpTris": 224373,
-     "pixelsChanged": 260978
+     "tris": 657939
+    },
+    "grotto": {
+     "calls": 89,
+     "tris": 334319
     },
     "bridge": {
-     "calls": 106,
-     "tris": 522208,
-     "cmpCalls": 84,
-     "cmpTris": 195225,
-     "pixelsChanged": 274364
+     "calls": 149,
+     "tris": 689025
+    },
+    "spring": {
+     "calls": 112,
+     "tris": 603587
     },
     "arena": {
-     "calls": 96,
-     "tris": 353907,
-     "cmpCalls": 79,
-     "cmpTris": 166675,
-     "pixelsChanged": 87241
+     "calls": 94,
+     "tris": 374013
     }
    }
   },
   "high": {
    "errors": [],
    "envProf": {
-    "paint": 66.79999999701977,
-    "spots": 3.9000000059604645,
-    "strokes": 19.80000000447035,
-    "pathfill": 23.900000005960464,
-    "blotchRuts": 31.100000001490116,
-    "pebbles": 42.600000001490116,
-    "creep": 60.30000000447035,
-    "paintInBuild": 66.79999999701977,
-    "hudDrop": 27,
-    "hudMs": 3.100000001490116,
-    "scatter": 4323.29999999702,
-    "forestItems": 2740,
-    "bake": 1.1999999955296516,
-    "grass": 58.600000001490116,
-    "tufts": 6728,
-    "flowers": 792,
-    "firstRender": 912.3999999985099,
-    "buildMs": 4512
+    "paint": 114.29999999981374,
+    "spots": 3.900000000372529,
+    "strokes": 20.800000000279397,
+    "pathfill": 26.90000000037253,
+    "blotchRuts": 40.10000000009313,
+    "pebbles": 64.8000000002794,
+    "creep": 102.5,
+    "paintInBuild": 114.29999999981374,
+    "hudDrop": 28,
+    "hudMs": 2.3000000002793968,
+    "scatter": 4637.299999999814,
+    "forestItems": 2760,
+    "bake": 1.3000000002793968,
+    "grass": 98.29999999981374,
+    "tufts": 6997,
+    "flowers": 784,
+    "firstRender": 1063,
+    "buildMs": 4893
    },
    "spots": {
     "camp": {
-     "calls": 117,
-     "tris": 266851,
-     "cmpCalls": 70,
-     "cmpTris": 187944,
-     "pixelsChanged": 260079
+     "calls": 119,
+     "tris": 331354
     },
-    "creekA": {
-     "calls": 111,
-     "tris": 384933,
-     "cmpCalls": 81,
-     "cmpTris": 214094,
-     "pixelsChanged": 253355
+    "ford": {
+     "calls": 110,
+     "tris": 417040
     },
-    "creekB": {
-     "calls": 144,
-     "tris": 713343,
-     "cmpCalls": 117,
-     "cmpTris": 261968,
-     "pixelsChanged": 270019
+    "glade": {
+     "calls": 136,
+     "tris": 568112
     },
-    "clearing": {
-     "calls": 130,
-     "tris": 705285,
-     "cmpCalls": 101,
-     "cmpTris": 229727,
-     "pixelsChanged": 270170
+    "lanes": {
+     "calls": 133,
+     "tris": 625314
     },
-    "grove": {
-     "calls": 118,
-     "tris": 603629,
-     "cmpCalls": 95,
-     "cmpTris": 211534,
-     "pixelsChanged": 263111
-    },
-    "hollow": {
+    "ring": {
      "calls": 134,
-     "tris": 622353,
-     "cmpCalls": 110,
-     "cmpTris": 234682,
-     "pixelsChanged": 260893
+     "tris": 670788
+    },
+    "grotto": {
+     "calls": 89,
+     "tris": 347168
     },
     "bridge": {
-     "calls": 106,
-     "tris": 535849,
-     "cmpCalls": 84,
-     "cmpTris": 205534,
-     "pixelsChanged": 276383
+     "calls": 149,
+     "tris": 701874
+    },
+    "spring": {
+     "calls": 112,
+     "tris": 616436
     },
     "arena": {
-     "calls": 96,
-     "tris": 354435,
-     "cmpCalls": 79,
-     "cmpTris": 173761,
-     "pixelsChanged": 114736
+     "calls": 94,
+     "tris": 374541
     }
    }
   }
