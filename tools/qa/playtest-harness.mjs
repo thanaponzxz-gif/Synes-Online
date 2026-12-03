@@ -7,7 +7,7 @@
 //   /act {move:[dx,dy], ms, taps}  → run the game for ms (100–3000) with the stick held toward (dx,dy) in screen space
 //                                    (dx right+, dy down+), tapping buttons in `taps` (e.g. ["attack","attack","dodge"])
 //                                    spread evenly across the window; returns screenshot after re-freezing
-//   /ui {target}                   → tap an on-screen UI button: "retry" | "replay" | "resume" | "portrait"
+//   /ui {target}                   → tap an on-screen UI button: "retry" | "replay" | "resume" ("portrait" = the old rotate prompt, gone since 2026-12-04)
 //   /screen                        → screenshot only
 //   /log                           → game event log (for the final report only); also finalizes the video if recording
 //   /stop                          → close the browser context so the video file is written; returns its path

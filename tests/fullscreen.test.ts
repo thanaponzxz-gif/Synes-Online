@@ -3,7 +3,7 @@
 // and then opens without the browser bars (web app manifest + Apple tags).
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
-import { fullscreenState, toggleFullscreen, type FsDoc } from '../src/ui/fullscreen.ts';
+import { fullscreenState, toggleFullscreen, heldOrientation, type FsDoc } from '../src/ui/fullscreen.ts';
 
 const doc = (o: Partial<{ enabled: boolean; on: boolean; request: boolean }> = {}) => {
   const calls: string[] = [];
@@ -36,6 +36,12 @@ describe('fullscreen switch', () => {
     const d2 = doc({ on: true });
     await toggleFullscreen(d2, { lock });
     expect(d2.calls).toEqual(['exit']);
+  });
+  it('portrait play (2026-12-04): locks the way the phone is held, never forces landscape on a portrait screen', async () => {
+    const d = doc(), lock = vi.fn(async () => {});
+    await toggleFullscreen(d, { lock }, 'portrait');
+    expect(d.calls).toEqual(['request:hide']); expect(lock).toHaveBeenCalledWith('portrait');
+    expect(heldOrientation(390, 844)).toBe('portrait'); expect(heldOrientation(844, 390)).toBe('landscape'); expect(heldOrientation(600, 600)).toBe('landscape');
   });
   it('never throws when the browser refuses (no gesture, unsupported orientation lock)', async () => {
     const d = doc(); (d.documentElement as { requestFullscreen: () => Promise<void> }).requestFullscreen = async () => { throw new Error('denied'); };

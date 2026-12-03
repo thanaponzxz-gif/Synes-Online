@@ -200,7 +200,6 @@ label:has(> #chk-sound) { min-height: 44px; }
 .card.text { text-align: left; font-size: 14px; line-height: 1.5; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
 .sw.o { background: var(--tele-o); } .sw.r { background: var(--tele-r); }
-#rotate .big { font-size: 56px; }
 .result .cause { font-size: 17px; }
 .result .tip { background: rgba(92, 242, 230, 0.12); border: 1px solid rgba(92, 242, 230, 0.4); border-radius: 12px; padding: 8px 10px; text-align: left; }
 .result .where { opacity: 0.75; font-size: 13px; }
@@ -461,17 +460,7 @@ body.hud3 .act.seethru .ico { opacity: 0.18; filter: none; }
 body.hud3 .act.seethru .slot, body.hud3 .act.seethru .count, body.hud3 .act.seethru .cdnum, body.hud3 .act.seethru .meter, body.hud3 .act.seethru .mnum, body.hud3 .act.seethru::after { opacity: 0.35; }
 body.hud3 #debug { color: var(--cr); background: var(--k); font-size: 12px; line-height: 16px; }
 @media (max-width: 759px) { body.hud3 #net-chip, body.hud3 #hint { display: none; } body.hud3 #boss { left: 50%; top: calc(var(--st) + 80 * var(--u)); width: min(calc(308 * var(--u)), calc(100vw - 24 * var(--u))); } body.hud3 #boss:not(.show) { transform: translate(-50%, -500%); } }
-@media (orientation: portrait) {
-  body.hud3 #hud .act { --d: 60; }
-  body.hud3 #btn-attack { --r: 15; --b: 15; } body.hud3 #btn-skill { --r: 85; --b: 15; }
-  body.hud3 #btn-dodge { --r: 15; --b: 85; } body.hud3 #btn-skill2 { --r: 85; --b: 85; }
-  body.hud3 #btn-potion { --r: 15; --b: 155; } body.hud3 #btn-skill3 { --r: 85; --b: 155; }
-  body.hud3 #btn-ult { --r: 85; --b: 225; }
-  body.hud3 .act.ult .ico { margin-top: calc(-14 * var(--u)); width: 44%; height: 44%; }
-  body.hud3 .act.ult .mnum { bottom: calc(14 * var(--u)); } body.hud3 .act.ult .meter { bottom: calc(8 * var(--u)); width: calc(44 * var(--u)); height: calc(6 * var(--u)); }
-  body.hud3 #stick-base { left: calc(var(--sl) + 80px); top: calc(100% - var(--sb) - 150px); width: 108px; height: 108px; }
-  body.hud3 #hint { display: none; }
-}
+/* portrait (both HUD looks): see the portrait block at the end of this file */
 
 /* ---------- DES-031 par.C (team A): which skill Auto uses. Ring 72 px inside the 80 px button, tag 36x16 at the top; never on slot 3 / ult.
    off = dashed cream .35, on = solid lumen, pause = dashed violet, use = gold 5 px. Above the cooldown shade, under the cooldown number. */
@@ -723,3 +712,101 @@ body.skinP #vault .v-detail { background: linear-gradient(180deg, rgba(28, 46, 7
 body.skinP #vault .v-a { background: linear-gradient(#F3D98E, #C9A04F); color: #1A1206; }
 body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A425E, #0A121E 75%); color: #F4ECD6; }
 @media (max-width: 759px) { body.hud3.skinP #timer { border-left: 1.5px solid var(--gd); border-radius: 99px; } } /* look B hides the online chip there: the time pill stands alone */
+
+/* ---------- Portrait play (owner 2026-12-04 "ทำรองรับจอแนวตั้ง"; his portrait mockup = team A's design. Team B measured it at 390x844
+   and picked the details it leaves open, all listed in docs/HANDOFF.md for team A's review). Both HUD looks (body.hud3); look A adds
+   the mockup's gold-glass shapes. --u = one px of the mockup: the safe area's width / 390. Top items hang from the top safe edge, bottom
+   items stand on the bottom safe edge. Same buttons, ids, hit boxes (>= 44 px) and sim input as landscape. Landscape is untouched:
+   every rule is inside the portrait query, and the two boss-bar extras (src/ui/hudPortrait.ts) are hidden outside it. `#hud` in the
+   selectors outranks the look-A rules above. Never the reserved warning orange / red. */
+.bicon, #boss-hp { display: none; }
+@media (orientation: portrait) {
+  body.hud3 { --u: clamp(0.8px, (100vw - var(--sl) - var(--sr)) / 390, 1.4px); }
+  /* top row: round portrait 52, name line, HP bar (left) · settings gear (= the pause menu) + fullscreen (right); time / online hidden */
+  body.hud3 #hud #top-left { left: calc(var(--sl) + 14 * var(--u)); top: calc(var(--st) + 10 * var(--u)); width: calc(250 * var(--u)); height: calc(62 * var(--u)); }
+  body.hud3 #hud #top-left .face { left: 0; top: 0; width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
+  body.hud3 #hud .who { left: calc(62 * var(--u)); top: calc(2 * var(--u)); width: calc(180 * var(--u)); height: calc(22 * var(--u)); line-height: calc(22 * var(--u)); font-size: max(14px, calc(16 * var(--u))); }
+  body.hud3 #hud .bar.hp { left: calc(58 * var(--u)); top: calc(28 * var(--u)); width: calc(180 * var(--u)); height: calc(18 * var(--u)); }
+  body.hud3 #hud #hp-text { font-size: max(12px, calc(13 * var(--u))); }
+  body.hud3 #hud #potions { display: none; } /* the count is on the potion button of the bottom row */
+  body.hud3 #hud #net-chip, body.hud3 #hud #timer { display: none; }
+  body.hud3 #hud #top-right { right: calc(var(--sr) + 12 * var(--u)); top: calc(var(--st) + 14 * var(--u)); gap: calc(8 * var(--u)); }
+  body.hud3 #hud #btn-pause { order: 1; } body.hud3 #hud #btn-fullscreen { order: 2; margin: 0; }
+  /* boss bar, full width: picture, name, HP numbers, bar */
+  body.hud3 #hud #boss { left: calc(var(--sl) + 12 * var(--u)); top: calc(var(--st) + 72 * var(--u)); width: calc(100vw - var(--sl) - var(--sr) - 24 * var(--u)); height: calc(48 * var(--u));
+    padding: calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(58 * var(--u)); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center;
+    column-gap: calc(8 * var(--u)); row-gap: calc(4 * var(--u)); text-align: left; transform: none; }
+  body.hud3 #hud #boss:not(.show) { transform: translateY(calc(-130 * var(--u) - var(--st))); }
+  body.hud3 #hud #boss-name { grid-column: 1; grid-row: 1; font-size: max(13px, calc(15 * var(--u))); line-height: calc(18 * var(--u)); text-align: left; }
+  body.hud3 #hud #boss-hp { display: block; grid-column: 2; grid-row: 1; align-self: center; font-size: max(12px, calc(13 * var(--u))); line-height: calc(18 * var(--u)); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  body.hud3 #hud #boss .bar.boss { grid-column: 1 / 3; grid-row: 2; width: auto; height: calc(11 * var(--u)); }
+  body.hud3 #hud #boss .bicon { display: block; position: absolute; left: calc(6 * var(--u)); top: 50%; width: calc(40 * var(--u)); height: calc(40 * var(--u)); transform: translateY(-50%); border-radius: 50%; background: var(--k); box-shadow: 0 0 0 2px var(--cr); }
+  body.hud3 #hud #boss .bicon canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: none; }
+  body.hud3 #hud #boss .bicon.shot canvas { display: block; } body.hud3 #hud #boss .bicon.shot i { display: none; }
+  body.hud3 #hud #boss .bicon i { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; transform: translate(-50%, -50%) rotate(45deg); background: var(--vi); border: 2px solid var(--cr); }
+  /* quest pill under the boss bar (under the top row while no boss); banner below them; the teaching hint stays hidden as on narrow landscape */
+  body.hud3 #hud #objective, body.hud3 #hud #objective.aside { left: calc(var(--sl) + 12 * var(--u)); top: calc(var(--st) + 72 * var(--u)); width: calc(100vw - var(--sl) - var(--sr) - 24 * var(--u)); transform: none; }
+  body.hud3 #hud #boss.show ~ #objective { top: calc(var(--st) + 126 * var(--u)); }
+  body.hud3 #hud #hint { display: none; }
+  body.hud3 #hud #banner { top: calc(var(--st) + 140 * var(--u)); width: max-content; max-width: calc(100vw - var(--sl) - var(--sr) - 24 * var(--u)); white-space: normal; text-align: center; } /* max-content: left 50% alone shrank it to half the screen */
+  body.hud3 #hud #boss.show ~ #banner { top: calc(var(--st) + 194 * var(--u)); }
+  body.hud3 #hud #banner { font-size: max(14px, calc(16 * var(--u))); } body.hud3 #hud #banner.big { font-size: max(15px, calc(18 * var(--u))); }
+  body.hud3 #hud #dps-mini { top: calc(var(--st) + 116 * var(--u)); }
+  body.hud3 #hud #boss.show ~ #dps-mini { top: calc(var(--st) + 170 * var(--u)); }
+  body.hud3 #loot-toast { left: 50%; transform: translateX(-50%); top: calc(var(--st) + 116 * var(--u)); }
+  /* bottom: skills 1-2 small at the lower left, the stick under them, attack small at the bottom centre, a big dodge at the lower right
+     with skill 3 and the ult in an arc above it, a row of potion / AUTO / Auto settings / bag along the bottom (design px of 390 wide) */
+  body.hud3 #hud #btn-dodge { --d: 116; --r: 14; --b: 56; }
+  body.hud3 #hud #btn-ult { --d: 70; --r: 16; --b: 196; }
+  body.hud3 #hud #btn-skill3 { --d: 70; --r: 100; --b: 160; }
+  body.hud3 #hud #btn-attack { --d: 58; --b: 72; right: auto; left: calc(50% - 26 * var(--u)); }
+  body.hud3 #hud #btn-skill { --d: 56; --b: 196; right: auto; left: calc(var(--sl) + 17 * var(--u)); }
+  body.hud3 #hud #btn-skill2 { --d: 56; --b: 196; right: auto; left: calc(var(--sl) + 91 * var(--u)); }
+  body.hud3 #hud #btn-potion { --d: 48; --b: 8; right: auto; left: calc(50% - 147 * var(--u)); }
+  body.hud3 #hud #auto-bar { left: calc(50% - 55 * var(--u)); bottom: calc(var(--sb) + 8 * var(--u)); gap: calc(6 * var(--u)); }
+  body.hud3 #hud #btn-auto { width: calc(100 * var(--u)); height: max(44px, calc(44 * var(--u))); }
+  body.hud3 #hud #btn-auto-set { width: max(44px, calc(44 * var(--u))); height: max(44px, calc(44 * var(--u))); }
+  body.hud3 #btn-bag { right: auto; top: auto; left: calc(50% + 103 * var(--u)); bottom: calc(var(--sb) + 8 * var(--u)); }
+  body.hud3 #hud #stick-base { left: calc(var(--sl) + 76 * var(--u)); top: calc(100% - var(--sb) - 120 * var(--u)); width: calc(120 * var(--u)); height: calc(120 * var(--u)); }
+  body.hud3 #hud .act.ult .ico { width: 46%; height: 46%; margin-top: calc(-15 * var(--u)); }
+  body.hud3 #hud .act.ult .mnum { bottom: calc(18 * var(--u)); }
+  body.hud3 #hud .act.ult .meter { bottom: calc(10 * var(--u)); width: calc(50 * var(--u)); }
+  /* look B: its top-left plate is taller (5 px ink edge + 4 px drop), so the header rows start 8 px lower */
+  body.hud3:not(.skinP) #hud #boss { top: calc(var(--st) + 80 * var(--u)); height: calc(56 * var(--u)); }
+  body.hud3:not(.skinP) #hud #objective { top: calc(var(--st) + 80 * var(--u)); }
+  body.hud3:not(.skinP) #hud #boss.show ~ #objective { top: calc(var(--st) + 144 * var(--u)); }
+  body.hud3:not(.skinP) #hud #banner { top: calc(var(--st) + 150 * var(--u)); } body.hud3:not(.skinP) #hud #boss.show ~ #banner { top: calc(var(--st) + 214 * var(--u)); }
+  /* result card: the two buttons share the narrow card */
+  body.hud3 #victory .card { height: auto; max-height: 92vh; }
+  body.hud3 #victory .vbtns { gap: calc(12 * var(--u)); }
+  body.hud3 #victory .vbtns button { width: auto; flex: 1 1 0; min-height: 44px; }
+
+  /* look A: the mockup's gold glass. Skills 1-2 = small badges (art circle, slot number, the Auto tag under them); potion = a pill
+     with the count; the boss picture in a gold ring; a magenta boss bar (blossom family, not the reserved warning red) */
+  body.hud3.skinP #hud #top-left .pgem { left: calc(19 * var(--u)); }
+  body.hud3.skinP #hud #top-left .pgem.b { top: calc(45 * var(--u)); }
+  body.hud3.skinP #hud #boss .bicon { background: radial-gradient(circle at 50% 38%, #3A2A5E, #0A121E 78%); box-shadow: 0 0 0 1.5px #F3D98E, 0 0 0 3px #C9A04F, 0 0 0 4.5px #2A1A08, 0 0 8px rgba(167, 139, 250, 0.55); }
+  body.hud3.skinP #hud #boss .bicon i { background: linear-gradient(135deg, #F2E9FF, #A78BFA 45%, #5B3FB0); border: 1.5px solid #F3D98E; box-shadow: 0 0 6px rgba(167, 139, 250, 0.9); }
+  body.hud3.skinP #hud #boss-fill { background: linear-gradient(180deg, #FFB3D6, #E0559F 50%, #9A2A74); }
+  body.hud3.skinP #hud #boss .bar.boss { border-radius: 99px; border: 1.5px solid var(--gd); box-shadow: 0 0 0 1px var(--gk); }
+  body.hud3.skinP #hud #btn-skill, body.hud3.skinP #hud #btn-skill2, body.hud3.skinP #hud #btn-potion { background: linear-gradient(180deg, rgba(30, 46, 70, 0.92), rgba(10, 18, 30, 0.92));
+    box-shadow: 0 0 0 1.5px #C9A04F, 0 0 0 2.5px #2A1A08, inset 0 1px 0 rgba(255, 241, 196, 0.25), 0 3px 5px rgba(0, 0, 0, 0.5); transition: background 0.1s, box-shadow 0.1s, transform 0.08s; }
+  body.hud3.skinP #hud #btn-skill, body.hud3.skinP #hud #btn-skill2 { width: calc(66 * var(--u)); height: max(44px, calc(52 * var(--u))); border-radius: calc(14 * var(--u)); }
+  body.hud3.skinP #hud #btn-skill { left: calc(var(--sl) + 12 * var(--u)); } body.hud3.skinP #hud #btn-skill2 { left: calc(var(--sl) + 86 * var(--u)); }
+  body.hud3.skinP #hud .act.skill:is(#btn-skill, #btn-skill2) :is(.pframe, .aring, .cdnum), body.hud3.skinP #hud .act.skill:is(#btn-skill, #btn-skill2)::after { inset: auto; left: calc(4 * var(--u)); top: calc(3 * var(--u)); width: calc(34 * var(--u)); height: calc(34 * var(--u)); transform: none; border-radius: 50%; }
+  body.hud3.skinP #hud .act.skill:is(#btn-skill, #btn-skill2) .pico { left: calc(7 * var(--u)); top: calc(6 * var(--u)); width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+  body.hud3.skinP #hud .act.skill:is(#btn-skill, #btn-skill2) .cdnum { font-size: max(15px, calc(18 * var(--u))); }
+  body.hud3.skinP #hud .act.skill:is(#btn-skill, #btn-skill2) :is(.pgm, .parc) { display: none; }
+  body.hud3.skinP #hud .act.skill:is(#btn-skill, #btn-skill2) .slot { left: auto; right: calc(7 * var(--u)); top: calc(7 * var(--u)); bottom: auto; transform: none; min-width: 0; height: auto; padding: 0; background: none; border: 0; box-shadow: none;
+    font-size: max(14px, calc(17 * var(--u))); font-weight: 900; text-shadow: 0 1px 2px #000; }
+  body.hud3.skinP #hud .act:is(#btn-skill, #btn-skill2)[data-auto]:not([data-auto=""]) .atag { top: auto; bottom: calc(1 * var(--u)); min-width: 0; height: calc(14 * var(--u)); padding: 0; background: none; border: 0; color: #F4ECD6;
+    font-size: max(10px, calc(11 * var(--u))); line-height: calc(14 * var(--u)); letter-spacing: 0.04em; text-shadow: 0 1px 2px #000; }
+  body.hud3.skinP #hud #btn-potion { width: calc(84 * var(--u)); height: max(44px, calc(44 * var(--u))); border-radius: 99px; }
+  body.hud3.skinP #hud #btn-potion :is(.pframe, .pico) { left: calc(4 * var(--u)); top: 50%; width: calc(36 * var(--u)); height: calc(36 * var(--u)); transform: translateY(-50%); }
+  body.hud3.skinP #hud #btn-potion .pico { left: calc(7 * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+  body.hud3.skinP #hud #btn-potion .pgm { display: none; }
+  body.hud3.skinP #hud #btn-potion .count { right: calc(12 * var(--u)); top: 50%; bottom: auto; transform: translateY(-50%); min-width: 0; height: auto; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0;
+    font-size: max(14px, calc(16 * var(--u))); font-weight: 900; text-shadow: 0 1px 2px #000; }
+  body.hud3.skinP #hud #btn-potion .count::before { content: '×'; margin-right: 1px; }
+  body.hud3.skinP #hud :is(#btn-skill, #btn-skill2, #btn-potion).seethru { background: rgba(10, 18, 30, 0.12); box-shadow: 0 0 0 1px rgba(201, 160, 79, 0.35); }
+}

@@ -1,0 +1,31 @@
+{
+ "land-A-low-boss.png": {
+  "n": 5442,
+  "max": 24,
+  "bbox": [
+   129,
+   204,
+   806,
+   359
+  ],
+  "total": 329160
+ },
+ "land-A-medium-boss.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "land-B-low-boss.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "land-B-medium-boss.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ }
+}

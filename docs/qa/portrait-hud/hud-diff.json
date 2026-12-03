@@ -1,0 +1,50 @@
+{
+ "hud-A-low-boss.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "hud-A-low-field.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "hud-A-medium-boss.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "hud-A-medium-field.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "hud-B-low-boss.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "hud-B-low-field.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "hud-B-medium-boss.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ },
+ "hud-B-medium-field.png": {
+  "n": 0,
+  "max": 0,
+  "bbox": null,
+  "total": 329160
+ }
+}

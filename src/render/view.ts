@@ -32,7 +32,7 @@ import { ARENA_ATMOS, BASE_SUN_OFFSET, arenaWeight, makeGlowHalos, makeLightShaf
 import { openingFromQuery, openingTone, openingPathFill, nearGuide, patchGate, patchHeroRim, addOpeningProps } from './opening.ts';
 import { patchGroundDark } from './groundDark.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
-import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS } from './look.ts';
+import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS, PORTRAIT_CAM } from './look.ts';
 import { PostChain } from './post.ts';
 import { PuppetCuller } from './puppetCull.ts';
 import { InstanceCuller } from './instanceCull.ts';
@@ -230,7 +230,7 @@ export class View {
     this.renderer.setSize(w, h, false);
     this.post?.setSize(w, h, this.pixelRatio);
     this.camera.aspect = w / h;
-    this.camera.fov = w / h < 1 ? 62 : 48; // portrait fallback: widen
+    this.camera.fov = w / h >= 1 ? 48 : this.look && this.camHigh ? PORTRAIT_CAM.fov : 62; // portrait (owner 2026-12-04): PORTRAIT_CAM; ?look=0 / ?cam=old keep the old portrait fallback
     this.camera.updateProjectionMatrix();
     this.nearEdgeU.value = Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect;
   }
@@ -1081,7 +1081,15 @@ export class View {
       : pz - 5 + back * 0.55;
     let oy = 10.5 * dist * (1 - low) + (4.5 + wide + back * 0.42) * low;
     let cz = (tz + 9 * dist) * (1 - low) + (pz + 5.5 + wide + back) * low;
-    if (this.camHigh && !portrait && this.look) {
+    const tall = portrait && this.camHigh && this.look; // owner 2026-12-04: real portrait play (PORTRAIT_CAM); landscape below is unchanged
+    if (tall) {
+      // the landscape pitch and look direction (controls unchanged); the eye scales about the player, so the player stays at the same
+      // height on the screen while the view backs off in the boss fight
+      const C = PORTRAIT_CAM, pr = (C.pitch * Math.PI) / 180, a = Math.min(0.6, Math.max(0.38, this.camera.aspect));
+      const k = (C.aspect / a) * (boss ? 1 + Math.min(C.bossMax, Math.max(0, bd - C.bossFrom) * C.bossPerM) : 1);
+      tx = px + (boss ? bdx * C.leanX : 0); ty = 0.4; tz = pz - C.ahead * k + (boss ? Math.max(0, bdz) * C.leanBack : 0);
+      oy = ty + C.dist * k * Math.sin(pr); cz = tz + C.dist * k * Math.cos(pr);
+    } else if (this.camHigh && !portrait && this.look) {
       // proof week (look.ts LOOK.cam): a fixed pitch, the eye LOOK.cam.dist m from a look point just ahead of the player; in the boss
       // fight the look point leans toward the boss and the eye backs off with the distance (the pull-back below still keeps every
       // warning edge on screen). Only the pitch/distance change: the camera still looks along -z, so the controls are unchanged.
@@ -1119,7 +1127,7 @@ export class View {
     this.place(this.camPos, this.camTarget, px, pz, CAM_P, this.viewTarget);
     this.camera.position.set(CAM_P.x + this.shakeX, CAM_P.y + this.shakeY, CAM_P.z);
     this.camera.lookAt(this.viewTarget);
-    this.nearFadeU.value = Math.hypot(CAM_P.y, Math.hypot(CAM_P.x - this.viewTarget.x, CAM_P.z - this.viewTarget.z)) * (this.look && this.camHigh ? LOOK.cam.nearFade : 0.72);
+    this.nearFadeU.value = Math.hypot(CAM_P.y, Math.hypot(CAM_P.x - this.viewTarget.x, CAM_P.z - this.viewTarget.z)) * (tall ? PORTRAIT_CAM.nearFade : this.look && this.camHigh ? LOOK.cam.nearFade : 0.72);
     const so = this.sunOffset;
     if (this.realShadows) { this.sun.position.set(this.viewTarget.x + so.x, so.y, this.viewTarget.z + so.z); this.sun.target.position.set(this.viewTarget.x, 0, this.viewTarget.z); }
     else { this.sun.position.copy(so); this.sun.target.position.set(0, 0, 0); }
