@@ -8,11 +8,16 @@ import type { World } from '../../shared/sim/world.ts';
 const SLOTS: [sel: string, key: string][] = [['#btn-attack', 'atk'], ['#btn-skill', 's1'], ['#btn-skill2', 's2'], ['#btn-skill3', 's3'], ['#btn-ult', 'ult'], ['#btn-dodge', 'dodge'], ['#btn-potion', 'potion']];
 const CLASSES = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded'] as const;
 const METER_MAX = 100; // NINJA.meter.max (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
-/** which art version each class uses: v01 = team B composites (CC0 sprites + KayKit weapons), v02 = Codex painted to match the design */
-export const ART_VERSION: Readonly<Record<string, string>> = { knight: 'v04', barbarian: 'v01', mage: 'v01', ranger: 'v01', rogue: 'v01', rogue_hooded: 'v01' };
+/** which art version each class uses, for all its slots or per slot (atk, s1, s2, s3, ult): v01 = team B composites (CC0 sprites +
+ *  KayKit weapons, stand-ins), v02+ = Codex painted to the design and reviewed by Team A slot by slot */
+export const ART_VERSION: Readonly<Record<string, string | Readonly<Record<string, string>>>> = {
+  knight: { atk: 'v04', s1: 'v04', s2: 'v05', s3: 'v05', ult: 'v04' }, // Team A: colour, skill 1, ult accepted at v04; skills 2-3 redone
+  barbarian: 'v01', mage: 'v01', ranger: 'v01', rogue: 'v01', rogue_hooded: 'v01',
+};
+const versionOf = (cls: string, key: string): string => { const v = ART_VERSION[cls]; return typeof v === 'string' ? v : v?.[key] ?? 'v01'; };
 export const skillIconUrl = (cls: string, key: string, base = '/'): string => {
   const c = (CLASSES as readonly string[]).includes(cls) ? cls : 'knight';
-  return key === 'dodge' || key === 'potion' ? `${base}assets/ui/skill/ui_skill_${key}_v01.webp` : `${base}assets/ui/skill/ui_skill_${c}_${key}_${ART_VERSION[c] ?? 'v01'}.webp`;
+  return key === 'dodge' || key === 'potion' ? `${base}assets/ui/skill/ui_skill_${key}_v01.webp` : `${base}assets/ui/skill/ui_skill_${c}_${key}_${versionOf(c, key)}.webp`;
 };
 
 export class HudPrismatic {

@@ -81,14 +81,14 @@
         }
       },
       "ours": {
-        "sat": 0.85,
-        "val": 0.38,
-        "hue": 225,
-        "bright": 0.21,
+        "sat": 0.69,
+        "val": 0.66,
+        "hue": 195,
+        "bright": 0.57,
         "bg": {
-          "share": 0.71,
-          "sat": 0.97,
-          "val": 0.22,
+          "share": 0.35,
+          "sat": 0.98,
+          "val": 0.29,
           "hue": 225
         }
       }
@@ -108,14 +108,14 @@
         }
       },
       "ours": {
-        "sat": 0.87,
-        "val": 0.3,
+        "sat": 0.85,
+        "val": 0.46,
         "hue": 45,
-        "bright": 0.13,
+        "bright": 0.31,
         "bg": {
-          "share": 0.81,
-          "sat": 0.91,
-          "val": 0.21,
+          "share": 0.59,
+          "sat": 0.93,
+          "val": 0.24,
           "hue": 45
         }
       }
@@ -155,8 +155,8 @@
   "ourFiles": [
     "ui_skill_knight_atk_v04.webp",
     "ui_skill_knight_s1_v04.webp",
-    "ui_skill_knight_s2_v04.webp",
-    "ui_skill_knight_s3_v04.webp",
+    "ui_skill_knight_s2_v05.webp",
+    "ui_skill_knight_s3_v05.webp",
     "ui_skill_knight_ult_v04.webp"
   ]
 }

@@ -76,6 +76,8 @@ const result = await sheet.evaluate(async ({ refSrc, refCircles, ourSrcs, rows }
   return { refStats, ourStats, refSpread: spread(refStats), ourSpread: spread(ourStats), png: c.toDataURL('image/png') };
 }, { refSrc: 'data:image/webp;base64,' + fs.readFileSync(refImg).toString('base64'), refCircles, ourSrcs: ourFiles.map((f) => 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64')), rows: [refRow, refRight, ourRow, ourRight].map((b) => 'data:image/png;base64,' + b64(b)) });
 fs.writeFileSync(path.join(out, `icon-check-${cls}.png`), Buffer.from(result.png.split(',')[1], 'base64'));
+// the raw crops too (3x device px), for before / after sheets
+for (const [n, buf] of [['row-design', refRow], ['row-ours', ourRow], ['right-design', refRight], ['right-ours', ourRight]]) fs.writeFileSync(path.join(out, `icon-check-${cls}-${n}.png`), buf);
 const report = { class: cls, view: '844x390 CSS @ DPR 3 (Edge + SwiftShader)', errors, buttonCssPx: buttons, art: ART.map((k, i) => ({ slot: k, design: result.refStats[i], ours: result.ourStats[i] })), hueSpreadMinDeg: { design: result.refSpread, ours: result.ourSpread }, ourFiles: ourFiles.map((f) => path.basename(f)) };
 fs.writeFileSync(path.join(out, `icon-check-${cls}.json`), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 1));
