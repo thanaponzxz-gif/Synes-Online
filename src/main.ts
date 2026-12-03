@@ -167,7 +167,8 @@ const qaLog: { t: number; e: string }[] = [];
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
     btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
-    if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=1 = the DES-002 buttons, for before/after
+    if (!hudSkin2 && Q.get('hud') === '2') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=2 = the bronze DES-013 skin, ?hud=1 = the DES-002 buttons (before/after)
+    else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await import('./ui/hudSkin3.ts')).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
     { // owner 2026-12-01: pick the character on the title card (Seyrin or a KayKit CC0 adventurer; ?player= presets it) + 2 KayKit
       // companions (off since 2026-12-03; ?party=2 = on). The wrappers below hold one slot; the picker swaps the body inside it before the first round.
       const kk = await import('./exp/kaykit.ts');
