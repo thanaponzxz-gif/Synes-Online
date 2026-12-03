@@ -968,6 +968,6 @@ npm install && npm test && npm run build && npm run server
 - โค้ด: `95e5dbd` (ตัวเลือก + ต้นแบบ + เครื่องมือรูปสกิล) · `e2495bb` (look A ตามภาพ: วงทอง+เจม แถวสกิล ป้ายเลขกลม ULT เส้นโค้งฟ้า แถบเควสต์ ชื่อด่าน · รูปอัศวิน v02 จาก Codex)
   - `src/ui/hudSkins.ts` ทะเบียนหน้าตา (เพิ่มแบบใหม่ = 1 รายการ + CSS) · `src/ui/hudPrismatic.ts` + `body.hud3.skinP` ใน style.css · ค่าเริ่มต้น A · `?skin=A|B`
   - รูปสกิล: `public/assets/ui/skill/ui_skill_<อาชีพ>_<atk|s1|s2|s3|ult>_<v>.webp` + `ART_VERSION` ใน hudPrismatic (อัศวิน v02, อาชีพอื่น v01 ชั่วคราว) · นำเข้าภาพจาก inbox: `node tools/art/skill-icons/import.mjs assets/_inbox/ui_skill_<cls>_<k>_v02.png ...`
-  - สั่ง Codex วาด (บทบาท Asset Production): brief ตัวอย่าง `C:/Users/PC-01/AppData/Local/Temp/claude/s/665396275452/scratchpad/codex-knight-icons.txt` (เปลี่ยนชื่ออาชีพ/สกิล) · `codex exec -s workspace-write -C <worktree> -o <ผล> - < brief` ทีละอาชีพ
+  - สั่ง Codex วาด (บทบาท Asset Production): brief แม่แบบ `tools/art/skill-icons/codex-brief.md` (เปลี่ยนชื่ออาชีพ/สกิล/สี) · `codex exec -s workspace-write -C <worktree> -o <ผล> - < brief` ทีละอาชีพ
 - บิลด์ส่วนตัว `daily-2026-12-03` จาก `e2495bb` (คลังเก็บใน PC เจ้าของเหมือนเดิม) · vitest 1025/1025 · tsc ผ่าน · lifecycle 20/20 · Android/iPhone ยังไม่ได้ทดสอบ
 - ค้าง: เจ้าของดู look A อัศวิน → สั่ง Codex วาดอีก 5 อาชีพ (25 รูป) · ป้าย Lv. (ยังไม่มีระบบเลเวล) · ขวดยาแดงในภาพ → ใช้ฟ้าเขียว (สีสงวน) · เปิดคลังให้มือถือ (ยังไม่ได้อนุญาต)
