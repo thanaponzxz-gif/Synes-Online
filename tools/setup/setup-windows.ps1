@@ -10,7 +10,7 @@
 #   2) ตั้ง "remoteControlAtStartup": true ใน %USERPROFILE%\.claude\settings.json
 #      ระบบไม่อ่านค่านี้จาก settings ของ repo ต้องตั้งระดับผู้ใช้เท่านั้น ซึ่งมีผลกับทุกโปรเจคบนเครื่องนี้
 #   3) บอกขั้นตอนที่ต้องกดเองในแอป Claude
-# ค่า "บีบอัดที่ 450k" อยู่ใน .claude\settings.json ของ repo แล้ว (autoCompactWindow) ไม่ต้องตั้งเพิ่ม
+# การบีบอัดอัตโนมัติใช้ค่า Auto ที่เจ้าของเลือกในแอป (เจ้าของสั่ง 2026-12-03) repo ไม่ตั้ง autoCompactWindow
 
 param([switch]$SkipNpm, [switch]$SkipRemoteControl)
 $ErrorActionPreference = 'Stop'
