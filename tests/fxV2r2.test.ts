@@ -109,16 +109,16 @@ describe('V3: DES-007 lifetimes', () => {
     }
     expect(HIT_LOOKS.resonant_knot.spikes).toBe(false); expect(HIT_LOOKS.lumen_loom_last.spikes).toBe(false); expect(HIT_LOOKS.attack2.spikes).toBe(true);
   });
-  it('the ult (pulses 9 / 15 / 21): every layer, the Signature Burst included, is gone 8 ticks after the last pulse (tick 29)', () => {
-    expect(NINJA.loom.hits).toEqual([9, 15, 21]); expect(SIG_LIFE).toBe(8); expect(ULT_LAST).toBe(8);
+  it('the ult (pulses 6 / 12 / 18): every layer, the Signature Burst included, is gone 8 ticks after the last pulse (tick 26)', () => {
+    expect(NINJA.loom.hits).toEqual([6, 12, 18]); expect(SIG_LIFE).toBe(8); expect(ULT_LAST).toBe(8);
     for (const tier of TIER_IDS) for (const tex of [true, false]) for (const streaks of [false, true]) for (const kit of [false, true]) {
       const saved = { ...KIT }; if (kit) KIT.slash_a = fake();
       const core = new FxV2Core(V2_TIERS[tier]), scr = script('ult'); core.streaks = streaks;
       core.reset(); let live = 0, last = 0;
-      for (let k = 0; k <= 70; k++) { core.tick(k); const ev = scr.at.get(k); if (ev) core.observe(ev, 0, 0); if (k < 29) { live = Math.max(live, count(core, k + 0.5, tier, tex)); last = count(core, k + 0.5, tier, tex); } }
+      for (let k = 0; k <= 70; k++) { core.tick(k); const ev = scr.at.get(k); if (ev) core.observe(ev, 0, 0); if (k < 26) { live = Math.max(live, count(core, k + 0.5, tier, tex)); last = count(core, k + 0.5, tier, tex); } }
       expect(live, `${tier} tex ${tex}`).toBeGreaterThan(0);
-      for (const t of [29, 29.01, 29.5, 30, 35, 50, 70]) expect(count(core, t, tier, tex), `${tier} tex ${tex} streaks ${streaks} kit ${kit} t ${t}`).toBe(0);
-      expect(last, `${tier} tex ${tex}: still something at 28.5`).toBeGreaterThan(0); // the burst is still fading just before 29
+      for (const t of [26, 26.01, 26.5, 30, 35, 50, 70]) expect(count(core, t, tier, tex), `${tier} tex ${tex} streaks ${streaks} kit ${kit} t ${t}`).toBe(0);
+      expect(last, `${tier} tex ${tex}: still something at 25.5`).toBeGreaterThan(0); // the burst is still fading just before 26
       for (const k of Object.keys(KIT)) delete KIT[k]; Object.assign(KIT, saved);
     }
   });

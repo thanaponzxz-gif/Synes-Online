@@ -200,7 +200,7 @@ describe('the ult', () => {
     expect(counts[1]).toBeGreaterThan(counts[0]); expect(counts[2]).toBeGreaterThan(counts[1]);
     expect(draw(fx, 100 + hits[2] + FX.loom.fadeTicks - 0.01).n).toBeGreaterThan(0);
     expect(draw(fx, 100 + hits[2] + FX.loom.fadeTicks).n).toBe(0);
-    expect([[...hits], FX.loom.fadeTicks]).toEqual([[9, 15, 21], 8]);
+    expect([[...hits], FX.loom.fadeTicks]).toEqual([[6, 12, 18], 8]);
   });
   it('cancelled after the first pulse: the later pulses never show and the first fades from the cancel', () => {
     const fx = new NinjaFxCore(PAL, false);

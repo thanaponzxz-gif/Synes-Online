@@ -356,30 +356,30 @@ describe('skill 3, chime storm (DES-025: moved from slot 2, pressed by hand only
 
 describe('ult, lumen loom', () => {
   const full = () => { const w = lab(); w.ns.meter = 100; return w; };
-  it('needs 4 on the meter, spends it at once, hits 18 / 18 / 36 on ticks 9 / 15 / 21 and ends at 33', () => {
+  it('needs 4 on the meter, spends it at once, hits 24 / 32 / 64 on ticks 6 / 12 / 18 and ends at 27 (DES-035)', () => {
     const w = full(), t = dummy(w, 'puffcap', 0, -2);
     const r = step(w, ULT);
     expect(w.ns.meter).toBe(0);
     expect(of(r, 'meter-change').map((x) => x.e.value)).toEqual([0]);
-    expect(dealt(until(w, 33))).toEqual([[9, t.id, 18], [15, t.id, 18], [21, t.id, 36]]);
+    expect(dealt(until(w, 27))).toEqual([[6, t.id, 24], [12, t.id, 32], [18, t.id, 64]]);
     expect(w.ns.action?.kind).toBe('lumen_loom');
     step(w); expect(w.ns.action).toBeNull();
     const no = lab(); no.ns.meter = 99; step(no, ULT);
     expect([no.ns.action, no.ns.meter]).toEqual([null, 99]);
   });
-  it('counter boosts only the first pulse that hits, and its own hits add no meter', () => {
+  it('the ult neither gets nor uses up the counter (DES-034 / DES-035); a stunned boss takes x1.5 = 180; its own hits add no meter', () => {
     const w = full(), b = stunnedBoss(w, 0, -3); w.ns.counterUntil = 90;
-    expect(dealt([...step(w, ULT), ...until(w, 33)]).map((h) => h[2])).toEqual([40, 27, 54]); // 18x1.5x1.5, 18x1.5, 36x1.5
+    expect(dealt([...step(w, ULT), ...until(w, 27)]).map((h) => h[2])).toEqual([36, 48, 96]); expect(w.ns.counterUntil).toBe(90);
     expect([w.ns.meter, b.alive]).toEqual([0, true]);
   });
   it('a dodge cancels the later pulses only, with no refund; cancelled before pulse 1 nothing hits', () => {
     const w = full(); dummy(w, 'puffcap', 0, -2);
-    const r = [...step(w, ULT), ...until(w, 15)];
+    const r = [...step(w, ULT), ...until(w, 12)];
     r.push(...step(w, D, 1, 0), ...until(w, 40));
-    expect(dealt(r).map((h) => h[2])).toEqual([18]);
+    expect(dealt(r).map((h) => h[2])).toEqual([24]);
     expect(w.ns.meter).toBe(0);
     const v = full(); dummy(v, 'puffcap', 0, -2);
-    step(v, ULT); until(v, 9);
+    step(v, ULT); until(v, 6);
     expect(dealt([...step(v, D, 1, 0), ...until(v, 40)])).toEqual([]);
   });
 });
@@ -466,7 +466,7 @@ describe('input priority and cancels', () => {
     expect(of(r, 'action-cancel').length).toBe(1);
     expect(w.ns.action?.kind).toBe('dodge');
   });
-  it.each([['attack 1', A, 5], ['knot', S2, 14], ['loom pulse 1', ULT, 9]] as const)('dodging on the hit tick of %s removes that hit; one tick later it stays', (_n, b, hit) => {
+  it.each([['attack 1', A, 5], ['knot', S2, 14], ['loom pulse 1', ULT, 6]] as const)('dodging on the hit tick of %s removes that hit; one tick later it stays', (_n, b, hit) => {
     for (const [at, count] of [[hit, 0], [hit + 1, 1]] as const) {
       const w = lab(); w.ns.meter = 100; dummy(w, 'puffcap', 0, -2);
       const r = [...step(w, b), ...until(w, at), ...step(w, D, 1, 0), ...until(w, 45)];

@@ -442,7 +442,7 @@ export class NinjaWorld extends World {
    *  are spent, then the damage lands: floor((base + mark 8 + knot-on-stunned 12) x counter 1.5 x stunned boss 1.5). */
   protected deal(actionId: number, kind: NinjaActionKind, idx: number, targets: Actor[], base: number, eatsMark: boolean, gain: { stunGain: boolean } | null, now: number) {
     if (!targets.length) return;
-    const ns = this.ns, counter = now < ns.counterUntil, mark = ns.mark;
+    const ns = this.ns, counter = now < ns.counterUntil && kind !== 'chime_storm' && kind !== 'lumen_loom', mark = ns.mark; // DES-034 par.B / DES-035 par.D1: the circle and the ult neither get nor use up the counter
     const plan = targets.map((e) => {
       const stunned = e.state === 'stunned', markHit = eatsMark && mark !== null && mark.target === e.id;
       const knot = kind === 'resonant_knot' && stunned ? N.knot.stunnedBonus : 0;

@@ -16,7 +16,7 @@ export const SHAKE = {
   spin: [[5, 5, 'D'], [6, 5, '-D']] as const,
   knot: [7, 6] as const,
   storm: { first: [6, 5], mid: [2.5, 3], last: [9, 8], lastIndex: 6 } as const,
-  loom: [[7, 6], [8, 6], [12, 9]] as const,
+  loom: [[6, 3], [8, 3], [12, 4]] as const, // DES-035 par.A
   crit: [5, 5] as const, hurt: [8, 7] as const, perfect: [4, 4] as const,
   pillar: [10, 9] as const, bossStun: [6, 6] as const, bossPhase: [9, 9] as const, bossRoar: [5, 8] as const, bossDeath: [12, 12] as const,
 } as const;

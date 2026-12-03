@@ -40,7 +40,7 @@ const KINDS: [NinjaActionKind, number, number][] = [['attack', 0, NINJA.combo.st
 describe('DES-028 mage grand effects: the plan', () => {
   it('pulse pictures appear on the sim ticks of NINJA and not before', () => {
     const hitsOf = (kind: NinjaActionKind, step = 0) => kind === 'attack' ? [NINJA.combo.steps[step].hit] : kind === 'spin_slash' ? [...NINJA.spin.hits] : kind === 'resonant_knot' ? [NINJA.knot.hit] : [...NINJA.loom.hits];
-    expect(NINJA.spin.hits).toEqual([6, 12]); expect(NINJA.spin.end).toBe(18); expect(NINJA.knot.hit).toBe(14); expect(NINJA.loom.hits).toEqual([9, 15, 21]);
+    expect(NINJA.spin.hits).toEqual([6, 12]); expect(NINJA.spin.end).toBe(18); expect(NINJA.knot.hit).toBe(14); expect(NINJA.loom.hits).toEqual([6, 12, 18]);
     expect(NINJA.combo.steps.map((s) => s.hit)).toEqual([5, 5, 9]);
     for (const [kind, step] of [['attack', 0], ['attack', 1], ['attack', 2], ['spin_slash', 0], ['resonant_knot', 0], ['lumen_loom', 0]] as [NinjaActionKind, number][]) {
       const plan = fullRun(kind, step), h = hitsOf(kind, step)[0];
@@ -89,7 +89,7 @@ describe('DES-028 mage grand effects: the plan', () => {
   });
 
   it('radii never exceed the sim ranges', () => {
-    expect([NINJA.spin.radius, NINJA.knot.range, NINJA.storm.radius, NINJA.loom.range]).toEqual([2.4, 3.2, 4.5, 3.6]);
+    expect([NINJA.spin.radius, NINJA.knot.range, NINJA.storm.radius, NINJA.loom.range]).toEqual([2.4, 3.2, 4.5, 4.5]);
     expect(NINJA.combo.steps.map((s) => s.range)).toEqual([1.9, 2.0, 2.2]);
     for (const [kind, step, R] of KINDS) {
       const plan = fullRun(kind, step);
@@ -134,7 +134,7 @@ describe('DES-028 mage grand effects: the plan', () => {
     expect([flashes(MED), flashes(LOW)]).toEqual([CAPS.flashMedium, CAPS.flashLow]);
     // two ults on top of each other: past the cap the oldest chips go
     const loom = fullRun('lumen_loom');
-    loom.observe([start(2, 'lumen_loom', 0, START + 20), pulse(2, 'lumen_loom', 0, START + 29), pulse(2, 'lumen_loom', 1, START + 35), pulse(2, 'lumen_loom', 2, START + 41)], START + 20);
+    loom.observe([start(2, 'lumen_loom', 0, START + 20), pulse(2, 'lumen_loom', 0, START + 26), pulse(2, 'lumen_loom', 1, START + 32), pulse(2, 'lumen_loom', 2, START + 38)], START + 20);
     for (const { ps } of sweep(loom, START, START + 60)) { expect(ps.filter((p) => p.debris).length).toBeLessThanOrEqual(CAPS.debris); }
     for (const { ps } of sweep(loom, START, START + 60, LOW)) expect(ps.filter((p) => p.debris).length).toBeLessThanOrEqual(CAPS.debrisLow);
   });
@@ -171,13 +171,13 @@ describe('DES-028 mage grand effects: the plan', () => {
 
   it('nothing is left after each action\'s last fade tick', () => {
     const END: Record<string, number> = { combo0: 5 + 8, combo1: 5 + 8, combo2: 9 + 8, spin: 20, knot: NINJA.knot.end, storm: NINJA.storm.spawnTick + NINJA.storm.life, loom: NINJA.loom.end };
-    expect([NINJA.knot.end, NINJA.loom.end, NINJA.storm.spawnTick + NINJA.storm.life]).toEqual([24, 33, 106]);
+    expect([NINJA.knot.end, NINJA.loom.end, NINJA.storm.spawnTick + NINJA.storm.life]).toEqual([24, 27, 106]);
     for (const [kind, step] of KINDS) {
       const plan = fullRun(kind, step), tag = kind === 'attack' ? `combo${step}` : kind === 'spin_slash' ? 'spin' : kind === 'resonant_knot' ? 'knot' : kind === 'chime_storm' ? 'storm' : 'loom';
       for (const { t, ps } of sweep(plan, START + END[tag], START + 130)) expect(ps.length, `${tag} t=${t - START}`).toBe(0);
     }
     expect(at(fullRun('spin_slash'), START + 19.9).length).toBeGreaterThan(0); // the last pulse's debris ends at t20
-    expect(at(fullRun('lumen_loom'), START + 32.9).length).toBeGreaterThan(0);
+    expect(at(fullRun('lumen_loom'), START + 26.9).length).toBeGreaterThan(0);
     expect(at(fullRun('chime_storm'), START + 105.9).length).toBeGreaterThan(0);
   });
 

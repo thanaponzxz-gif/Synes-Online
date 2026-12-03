@@ -114,7 +114,7 @@ export const NINJA = {
   /** the old skill 2 (a dash); no button runs it since 2026-11-30, kept for the renderer's old clips */
   shadow: { id: 'shadow_thread', slot: 2, firstDashTick: 3, lastDashTick: 8, stepM: 0.5, end: 18, cdTicks: 150, halfWidth: 0.6, dmg: 18 }, // owner 2026-11-30: wider (was 0.45)
   knot: { id: 'resonant_knot', slot: 2, hit: 14, end: 24, cdTicks: 210, dmg: 32, stunnedBonus: 12, range: 3.2, cosHalf: 0.70710678 }, // owner 2026-11-30: wider (was 2.5)
-  loom: { id: 'lumen_loom', meterCost: 100, end: 33, hits: [9, 15, 21], dmg: [18, 18, 36], range: 3.6, cosHalf: 0.5 }, // owner 2026-11-30: wider (was 2.8)
+  loom: { id: 'lumen_loom', meterCost: 100, end: 27, hits: [6, 12, 18], dmg: [24, 32, 64], range: 4.5, cosHalf: 0.5 }, // DES-035 par.A (owner 2026-12-03: the ult felt weaker than slot 2): 120 in 27 ticks, was 72 in 33 at 3.6 m
   mark: { ticks: 90, bonus: 8 },
   /** Auto (DES-025 §4): grid step, link distance from the player to the grid, straight-walk sample step, waypoints looked ahead (team B),
    *  replan period, standing distance from the target's edge, waypoint / centre arrival, search margin past the radius, stuck rule */

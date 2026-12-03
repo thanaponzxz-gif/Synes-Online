@@ -26,8 +26,8 @@ describe('DES-030 screen shake', () => {
     expect(shakeOf(pulse('chime_storm', 0), ctx())).toMatchObject({ a: 6, ticks: 5, dir: 'V' });
     expect(shakeOf(pulse('chime_storm', 3), ctx())).toMatchObject({ a: 2.5, ticks: 3, dir: 'V' });
     expect(shakeOf(pulse('chime_storm', 6), ctx())).toMatchObject({ a: 9, ticks: 8, dir: 'V' });
-    expect([0, 1, 2].map((i) => shakeOf(pulse('lumen_loom', i), ctx())!.a)).toEqual([7, 8, 12]);
-    expect(shakeOf(pulse('lumen_loom', 2), ctx())).toMatchObject({ ticks: 9, dir: 'D' });
+    expect([0, 1, 2].map((i) => shakeOf(pulse('lumen_loom', i), ctx())!.a)).toEqual([6, 8, 12]);
+    expect(shakeOf(pulse('lumen_loom', 2), ctx())).toMatchObject({ ticks: 4, dir: 'D' });
     expect(shakeOf(pulse('dodge', 0), ctx())).toBeNull();
   });
   it('hits: a crit of the basic attack, and the player being hit; boss events; nothing for the rest', () => {

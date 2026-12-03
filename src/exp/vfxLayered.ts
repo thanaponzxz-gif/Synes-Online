@@ -43,7 +43,7 @@ const TAU = Math.PI * 2;
 export const LFX = {
   /** owner 2026-12-01 "ขยายเพดาน" (was 2600): field + knot + ult + needle all at once ask for ~3,900 on Medium, so at 2600 the
    *  layers drawn last (the field's rain, the needle) were cut. Still one batch, one draw call; only the part written is uploaded */
-  maxTris: 4000,
+  maxTris: 4400, // 4000 until DES-035: the faster ult (pulses 6 / 12 / 18) overlaps the knot and the field more in the worst case
   knot: { gather: { r0: 1.5, r1: 0.55, w: 0.1, alpha: 0.7 }, leaves: 10, arcLife: 14, sweep: 3, core: { w: 0.5, y0: 0.55, y1: 1.45 }, wind: { w: 0.8, gap: 0.36, alpha: 0.7 },
     burst: 16, burstLife: 16, burstSpeed: 3.2, leafLen: [0.3, 0.18], ringLife: 11, ringW: 0.14, flashLife: 7, flashAlpha: 0.32, segs: 22, scar: { w: 0.7, alpha: 0.75 } },
   loom: { sigilIn: 9, sigilW: [0.09, 0.04, 0.045, 0.035, 0.03], sigilAlpha: 0.9, glowAlpha: [0.1, 0.22], petalsPerPulse: [5, 5, 8], petalLen: [1.3, 1.3, 1.9], petalWid: 0.32,

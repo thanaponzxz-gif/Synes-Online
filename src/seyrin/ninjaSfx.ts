@@ -14,6 +14,7 @@ const HIT_HZ = [660, 740, 880], stepOfAction = new Map<number, number>(), heard 
 export function ninjaTones(events: readonly SimEvent[]): Tone[] {
   const out: Tone[] = [];
   for (const e of events) {
+    if (e.t === 'mob-tell') out.push({ hz: 330, ms: 100, delayMs: 0 }, { hz: 660, ms: 66, delayMs: Math.max(0, e.hit - 6) * 1000 / 30 }); // DES-034 par.B: the ring-less tell is heard too
     if (e.t === 'action-start') { stepOfAction.set(e.id, e.kind === 'attack' ? e.step : 2); if (stepOfAction.size > 16) stepOfAction.delete(stepOfAction.keys().next().value!); }
     if (e.t === 'hit' && e.byPlayer && e.amount > 0 && e.sourceActionId !== undefined) {
       const key = `${e.sourceActionId}:${e.pulseIndex ?? 0}`, st = stepOfAction.get(e.sourceActionId) ?? 0; // one sound per pulse however many targets
