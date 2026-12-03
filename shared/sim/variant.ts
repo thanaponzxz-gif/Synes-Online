@@ -7,7 +7,7 @@ export const DODGE_CD_TICKS_VALUES = [17, 26] as const;
 export type DodgeCdTicks = (typeof DODGE_CD_TICKS_VALUES)[number];
 export const START_VALUES = ['normal', 'boss'] as const;
 /** DES-031: the fighting style the sim uses for the basic attack ('mage' = a flying bolt). Fixed for the whole run. */
-export const COMBAT_CLASS_VALUES = ['melee', 'mage'] as const;
+export const COMBAT_CLASS_VALUES = ['melee', 'mage', 'knight'] as const; // DES-035: 'knight' = melee whose slot 1 pulls
 export type CombatClass = (typeof COMBAT_CLASS_VALUES)[number];
 export interface RunVariant { dodgeCdTicks: DodgeCdTicks; start: (typeof START_VALUES)[number]; combatClass?: CombatClass; }
 export const DEFAULT_VARIANT: Readonly<RunVariant> = Object.freeze({ dodgeCdTicks: 17, start: 'normal' });
@@ -39,7 +39,7 @@ export function parseVariant(v: unknown): RunVariant | null {
   if (dodgeCdTicks === null) return null;
   if (o.combatClass !== undefined && !(COMBAT_CLASS_VALUES as readonly unknown[]).includes(o.combatClass)) return null;
   if (!(START_VALUES as readonly unknown[]).includes(start)) return null;
-  return o.combatClass === 'mage' ? { dodgeCdTicks, start: start as RunVariant['start'], combatClass: 'mage' } : { dodgeCdTicks, start: start as RunVariant['start'] }; // melee = the field left out (old logs replay the same)
+  return o.combatClass === 'mage' || o.combatClass === 'knight' ? { dodgeCdTicks, start: start as RunVariant['start'], combatClass: o.combatClass } : { dodgeCdTicks, start: start as RunVariant['start'] }; // melee = the field left out (old logs replay the same)
 }
 
 /** Lenient parse for URL params (client): ?dodgecd=0.55|0.87|17|26; invalid -> default for that field. */

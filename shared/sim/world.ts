@@ -28,6 +28,8 @@ export type SimEvent =
   /** DES-034: a common monster began its ring-less basic attack (the hit lands `hit` ticks after `tick`, in a cone along dx,dz) / it struck */
   | { t: 'mob-tell'; id: number; tick: number; hit: number; dx: number; dz: number }
   | { t: 'mob-strike'; id: number }
+  /** DES-035: the knight's spin began pulling these common monsters toward (x,z) */
+  | { t: 'pull'; actionId: number; ids: number[]; x: number; z: number }
   | { t: 'death'; id: number }
   | { t: 'hint'; id: string }
   | { t: 'gate'; id: string; open: boolean }

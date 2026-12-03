@@ -121,6 +121,10 @@ export const NINJA = {
   // DES-034 (team A, 2026-12-03): common monsters walk in and use a ring-less basic attack; the ringed skill (hop / rush) is a
   // chance per attack round. Ticks count from the start of the tell. At most `ringCap` common rings in the whole sim, and two
   // common monsters never start an attack less than `gapTicks` apart.
+  // DES-035 par.B (owner 2026-12-03 "นักดาบดึงได้"): the knight's slot 1 pulls common monsters in its front cone toward where the
+  // spin began, on action ticks [from, to): each at most stepM per tick and maxM in all, never closer than stopM. Position only:
+  // no damage, no stun, no meter; never the boss, a stunned target, or one that is warning / attacking.
+  knightPull: { range: 4, cosHalf: 0.5, from: 1, to: 7, stepM: 0.25, maxM: 1.5, stopM: 1.6 },
   mob: {
     gapTicks: 18, ringCap: 2,
     puffcap: { startR: 1.6, skillPct: 20, basic: { id: 'cap_bash', nameTh: 'กระแทกหมวก', hit: 21, end: 46, dmg: 6, r: 1.6, cosHalf: 0.5, tipTh: 'ท่านี้ไม่มีวง ดูตอนมันย่อตัวและขีดคู่เหนือหัว แล้วเดินออกด้านข้างหรือกด ↯' } },

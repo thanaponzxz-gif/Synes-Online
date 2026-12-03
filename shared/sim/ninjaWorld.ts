@@ -32,6 +32,8 @@ export interface NinjaAction {
   perfect: boolean;
   /** the meter already gave its +1 for this action hitting a stunned target */
   stunGain: boolean;
+  /** DES-035: the knight's spin: ids picked on tick 0 (ascending) and how far each was pulled so far */
+  pull?: { id: number; m: number }[];
 }
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
 export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
@@ -106,6 +108,7 @@ export class NinjaWorld extends World {
       else this.prismback(a);
     }
     this.src = 0;
+    this.pullStep(now);
     this.updateTelegraphs();
     this.resolveCollisions();
     this.pulses(now);
@@ -160,7 +163,12 @@ export class NinjaWorld extends World {
       this.face(aim); this.begin('resonant_knot', 0, N.knot.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) { // slot 1 = spin slash
       ns.readyAt[0] = now + N.spin.cdTicks;
-      this.face(aim); this.begin('spin_slash', 0, N.spin.end, aim[0], aim[1], now);
+      this.face(aim); const sp = this.begin('spin_slash', 0, N.spin.end, aim[0], aim[1], now);
+      if (this.knight) { // DES-035 par.B: picked once, by centre, in the front cone, with open ground between
+        const K = N.knightPull, p = this.player;
+        sp.pull = this.actors.filter((e) => { if (e.kind === 'player' || e.kind === 'prismback' || !e.alive || !e.active) return false; const dx = e.x - p.x, dz = e.z - p.z, d = Math.sqrt(dx * dx + dz * dz); return d <= K.range && d > 1e-9 && (dx * sp.fx + dz * sp.fz) / d >= K.cosHalf && !this.lineBlocked(p.x, p.z, e.x, e.z, 0); }).sort((x, y) => x.id - y.id).map((e) => ({ id: e.id, m: 0 }));
+        if (sp.pull.length) this.events.push({ t: 'pull', actionId: sp.id, ids: sp.pull.map((x) => x.id), x: p.x, z: p.z });
+      }
     } else if (now - ns.bufAttack < N.combo.bufferTicks) {
       const step = ns.lastStep >= 0 && ns.lastStep < 2 && now < ns.chainUntil ? ns.lastStep + 1 : 0, S = N.combo.steps[step];
       const tgt = this.mage ? this.boltTarget() : this.comboTarget();
@@ -186,6 +194,28 @@ export class NinjaWorld extends World {
 
   /** DES-031: this run's basic attack is the flying bolt */
   get mage(): boolean { return this.variant.combatClass === 'mage'; }
+  get knight(): boolean { return this.variant.combatClass === 'knight'; }
+  /** DES-035 par.B: after the AI, before damage. A target that began a tell this tick is already in 'windup' and is left alone. */
+  protected pullStep(now: number) {
+    const a = this.ns.action, K = N.knightPull;
+    if (!a || a.kind !== 'spin_slash' || !a.pull) return;
+    const k = now - a.start;
+    if (k < K.from || k >= K.to) return;
+    for (const t of a.pull) {
+      const e = this.actors.find((x) => x.id === t.id);
+      if (!e || !e.alive || (e.state !== 'idle' && e.state !== 'approach' && e.state !== 'recover')) continue;
+      const dx = a.x - e.x, dz = a.z - e.z, d = Math.sqrt(dx * dx + dz * dz);
+      if (d <= K.stopM) continue;
+      const s = Math.min(K.stepM, d - K.stopM, K.maxM - t.m);
+      if (s <= 0) continue;
+      const nx = e.x + (dx / d) * s, nz = e.z + (dz / d) * s, [cx, cz] = this.clampWalk(nx, nz, e.r);
+      if (dist2(cx, cz, nx, nz) > 1e-12) continue; // the ground edge / a closed gate: it stays
+      const probe = { x: nx, z: nz, r: e.r };
+      if (this.pushFromObstacles(probe) || this.pillars.some((pl) => pl.alive && dist2(nx, nz, pl.x, pl.z) < (pl.r + e.r) * (pl.r + e.r))) continue; // scenery stops it
+      if (this.actors.some((o) => o !== e && o.alive && dist2(nx, nz, o.x, o.z) < (o.r + e.r) * (o.r + e.r) && dist2(nx, nz, o.x, o.z) < dist2(e.x, e.z, o.x, o.z))) continue; // never into another body
+      e.x = nx; e.z = nz; t.m += s;
+    }
+  }
   /** where a bolt is aimed when the attack is accepted: Auto's own target while Auto drives; else the nearest active enemy whose
    *  edge is within aimRange with a clear line (centre distance, then the lowest id) */
   protected boltTarget(): Actor | null {

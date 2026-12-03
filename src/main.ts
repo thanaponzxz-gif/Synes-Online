@@ -14,6 +14,7 @@ import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE } from './render/to
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
 import { Hud } from './ui/hud.ts';
+import { DpsMeter, loadDps, saveDps } from './ui/dpsMeter.ts';
 import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
 import { Sfx } from './audio.ts';
@@ -47,6 +48,8 @@ const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-02
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
 /** DES-031: the mage look fights with the bolt (set by the character pick below) */
+let dpsMeter: DpsMeter | null = null;
+let pickedKnight: () => boolean = () => false;
 let pickedMage: () => boolean = () => false; // ?dodgecd=0.87 &start=boss ; invalid -> default
 for (const h of ['debug', 'offline']) if (location.hash === '#' + h) Q.set(h, '1');
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -200,6 +203,7 @@ const qaLog: { t: number; e: string }[] = [];
       };
       const nameRow = (await import('./seyrin/reviewLabel.ts')).reviewHud();
       pickedMage = () => pickId === 'mage' && Q.get('magebolt') !== '0';
+      pickedKnight = () => pickId === 'knight' && Q.get('pull') !== '0';
       heroReady = () => bodyFor(pickId).then((b) => { body = b; nameRow.name(kk.PLAYER_PICKS.find((p) => p.id === pickId)?.th ?? ''); }); // startGame waits for it (the first round only: the card is gone after)
       void bodyFor(pickId); // load the remembered pick while the card is up
       const row = $('#pick');
@@ -211,7 +215,7 @@ const qaLog: { t: number; e: string }[] = [];
         info.replaceChildren(b, ` · ${p.weapon} · สกิล ${p.skills[0]} / ${p.skills[1]} / ${p.skills[2]} · อัลติ ${p.skills[3]}`);
         const how = $('#howto-skills'), slot = ['สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'], keys = ['1 / L', '2', '3', '4'];
         how.replaceChildren(...p.skills.flatMap((n, i) => { const t = document.createElement('b'); t.textContent = `${slot[i]} · ${n}`; return [...(i ? [document.createElement('br')] : []), '✧ ', t, `: ${kk.SLOT_TEXT[i]} (${keys[i]})`]; }));
-        autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills);
+        autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills); dpsMeter?.setNames(p.skills);
       };
       row.innerHTML = kk.PLAYER_PICKS.map((p) => `<button type="button" role="radio" data-id="${p.id}">${p.th}</button>`).join('');
       row.addEventListener('click', (e) => {
@@ -258,7 +262,8 @@ async function startGame() {
 }
 
 async function newRun() {
-  variant.combatClass = pickedMage() ? 'mage' : undefined; // DES-031: fixed for the run; the server whitelists it
+  dpsMeter?.reset();
+  variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : undefined; // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
   ticket = await net.start(variant, ruleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it
@@ -298,6 +303,7 @@ function simStep() {
   if (FREE_ULT && !ticket) { const ns = (world as unknown as { ns?: { meter: number } }).ns; if (ns) ns.meter = NINJA_METER_MAX; } // owner 2026-11-30: ult always ready offline (?ult=0 = normal meter)
   const evts = world!.step(inp);
   seyrin?.afterStep(world!, evts);
+  dpsMeter?.afterStep(world!, evts);
   handleEvents(evts);
 }
 function renderFrame(alpha: number, dt: number) {
@@ -399,6 +405,13 @@ function resume() {
 $('#btn-pause').addEventListener('click', () => { sfx.tap(); pause('menu'); });
 $('#btn-resume').addEventListener('click', resume);
 { // DES-030: shake strength off / light / full, remembered
+  { // DES-035 par.C: the live damage panel (off by default; ?dps=1 turns it on for a shot)
+    dpsMeter = new DpsMeter($('#hud'), $('#dps-detail')); dpsMeter.setNames(['หมุนฟัน', 'ปมคม', 'วงเวท', '']);
+    const chk = $('#chk-dps') as HTMLInputElement; chk.checked = Q.get('dps') === '1' || (Q.get('dps') !== '0' && loadDps()); dpsMeter.setOn(chk.checked);
+    chk.addEventListener('change', () => { saveDps(chk.checked); dpsMeter!.setOn(chk.checked); dpsMeter!.draw(world?.tick ?? 0); });
+    $('#btn-dps-reset').addEventListener('click', () => { dpsMeter!.reset(world ?? undefined); dpsMeter!.fill(world?.tick ?? 0); });
+    $('#btn-pause').addEventListener('click', () => setTimeout(() => dpsMeter!.fill(world?.tick ?? 0), 0));
+  }
   const sel = $('#sel-shake') as HTMLSelectElement; sel.value = loadShakeStrength();
   sel.addEventListener('change', () => { const v = sel.value as ShakeStrength; saveShakeStrength(v); dispatchEvent(new CustomEvent('synes-shake', { detail: v })); });
 }

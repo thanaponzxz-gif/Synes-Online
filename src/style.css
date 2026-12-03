@@ -480,3 +480,12 @@ body.hud3 .act[data-auto="off"] .aring { border-style: dashed; border-color: #FF
 body.hud3 .act[data-auto="pause"] .aring { border-style: dashed; border-color: #A78BFA; }
 body.hud3 .act[data-auto="use"] .aring { border-color: #FFC857; border-width: max(3px, calc(5 * var(--u))); }
 body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
+
+/* DES-035 par.C: live damage panel: top centre, 200 x 44 at 844 x 390, no touch; ink ground, white text, lumen edge (never orange / red) */
+#dps-mini { position: absolute; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: 200px; height: 44px; box-sizing: border-box; padding: 2px 8px;
+  background: rgba(24, 43, 60, 0.82); border: 2px solid #5CF2E6; border-radius: 10px; color: #fff; font: 700 14px/20px inherit; font-family: inherit; pointer-events: none; z-index: 3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#dps-mini div { overflow: hidden; text-overflow: ellipsis; }
+#dps-detail { max-height: 272px; overflow-y: auto; font-size: 16px; text-align: left; }
+#dps-detail:empty { display: none; }
+#dps-detail table { width: 100%; border-collapse: collapse; } #dps-detail td, #dps-detail th { padding: 4px 6px; text-align: right; } #dps-detail td:first-child, #dps-detail th:first-child { text-align: left; }
+#dps-detail .dps-head { font-weight: 700; margin: 4px 0; }
