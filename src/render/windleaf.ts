@@ -163,7 +163,8 @@ export function buildWindleaf(o: {
   // 1. obstacle trees / rocks: a forest model on the sim's collision circle (collision unchanged)
   for (const b of L.obstacles) {
     if (!b.model) continue;
-    if (b.kind === 'tree') add(b.model === 'tree_pine' ? 'pine_b' : b.model === 'tree_round_b' ? 'pine' : 'tree_s', b.x, b.z, Math.min(9.5, 6.4 + (b.s ?? 1) * 1.6), b.rot);
+    // (these stand inside the fight areas as cover: moderate height, so their crowns hide little of the fight; stage 1 uses ~4.8 m)
+    if (b.kind === 'tree') add(b.model === 'tree_pine' ? 'pine_b' : b.model === 'tree_round_b' ? 'pine' : 'tree_s', b.x, b.z, 5.0 + (b.s ?? 1) * 0.8, b.rot);
     else if (b.kind === 'rock') { const k = b.r > 0.8 ? 'rock_k' : 'rock_b', d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
   }
 
