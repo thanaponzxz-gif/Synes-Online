@@ -1,12 +1,36 @@
 // What the victory screen says about the server's verdict on a finished run. A ruleset that is still in review (DES-009, server
 // started with SYNES_REVIEW_RULESETS=1) comes back verified with `review: true` and no reward: it is never shown as saved.
 export const REVIEW_TEXT = 'ทดสอบเพื่อตรวจรับ · ไม่บันทึกผล/ไม่ได้รับรางวัล';
+import { MATS, RARITY, WEAPON_TH, weaponBonusPct, type ClassId, type MatId, type RarityId } from '../shared/rules/loot.ts';
 
 interface Reward { rank: string; gold: number; exp: number; drop?: { rarity: string; nameTh: string } | null }
-export interface FinishVerdict { verified?: boolean; review?: boolean; reward?: Reward | null; error?: unknown }
+type Out = { k: 'mat'; id: MatId; n: number } | { k: 'wpn'; classId: ClassId; rarity: RarityId; uid?: string };
+export interface FinishVerdict {
+  verified?: boolean; review?: boolean; reward?: Reward | null; error?: unknown;
+  /** DES-037: a farming run */
+  loot?: boolean; items?: Out[]; bag?: Out[]; mailed?: Out[]; kills?: string[]; repeat?: boolean; reason?: string;
+  loadout?: { weapon: { classId: ClassId; rarity: RarityId; plus: number } | null } | null;
+}
+const itemText = (i: Out) => (i.k === 'mat' ? `${MATS[i.id].nameTh} ×${i.n}` : `<span class="rar-name" style="--rc:${RARITY[i.rarity].color}">${WEAPON_TH[i.classId].nameTh} · ${RARITY[i.rarity].nameTh} ชั้น${RARITY[i.rarity].tier}</span>`);
+const count = (l?: Out[]) => (l ?? []).length;
+
+/** DES-037 par.H: the result card's items (the scroll area of the card): what was given, what went to the mailbox, the run's weapon */
+export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | null = null): string {
+  if (!res.verified) return `⚠ ตรวจผลไม่ผ่าน จึงไม่ได้รับของ <small>(${String(res.reason ?? res.error ?? 'no-reward')})</small>`;
+  const r = res.reward!, items = res.items ?? [], w = res.loadout?.weapon;
+  const pct = w ? weaponBonusPct(w.rarity, w.plus) : 0;
+  return [
+    `✅ บันทึกผลแล้ว${res.repeat ? ' (ผลเดิม)' : ''}: อันดับ <b>${r.rank}</b> · 💰 ${r.gold} ทอง · ✨ ${r.exp} EXP`,
+    items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
+    items.length ? `เข้ากระเป๋า ${count(res.bag)} รายการ${count(res.mailed) ? ` · <b>กระเป๋าเต็ม ส่งจดหมาย ${count(res.mailed)} รายการ</b>` : ''} · เปิดดูที่ปุ่มกระเป๋ามุมขวาบน` : '',
+    w ? `<small>รันนี้ใช้ ${WEAPON_TH[w.classId].nameTh} ${RARITY[w.rarity].nameTh}${w.plus ? ` +${w.plus}` : ''} · ดาเมจ +${pct}%${pct > 0 ? ' · รันอาวุธอัปเกรด (แยกจากหลักฐาน baseline)' : ''}</small>` : '',
+    store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : '',
+  ].filter(Boolean).join('<br>');
+}
 
 /** text only from team A's review answer or the old screen; a verified run without a reward falls back to the old "not saved" line */
-export function rewardHtml(res: FinishVerdict): string {
+export function rewardHtml(res: FinishVerdict, store: 'memory' | 'file' | null = null): string {
+  if (res.loot) return lootHtml(res, store);
   if (res.verified && res.review) return REVIEW_TEXT;
   if (res.verified && res.reward) {
     const r = res.reward;

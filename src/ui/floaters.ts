@@ -326,10 +326,12 @@ export class Floaters {
     return out;
   }
   static fromEvents(w: World, evts: readonly SimEvent[], earlyOk: (e: SimEvent) => boolean): FIn[] {
+    /** DES-037 par.E: a weapon hit has decimals in the sim (10.2); the number on screen is rounded, never below 1 for a real hit */
+    const shown = (x: number) => (Number.isInteger(x) ? x : x > 0 ? Math.max(1, Math.round(x)) : x);
     const out: FIn[] = [], p = w.player;
     const d = (id: number) => { const a = w.actors.find((x) => x.id === id); return a ? Math.hypot(a.x - p.x, a.z - p.z) : 1e9; };
     evts.forEach((e, order) => {
-      if (e.t === 'hit') out.push({ kind: e.byPlayer ? (e.crit || e.counterApplied ? 'bonus' : 'damage') : 'hurt' /* DES-032 stage 1: a counter hit reads as the gold number */, actor: e.target, amount: e.amount, dist: d(e.target), order });
+      if (e.t === 'hit') out.push({ kind: e.byPlayer ? (e.crit || e.counterApplied ? 'bonus' : 'damage') : 'hurt' /* DES-032 stage 1: a counter hit reads as the gold number */, actor: e.target, amount: shown(e.amount), dist: d(e.target), order });
       else if (e.t === 'heal') out.push({ kind: 'heal', actor: p.id, amount: e.amount, dist: 0, order });
       else if (e.t === 'perfect') out.push({ kind: 'perfect', actor: p.id, amount: 0, dist: 0, order });
       else if (e.t === 'dodge-early' && earlyOk(e)) out.push({ kind: 'early', actor: p.id, amount: 0, dist: 0, order });

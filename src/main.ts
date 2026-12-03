@@ -19,7 +19,8 @@ import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
 import { ObjectiveBox } from './ui/objective.ts';
 import { Sfx } from './audio.ts';
-import { Net } from './net.ts';
+import { Net, type RunTicket } from './net.ts';
+import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
 import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET } from '../shared/sim/ruleset.ts';
@@ -66,6 +67,7 @@ const net = new Net();
 const view = new View(canvas);
 const hud = new Hud();
 const btnFade = new ButtonFade((x, y, z, out) => view.project(x, y, z, out));
+const lootUi = new LootUi(net, (x, y, z, out) => view.project(x, y, z, out)); // DES-037 par.H: bag button, kill note, vault page
 const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(x, y, z, out), () => $('#banner').classList.contains('show'), $('#hint')); // DES-036 par.C
 /** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */
 let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
@@ -111,7 +113,22 @@ hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x,
 
 let world: World | null = null;
 let log = new InputLog();
-let ticket: { runId: string; seed: number } | null = null;
+let ticket: RunTicket | null = null;
+/** DES-037: the server's answer for the current ticket (asked once: victory, end of exploration, restart, back to camp) */
+let finishing: Promise<any> | null = null;
+/** DES-037: false from the start of a farming run until the server closed it (the vault opens only then) */
+let runClosed = true;
+function finishCurrent(): Promise<any> {
+  if (!ticket) return Promise.resolve(null);
+  if (!finishing) {
+    const t = ticket, data = log.data.slice();
+    finishing = net.finish(t.runId, data).then((res) => { if (t.loot) { runClosed = true; void lootUi.refresh(); } return res; });
+  }
+  return finishing;
+}
+lootUi.inRun = () => state === 'playing' || state === 'paused' || !runClosed;
+lootUi.onBlocked = (t) => hud.showBanner(t, 1.6);
+(window as any).__synesLoot = lootUi;
 let state: 'menu' | 'playing' | 'paused' | 'done' = 'menu';
 let acc = 0, last = performance.now();
 let bot: Bot | null = null;
@@ -165,6 +182,7 @@ const qaLog: { t: number; e: string }[] = [];
   bar.style.width = '100%';
   if (Q.get('bossfx') !== 'v1') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }
   $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : 'ออฟไลน์: ผลไม่ถูกบันทึก';
+  if (net.loot) void lootUi.enable(); // DES-037: the server keeps a vault (memory = the private trial)
   const btn = $<HTMLButtonElement>('#btn-start');
   btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
   perf.readyMs = performance.now();
@@ -269,21 +287,27 @@ async function startGame() {
 }
 
 async function newRun() {
+  let prev: any = null;
+  if (ticket?.loot && !runClosed) prev = await finishCurrent(); // DES-037 par.B: leaving a farming run closes it: the monsters that died still count
+  lootUi.close();
   dpsMeter?.reset();
   variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : pickedClass(); // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
+  finishing = null;
   ticket = await net.start(variant, ruleset);
+  runClosed = !ticket?.loot;
+  ($('#btn-endrun') as HTMLButtonElement).hidden = !ticket?.loot;
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it
   // the new world stays local until its level is built: the frame loop must never draw or step a world whose level is not there yet
   // (the awaits below load the monster pictures: first run = 'reading update' every frame while they load; restart = the new world
   // stepped on the old level, its inputs pushed into the old log)
-  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset) : new World(seed, variant, ruleset);
+  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset, ticket?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
   // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures
   const dense = Q.has('dense') ? +Q.get('dense')! : 0; // DES-036 par.A: the 6 base enemies are the stage; ?dense=N stays a test mode
   if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(w, dense);
-  if (!ticket && (dense > 0 || (NINJA_OK && isNinja(ruleset)))) {
+  if ((!ticket && dense > 0) || (NINJA_OK && isNinja(ruleset))) { // the same monster pictures online (DES-037 farming runs) and offline
     if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib(undefined, Q.get('kkmon') !== '0')) ? lib.makeMonlib : null; } // ?monlib=0 = the current models
   } // EXPERIMENT REQ-015: offline only, off by default
   world = w; // no await from here to the end of the run's setup
@@ -291,8 +315,10 @@ async function newRun() {
   input.autoPending = null; autoSet.enabled = false;
   view.buildLevel(world, 7);
   seyrin?.onRun(world);
-  hud.netChip.textContent = ticket ? 'ออนไลน์' : 'ออฟไลน์';
-  hud.netChip.title = ticket ? 'ผลและรางวัลจะถูกบันทึก' : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
+  hud.netChip.textContent = ticket ? (ticket.loot && ticket.pct ? `ออนไลน์ · อาวุธ +${ticket.pct}%` : 'ออนไลน์') : 'ออฟไลน์';
+  hud.netChip.title = ticket ? (ticket.loot ? 'รันฟาร์ม: ของจากมอนที่กำจัดจะเข้าคลังหลังจบรัน' : 'ผลและรางวัลจะถูกบันทึก') : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
+  if (net.closedStale) setTimeout(() => hud.showBanner('ปิดรันค้างเดิมแล้ว · ไม่ได้ของจากรันนั้น', 2.6), 400);
+  else if (prev?.loot && prev.verified) { const n = prev.items?.length ?? 0; setTimeout(() => hud.showBanner(n ? `รันก่อนได้ของ ${n} รายการ · ดูในคลังหลังจบรัน` : 'รันก่อนไม่ได้ของ', 2.4), 400); }
   for (const s of ['#defeat', '#victory']) $(s).classList.remove('show');
   bot = Q.has('bot') ? new Bot(+(Q.get('bot') || 1) || 1, { useSkills: Q.has('botskills') }) : null; // ?botskills=1: bot also fires slots 2-3 (demo clips)
   input.bot = bot ? () => bot!.think(world!) : null;
@@ -301,6 +327,7 @@ async function newRun() {
   (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };
   checkOrientation();
 }
+function showResultOf(res: any) { hud.setReward(rewardHtml(res, net.loot)); }
 
 // ------------------------------------------------------------------ loop
 function simStep() {
@@ -341,6 +368,7 @@ function frame(now: number) {
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),
     numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
+  lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
   hudSkin2?.update(world, view);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
@@ -380,6 +408,7 @@ function handleEvents(evts: SimEvent[]) {
         if (bot) setTimeout(() => $('#defeat').classList.remove('show'), 1200);
         break;
       case 'victory': onVictory(); break;
+      case 'death': if (ticket?.loot && world.actors.find((x) => x.id === e.id)?.kind !== 'prismback') lootUi.killNote(); break; // DES-037 par.B/H: no rarity shown during the fight
     }
   }
 }
@@ -390,10 +419,19 @@ async function onVictory() {
   const w = world!;
   objBox.hide();
   // DES-036 par.C: the result card at once (no wait for a fall clip); "กลับแคมป์" = back to the title card, where the character is picked
-  hud.showVictory(w, () => newRun(), { onCamp: () => location.reload(), classTh: runClassTh, names: runNames, offline: !ticket });
+  hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, names: runNames, offline: !ticket });
   if (!ticket) return;
-  const res = await net.finish(ticket.runId, log.data);
-  setTimeout(() => hud.setReward(rewardHtml(res)), 1500);
+  const loot = !!ticket.loot, res = await finishCurrent();
+  setTimeout(() => showResultOf(res), loot ? 200 : 1500);
+}
+/** "กลับแคมป์": back to the title card, after the server closed a farming run (its items are given before the page reloads) */
+function toCamp() { void finishCurrent().finally(() => location.reload()); }
+/** DES-037 par.B: "จบการสำรวจ" in the pause menu: the server replays the run so far; items for the monsters that really died */
+async function endExploration() {
+  if (!ticket?.loot || !world || state !== 'paused') return;
+  resume(); state = 'done'; input.releaseAll(); objBox.hide();
+  hud.showVictory(world, () => newRun(), { onCamp: toCamp, classTh: runClassTh, names: runNames, quit: true });
+  showResultOf(await finishCurrent());
 }
 
 // ------------------------------------------------------------------ menus & lifecycle
@@ -422,6 +460,7 @@ $('#btn-resume').addEventListener('click', resume);
 }
 $('#btn-resume2').addEventListener('click', () => { sfx.unlock(); resume(); });
 $('#btn-restart').addEventListener('click', () => { resume(); newRun(); });
+$('#btn-endrun').addEventListener('click', () => { sfx.tap(); void endExploration(); });
 $('#btn-howto').addEventListener('click', () => $('#howto').classList.add('show'));
 $('#btn-credits').addEventListener('click', () => $('#credits').classList.add('show'));
 document.querySelectorAll('.overlay .close').forEach((b) => b.addEventListener('click', () => (b.closest('.overlay') as HTMLElement).classList.remove('show')));

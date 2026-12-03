@@ -18,16 +18,22 @@ export function objectiveText(o: ReturnType<World['objective']>): string {
   }
 }
 
-export class ObjectiveBox {
-  private text = ''; private shown = false;
+/** Does a screen box (+8 px) cover the player, a living enemy or a warning? Shared by the objective box and the DES-037 kill note. */
+export class SceneGuard {
   private out: Out = { x: 0, y: 0, vis: false };
   private r = { l: 0, t: 0, r: 0, b: 0 };
   private hit = false;
-  private el: HTMLElement; private project: Project; private busy: () => boolean; private hint: HTMLElement | null; private aside = false;
-  /** `hint` = the teaching panel at the top left: while it shows and would touch the box, the box moves to its right (team B detail) */
-  constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false, hint: HTMLElement | null = null) { this.el = el; this.project = project; this.busy = busy; this.hint = hint; }
-  current(w: World) { return objectiveText(w.objective()); }
-
+  private project: Project;
+  constructor(project: Project) { this.project = project; }
+  covers(el: HTMLElement, w: World): boolean {
+    const b = el.getBoundingClientRect();
+    Object.assign(this.r, { l: b.left - PAD, t: b.top - PAD, r: b.right + PAD, b: b.bottom + PAD });
+    this.hit = false;
+    const p = w.player; this.body(p.x, p.z, p.r, 1.7);
+    for (const e of w.actors) if (e.kind !== 'player' && e.alive) this.body(e.x, e.z, e.r, e.kind === 'prismback' ? 3 : 1.2);
+    for (const t of w.tele) this.tele(t);
+    return this.hit;
+  }
   private pt(x: number, y: number, z: number) {
     if (this.hit) return;
     this.project(x, y, z, this.out);
@@ -43,6 +49,15 @@ export class ObjectiveBox {
     const px = -t.dz, pz = t.dx, hw = t.shape === 'line' ? t.w / 2 : t.r * 0.7;
     for (let k = 0; k <= 4; k++) { const a = (t.r * k) / 4, cx = t.x + t.dx * a, cz = t.z + t.dz * a; this.pt(cx, 0.1, cz); this.pt(cx + px * hw * (k / 4 || 0.2), 0.1, cz + pz * hw * (k / 4 || 0.2)); this.pt(cx - px * hw * (k / 4 || 0.2), 0.1, cz - pz * hw * (k / 4 || 0.2)); }
   }
+}
+
+export class ObjectiveBox {
+  private text = ''; private shown = false;
+  private guard: SceneGuard;
+  private el: HTMLElement; private busy: () => boolean; private hint: HTMLElement | null; private aside = false;
+  /** `hint` = the teaching panel at the top left: while it shows and would touch the box, the box moves to its right (team B detail) */
+  constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false, hint: HTMLElement | null = null) { this.el = el; this.guard = new SceneGuard(project); this.busy = busy; this.hint = hint; }
+  current(w: World) { return objectiveText(w.objective()); }
 
   update(w: World) {
     const text = this.current(w);
@@ -51,15 +66,7 @@ export class ObjectiveBox {
     let aside = false;
     if (show && this.hint?.classList.contains('show')) { const h = this.hint.getBoundingClientRect(); aside = h.width > 0 && h.right + PAD > (innerWidth - this.el.offsetWidth) / 2 && h.top < this.el.offsetTop + this.el.offsetHeight; }
     if (aside !== this.aside) { this.aside = aside; this.el.classList.toggle('aside', aside); }
-    if (show) {
-      const b = this.el.getBoundingClientRect();
-      Object.assign(this.r, { l: b.left - PAD, t: b.top - PAD, r: b.right + PAD, b: b.bottom + PAD });
-      this.hit = false;
-      const p = w.player; this.body(p.x, p.z, p.r, 1.7);
-      for (const e of w.actors) if (e.kind !== 'player' && e.alive) this.body(e.x, e.z, e.r, e.kind === 'prismback' ? 3 : 1.2);
-      for (const t of w.tele) this.tele(t);
-      show = !this.hit;
-    }
+    if (show) show = !this.guard.covers(this.el, w);
     if (show !== this.shown) { this.shown = show; this.el.classList.toggle('show', show); }
   }
   hide() { this.shown = false; this.el.classList.remove('show'); }

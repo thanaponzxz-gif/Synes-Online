@@ -7,7 +7,7 @@
 import type { World, Telegraph } from '../../shared/sim/world.ts';
 
 type Project = (x: number, y: number, z: number, out: { x: number; y: number; vis: boolean }) => unknown;
-const IDS = ['#btn-attack', '#btn-dodge', '#btn-skill', '#btn-skill2', '#btn-skill3', '#btn-ult', '#btn-potion', '#stick-base'];
+const IDS = ['#btn-attack', '#btn-dodge', '#btn-skill', '#btn-skill2', '#btn-skill3', '#btn-ult', '#btn-potion', '#btn-bag', '#stick-base']; // #btn-bag: DES-037 par.H (the same see-through)
 const ACT = IDS.length - 1; // the first ACT entries are the round action buttons
 const PAD = 10, EVERY = 4;
 /** metres added around a telegraph shape for the screen → ground test (its bright edge line is drawn on the boundary) */

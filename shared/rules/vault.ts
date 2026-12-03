@@ -1,0 +1,183 @@
+// DES-037 slice 1 §C/§D/§E: one player's vault (bag of 24, mailbox, weapons, gold) as plain data and the pure moves on it.
+// Deterministic: the same moves on the same vault give the same vault (the server's journal replays them after a restart). The caller
+// (server/loot/service.ts) owns the rolls, the operation ids and persistence; nothing here reads a clock or makes a random number.
+import { MATS, MAX_PLUS, RARITY, WEAPON_TH, isClassId, upgradeRow, upgradeSucceeds, weaponBonusPct, type ClassId, type LootItem, type MatId, type RarityId } from './loot.ts';
+
+export const BAG_SLOTS = 24, STACK_MAX = 99;
+
+export interface Weapon { uid: string; classId: ClassId; rarity: RarityId; plus: number; /** failures in a row at the current target (§E pity) */ fails: number; /** 'starter' or the runId it dropped in */ src: string }
+export type BagSlot = { k: 'mat'; id: MatId; n: number } | { k: 'wpn'; uid: string } | null;
+export type MailItem = { k: 'mat'; id: MatId; n: number } | { k: 'wpn'; uid: string };
+export interface Mail { mid: number; item: MailItem; src: string }
+export interface Vault {
+  gold: number; exp: number;
+  bag: BagSlot[];
+  /** every weapon the player owns, wherever it is (bag, mail, equipped) */
+  weapons: Record<string, Weapon>;
+  /** §C: the equipped weapon has its own slot (one per class), outside the 24 */
+  equipped: Partial<Record<ClassId, string>>;
+  /** classes whose free starter weapon was already given (§D: once per class, ever) */
+  starters: ClassId[];
+  /** oldest first; never expires, never deleted or converted by itself */
+  mail: Mail[];
+  /** id source for weapons (w1, w2, ...) and mail entries */
+  seq: number;
+}
+
+export const emptyVault = (): Vault => ({ gold: 0, exp: 0, bag: Array.from({ length: BAG_SLOTS }, () => null), weapons: {}, equipped: {}, starters: [], mail: [], seq: 0 });
+export const cloneVault = (v: Vault): Vault => JSON.parse(JSON.stringify(v)) as Vault;
+
+/** How many of material `id` the bag can still take (open room on its stacks + 99 per empty slot). */
+export function matRoom(v: Vault, id: MatId): number {
+  let n = 0;
+  for (const s of v.bag) n += s === null ? STACK_MAX : s.k === 'mat' && s.id === id ? STACK_MAX - s.n : 0;
+  return n;
+}
+export const freeSlots = (v: Vault): number => v.bag.reduce((n, s) => n + (s === null ? 1 : 0), 0);
+export function matCount(v: Vault, id: MatId): number { let n = 0; for (const s of v.bag) if (s?.k === 'mat' && s.id === id) n += s.n; return n; }
+
+/** §C: fill the open stacks of `id` left to right, then empty slots left to right. Returns what did not fit. */
+function putMat(v: Vault, id: MatId, n: number): number {
+  for (const s of v.bag) { if (n <= 0) break; if (s?.k === 'mat' && s.id === id && s.n < STACK_MAX) { const k = Math.min(n, STACK_MAX - s.n); s.n += k; n -= k; } }
+  for (let i = 0; i < v.bag.length && n > 0; i++) if (v.bag[i] === null) { const k = Math.min(n, STACK_MAX); v.bag[i] = { k: 'mat', id, n: k }; n -= k; }
+  return n;
+}
+function putWeapon(v: Vault, uid: string): boolean {
+  const i = v.bag.indexOf(null);
+  if (i < 0) return false;
+  v.bag[i] = { k: 'wpn', uid };
+  return true;
+}
+function mail(v: Vault, item: MailItem, src: string) { v.mail.push({ mid: ++v.seq, item, src }); }
+function mailMat(v: Vault, id: MatId, n: number, src: string) { while (n > 0) { const k = Math.min(n, STACK_MAX); mail(v, { k: 'mat', id, n: k }, src); n -= k; } }
+
+function newWeapon(v: Vault, classId: ClassId, rarity: RarityId, src: string): Weapon {
+  const w: Weapon = { uid: `w${++v.seq}`, classId, rarity, plus: 0, fails: 0, src };
+  v.weapons[w.uid] = w;
+  return w;
+}
+
+export interface GrantResult { bag: LootItemOut[]; mailed: LootItemOut[] }
+export type LootItemOut = { k: 'mat'; id: MatId; n: number } | { k: 'wpn'; uid: string; classId: ClassId; rarity: RarityId };
+/** A finished run's items + gold + EXP. What does not fit goes to the mailbox at once (§C), in item order. */
+export function applyGrant(v: Vault, items: readonly LootItem[], gold: number, exp: number, src: string): GrantResult {
+  const out: GrantResult = { bag: [], mailed: [] };
+  v.gold += gold; v.exp += exp;
+  for (const it of items) {
+    if (it.k === 'mat') {
+      const left = putMat(v, it.id, it.n);
+      if (it.n - left > 0) out.bag.push({ k: 'mat', id: it.id, n: it.n - left });
+      if (left > 0) { mailMat(v, it.id, left, src); out.mailed.push({ k: 'mat', id: it.id, n: left }); }
+    } else {
+      const w = newWeapon(v, it.classId, it.rarity, src), o = { k: 'wpn' as const, uid: w.uid, classId: w.classId, rarity: w.rarity };
+      if (putWeapon(v, w.uid)) out.bag.push(o); else { mail(v, { k: 'wpn', uid: w.uid }, src); out.mailed.push(o); }
+    }
+  }
+  return out;
+}
+
+/** §D: the free common +0 of a class, once ever, straight into that class's equipped slot. Returns whether it was given now. */
+export function ensureStarter(v: Vault, classId: ClassId): boolean {
+  if (v.starters.includes(classId)) return false;
+  v.starters.push(classId);
+  const w = newWeapon(v, classId, 'common', 'starter');
+  if (!v.equipped[classId]) v.equipped[classId] = w.uid;
+  else if (!putWeapon(v, w.uid)) mail(v, { k: 'wpn', uid: w.uid }, 'starter');
+  return true;
+}
+
+const fits = (v: Vault, it: MailItem): boolean => (it.k === 'mat' ? matRoom(v, it.id) >= it.n : freeSlots(v) > 0);
+/** §C "รับ": the whole entry moves when it fits, else it stays where it is. */
+export function claimMail(v: Vault, mid: number): 'ok' | 'no-room' | 'missing' {
+  const i = v.mail.findIndex((m) => m.mid === mid);
+  if (i < 0) return 'missing';
+  const m = v.mail[i];
+  if (!fits(v, m.item)) return 'no-room';
+  if (m.item.k === 'mat') putMat(v, m.item.id, m.item.n); else putWeapon(v, m.item.uid);
+  v.mail.splice(i, 1);
+  return 'ok';
+}
+/** §C "รับที่ใส่ได้": entry by entry, oldest first, skipping what does not fit. */
+export function claimFitting(v: Vault): { claimed: number[]; skipped: number[] } {
+  const claimed: number[] = [], skipped: number[] = [];
+  for (const m of v.mail.slice()) (claimMail(v, m.mid) === 'ok' ? claimed : skipped).push(m.mid);
+  return { claimed, skipped };
+}
+
+export type VaultError = 'missing' | 'not-in-bag' | 'wrong-class' | 'not-equipped' | 'max' | 'stale' | 'not-enough' | 'bad-op';
+/** Wear a weapon from the bag. The one worn before (same class) takes its bag slot: a swap, no room needed. */
+export function equip(v: Vault, uid: string): 'ok' | VaultError {
+  const w = v.weapons[uid];
+  if (!w) return 'missing';
+  const i = v.bag.findIndex((s) => s?.k === 'wpn' && s.uid === uid);
+  if (i < 0) return 'not-in-bag';
+  const old = v.equipped[w.classId];
+  v.bag[i] = old ? { k: 'wpn', uid: old } : null;
+  v.equipped[w.classId] = uid;
+  return 'ok';
+}
+/** Take the worn weapon of a class off: into the first empty bag slot, or the mailbox when the bag is full (§C overflow rule). */
+export function unequip(v: Vault, classId: ClassId): 'ok' | 'mailed' | VaultError {
+  if (!isClassId(classId)) return 'bad-op';
+  const uid = v.equipped[classId];
+  if (!uid) return 'not-equipped';
+  delete v.equipped[classId];
+  if (putWeapon(v, uid)) return 'ok';
+  mail(v, { k: 'wpn', uid }, 'unequip');
+  return 'mailed';
+}
+/** where a weapon is now */
+export function weaponPlace(v: Vault, uid: string): 'equipped' | 'bag' | 'mail' | null {
+  if (!v.weapons[uid]) return null;
+  if (Object.values(v.equipped).includes(uid)) return 'equipped';
+  if (v.bag.some((s) => s?.k === 'wpn' && s.uid === uid)) return 'bag';
+  if (v.mail.some((m) => m.item.k === 'wpn' && m.item.uid === uid)) return 'mail';
+  return null;
+}
+
+/** take n of `id` from the bag, rightmost stack first (the caller checked there are enough) */
+function takeMat(v: Vault, id: MatId, n: number) {
+  for (let i = v.bag.length - 1; i >= 0 && n > 0; i--) {
+    const s = v.bag[i];
+    if (s?.k !== 'mat' || s.id !== id) continue;
+    const k = Math.min(n, s.n); s.n -= k; n -= k;
+    if (s.n === 0) v.bag[i] = null;
+  }
+}
+
+export type UpgradeOutcome = { ok: true; success: boolean; uid: string; from: number; plus: number; fails: number; cost: { dew: number; horn: number; gold: number } } | { ok: false; error: VaultError };
+/** §E: one try on a weapon in the bag or worn (not in the mailbox). `expectPlus` = the plus the player saw (the server's version lock):
+ *  a mismatch changes nothing. Not enough materials / gold: nothing is taken and no failure is counted. Costs come from the bag only. */
+export function upgrade(v: Vault, uid: string, expectPlus: number, roll: number): UpgradeOutcome {
+  const w = v.weapons[uid], place = weaponPlace(v, uid);
+  if (!w || (place !== 'bag' && place !== 'equipped')) return { ok: false, error: 'missing' };
+  if (w.plus !== expectPlus) return { ok: false, error: 'stale' };
+  const row = upgradeRow(w.plus);
+  if (!row || w.plus >= MAX_PLUS) return { ok: false, error: 'max' };
+  if (matCount(v, 'dewlight_shard') < row.dew || matCount(v, 'prism_horn_fragment') < row.horn || v.gold < row.gold) return { ok: false, error: 'not-enough' };
+  const success = upgradeSucceeds(w.plus, w.fails, roll), from = w.plus;
+  takeMat(v, 'dewlight_shard', row.dew); takeMat(v, 'prism_horn_fragment', row.horn); v.gold -= row.gold;
+  if (success) { w.plus++; w.fails = 0; } else w.fails++;
+  return { ok: true, success, uid, from, plus: w.plus, fails: w.fails, cost: { dew: row.dew, horn: row.horn, gold: row.gold } };
+}
+
+/** §D: what a run of this class fights with: the worn weapon (or nothing = +0 %). Read once when the run starts. */
+export interface WeaponSnap { uid: string; classId: ClassId; rarity: RarityId; plus: number; pct: number }
+export function weaponSnapshot(v: Vault, classId: ClassId): WeaponSnap | null {
+  const uid = v.equipped[classId], w = uid ? v.weapons[uid] : undefined;
+  return w ? { uid: w.uid, classId: w.classId, rarity: w.rarity, plus: w.plus, pct: weaponBonusPct(w.rarity, w.plus) } : null;
+}
+
+/** A short Thai label, e.g. "ดาบกังวาน หายาก +2" */
+export function weaponLabel(w: Pick<Weapon, 'classId' | 'rarity' | 'plus'>): string { return `${WEAPON_TH[w.classId].nameTh} ${RARITY[w.rarity].nameTh}${w.plus ? ` +${w.plus}` : ''}`; }
+export const matLabel = (id: MatId): string => MATS[id].nameTh;
+
+/** Structural check of a vault read back from storage (the journal replays moves; this guards the shape for tests and tools). */
+export function vaultOk(v: Vault): boolean {
+  if (v.bag.length !== BAG_SLOTS || v.gold < 0) return false;
+  const seen = new Set<string>();
+  for (const s of v.bag) if (s?.k === 'mat' && (s.n < 1 || s.n > STACK_MAX)) return false; else if (s?.k === 'wpn') { if (seen.has(s.uid) || !v.weapons[s.uid]) return false; seen.add(s.uid); }
+  for (const m of v.mail) if (m.item.k === 'wpn') { if (seen.has(m.item.uid) || !v.weapons[m.item.uid]) return false; seen.add(m.item.uid); } else if (m.item.n < 1 || m.item.n > STACK_MAX) return false;
+  for (const uid of Object.values(v.equipped)) { if (!uid || seen.has(uid) || !v.weapons[uid]) return false; seen.add(uid); }
+  return seen.size === Object.keys(v.weapons).length; // every weapon is in exactly one place: no copies, none lost
+}

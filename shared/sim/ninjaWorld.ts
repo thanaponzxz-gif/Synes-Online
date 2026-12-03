@@ -18,8 +18,11 @@ import { NINJA_RULESET, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
 import { classNumbers, type ClassNums } from './ninjaClass.ts';
+import { loadoutPct, type Loadout } from './loadout.ts';
 
 const N = NINJA;
+/** DES-037 par.D: the damage the weapon's % applies to: the basic attack (and the bolt), skills 1-3 and the ult */
+const WEAPON_KINDS: ReadonlySet<NinjaActionKind> = new Set<NinjaActionKind>(['attack', 'spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom']);
 const freshNeedles = (): number[] => Array.from({ length: N.needle.charges }, () => 0);
 
 export interface NinjaAction {
@@ -76,8 +79,12 @@ export class NinjaWorld extends World {
   protected meterGain = 0;
   protected died = false;
 
-  constructor(seed: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: NinjaRuleset = NINJA_RULESET) {
+  /** DES-037 par.D/E: the weapon's damage % of this run (rarity % + 2 x plus %), fixed by the server when it opened the run. 0 = the
+   *  DES-036 baseline (common +0 or no weapon): every hit is then bit-for-bit what it was. */
+  readonly weaponPct: number;
+  constructor(seed: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: NinjaRuleset = NINJA_RULESET, loadout: Loadout | null = null) {
     super(seed, variant, ruleset);
+    this.weaponPct = loadoutPct(loadout);
     const p = this.player;
     p.r = N.radius; p.maxHp = N.maxHp; p.hp = N.maxHp;
     this.mirror(-1);
@@ -487,15 +494,18 @@ export class NinjaWorld extends World {
   }
 
   /** One damage pulse on `targets` (in actor id order). Bonuses come from the state before the pulse; then the mark and the counter
-   *  are spent, then the damage lands: floor((base + mark 8 + knot-on-stunned 12) x counter 1.5 x stunned boss 1.5). */
+   *  are spent, then the damage lands: floor((base + mark 8 + knot-on-stunned 12) x counter 1.5 x stunned boss 1.5), then x (100 + weapon %) / 100
+   *  (DES-037; after the floor, so +0 % is the DES-036 number and every hit grows by exactly the weapon's %). */
   protected deal(actionId: number, kind: NinjaActionKind, idx: number, targets: Actor[], base: number, eatsMark: boolean, gain: { stunGain: boolean } | null, now: number) {
     if (!targets.length) return;
     const ns = this.ns, counter = now < ns.counterUntil && kind !== 'chime_storm' && kind !== 'lumen_loom', mark = ns.mark; // DES-034 par.B / DES-035 par.D1: the circle and the ult neither get nor use up the counter
+    const weapon = this.weaponPct !== 0 && WEAPON_KINDS.has(kind); // DES-037 par.D: never the echo needle or a source that is not the weapon
     const plan = targets.map((e) => {
       const stunned = e.state === 'stunned', markHit = eatsMark && mark !== null && mark.target === e.id;
       const knot = kind === 'resonant_knot' && stunned ? this.C.knot.stunnedBonus : 0;
       const boss = e.kind === 'prismback' && stunned ? N.bossStunMul : 1;
-      const amount = Math.floor((base + (markHit ? N.mark.bonus : 0) + knot) * (counter ? N.counterEcho.mul : 1) * boss);
+      const floored = Math.floor((base + (markHit ? N.mark.bonus : 0) + knot) * (counter ? N.counterEcho.mul : 1) * boss);
+      const amount = weapon ? (floored * (100 + this.weaponPct)) / 100 : floored; // DES-037 par.E: not rounded in the sim (the UI rounds)
       return { e, stunned, markHit, amount, crit: counter || boss > 1 };
     });
     if (counter) ns.counterUntil = 0;
@@ -505,7 +515,7 @@ export class NinjaWorld extends World {
     for (const h of plan) {
       const e = h.e;
       if (h.amount > 0 && e.hp > 0) this.run.dmg[kind] = (this.run.dmg[kind] ?? 0) + Math.min(h.amount, e.hp); // DES-036 par.C: effective damage
-      e.hp -= h.amount; e.flinch = 0.15;
+      e.hp = weapon ? Math.round((e.hp - h.amount) * 100) / 100 : e.hp - h.amount; e.flinch = 0.15; // weapon hits are whole hundredths: keep HP exact so 0 is 0
       this.stats.hitsLanded++;
       if (stunner && e.hp > 0 && e.kind !== 'prismback' && e.state === 'recover' && !this.mobStun.has(e.id)) {
         this.mobStun.set(e.id, N.mob.hitStunTicks); e.st += N.mob.hitStunTicks * TICK; // DES-036 par.B: rest only, never a tell

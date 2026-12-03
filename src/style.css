@@ -513,3 +513,82 @@ body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
 #victory .vbtns { display: flex; justify-content: space-between; gap: calc(32 * var(--u, 1px)); flex: none; }
 #victory .vbtns button { width: calc(224 * var(--u, 1px)); height: calc(44 * var(--u, 1px)); margin: 0; padding: 0; }
 #victory .vbtns button[hidden] { display: none; }
+
+/* ---------- DES-037 par.H (team A, owner 2026-12-03): bag button, kill note, vault page. Bold Toon ink #101C28 / cream #FFF4D6, 5 px
+   ink edges, 4 px drop shadow, 20 px heads / 16 px text, every button >= 44 px. 844x390 design px x --vu from the safe area; the page's
+   844x390 box is centred. Text + CSS shapes only (no image file); never the reserved warning orange / red. */
+#btn-bag, #loot-toast, #vault { --vu: clamp(0.8px, min((100vw - var(--sl) - var(--sr)) / 844, (100vh - var(--st) - var(--sb)) / 390), 1.5px);
+  --vk: #101C28; --vc: #FFF4D6; --vn: #172C42; --vy: #F2DD54; --vt: #62DDCF; }
+#btn-bag { position: fixed; z-index: 55; right: calc(var(--sr) + 12 * var(--vu)); top: calc(var(--st) + 62 * var(--vu)); width: max(44px, calc(44 * var(--vu))); height: max(44px, calc(44 * var(--vu)));
+  margin: 0; padding: 0; background: var(--vn); border: 4px solid var(--vk); border-radius: 50%; box-shadow: 0 4px 0 var(--vk); display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+#btn-bag.hidden, #btn-bag.under { display: none; }
+#btn-bag:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--vk); }
+/* a backpack: tall body, a front pocket, a top handle (not a padlock or a pot: no keyhole, no lid) */
+#btn-bag .bag-ico { position: relative; width: 54%; height: 54%; margin-top: 12%; background: var(--vc); border: 2px solid var(--vk); border-radius: 7px 7px 5px 5px; box-sizing: border-box; pointer-events: none; }
+#btn-bag .bag-ico::before { content: ''; position: absolute; left: 26%; right: 26%; top: -30%; height: 32%; border: 2.5px solid var(--vc); border-bottom: 0; border-radius: 6px 6px 0 0; box-sizing: border-box; }
+#btn-bag .bag-ico::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: 10%; height: 44%; border: 2px solid var(--vk); border-radius: 3px; background: var(--vy); box-sizing: border-box; }
+#btn-bag .badge { position: absolute; right: -7px; top: -7px; min-width: 18px; height: 18px; padding: 0 3px; box-sizing: border-box; border-radius: 9px; background: var(--vy); color: var(--vk); border: 2px solid var(--vk);
+  font: 900 11px/14px inherit; font-family: inherit; text-align: center; pointer-events: none; }
+#loot-toast { position: fixed; z-index: 4; left: calc(50% - 122 * var(--vu)); top: calc(var(--st) + 140 * var(--vu)); width: calc(308 * var(--vu)); height: calc(44 * var(--vu)); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; padding: 0 calc(10 * var(--vu)); background: var(--vn); color: var(--vc); border: 4px solid var(--vk); border-radius: 12px; box-shadow: 0 4px 0 var(--vk);
+  font-weight: 900; font-size: max(12px, calc(15 * var(--vu))); white-space: nowrap; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s; }
+#loot-toast.show { opacity: 1; visibility: visible; }
+#vault { position: fixed; inset: 0; z-index: 60; background: #22384F; color: var(--vc); font-weight: 800; font-size: max(13px, calc(16 * var(--vu)));
+  --ox: max(var(--sl), calc((100vw - 844 * var(--vu)) / 2)); --oy: max(var(--st), calc((100vh - 390 * var(--vu)) / 2)); }
+#vault.hidden { display: none; }
+#vault > * { position: absolute; box-sizing: border-box; }
+#vault button { font: inherit; color: var(--vk); background: var(--vc); border: 4px solid var(--vk); border-radius: 12px; box-shadow: 0 4px 0 var(--vk); cursor: pointer; touch-action: manipulation; }
+#vault button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--vk); }
+#vault button:disabled { opacity: 0.45; cursor: default; transform: none; }
+#vault button:focus-visible { outline: 3px solid #BAA5EA; outline-offset: 2px; }
+#vault .v-tabs { left: calc(var(--ox) + 20 * var(--vu)); top: calc(var(--oy) + 12 * var(--vu)); display: flex; gap: calc(12 * var(--vu)); }
+#vault .v-tabs button { width: calc(160 * var(--vu)); height: max(44px, calc(44 * var(--vu))); font-size: max(15px, calc(20 * var(--vu))); font-weight: 900; background: var(--vn); color: var(--vc); }
+#vault .v-tabs button[aria-selected="true"] { background: var(--vy); color: var(--vk); }
+#vault .v-mailn:not(:empty) { display: inline-block; min-width: 1.4em; padding: 0 4px; border-radius: 8px; background: var(--vk); color: var(--vy); font-size: 0.8em; }
+#vault .v-purse { left: calc(var(--ox) + 536 * var(--vu)); top: calc(var(--oy) + 12 * var(--vu)); width: calc(232 * var(--vu)); height: calc(44 * var(--vu)); display: flex; flex-wrap: wrap; align-content: center; column-gap: 10px; line-height: 1.2; }
+#vault .v-purse b { color: var(--vy); }
+#vault .v-purse small { flex-basis: 100%; font-size: max(10px, calc(11 * var(--vu))); opacity: 0.85; }
+#vault .v-back { left: calc(var(--ox) + 780 * var(--vu)); top: calc(var(--oy) + 12 * var(--vu)); width: max(44px, calc(44 * var(--vu))); height: max(44px, calc(44 * var(--vu))); padding: 0; border-radius: 50%; font-size: max(16px, calc(20 * var(--vu))); font-weight: 900; }
+#vault .v-list { left: calc(var(--ox) + 20 * var(--vu)); top: calc(var(--oy) + 72 * var(--vu)); width: calc(332 * var(--vu)); height: calc(220 * var(--vu)); overflow-y: auto; overscroll-behavior: contain; }
+#vault[data-tab="bag"] .v-list { width: calc(336 * var(--vu)); height: calc(224 * var(--vu)); overflow: visible; }
+#vault .v-grid { display: grid; grid-template-columns: repeat(6, calc(48 * var(--vu))); grid-auto-rows: calc(48 * var(--vu)); gap: calc(8 * var(--vu)); }
+#vault .v-slot { position: relative; width: calc(48 * var(--vu)); height: calc(48 * var(--vu)); min-width: 44px; min-height: 44px; padding: 0; border-width: 3px; border-radius: 10px; box-shadow: 0 3px 0 var(--vk); background: var(--vn); color: var(--vc);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+#vault .v-slot.empty { background: rgba(16, 28, 40, 0.45); box-shadow: none; }
+#vault .v-slot.on { background: var(--vy); color: var(--vk); }
+#vault .v-slot .nm { position: absolute; left: 0; right: 0; bottom: 1px; font-size: max(9px, calc(10 * var(--vu))); line-height: 1.1; white-space: nowrap; overflow: hidden; text-align: center; }
+#vault .v-slot .n { position: absolute; right: 3px; top: 1px; font-size: max(10px, calc(12 * var(--vu))); font-weight: 900; line-height: 1.1; text-shadow: 0 0 2px var(--vk), 0 0 2px var(--vk); color: var(--vc); }
+#vault .v-slot.on .n { color: var(--vk); text-shadow: none; }
+#vault .v-row { display: flex; align-items: center; gap: 8px; width: 100%; height: calc(44 * var(--vu)); min-height: 44px; margin: 0 0 4px; padding: 0 10px; border-width: 3px; box-shadow: 0 3px 0 var(--vk); text-align: left; background: var(--vn); color: var(--vc); }
+#vault .v-row span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vault .v-row small { opacity: 0.8; font-size: 0.8em; }
+#vault .v-row.on { background: var(--vy); color: var(--vk); }
+#vault .v-empty { margin: 8px 0; opacity: 0.8; }
+#vault .v-detail { left: calc(var(--ox) + 372 * var(--vu)); top: calc(var(--oy) + 72 * var(--vu)); width: calc(452 * var(--vu)); height: calc(224 * var(--vu)); overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(8 * var(--vu)) calc(12 * var(--vu)); background: var(--vn); border: 5px solid var(--vk); border-radius: 14px; box-shadow: 0 4px 0 var(--vk); line-height: 1.35; }
+#vault .v-detail h3 { margin: 0 0 4px; font-size: max(15px, calc(20 * var(--vu))); font-weight: 900; color: var(--vy); }
+#vault .v-detail p { margin: 0 0 4px; }
+#vault .v-detail .fine { font-size: 0.82em; opacity: 0.85; }
+#vault .v-detail b.ok { color: var(--vt); } #vault .v-detail b.short { color: #BAA5EA; text-decoration: underline; }
+#vault .v-detail .v-row { height: calc(40 * var(--vu)); }
+#vault .v-pager { left: calc(var(--ox) + 20 * var(--vu)); top: calc(var(--oy) + 312 * var(--vu)); display: none; align-items: center; gap: calc(12 * var(--vu)); }
+#vault[data-tab="mail"] .v-pager { display: flex; }
+#vault .v-pager button { width: max(44px, calc(44 * var(--vu))); height: max(44px, calc(44 * var(--vu))); padding: 0; font-size: max(18px, calc(22 * var(--vu))); font-weight: 900; }
+#vault .v-page { font-size: max(12px, calc(14 * var(--vu))); }
+#vault .v-a { top: calc(var(--oy) + 312 * var(--vu)); width: calc(200 * var(--vu)); height: max(44px, calc(44 * var(--vu))); padding: 0 6px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vault .v-a[hidden] { display: none; }
+#vault .v-a1 { left: calc(var(--ox) + 388 * var(--vu)); }
+#vault .v-a2 { left: calc(var(--ox) + 604 * var(--vu)); }
+#vault[data-tab="up"] .v-a2 { left: calc(var(--ox) + 588 * var(--vu)); width: calc(216 * var(--vu)); background: var(--vy); }
+#vault .v-a2.armed { background: #BAA5EA; }
+#vault .v-note { left: calc(var(--ox) + 20 * var(--vu)); top: calc(var(--oy) + 362 * var(--vu)); width: calc(804 * var(--vu)); height: calc(22 * var(--vu)); font-size: max(12px, calc(14 * var(--vu))); color: var(--vy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* rarity marks: the tier's shape in its colour (DES-037 par.A: shape + name + number, never colour alone) */
+.rar { display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -0.12em; background: var(--rc); box-shadow: 0 0 0 2px #101C28; }
+.rar[data-shape="circle"] { border-radius: 50%; }
+.rar[data-shape="square"] { border-radius: 2px; }
+.rar[data-shape="triangle"] { clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
+.rar[data-shape="diamond"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; }
+.rar[data-shape="pentagon"] { clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); box-shadow: none; }
+.rar[data-shape="hexagon"] { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: none; }
+.v-slot .rar { position: absolute; left: 30%; top: 16%; width: 40%; height: 40%; }
+.rar-name { color: var(--rc); font-weight: 900; margin-left: 4px; text-shadow: 0 0 2px #101C28, 0 0 2px #101C28; }

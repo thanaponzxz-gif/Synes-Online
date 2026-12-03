@@ -6,9 +6,29 @@ import { unpackAuto } from '../sim/auto.ts';
 import { type RunVariant, DEFAULT_VARIANT } from '../sim/variant.ts';
 import { type Ruleset, DEFAULT_RULESET } from '../sim/ruleset.ts';
 import { TICK } from '../data/tuning.ts';
+import type { Loadout } from '../sim/loadout.ts';
 
 export const MAX_RUN_TICKS = Math.round(20 * 60 / TICK); // 20 minutes
-export interface ReplayVerdict { ok: boolean; reason?: string; summary?: ReturnType<World['summary']>; }
+export interface ReplayVerdict {
+  ok: boolean; reason?: string; summary?: ReturnType<World['summary']>;
+  /** DES-037 par.B (ninja sim only): the level spawns that really died, as 's<index in level.spawns>', plus 'boss' */
+  kills?: string[];
+  /** DES-036 par.C / DES-037 gate: the whole-run effective damage by action kind (HP really taken off, no overkill) */
+  runDmg?: Record<string, number>;
+}
+
+/** The spawns of a replayed world that died: level spawns in order ('s0'..), then 'boss'. The server adds no extra monsters. */
+export function killsOf(w: World): string[] {
+  const out: string[] = [];
+  let i = 0;
+  for (const a of w.actors) {
+    if (a.kind === 'player') continue;
+    if (a.kind === 'prismback') { if (!a.alive) out.push('boss'); continue; }
+    if (!a.alive) out.push('s' + i);
+    i++;
+  }
+  return out;
+}
 
 /** Strict structural check of an input log (v1 or v2, see shared/sim/input.ts). Returns the total tick count when well-formed. */
 export function checkLog(log: unknown): { ok: true; version: 1 | 2; ticks: number } | { ok: false; reason: string } {
@@ -28,13 +48,14 @@ export function checkLog(log: unknown): { ok: true; version: 1 | 2; ticks: numbe
   return { ok: true, version: v2 ? 2 : 1, ticks: total };
 }
 
-export function replayRun(seed: number, log: unknown, realElapsedMs?: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: Ruleset = DEFAULT_RULESET): ReplayVerdict {
+export function replayRun(seed: number, log: unknown, realElapsedMs?: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: Ruleset = DEFAULT_RULESET, loadout: Loadout | null = null): ReplayVerdict {
   const shape = checkLog(log);
   if (!shape.ok) return { ok: false, reason: shape.reason };
   const total = shape.ticks;
   if (total > MAX_RUN_TICKS) return { ok: false, reason: 'too-long' };
   if (realElapsedMs !== undefined && realElapsedMs + 3000 < total * TICK * 1000 * 0.95) return { ok: false, reason: 'faster-than-real-time' };
-  const w = createWorld(seed, variant, ruleset); // the ruleset decides which sim replays it (ninja-roam-1 = NinjaWorld)
+  const w = createWorld(seed, variant, ruleset, loadout); // the ruleset decides which sim replays it (ninja-roam-1 = NinjaWorld); the loadout is the server's
   for (const inp of InputLog.iterate(log as number[])) { w.step(inp); if (w.finished) break; }
-  return { ok: true, summary: w.summary() };
+  const run = (w as unknown as { run?: { dmg: Record<string, number> } }).run;
+  return { ok: true, summary: w.summary(), ...(run ? { kills: killsOf(w), runDmg: { ...run.dmg } } : {}) };
 }

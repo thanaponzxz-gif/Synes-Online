@@ -208,13 +208,16 @@ export class Hud {
   }
 
   /** DES-036 par.C: the result card. `run` = the ninja sim's whole-run numbers (absent on the old ruleset); `names` = attack, 1, 2, 3, ult */
-  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; names?: readonly string[]; offline?: boolean } = {}) {
+  /** `quit` (DES-037 par.B): the player ended the exploration before the boss fell: same card, no rank, the items come from the server */
+  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; names?: readonly string[]; offline?: boolean; quit?: boolean } = {}) {
     const s = w.summary();
     const run = (w as unknown as { run?: { start: number; end: number; ults: number; dmg: Record<string, number> } }).run;
     const rank = rankFor({ victory: true, seconds: s.seconds, damageTaken: s.damageTaken, deaths: s.deaths, perfect: s.perfect });
     const el = $('#victory');
-    el.querySelector('.rank')!.textContent = rank;
-    el.querySelector('.rank')!.className = `rank r${rank}`;
+    el.querySelector('.rank')!.textContent = more.quit ? '–' : rank;
+    el.querySelector('.rank')!.className = more.quit ? 'rank' : `rank r${rank}`;
+    el.querySelector('.vhead h2')!.textContent = more.quit ? 'จบการสำรวจ' : 'พิชิตทุ่งน้ำค้างแสง!';
+    (el.querySelector('.next') as HTMLElement | null)?.toggleAttribute('hidden', !!more.quit);
     const t0 = run && run.start >= 0 ? run.start : 0, t1 = run && run.end >= 0 ? run.end : w.tick, runSec = (t1 - t0 + 1) * TICK;
     if (run) {
       const kinds = ['attack', 'spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom'], names = more.names ?? ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
@@ -230,7 +233,7 @@ export class Hud {
     } else el.querySelector('.stats')!.innerHTML = [
       ['เวลา', fmt(s.seconds)], ['ดาเมจที่ได้รับ', String(s.damageTaken)], ['หลบเพอร์เฟกต์', String(s.perfect)], ['พ่ายแพ้', `${s.deaths} ครั้ง`],
     ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-    el.querySelector('.rankinfo')!.innerHTML = rankInfo(rank, s);
+    el.querySelector('.rankinfo')!.innerHTML = more.quit ? '<div>ออกก่อนชนะบอส: ได้ของเฉพาะมอนที่กำจัดแล้ว ไม่มีของบอสและอันดับ</div>' : rankInfo(rank, s);
     if (!run) el.querySelector('.slots')!.innerHTML = '';
     el.querySelector('.reward')!.innerHTML = more.offline ? `<b>ผลฝึก · ไม่บันทึกอันดับหรือรางวัล</b><br><small>อันดับ ${rank} คำนวณตามสูตรเดิม แสดงให้ดูเท่านั้น</small>` : '<span class="pending">กำลังบันทึกผล…</span>';
     this.floaters.resultScreen(w); // DES-008 §14.7: no number of the run is painted over (or beside) its result screen

@@ -68,6 +68,8 @@ function canon(v: unknown): string {
   return JSON.stringify(v);
 }
 function fnv(s: string, h: number): number { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+/** the same 16-hex fingerprint as tuningHash, of any plain JSON value (keys sorted). Detects drift; NOT a signature. */
+export function fingerprint(o: unknown): string { const s = canon(o); return fnv(s, 0x811c9dc5).toString(16).padStart(8, '0') + fnv(s, 0x9e3779b1).toString(16).padStart(8, '0'); }
 /** 16-hex-char fingerprint (two FNV-1a passes; NOT cryptographic: it detects client/server tuning drift, it is not a signature) of
  *  every number the sim reads from tuning.ts plus the ruleset's own combo values. */
 export function tuningHash(r: Ruleset): string {
