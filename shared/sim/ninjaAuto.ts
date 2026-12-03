@@ -26,7 +26,10 @@ interface Search { order: Map<number, number>; prev: Map<number, number>; }
 export class NinjaAuto extends AutoState {
   /** why Auto is not walking although it is on ('' = nothing holds it): a telegraph covers the body / the next step; the HUD shows it */
   hold: '' | 'inside' | 'path' = '';
-  override resolve(w: World, inp: TickInput): TickInput { this.hold = ''; return super.resolve(w, inp); } // cleared whenever Auto is off, paused by hand or down
+  /** why Auto has no target although it is on (DES-031 par.A; the HUD shows it): every common monster of the saved zones is dead /
+   *  some live but none passes the settings / some pass but are resting or have no route */
+  wait: '' | 'cleared' | 'filtered' | 'blocked' = '';
+  override resolve(w: World, inp: TickInput): TickInput { this.hold = ''; if (!this.s.enabled) this.wait = ''; return super.resolve(w, inp); } // cleared whenever Auto is off, paused by hand or down
   /** route as x,z pairs, and the waypoint Auto is heading for */
   private path: number[] = [];
   private pathI = 0;
@@ -147,14 +150,16 @@ export class NinjaAuto extends AutoState {
   /** keep `cur` when it still has a route, else the nearest wanted enemy that has one (distance, then id); sets the route */
   private plan(w: World, cur: Actor | null): Actor | null {
     const s = this.search(w), p = w.player;
-    if (cur) { const r = this.routeTo(w, s, cur); if (r) { this.setPath(r, cur.id, w); return cur; } this.rest(w, cur); }
+    if (cur) { const r = this.routeTo(w, s, cur); if (r) { this.wait = ''; this.setPath(r, cur.id, w); return cur; } this.rest(w, cur); }
     const list = w.actors.filter((e) => this.wanted(w, e)).sort((a, b) => dist2(a.x, a.z, p.x, p.z) - dist2(b.x, b.z, p.x, p.z) || a.id - b.id);
     for (const e of list) {
       const r = this.routeTo(w, s, e);
-      if (r) { this.target = e.id; this.hpRef = e.hp; this.stuckN = 0; this.setPath(r, e.id, w); return e; }
+      if (r) { this.target = e.id; this.hpRef = e.hp; this.stuckN = 0; this.wait = ''; this.setPath(r, e.id, w); return e; }
       this.rest(w, e);
     }
     this.target = 0;
+    const live = w.actors.filter((e) => e.kind !== 'player' && e.kind !== 'prismback' && e.alive && (zonesAt(w, e.x, e.z) & this.zones) !== 0);
+    this.wait = live.length === 0 ? 'cleared' : live.some((e) => this.kindOk(e) && (this.s.hall || dist2(e.x, e.z, p.x, p.z) <= this.s.radius * this.s.radius)) ? 'blocked' : 'filtered';
     this.setPath([], -1, w); // nothing to fight: stand here and look again in `replanTicks` (§9: no way home)
     return null;
   }

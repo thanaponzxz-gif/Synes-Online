@@ -47,7 +47,10 @@ export function shakeOf(e: SimEvent, c: ShakeCtx): ShakeAsk | null {
     }
     case 'hit':
       if (!e.byPlayer) return e.target === c.playerId ? ask(SHAKE.hurt, 'V', { urgent: true }) : null;
-      return e.crit && e.sourceActionKind === 'attack' ? ask(SHAKE.crit, 'D', { actionId: e.sourceActionId, key: `c${e.sourceActionId}` }) : null;
+      if (e.sourceActionKind !== 'attack') return null;
+      if (e.crit) return ask(SHAKE.crit, 'D', { actionId: e.sourceActionId, key: `c${e.sourceActionId}` });
+      // DES-031: the mage's bolt has no pulse, so its third step shakes when it lands (a melee third step already shook on its pulse)
+      return c.stepOf(e.sourceActionId ?? -1) === 2 ? ask(at(SHAKE.combo, 2), 'D', { actionId: e.sourceActionId, key: `p${e.sourceActionId}:0` }) : null;
     case 'perfect': return ask(SHAKE.perfect, 'H');
     case 'pillar-break': return ask(SHAKE.pillar, 'V', { urgent: true });
     case 'stun': return e.id === c.bossId ? ask(SHAKE.bossStun, 'V') : null;

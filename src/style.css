@@ -469,3 +469,14 @@ body.hud3 #debug { color: var(--cr); background: var(--k); font-size: 12px; line
   body.hud3 #stick-base { left: calc(var(--sl) + 80px); top: calc(100% - var(--sb) - 150px); width: 108px; height: 108px; }
   body.hud3 #hint { display: none; }
 }
+
+/* ---------- DES-031 par.C (team A): which skill Auto uses. Ring 72 px inside the 80 px button, tag 36x16 at the top; never on slot 3 / ult.
+   off = dashed cream .35, on = solid lumen, pause = dashed violet, use = gold 5 px. Above the cooldown shade, under the cooldown number. */
+body.hud3 .act .aring, body.hud3 .act .atag { display: none; position: absolute; pointer-events: none; z-index: 2; }
+body.hud3 .act[data-auto]:not([data-auto=""]) .aring { display: block; left: 5%; top: 5%; width: 90%; height: 90%; box-sizing: border-box; border-radius: 50%; border: max(2px, calc(3 * var(--u))) solid #5CF2E6; }
+body.hud3 .act[data-auto]:not([data-auto=""]) .atag { display: block; left: 50%; top: calc(2 * var(--u)); transform: translateX(-50%); min-width: calc(36 * var(--u)); height: calc(16 * var(--u)); box-sizing: border-box; padding: 0 2px;
+  background: #172C42; color: #FFF4D6; border: 2px solid #101C28; border-radius: calc(5 * var(--u)); font-size: max(9px, calc(10 * var(--u))); line-height: calc(12 * var(--u)); font-weight: 900; text-align: center; white-space: nowrap; }
+body.hud3 .act[data-auto="off"] .aring { border-style: dashed; border-color: #FFF4D6; opacity: 0.35; }
+body.hud3 .act[data-auto="pause"] .aring { border-style: dashed; border-color: #A78BFA; }
+body.hud3 .act[data-auto="use"] .aring { border-color: #FFC857; border-width: max(3px, calc(5 * var(--u))); }
+body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }

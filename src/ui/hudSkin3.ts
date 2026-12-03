@@ -42,12 +42,15 @@ interface Stage { renderer: WebGLRenderer; scene: Scene }
 
 export class HudSkin3 {
   private ult: HTMLElement; private fill: HTMLElement; private num: HTMLElement; private face: HTMLElement | null = null;
+  /** DES-031 par.C: the Auto ring + tag on slots 1-2 */
+  private rings: { btn: HTMLElement; tag: HTMLElement; state: string; base: string }[] = [];
   private last = -1; private lastLocked: boolean | null = null; private ultName = 'ร้อยเงารวมคม'; private shotOf: World | null = null;
 
   /** screen-reader names of the three skills and the ult (the picked character's, DES-021 option A) */
   names(skills: readonly [string, string, string, string]) {
     ['#btn-skill', '#btn-skill2', '#btn-skill3'].forEach((sel, i) => document.querySelector(sel)?.setAttribute('aria-label', `สกิล ${i + 1} ${skills[i]}`));
     this.ultName = skills[3]; this.last = -1; this.shotOf = null;
+    for (const r of this.rings) { r.base = ''; r.state = '?'; }
   }
 
   constructor() {
@@ -63,6 +66,11 @@ export class HudSkin3 {
     document.querySelector('#stick-base')?.prepend(html(svg(ARROWS, 'dirs')));
     const tl = document.querySelector('#top-left');
     if (tl) { this.face = html(`<span class="face">${svg(HEAD, 'ph')}<canvas width="128" height="128"></canvas></span>`); tl.prepend(this.face); }
+    for (const sel of ['#btn-skill', '#btn-skill2']) {
+      const btn = document.querySelector(sel) as HTMLElement, tag = html('<span class="atag" aria-hidden="true"></span>');
+      btn.append(html('<span class="aring" aria-hidden="true"></span>'), tag);
+      this.rings.push({ btn, tag, state: '', base: '' });
+    }
     this.ult = document.querySelector('#btn-ult') as HTMLElement;
     this.ult.querySelector('.lbl')?.remove();
     const meter = html('<span class="meter" aria-hidden="true"><i></i></span>');
@@ -72,6 +80,7 @@ export class HudSkin3 {
 
   /** `stage` (the live renderer + scene) lets the skin take the portrait once per run */
   update(w: World, stage?: Stage) {
+    this.autoRings(w);
     if (stage && this.shotOf !== w && w.tick > 12 && w.player.alive) { this.shotOf = w; try { this.portrait(w, stage); } catch { /* keeps the silhouette */ } }
     const m = (w as unknown as { ns?: { meter: number } }).ns?.meter, locked = this.ult.classList.contains('locked');
     if (m === undefined || (m === this.last && locked === this.lastLocked)) return;
@@ -83,6 +92,21 @@ export class HudSkin3 {
     this.ult.classList.toggle('ready', ready && !locked);
     if (ready && was && !locked) { this.ult.classList.remove('pop'); void this.ult.offsetWidth; this.ult.classList.add('pop'); }
     this.ult.setAttribute('aria-label', `อัลติ ${this.ultName} หลอด ${m} จาก ${max} ${locked ? 'ล็อก' : ready ? 'พร้อม' : 'กำลังสะสม'}`);
+  }
+
+  /** which of slots 1-2 Auto may use, and what it is doing with them now: '' (not picked) / off / on / pause / use */
+  private autoRings(w: World) {
+    const a = w.auto as unknown as { s: { enabled: boolean; skills: boolean[] }; paused: boolean };
+    const ns = (w as unknown as { ns?: { down?: unknown; action?: { kind: string; start: number; auto?: boolean } | null } }).ns, act = ns?.action;
+    const first = [N.spin.hits[0], N.knot.hit], kinds = ['spin_slash', 'resonant_knot'];
+    const TXT: Record<string, [string, string]> = { off: ['A ปิด', 'ออโต้ปิด'], on: ['AUTO', 'ออโต้เปิด'], pause: ['A พัก', 'ออโต้พัก'], use: ['A ใช้', 'ออโต้กำลังใช้'] };
+    this.rings.forEach((r, i) => {
+      const st = !a.s.skills[i] ? '' : !a.s.enabled ? 'off' : act?.auto && act.kind === kinds[i] && w.tick - act.start <= first[i] ? 'use' : a.paused || ns?.down ? 'pause' : 'on';
+      if (st === r.state) return;
+      if (!r.base) r.base = r.btn.getAttribute('aria-label') ?? '';
+      r.state = st; r.btn.dataset.auto = st; r.tag.textContent = st ? TXT[st][0] : '';
+      r.btn.setAttribute('aria-label', st ? `${r.base} · ${TXT[st][1]}` : r.base);
+    });
   }
 
   /** head-and-shoulders of the body that is on the field, from the front, into the 128 px canvas of the name panel */

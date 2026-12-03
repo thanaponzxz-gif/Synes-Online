@@ -11,7 +11,8 @@ const LOOM_HZ = [587.33, 783.99, 1174.66];
 export function ninjaTones(events: readonly SimEvent[]): Tone[] {
   const out: Tone[] = [];
   for (const e of events) {
-    if (e.t === 'needle-spawn') out.push({ hz: 880, ms: 60, delayMs: 0 });
+    if (e.t === 'needle-spawn') out.push(e.bolt ? { hz: 660, ms: 30, delayMs: 0 } : { hz: 880, ms: 60, delayMs: 0 }, ...(e.bolt ? [{ hz: 440, ms: 30, delayMs: 30 }] : [])); // DES-031 bolt: 660 -> 440 Hz
+    else if (e.t === 'needle-hit') out.push({ hz: 880, ms: 40, delayMs: 0 }, { hz: 440, ms: 40, delayMs: 40 });
     else if (e.t === 'attack-pulse' && e.kind === 'spin_slash') out.push({ hz: e.pulseIndex ? 987.77 : 783.99, ms: 70, delayMs: 0 });
     else if (e.t === 'mark-consume') out.push({ hz: 660, ms: 40, delayMs: 0 }, { hz: 880, ms: 40, delayMs: 60 });
     else if (e.t === 'perfect') out.push({ hz: 1174.66, ms: 100, delayMs: 0 });

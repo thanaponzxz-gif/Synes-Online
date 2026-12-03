@@ -24,6 +24,8 @@ const freshNeedles = (): number[] => Array.from({ length: N.needle.charges }, ()
 
 export interface NinjaAction {
   id: number; kind: NinjaActionKind; step: number; start: number; end: number;
+  /** the command came from Auto (DES-031 par.C: the HUD marks it; nothing in the sim reads it) */
+  auto?: boolean;
   /** where it started, and the direction it is locked to (dodge: the dash direction) */
   x: number; z: number; fx: number; fz: number;
   /** dodge: a perfect was already given for this dodge */
@@ -201,7 +203,7 @@ export class NinjaWorld extends World {
 
   protected begin(kind: NinjaActionKind, step: number, end: number, fx: number, fz: number, now: number): NinjaAction {
     const p = this.player;
-    const a: NinjaAction = { id: this.ns.seq++, kind, step, start: now, end, x: p.x, z: p.z, fx, fz, perfect: false, stunGain: false };
+    const a: NinjaAction = { id: this.ns.seq++, kind, step, start: now, end, x: p.x, z: p.z, fx, fz, perfect: false, stunGain: false, auto: this.auto.s.enabled && !this.auto.paused };
     this.ns.action = a;
     this.events.push({ t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz });
     return a;

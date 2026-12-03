@@ -45,7 +45,9 @@ let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }):
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
-const variant = variantFromQuery(Q); // ?dodgecd=0.87 &start=boss ; invalid -> default
+const variant = variantFromQuery(Q);
+/** DES-031: the mage look fights with the bolt (set by the character pick below) */
+let pickedMage: () => boolean = () => false; // ?dodgecd=0.87 &start=boss ; invalid -> default
 for (const h of ['debug', 'offline']) if (location.hash === '#' + h) Q.set(h, '1');
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const canvas = $<HTMLCanvasElement>('#game');
@@ -76,7 +78,15 @@ let autoSet: AutoSettings = defaultAuto();
 const sendAuto = (next: AutoSettings) => { autoSet = autoManual3 ? { ...next, skills: [next.skills[0], next.skills[1], false] } : next; input.queueAuto(packAuto(autoSet)); };
 /** DES-025: with the ninja rules Auto uses slots 1-2 only (both on by default); slot 3 is pressed by hand */
 let autoManual3 = false;
-const HOLD_TH: Record<string, string> = { inside: 'ออโต้หยุดเดิน: ตัวอยู่ในวงเตือน', path: 'ออโต้หยุดเดิน: ทางผ่านวงเตือน' }; // DES-025 §8
+const HOLD_TH: Record<string, string> = { inside: 'ออโต้หยุดเดิน: อยู่ในวงเตือน · หลบเอง', path: 'ออโต้หยุดเดิน: ทางมีวงเตือน' };
+// DES-031 par.A: why Auto stands although it is on
+const WAIT_TH: Record<string, string> = { cleared: 'ออโต้รอ: มอนในพื้นที่หมด · เดินต่อเอง', filtered: 'ออโต้รอ: ไม่พบเป้าตามเงื่อนไข', blocked: 'ออโต้รอ: ทางไปเป้าถูกกั้น' };
+const autoNote = (w: World): string => {
+  const a = w.auto as { hold?: string; wait?: string; paused?: boolean; s: { enabled: boolean } };
+  if (!a.s.enabled) return '';
+  if ((w as unknown as { ns?: { down?: unknown } }).ns?.down) return 'ออโต้พัก: รอคุณกดคืนชีพ';
+  return HOLD_TH[a.hold ?? ''] ?? WAIT_TH[a.wait ?? ''] ?? '';
+}; // DES-025 §8
 const autoBar = new AutoBar($('#auto-bar'), $('#btn-auto'));
 const nearKinds = () => { let m = 0; if (world) for (const e of world.actors) { const i = (AUTO_KINDS as readonly string[]).indexOf(e.kind); if (i >= 0 && e.alive && dist(e.x, e.z, world.player.x, world.player.z) < 30) m |= 1 << i; } return m; };
 const autoPanel = new AutoPanel($('#auto-panel'), () => autoSet, sendAuto, nearKinds);
@@ -189,6 +199,7 @@ const qaLog: { t: number; e: string }[] = [];
         onRun: (w) => body?.onRun(w), afterStep: (w, e) => body?.afterStep(w, e), beforeRender: (w, a, dt) => body?.beforeRender(w, a, dt),
       };
       const nameRow = (await import('./seyrin/reviewLabel.ts')).reviewHud();
+      pickedMage = () => pickId === 'mage' && Q.get('magebolt') !== '0';
       heroReady = () => bodyFor(pickId).then((b) => { body = b; nameRow.name(kk.PLAYER_PICKS.find((p) => p.id === pickId)?.th ?? ''); }); // startGame waits for it (the first round only: the card is gone after)
       void bodyFor(pickId); // load the remembered pick while the card is up
       const row = $('#pick');
@@ -220,6 +231,7 @@ const qaLog: { t: number; e: string }[] = [];
       const [g, tx, kf] = await Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')]);
       kf.GRAND_LOOKS.add('mage'); seyrin = g.withMageGrandFx(view, seyrin, tx.createMageGrandTextures());
       if (Q.get('magesprites') !== '0') seyrin = (await import('./exp/mageSprites.ts')).withMageSprites(view, seyrin);
+      seyrin = (await import('./exp/mageBolt.ts')).withMageBolt(view, seyrin); // DES-031
       if (Q.get('knightsprites') !== '0') seyrin = (await import('./exp/knightSprites.ts')).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
@@ -245,6 +257,7 @@ async function startGame() {
 }
 
 async function newRun() {
+  variant.combatClass = pickedMage() ? 'mage' : undefined; // DES-031: fixed for the run; the server whitelists it
   ticket = await net.start(variant, ruleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it
@@ -308,7 +321,7 @@ function frame(now: number) {
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
   renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
-  autoBar.update(autoSet.enabled, autoAllowedHere(world), HOLD_TH[(world.auto as { hold?: string }).hold ?? ''] ?? '');
+  autoBar.update(autoSet.enabled, autoAllowedHere(world), autoNote(world));
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),

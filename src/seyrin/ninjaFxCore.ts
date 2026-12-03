@@ -173,6 +173,7 @@ export class NinjaFxCore {
         }
         case 'perfect': this.perfects.push(this.now); break;
         case 'needle-spawn':
+          if (e.bolt) break; // DES-031: the mage's bolt has its own picture (src/exp/mageBolt.ts), no needle body
           this.needles.set(e.id, { x0: e.x, z0: e.z, x1: e.x, z1: e.z, dx: e.dx, dz: e.dz, at: e.tick, born: e.tick, until: Infinity });
           break;
         case 'needle-move': { const n = this.needles.get(e.id); if (n) { n.x0 = n.x1; n.z0 = n.z1; n.x1 = e.x; n.z1 = e.z; n.at = this.now; } break; }
