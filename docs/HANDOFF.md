@@ -955,3 +955,10 @@ npm install && npm test && npm run build && npm run server
   - วิธีบิลด์ซ้ำ: `SYNES_SEYRIN_PUBLIC=1 SYNES_SEYRIN_DIR=C:/SYNES_ASSETS/seyrin/public-build-source npx vite build --outDir C:/SYNES_ASSETS/playable/daily-2026-12-03 --emptyOutDir` แล้ว `npx esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=C:/SYNES_ASSETS/playable/daily-2026-12-03/synes-server.mjs`
 - **ผลทดสอบ:** `npx vitest run` 1020/1020 · `npx tsc --noEmit -p .` ผ่าน · lifecycle 20/20 · ภาพ 844×390 16 ภาพ `docs/qa/des037/` (บอท + Edge headless) · Android: ยังไม่ได้ทดสอบ · iPhone: ยังไม่ได้ทดสอบ · PC: เฉพาะ Edge headless + บอท ยังไม่มีคนเล่นมือ
 - ค้าง: เจ้าของตอบ I1 · ทีม A ตรวจ slice 1 (16 ข้อ) · บรีฟไอคอน 14 ชิ้น · Soul slice 2 · DES-036 18 รันเล่นมือ + มือถือ · archive แชตรอบ 13 (Remote Control ยังต่ออยู่)
+
+## 2026-12-03 รอบ 14 ต่อ (PM): เจ้าของตอบ DES-037 I1 "ใช้เครื่องผมก่อน" → ADR-021
+- คลังเก็บถาวรใน PC เจ้าของ `C:/SYNES_ASSETS/vault-data` (journal.jsonl + secret.key ต้องอยู่คู่กัน ห้ามลบ) · server ยังฟัง 127.0.0.1 เท่านั้น · มือถือ/เครื่องอื่น/คนอื่น = ต้องขออนุมัติแยก
+- โค้ด (`2ef51b8`): ล็อก journal = "pid เวลา" ถือว่าเก่าเมื่อ process ไม่อยู่ หรือเขียนก่อนเปิดเครื่องรอบนี้ (ไฟดับแล้ว pid ซ้ำ) · ปิด journal เมื่อปิดหน้าต่าง server/Ctrl+C · หน้าคลัง/หน้าสรุปบอก "เก็บในเครื่องนี้ · ใช้เบราว์เซอร์เดิม"
+- บิลด์ส่วนตัว `daily-2026-12-03` สร้างใหม่จาก `2ef51b8` · `เล่น-ล่าสุด.cmd` = `SYNES_LOOT=file` + `SYNES_LOOT_DIR=C:SYNES_ASSETSault-data` + `SYNES_LOOT_PERSIST_OK=1` · ทดสอบแล้ว: ฆ่า process (จำลองเครื่องดับ) แล้วเปิดใหม่ ของ/รันค้างยังอยู่ ล็อกค้างถูกรับช่วง
+- ผลทดสอบ: vitest 1021/1021 · tsc ผ่าน · lifecycle 20/20 · Android/iPhone ยังไม่ได้ทดสอบ (มือถือเปิดคลังไม่ได้อยู่แล้วเพราะ 127.0.0.1)
+- ค้าง: ทีม A ตรวจ slice 1 (16 ข้อ) · ถามเจ้าของเรื่องให้มือถือ/เครื่องอื่นในบ้านเข้าคลัง · บรีฟไอคอน 14 ชิ้น · Soul slice 2 · DES-036 รันมือ + มือถือ · สำรอง vault-data (ยังไม่มีระบบสำรอง)
