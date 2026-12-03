@@ -750,6 +750,7 @@ body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A42
   body.hud3 #hud #hint { display: none; }
   body.hud3 #hud #banner { top: calc(var(--st) + 140 * var(--u)); max-width: calc(100vw - var(--sl) - var(--sr) - 24 * var(--u)); white-space: normal; text-align: center; }
   body.hud3 #hud #boss.show ~ #banner { top: calc(var(--st) + 194 * var(--u)); }
+  body.hud3 #hud #banner { font-size: max(14px, calc(16 * var(--u))); } body.hud3 #hud #banner.big { font-size: max(15px, calc(18 * var(--u))); }
   body.hud3 #hud #dps-mini { top: calc(var(--st) + 116 * var(--u)); }
   body.hud3 #hud #boss.show ~ #dps-mini { top: calc(var(--st) + 170 * var(--u)); }
   body.hud3 #loot-toast { left: 50%; transform: translateX(-50%); top: calc(var(--st) + 116 * var(--u)); }
@@ -770,6 +771,11 @@ body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A42
   body.hud3 #hud .act.ult .ico { width: 46%; height: 46%; margin-top: calc(-15 * var(--u)); }
   body.hud3 #hud .act.ult .mnum { bottom: calc(18 * var(--u)); }
   body.hud3 #hud .act.ult .meter { bottom: calc(10 * var(--u)); width: calc(50 * var(--u)); }
+  /* look B: its top-left plate is taller (5 px ink edge + 4 px drop), so the header rows start 8 px lower */
+  body.hud3:not(.skinP) #hud #boss { top: calc(var(--st) + 80 * var(--u)); height: calc(56 * var(--u)); }
+  body.hud3:not(.skinP) #hud #objective { top: calc(var(--st) + 80 * var(--u)); }
+  body.hud3:not(.skinP) #hud #boss.show ~ #objective { top: calc(var(--st) + 144 * var(--u)); }
+  body.hud3:not(.skinP) #hud #banner { top: calc(var(--st) + 150 * var(--u)); } body.hud3:not(.skinP) #hud #boss.show ~ #banner { top: calc(var(--st) + 214 * var(--u)); }
   /* result card: the two buttons share the narrow card */
   body.hud3 #victory .card { height: auto; max-height: 92vh; }
   body.hud3 #victory .vbtns { gap: calc(12 * var(--u)); }

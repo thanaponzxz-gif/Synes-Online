@@ -12,12 +12,10 @@ export const bossHpText = (hp: number, max: number): string => `${groupNum(hp)} 
 
 interface Stage { renderer: WebGLRenderer; scene: Scene; /** off-screen things back for this shot (view.ts, perf set A) */ uncull?(): void }
 const S = 96; // picture size in device px (drawn at 40 CSS px)
-/** ticks after the boss fight starts before the picture is taken (the boss has stepped out of its entrance) */
-const SHOT_AFTER = 20;
 
 export class HudPortrait {
   private hp: HTMLElement | null = null; private icon: HTMLElement | null = null; private cv: HTMLCanvasElement | null = null; private last = '';
-  private shotOf: World | null = null; private seen: World | null = null; private seenTick = 0;
+  private shotOf: World | null = null; private seen: World | null = null;
   constructor() {
     const boss = document.querySelector('#boss');
     if (!boss) return;
@@ -31,9 +29,9 @@ export class HudPortrait {
     if (!this.hp || !w.bossStarted) return;
     const t = bossHpText(w.boss.hp, w.boss.maxHp);
     if (t !== this.last) { this.last = t; this.hp.textContent = t; }
-    if (this.seen !== w) { this.seen = w; this.seenTick = w.tick; this.icon?.classList.remove('shot'); }
-    // once per run, only while the portrait bar shows the picture (landscape never pays for it)
-    if (stage && this.shotOf !== w && w.boss.alive && w.tick - this.seenTick >= SHOT_AFTER && (this.icon?.offsetWidth ?? 0) > 0) {
+    if (this.seen !== w) { this.seen = w; this.icon?.classList.remove('shot'); }
+    // once per run, after the boss's entrance, only while the portrait bar shows the picture (landscape never pays for it)
+    if (stage && this.shotOf !== w && w.boss.alive && w.boss.state !== 'intro' && (this.icon?.offsetWidth ?? 0) > 0) {
       this.shotOf = w;
       try { this.shoot(w, stage); } catch { /* keeps the crystal */ }
     }

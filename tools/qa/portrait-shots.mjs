@@ -1,5 +1,6 @@
 // Portrait play (owner 2026-12-04 "ทำรองรับจอแนวตั้ง"): shots + layout numbers of a static Seyrin build (SYNES_SEYRIN_PUBLIC=1).
 //   node tools/qa/portrait-shots.mjs <build dir> <out dir> land      -> 844x390 shots (looks A/B, Low/Medium, field/boss) for a before/after pixel diff
+//   node tools/qa/portrait-shots.mjs <build dir> <out dir> landhud   -> the same with the 3D canvas hidden (HUD only, exact compare)
 //   node tools/qa/portrait-shots.mjs <build dir> <out dir> portrait  -> 390x844, 430x932, 360x780 shots + layout.json (hit boxes, overlaps,
 //                                                                      player / boss on screen) + sheet-*.png beside the owner's mockup [mockup png]
 // Deterministic: offline, ?qafreeze, fixed seed, the sim stepped by __synesQA.stepTicks. Edge + SwiftShader, not a phone: sizes and
@@ -19,7 +20,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const report = {};
 
 /** one deterministic frame: field = Auto on for 3 s from the start; boss = start at the boss, idle until a warning is up (tick >= 60) */
-async function shot({ w, h, dpr, skin, q, scene, file, touch = true }) {
+async function shot({ w, h, dpr, skin, q, scene, file, touch = true, hudOnly = false }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: touch, hasTouch: touch });
   await ctx.addInitScript(() => { try { localStorage.setItem('synes.player', 'knight'); } catch {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
@@ -31,7 +32,10 @@ async function shot({ w, h, dpr, skin, q, scene, file, touch = true }) {
     const W = window.__synes.world, bt = W.level.boss?.trigger; if (bt) { W.player.x = bt.x; W.player.z = bt.z; }
     let t0 = -1; for (let i = 0; i < 160; i++) { window.__synesQA.stepTicks(3, false); if (W.bossStarted && t0 < 0) t0 = W.tick; if (t0 >= 0 && W.tick - t0 >= 75 && W.tele.length) break; } window.__synesQA.stepTicks(1); });
   await page.waitForTimeout(400); // images (skill art, portrait canvas) decoded
-  await page.evaluate(() => window.__synesQA.stepTicks(1));
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 }).catch(() => {});
+  await page.evaluate(async () => { await Promise.all([...document.images].map((i) => i.decode?.().catch(() => {}))); window.__synesQA.stepTicks(1); });
+  await page.waitForTimeout(100);
+  if (hudOnly) await page.addStyleTag({ content: '#game { visibility: hidden !important; } html, body { background: #000 !important; }' }); // the HUD alone, for an exact before/after
   await page.screenshot({ path: path.join(out, file) });
   const lay = await page.evaluate(() => {
     const R = (el) => { if (!el || getComputedStyle(el).display === 'none' || el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return null; const b = el.getBoundingClientRect(); return b.width ? { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) } : null; };
@@ -62,9 +66,10 @@ async function shot({ w, h, dpr, skin, q, scene, file, touch = true }) {
 }
 
 const only = process.env.SHOT_ONLY; const want = (f) => !only || f.includes(only);
-if (mode === 'land') {
+if (mode === 'land' || mode === 'landhud') { // landhud: the canvas hidden, so the HUD alone is compared (the 3D picture has its own diff)
+  const tag = mode === 'landhud' ? 'hud' : 'land';
   for (const skin of ['A', 'B']) for (const q of ['low', 'medium']) for (const scene of ['field', 'boss'])
-    if (want(`land-${skin}-${q}-${scene}.png`)) await shot({ w: 844, h: 390, dpr: 1, skin, q, scene, file: `land-${skin}-${q}-${scene}.png` });
+    if (want(`${tag}-${skin}-${q}-${scene}.png`)) await shot({ w: 844, h: 390, dpr: 1, skin, q, scene, file: `${tag}-${skin}-${q}-${scene}.png`, hudOnly: mode === 'landhud' });
 } else {
   const plan = [];
   for (const [w, h] of [[390, 844], [430, 932], [360, 780]]) for (const q of ['low', 'medium']) for (const scene of ['field', 'boss']) plan.push({ w, h, dpr: 2, skin: 'A', q, scene, file: `p${w}x${h}-A-${q}-${scene}.png` });
