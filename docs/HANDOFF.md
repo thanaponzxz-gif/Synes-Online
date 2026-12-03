@@ -962,3 +962,12 @@ npm install && npm test && npm run build && npm run server
 - บิลด์ส่วนตัว `daily-2026-12-03` สร้างใหม่จาก `2ef51b8` · `เล่น-ล่าสุด.cmd` = `SYNES_LOOT=file` + `SYNES_LOOT_DIR=C:/SYNES_ASSETS/vault-data` + `SYNES_LOOT_PERSIST_OK=1` · ทดสอบแล้ว: ฆ่า process (จำลองเครื่องดับ) แล้วเปิดใหม่ ของ/รันค้างยังอยู่ ล็อกค้างถูกรับช่วง
 - ผลทดสอบ: vitest 1021/1021 · tsc ผ่าน · lifecycle 20/20 · Android/iPhone ยังไม่ได้ทดสอบ (มือถือเปิดคลังไม่ได้อยู่แล้วเพราะ 127.0.0.1)
 - ค้าง: ทีม A ตรวจ slice 1 (16 ข้อ) · ถามเจ้าของเรื่องให้มือถือ/เครื่องอื่นในบ้านเข้าคลัง · บรีฟไอคอน 14 ชิ้น · Soul slice 2 · DES-036 รันมือ + มือถือ · สำรอง vault-data (ยังไม่มีระบบสำรอง)
+
+## 2026-12-03 รอบ 14 ต่อ 2 (PM): หน้าตา HUD A/B + look A ตามภาพดีไซน์ทีม A
+- เจ้าของ: เพิ่มโหมด UI ตามภาพ "A / PRISMATIC" ให้เลือก A/B ในตั้งค่า + รูปสกิลวาดตามอาชีพ (ไม่ใช่รูปเรขาคณิต) → ทีม B ทำต้นแบบเอง → เจ้าของ "ยังไม่เหมือน ถามดีไซเนอร์" → REQ-035 → เจ้าของ "ภาพนี้คือภาพที่ทีม A สร้างมา ทำตามให้เหมือน HR" → ปิด REQ-035 ไม่มี DES-038 · บทเรียนบันทึกแล้ว (ความจำ `owner-mockup-is-the-design`)
+- โค้ด: `95e5dbd` (ตัวเลือก + ต้นแบบ + เครื่องมือรูปสกิล) · `e2495bb` (look A ตามภาพ: วงทอง+เจม แถวสกิล ป้ายเลขกลม ULT เส้นโค้งฟ้า แถบเควสต์ ชื่อด่าน · รูปอัศวิน v02 จาก Codex)
+  - `src/ui/hudSkins.ts` ทะเบียนหน้าตา (เพิ่มแบบใหม่ = 1 รายการ + CSS) · `src/ui/hudPrismatic.ts` + `body.hud3.skinP` ใน style.css · ค่าเริ่มต้น A · `?skin=A|B`
+  - รูปสกิล: `public/assets/ui/skill/ui_skill_<อาชีพ>_<atk|s1|s2|s3|ult>_<v>.webp` + `ART_VERSION` ใน hudPrismatic (อัศวิน v02, อาชีพอื่น v01 ชั่วคราว) · นำเข้าภาพจาก inbox: `node tools/art/skill-icons/import.mjs assets/_inbox/ui_skill_<cls>_<k>_v02.png ...`
+  - สั่ง Codex วาด (บทบาท Asset Production): brief ตัวอย่าง `C:/Users/PC-01/AppData/Local/Temp/claude/s/665396275452/scratchpad/codex-knight-icons.txt` (เปลี่ยนชื่ออาชีพ/สกิล) · `codex exec -s workspace-write -C <worktree> -o <ผล> - < brief` ทีละอาชีพ
+- บิลด์ส่วนตัว `daily-2026-12-03` จาก `e2495bb` (คลังเก็บใน PC เจ้าของเหมือนเดิม) · vitest 1025/1025 · tsc ผ่าน · lifecycle 20/20 · Android/iPhone ยังไม่ได้ทดสอบ
+- ค้าง: เจ้าของดู look A อัศวิน → สั่ง Codex วาดอีก 5 อาชีพ (25 รูป) · ป้าย Lv. (ยังไม่มีระบบเลเวล) · ขวดยาแดงในภาพ → ใช้ฟ้าเขียว (สีสงวน) · เปิดคลังให้มือถือ (ยังไม่ได้อนุญาต)
