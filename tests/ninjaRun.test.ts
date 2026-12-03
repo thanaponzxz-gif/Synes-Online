@@ -147,6 +147,17 @@ describe('Auto rebuilt (DES-025)', () => {
     const z = ahead.player.z; ahead.tele = []; run(ahead, 10, quantize(0, 0, 0));
     expect(ahead.player.z).toBeLessThan(z - 1); // the ring is gone: it walks on at once
   });
+  it('a thornling still rushing counts as a danger line for Auto (DES-034 par.C, DES-036 par.B): its body ahead, not behind or beside', () => {
+    const w = field(), t = dummy(w, 'thornling', -3, -2); // at (-6, -12), rushing east
+    Object.assign(t, { state: 'rush', atk: 'rush', dx: 1, dz: 0, st: 0.3 }); // 4.2 m left + its body
+    const cov = (x: number, z: number) => (w.auto as unknown as { covered(w: NinjaWorld, x: number, z: number): boolean }).covered(w, x, z);
+    expect(cov(-3, -12)).toBe(true);
+    expect(cov(-1.5, -12.5)).toBe(true);
+    expect(cov(-3, -14)).toBe(false); // 2 m to the side: outside the 1.84 m band and the body
+    expect(cov(-8, -12)).toBe(false); // behind it
+    expect(cov(0, -12)).toBe(false); // past where the rush ends
+    t.state = 'recover'; expect(cov(-3, -12)).toBe(false);
+  });
   it('after a kill it goes on to the next target and never walks back to where it was switched on (DES-025 §9)', () => {
     const w = field(), b = dummy(w, 'puffcap', 0, -3, { hp: 20 }), c = dummy(w, 'puffcap', 0, -14);
     let back = 0, z = w.player.z, killed = -1;

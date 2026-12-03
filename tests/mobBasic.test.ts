@@ -87,3 +87,38 @@ describe('DES-034 common monsters', () => {
     expect(a.some((e) => e.t === 'mob-tell')).toBe(true);
   });
 });
+
+describe('DES-036 hit-stun', () => {
+  /** one puffcap, its basic attack; `hits` = [tick offset from its tell, action kind, combo step] dealt between steps */
+  function round(hits: [number, string, number][]) {
+    const { w, mobs } = crowd(3, 99, 1.2), a = mobs.find((m) => m.kind === 'puffcap')!;
+    for (const m of mobs) if (m !== a) { m.alive = false; m.state = 'dead'; }
+    a.hp = a.maxHp = 1000;
+    let t0 = -1, strike = -1, back = -1;
+    for (let i = 0; i < 240 && back < 0; i++) {
+      for (const e of w.step(quantize(0, 0, 0))) {
+        if (e.t === 'mob-tell' && e.id === a.id && t0 < 0) t0 = w.tick - 1;
+        if (e.t === 'mob-strike' && e.id === a.id && strike < 0) strike = w.tick - 1;
+      }
+      w.player.hp = w.player.maxHp;
+      if (t0 >= 0 && strike >= 0 && a.state === 'approach') back = w.tick - 1;
+      if (t0 >= 0) for (const [k, kind, step] of hits) if (w.tick - 1 === t0 + k)
+        (w as unknown as { deal(...x: unknown[]): void }).deal(900 + k, kind, 0, [a], 1, false, { stunGain: false, step }, w.tick);
+    }
+    return { strike: strike - t0, back: back - t0 };
+  }
+  it('combo step 3 or the knot in the rest adds 6 ticks once per round; step 1, a second hit or a hit in the tell add nothing', () => {
+    const B = M.puffcap.basic, S = M.hitStunTicks;
+    expect(S).toBe(6);
+    expect(round([])).toEqual({ strike: B.hit, back: B.end });
+    expect(round([[23, 'attack', 2]])).toEqual({ strike: B.hit, back: B.end + S });
+    expect(round([[23, 'resonant_knot', 0]])).toEqual({ strike: B.hit, back: B.end + S });
+    expect(round([[23, 'attack', 2], [30, 'attack', 2], [40, 'resonant_knot', 0]])).toEqual({ strike: B.hit, back: B.end + S });
+    expect(round([[23, 'attack', 0], [24, 'attack', 1], [25, 'spin_slash', 0]])).toEqual({ strike: B.hit, back: B.end });
+    expect(round([[5, 'attack', 2]])).toEqual({ strike: B.hit, back: B.end }); // never stretches or breaks the tell
+  });
+  it('both common monsters start with 72 HP (DES-036 par.B)', () => {
+    const w = createWorld(1, undefined, NINJA_RULESET);
+    for (const a of w.actors) if (a.kind === 'puffcap' || a.kind === 'thornling') expect(a.maxHp).toBe(72);
+  });
+});

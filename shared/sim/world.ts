@@ -44,7 +44,7 @@ export type SimEvent =
   | { t: 'skill-cancel'; slot: 1 | 2 | 3 }
   /** the player dodged while this attack was already telegraphed/active, i-frames ended, then the same attack hit */
   | { t: 'dodge-early'; x: number; z: number }
-  | { t: 'heal'; amount: number } | { t: 'interrupt'; id: number }
+  | { t: 'heal'; amount: number } | { t: 'interrupt'; id: number } | { t: 'mob-stun'; id: number; tick: number; ticks: number }
   | { t: 'player-down'; cause: DefeatCause } | { t: 'respawn'; at: string }
   /** Auto attack turned itself off: the player entered the boss area ('boss') or was defeated without keep-after-respawn ('down') */
   | { t: 'auto-off'; reason: 'boss' | 'down' }

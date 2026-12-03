@@ -117,13 +117,13 @@ export const NINJA_LEVEL: LevelDef = {
 
 export const NINJA_ENEMIES: EnemyTable = {
   "puffcap": {
-    "nameTh":"พัฟแคป","radius":0.55,"maxHp":40,"speed":2.2,"aggro":7,"attackRange":3.2,"recover":1,
+    "nameTh":"พัฟแคป","radius":0.55,"maxHp":72,"speed":2.2,"aggro":7,"attackRange":3.2,"recover":1,
     "attacks": {
       "hop": {"id":"hop","nameTh":"สปอร์กระโดด","shape":"circle","windup":1.2,"dmg":14,"r":1.7,"tipTh":"วงส้มคือจุดที่มันจะกระโดดลง ให้เดินออกนอกวงหรือกด ↯ ตอนวงใกล้เต็ม"},
     },
   },
   "thornling": {
-    "nameTh":"ธอร์นลิง","radius":0.5,"maxHp":55,"speed":3,"aggro":9,"attackRange":7,"recover":1.2,"rushSpeed":14,
+    "nameTh":"ธอร์นลิง","radius":0.5,"maxHp":72,"speed":3,"aggro":9,"attackRange":7,"recover":1.2,"rushSpeed":14,
     "attacks": {
       "rush": {"id":"rush","nameTh":"พุ่งหนาม","shape":"line","windup":0.9,"dmg":16,"r":7.5,"w":1.84,"tipTh":"แถบยาวคือแนวพุ่งชน ให้ก้าวออกด้านข้าง ไม่ใช่ถอยหลัง"},
     },

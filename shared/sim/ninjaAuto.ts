@@ -17,7 +17,8 @@ import { NINJA, TICK } from '../data/tuning.ts';
 import { BTN, quantize, type TickInput } from './input.ts';
 import { norm, dist, dist2 } from './math.ts';
 import { AutoState, zonesAt } from './auto.ts';
-import type { World, Actor } from './world.ts';
+import type { World, Actor, Telegraph } from './world.ts';
+import { NINJA_ENEMIES } from '../data/ninjaStage.ts';
 import type { NinjaWorld } from './ninjaWorld.ts';
 
 const N = NINJA, A = N.auto;
@@ -167,7 +168,18 @@ export class NinjaAuto extends AutoState {
 
   // ---------------------------------------------------------------- one tick
   private idle(): TickInput { this.lastB = 0; return quantize(0, 0, 0); }
-  private covered(w: World, x: number, z: number): boolean { const pr = w.player.r; return w.tele.some((t) => w.insideTele(t, x, z, pr)); }
+  private covered(w: World, x: number, z: number): boolean { const pr = w.player.r; return w.tele.some((t) => w.insideTele(t, x, z, pr)) || this.rushing(w, x, z, pr); }
+  /** DES-034 par.C (DES-036 par.B): a thornling still rushing keeps the rest of its line as a danger area, although its ring ended when
+   *  the rush began: from where it is now, along its locked direction, for the distance it has left plus its body, as wide as the band */
+  private rushing(w: World, x: number, z: number, pad: number): boolean {
+    const T = NINJA_ENEMIES.thornling, sp = T.rushSpeed ?? 0, bw = T.attacks.rush?.w ?? 0;
+    for (const a of w.actors) {
+      if (!a.alive || a.kind !== 'thornling' || a.state !== 'rush') continue;
+      const line = { shape: 'line', x: a.x, z: a.z, dx: a.dx, dz: a.dz, r: Math.max(0, a.st) * sp + a.r, w: bw } as Telegraph;
+      if (w.insideTele(line, x, z, pad)) return true;
+    }
+    return false;
+  }
 
   /** one step along the route; null = the route is broken (replan) */
   private step(w: World): TickInput | null {

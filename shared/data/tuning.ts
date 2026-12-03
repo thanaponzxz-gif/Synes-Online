@@ -136,6 +136,8 @@ export const NINJA = {
   knightPull: { range: 4, cosHalf: 0.5, from: 1, to: 7, stepM: 0.25, maxM: 1.5, stopM: 1.6 },
   mob: {
     gapTicks: 18, ringCap: 2,
+    /** DES-036 par.B (DES-032 stage 2): combo step 3 or the knot landing on a common monster in its rest adds this many ticks of rest, once per attack round */
+    hitStunTicks: 6,
     puffcap: { startR: 1.6, skillPct: 20, basic: { id: 'cap_bash', nameTh: 'กระแทกหมวก', hit: 21, end: 46, dmg: 6, r: 1.6, cosHalf: 0.5, tipTh: 'ท่านี้ไม่มีวง ดูตอนมันย่อตัวและขีดคู่เหนือหัว แล้วเดินออกด้านข้างหรือกด ↯' } },
     thornling: { startR: 1.8, skillPct: 25, basic: { id: 'thorn_swipe', nameTh: 'ปัดหนาม', hit: 24, end: 52, dmg: 8, r: 1.8, cosHalf: 0.70710678, tipTh: 'ท่านี้ไม่มีวง ดูตอนมันเอนหลังและขีดคู่เหนือหัว แล้วเดินออกด้านข้างหรือกด ↯' } },
   },

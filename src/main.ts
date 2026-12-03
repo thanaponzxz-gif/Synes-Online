@@ -276,7 +276,7 @@ async function newRun() {
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
   // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures
-  const dense = Q.has('dense') ? +Q.get('dense')! : NINJA_OK && ruleset === NINJA_RULESET ? 2 : 0;
+  const dense = Q.has('dense') ? +Q.get('dense')! : 0; // DES-036 par.A: the 6 base enemies are the stage; ?dense=N stays a test mode
   if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(w, dense);
   if (!ticket && (dense > 0 || (NINJA_OK && isNinja(ruleset)))) {
     if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib(undefined, Q.get('kkmon') !== '0')) ? lib.makeMonlib : null; } // ?monlib=0 = the current models

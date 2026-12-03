@@ -296,11 +296,14 @@ export class NinjaWorld extends World {
   /** DES-034: the earliest tick the next common attack may start, and the start tick of each running basic attack */
   protected mobNext = 0;
   protected mobT0 = new Map<number, number>();
+  /** DES-036 par.B: the extra rest ticks this attack round already got from a hit-stun (one per round) */
+  protected mobStun = new Map<number, number>();
   /** DES-034: walk in to `startR`, then one attack round: the ringed skill by chance (while fewer than `ringCap` common rings
    *  are up), else the ring-less basic attack. The skill itself (tell, hop / rush, rest) is World's own code. */
   protected common(a: Actor, kind: 'puffcap' | 'thornling', now: number) {
     const D = this.E[kind], M = N.mob[kind], B = M.basic, p = this.player;
     if (a.state === 'idle') { this.aggroCheck(a, D.aggro); return; }
+    if (a.state !== 'recover') this.mobStun.delete(a.id); // a new round may be hit-stunned again
     if (a.atk === 'basic' && (a.state === 'windup' || a.state === 'recover')) {
       const t0 = this.mobT0.get(a.id);
       if (t0 === undefined) { a.atk = ''; a.state = 'approach'; return; }
@@ -314,7 +317,7 @@ export class NinjaWorld extends World {
           this.events.push({ t: 'mob-strike', id: a.id });
           a.state = 'recover'; a.st = (B.end - k) * TICK; this.hint('counter');
         }
-      } else { a.st -= TICK; if (k >= B.end || a.st <= 0) { a.state = 'approach'; a.atk = ''; this.mobT0.delete(a.id); } } // an interrupt shortens the rest (World.interrupt)
+      } else { a.st -= TICK; if (k >= B.end + (this.mobStun.get(a.id) ?? 0) || a.st <= 0) { a.state = 'approach'; a.atk = ''; this.mobT0.delete(a.id); } } // an interrupt shortens the rest (World.interrupt)
       return;
     }
     if (a.state !== 'approach') { if (kind === 'puffcap') this.puffcap(a); else this.thornling(a); return; }
@@ -486,12 +489,17 @@ export class NinjaWorld extends World {
       return { e, stunned, markHit, amount, crit: counter || boss > 1 };
     });
     if (counter) ns.counterUntil = 0;
+    const stunner = kind === 'resonant_knot' || (kind === 'attack' && (gain as { step?: number } | null)?.step === 2); // DES-036 par.B
     const eaten = plan.find((h) => h.markHit);
     if (eaten) { ns.mark = null; this.events.push({ t: 'mark-consume', target: eaten.e.id, tick: now, actionId }); }
     for (const h of plan) {
       const e = h.e;
       e.hp -= h.amount; e.flinch = 0.15;
       this.stats.hitsLanded++;
+      if (stunner && e.hp > 0 && e.kind !== 'prismback' && e.state === 'recover' && !this.mobStun.has(e.id)) {
+        this.mobStun.set(e.id, N.mob.hitStunTicks); e.st += N.mob.hitStunTicks * TICK; // DES-036 par.B: rest only, never a tell
+        this.events.push({ t: 'mob-stun', id: e.id, tick: now, ticks: N.mob.hitStunTicks });
+      }
       if (!e.active && e.kind !== 'prismback') { e.active = true; if (e.state === 'idle') { e.state = 'approach'; e.st = 0; } }
       this.events.push({ t: 'hit', target: e.id, amount: h.amount, x: e.x, z: e.z, crit: h.crit, byPlayer: true,
         sourceActionId: actionId, sourceActionKind: kind, pulseIndex: idx, counterApplied: counter, targetStunnedAtHit: h.stunned, markConsumed: h.markHit });
@@ -607,7 +615,7 @@ export class NinjaWorld extends World {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
     for (const f of this.ns.fields.slice()) this.removeField(f, 'respawn', this.tick);
     super.respawn();
-    this.mobNext = 0; this.mobT0.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
+    this.mobNext = 0; this.mobT0.clear(); this.mobStun.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
     Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], needleAt: freshNeedles(), lastStep: -1, chainUntil: 0, bufAttack: -1e9 });
     this.setMeter(0);
   }

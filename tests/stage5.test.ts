@@ -52,7 +52,7 @@ describe('stage 5 graybox ruleset', () => {
     const { w, minX, maxX } = botRun(1);
     expect(w.victory).toBe(true);
     expect(minX).toBeLessThan(-11); // it really went through the west ford
-    expect(maxX).toBeLessThan(6);
+    expect(maxX).toBeLessThan(11); // never across the east crossing (x > 11); a longer fight (DES-036 HP 72) may chase a little east
   });
   it('the east fork across the narrow crossing also reaches the boss and wins', () => {
     const { w, minX, maxX } = botRun(3, 'normal', STAGE5_ROUTE_EAST);
