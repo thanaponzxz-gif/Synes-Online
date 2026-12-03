@@ -2,6 +2,15 @@
   "class": "knight",
   "view": "844x390 CSS @ DPR 3 (Edge + SwiftShader)",
   "errors": [],
+  "buttonCssPx": {
+    "#btn-attack": 104,
+    "#btn-skill": 60,
+    "#btn-skill2": 60,
+    "#btn-skill3": 60,
+    "#btn-ult": 66,
+    "#btn-dodge": 62,
+    "#btn-potion": 58
+  },
   "art": [
     {
       "slot": "atk",
@@ -9,13 +18,25 @@
         "sat": 0.42,
         "val": 0.42,
         "hue": 195,
-        "bright": 0.24
+        "bright": 0.24,
+        "bg": {
+          "share": 0.69,
+          "sat": 0.44,
+          "val": 0.27,
+          "hue": 165
+        }
       },
       "ours": {
-        "sat": 0.87,
-        "val": 0.28,
+        "sat": 0.88,
+        "val": 0.35,
         "hue": 195,
-        "bright": 0.17
+        "bright": 0.18,
+        "bg": {
+          "share": 0.78,
+          "sat": 0.98,
+          "val": 0.23,
+          "hue": 195
+        }
       }
     },
     {
@@ -24,13 +45,25 @@
         "sat": 0.66,
         "val": 0.54,
         "hue": 285,
-        "bright": 0.33
+        "bright": 0.33,
+        "bg": {
+          "share": 0.51,
+          "sat": 0.8,
+          "val": 0.32,
+          "hue": 285
+        }
       },
       "ours": {
-        "sat": 0.76,
-        "val": 0.35,
+        "sat": 0.77,
+        "val": 0.47,
         "hue": 285,
-        "bright": 0.22
+        "bright": 0.32,
+        "bg": {
+          "share": 0.59,
+          "sat": 0.91,
+          "val": 0.24,
+          "hue": 285
+        }
       }
     },
     {
@@ -39,13 +72,25 @@
         "sat": 0.76,
         "val": 0.68,
         "hue": 195,
-        "bright": 0.56
+        "bright": 0.56,
+        "bg": {
+          "share": 0.27,
+          "sat": 0.9,
+          "val": 0.34,
+          "hue": 195
+        }
       },
       "ours": {
-        "sat": 0.8,
-        "val": 0.49,
-        "hue": 195,
-        "bright": 0.37
+        "sat": 0.85,
+        "val": 0.38,
+        "hue": 225,
+        "bright": 0.21,
+        "bg": {
+          "share": 0.71,
+          "sat": 0.97,
+          "val": 0.22,
+          "hue": 225
+        }
       }
     },
     {
@@ -54,13 +99,25 @@
         "sat": 0.65,
         "val": 0.56,
         "hue": 15,
-        "bright": 0.39
+        "bright": 0.39,
+        "bg": {
+          "share": 0.46,
+          "sat": 0.6,
+          "val": 0.28,
+          "hue": 15
+        }
       },
       "ours": {
-        "sat": 0.66,
+        "sat": 0.87,
         "val": 0.3,
         "hue": 45,
-        "bright": 0.15
+        "bright": 0.13,
+        "bg": {
+          "share": 0.81,
+          "sat": 0.91,
+          "val": 0.21,
+          "hue": 45
+        }
       }
     },
     {
@@ -69,13 +126,25 @@
         "sat": 0.68,
         "val": 0.67,
         "hue": 315,
-        "bright": 0.53
+        "bright": 0.53,
+        "bg": {
+          "share": 0.32,
+          "sat": 0.92,
+          "val": 0.34,
+          "hue": 315
+        }
       },
       "ours": {
-        "sat": 0.74,
-        "val": 0.43,
+        "sat": 0.73,
+        "val": 0.53,
         "hue": 315,
-        "bright": 0.32
+        "bright": 0.42,
+        "bg": {
+          "share": 0.46,
+          "sat": 0.91,
+          "val": 0.25,
+          "hue": 315
+        }
       }
     }
   ],
@@ -84,10 +153,10 @@
     "ours": 30
   },
   "ourFiles": [
-    "ui_skill_knight_atk_v03.webp",
-    "ui_skill_knight_s1_v03.webp",
-    "ui_skill_knight_s2_v03.webp",
-    "ui_skill_knight_s3_v03.webp",
-    "ui_skill_knight_ult_v03.webp"
+    "ui_skill_knight_atk_v04.webp",
+    "ui_skill_knight_s1_v04.webp",
+    "ui_skill_knight_s2_v04.webp",
+    "ui_skill_knight_s3_v04.webp",
+    "ui_skill_knight_ult_v04.webp"
   ]
 }

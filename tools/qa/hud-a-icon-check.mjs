@@ -35,6 +35,7 @@ await game.waitForFunction(() => window.__synes?.state === 'playing', null, { ti
 await game.evaluate(() => { window.__synesQA.stepTicks(30); window.__synes.world.ns.meter = 100; window.__synesQA.stepTicks(1); });
 await game.waitForTimeout(500);
 const ourRow = await game.screenshot({ clip: ROW }), ourRight = await game.screenshot({ clip: RIGHT });
+const buttons = await game.evaluate(() => Object.fromEntries(['#btn-attack', '#btn-skill', '#btn-skill2', '#btn-skill3', '#btn-ult', '#btn-dodge', '#btn-potion'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [q, Math.round(r.width)]; })));
 
 // 3 + 4. sheet and numbers (art discs: the design's circles cut from the image, ours = the shipped webp files)
 const ART = ['atk', 's1', 's2', 's3', 'ult'];
@@ -46,15 +47,17 @@ const result = await sheet.evaluate(async ({ refSrc, refCircles, ourSrcs, rows }
   const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
   const stats = (img, sx, sy, sd) => {
     const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.drawImage(img, sx, sy, sd, sd, 0, 0, S, S);
-    const d = g.getImageData(0, 0, S, S).data; let n = 0, sat = 0, val = 0, bright = 0; const hist = new Array(12).fill(0);
+    const d = g.getImageData(0, 0, S, S).data; let n = 0, sat = 0, val = 0, bright = 0, bn = 0, bs = 0, bv = 0; const hist = new Array(12).fill(0), bh = new Array(12).fill(0);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       if ((x - S / 2) ** 2 + (y - S / 2) ** 2 > (S * 0.46) ** 2) continue;
       const i = (y * S + x) * 4, r = d[i] / 255, gg = d[i + 1] / 255, bb = d[i + 2] / 255, mx = Math.max(r, gg, bb), mn = Math.min(r, gg, bb), s = mx ? (mx - mn) / mx : 0;
       let h = 0; if (mx !== mn) { h = mx === r ? ((gg - bb) / (mx - mn)) % 6 : mx === gg ? (bb - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4; h = (h * 60 + 360) % 360; }
       n++; sat += s; val += mx; if (mx > 0.6) bright++; hist[Math.floor(h / 30)] += s * mx;
+      if (mx < 0.45) { bn++; bs += s; bv += mx; bh[Math.floor(h / 30)] += s; } // the dark area around the subject: its tint
     }
-    const top = hist.indexOf(Math.max(...hist));
-    return { sat: +(sat / n).toFixed(2), val: +(val / n).toFixed(2), hue: top * 30 + 15, bright: +(bright / n).toFixed(2) };
+    const top = hist.indexOf(Math.max(...hist)), btop = bh.indexOf(Math.max(...bh));
+    return { sat: +(sat / n).toFixed(2), val: +(val / n).toFixed(2), hue: top * 30 + 15, bright: +(bright / n).toFixed(2),
+      bg: { share: +(bn / n).toFixed(2), sat: +(bs / Math.max(1, bn)).toFixed(2), val: +(bv / Math.max(1, bn)).toFixed(2), hue: btop * 30 + 15 } };
   };
   const ref = await load(refSrc);
   const refStats = refCircles.map(([x, y, d]) => stats(ref, x - d / 2, y - d / 2, d));
@@ -73,7 +76,7 @@ const result = await sheet.evaluate(async ({ refSrc, refCircles, ourSrcs, rows }
   return { refStats, ourStats, refSpread: spread(refStats), ourSpread: spread(ourStats), png: c.toDataURL('image/png') };
 }, { refSrc: 'data:image/webp;base64,' + fs.readFileSync(refImg).toString('base64'), refCircles, ourSrcs: ourFiles.map((f) => 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64')), rows: [refRow, refRight, ourRow, ourRight].map((b) => 'data:image/png;base64,' + b64(b)) });
 fs.writeFileSync(path.join(out, `icon-check-${cls}.png`), Buffer.from(result.png.split(',')[1], 'base64'));
-const report = { class: cls, view: '844x390 CSS @ DPR 3 (Edge + SwiftShader)', errors, art: ART.map((k, i) => ({ slot: k, design: result.refStats[i], ours: result.ourStats[i] })), hueSpreadMinDeg: { design: result.refSpread, ours: result.ourSpread }, ourFiles: ourFiles.map((f) => path.basename(f)) };
+const report = { class: cls, view: '844x390 CSS @ DPR 3 (Edge + SwiftShader)', errors, buttonCssPx: buttons, art: ART.map((k, i) => ({ slot: k, design: result.refStats[i], ours: result.ourStats[i] })), hueSpreadMinDeg: { design: result.refSpread, ours: result.ourSpread }, ourFiles: ourFiles.map((f) => path.basename(f)) };
 fs.writeFileSync(path.join(out, `icon-check-${cls}.json`), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 1));
 await browser.close(); srv.close();

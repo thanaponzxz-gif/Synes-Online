@@ -9,7 +9,7 @@ const SLOTS: [sel: string, key: string][] = [['#btn-attack', 'atk'], ['#btn-skil
 const CLASSES = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded'] as const;
 const METER_MAX = 100; // NINJA.meter.max (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 /** which art version each class uses: v01 = team B composites (CC0 sprites + KayKit weapons), v02 = Codex painted to match the design */
-export const ART_VERSION: Readonly<Record<string, string>> = { knight: 'v03', barbarian: 'v01', mage: 'v01', ranger: 'v01', rogue: 'v01', rogue_hooded: 'v01' };
+export const ART_VERSION: Readonly<Record<string, string>> = { knight: 'v04', barbarian: 'v01', mage: 'v01', ranger: 'v01', rogue: 'v01', rogue_hooded: 'v01' };
 export const skillIconUrl = (cls: string, key: string, base = '/'): string => {
   const c = (CLASSES as readonly string[]).includes(cls) ? cls : 'knight';
   return key === 'dodge' || key === 'potion' ? `${base}assets/ui/skill/ui_skill_${key}_v01.webp` : `${base}assets/ui/skill/ui_skill_${c}_${key}_${ART_VERSION[c] ?? 'v01'}.webp`;
