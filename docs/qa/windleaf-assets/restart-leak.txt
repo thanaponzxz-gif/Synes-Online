@@ -1,0 +1,6 @@
+round 0 {"geometries":72,"textures":46,"programs":46}
+round 1 {"geometries":77,"textures":68,"programs":50}
+round 2 {"geometries":77,"textures":68,"programs":50}
+round 3 {"geometries":77,"textures":68,"programs":50}
+round 4 {"geometries":77,"textures":68,"programs":50}
+PASS: stable after round 1

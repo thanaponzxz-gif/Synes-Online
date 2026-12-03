@@ -1,0 +1,167 @@
+{
+ "build": "build-new",
+ "stage": "2",
+ "note": "Edge + SwiftShader 844x390 DPR1; diff = pixels with any channel off by more than 8",
+ "tiers": {
+  "low": {
+   "errors": [],
+   "envProf": {
+    "paint": 8.799999997019768,
+    "spots": 2.100000001490116,
+    "strokes": 3.3000000044703484,
+    "pathfill": 4.100000001490116,
+    "blotchRuts": 4.600000001490116,
+    "pebbles": 5.300000004470348,
+    "creep": 6.5,
+    "paintInBuild": 8.799999997019768,
+    "hudDrop": 15,
+    "hudMs": 2.1999999955296516,
+    "scatter": 64.5,
+    "bake": 1.2000000029802322,
+    "grass": 0,
+    "tufts": 0,
+    "flowers": 0,
+    "firstRender": 2318.5999999940395,
+    "buildMs": 83
+   },
+   "spots": {
+    "camp": {
+     "calls": 33,
+     "tris": 53596,
+     "cmpCalls": 33,
+     "cmpTris": 53596,
+     "pixelsChanged": 0
+    },
+    "creekA": {
+     "calls": 36,
+     "tris": 65460,
+     "cmpCalls": 36,
+     "cmpTris": 65460,
+     "pixelsChanged": 0
+    },
+    "creekB": {
+     "calls": 61,
+     "tris": 99270,
+     "cmpCalls": 61,
+     "cmpTris": 99270,
+     "pixelsChanged": 0
+    },
+    "clearing": {
+     "calls": 56,
+     "tris": 85264,
+     "cmpCalls": 56,
+     "cmpTris": 85264,
+     "pixelsChanged": 0
+    },
+    "grove": {
+     "calls": 53,
+     "tris": 76854,
+     "cmpCalls": 53,
+     "cmpTris": 76854,
+     "pixelsChanged": 1
+    },
+    "hollow": {
+     "calls": 63,
+     "tris": 88300,
+     "cmpCalls": 63,
+     "cmpTris": 88300,
+     "pixelsChanged": 0
+    },
+    "bridge": {
+     "calls": 45,
+     "tris": 73006,
+     "cmpCalls": 45,
+     "cmpTris": 73006,
+     "pixelsChanged": 0
+    },
+    "arena": {
+     "calls": 40,
+     "tris": 59119,
+     "cmpCalls": 40,
+     "cmpTris": 59119,
+     "pixelsChanged": 15843
+    }
+   }
+  },
+  "medium": {
+   "errors": [],
+   "envProf": {
+    "paint": 21.100000001490116,
+    "spots": 4.300000004470348,
+    "strokes": 8.900000005960464,
+    "pathfill": 9.900000005960464,
+    "blotchRuts": 11,
+    "pebbles": 14.300000004470348,
+    "creep": 18.200000002980232,
+    "paintInBuild": 21.100000001490116,
+    "hudDrop": 24,
+    "hudMs": 2.399999998509884,
+    "scatter": 1333.6000000014901,
+    "bake": 0.10000000149011612,
+    "grass": 0,
+    "tufts": 0,
+    "flowers": 0,
+    "firstRender": 733.1000000014901,
+    "buildMs": 1353
+   },
+   "spots": {
+    "camp": {
+     "calls": 69,
+     "tris": 111971,
+     "cmpCalls": 69,
+     "cmpTris": 111971,
+     "pixelsChanged": 1
+    },
+    "creekA": {
+     "calls": 75,
+     "tris": 136623,
+     "cmpCalls": 75,
+     "cmpTris": 136623,
+     "pixelsChanged": 1
+    },
+    "creekB": {
+     "calls": 106,
+     "tris": 199377,
+     "cmpCalls": 106,
+     "cmpTris": 199377,
+     "pixelsChanged": 0
+    },
+    "clearing": {
+     "calls": 96,
+     "tris": 169553,
+     "cmpCalls": 96,
+     "cmpTris": 169553,
+     "pixelsChanged": 0
+    },
+    "grove": {
+     "calls": 92,
+     "tris": 151905,
+     "cmpCalls": 92,
+     "cmpTris": 151905,
+     "pixelsChanged": 1
+    },
+    "hollow": {
+     "calls": 102,
+     "tris": 174977,
+     "cmpCalls": 102,
+     "cmpTris": 174977,
+     "pixelsChanged": 0
+    },
+    "bridge": {
+     "calls": 86,
+     "tris": 144352,
+     "cmpCalls": 86,
+     "cmpTris": 144352,
+     "pixelsChanged": 21908
+    },
+    "arena": {
+     "calls": 78,
+     "tris": 116814,
+     "cmpCalls": 78,
+     "cmpTris": 116814,
+     "pixelsChanged": 0
+    }
+   }
+  }
+ }
+}
