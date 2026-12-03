@@ -34,6 +34,8 @@ export const FOREST = {
   water: { deep: 0x1e86b8, shallow: 0x6fe0e8, op: [0.82, 0.55] as [number, number] },
   /** warm sun flecks on the ground under the canopy edge */
   fleck: 0xfff0b8,
+  /** forest floor multiply (0..1 rgb) at full depth under the woods */
+  floor: [0.5, 0.66, 0.6],
 } as const;
 
 // model set (file names in forest_v1); kinds group them for placement
@@ -101,7 +103,7 @@ function trail(id: string, pts: [number, number][], r: number, sub = 4): Shape[]
 export function forestPaths(L: LevelDef): Shape[] {
   const keep = L.paths.filter((s) => s.id !== 'camp' && s.id !== 'trailA');
   return [
-    { id: 'plaza', type: 'circle', x: 0.2, z: 0.6, r: 4.3 }, { id: 'plaza2', type: 'circle', x: -1.6, z: -1.6, r: 3.0 },
+    { id: 'plaza', type: 'circle', x: 0.6, z: 0.9, r: 3.3 }, { id: 'plaza2', type: 'circle', x: -0.8, z: -1.4, r: 2.4 },
     ...trail('trail', [[0.2, -2.5], [-0.8, -7], [0.4, -11], [2.6, -14.5], [3.6, -18.5], [2.2, -22.5], [2.6, -26.5], [3, -30.5]], FOREST.trailR),
     ...trail('branch', [[2.2, -22], [-2, -24.4], [-6.5, -26.4], [-10, -28.2]], FOREST.branchR),
     ...keep,
@@ -204,7 +206,7 @@ export function buildForest(o: {
     const x = -28 + rnd() * 56, z = zc + rnd() * (15 - zc), d = field(x, z);
     if (d < 0.8 || d > 3.5 || inWater(x, z, 0.8) || nearSolid(x, z, 1.2)) continue;
     const n = 2 + Math.floor(rnd() * 3);
-    for (let j = 0; j < n; j++) { const k = pick(['rock_a', 'rock_b', 'rock_c', 'rock_k']), ox = (rnd() - 0.5) * 1.6, oz = (rnd() - 0.5) * 1.6; if (field(x + ox, z + oz) > 0.6) add(k, x + ox, z + oz, (j ? 0.5 : 0.9) + rnd() * 0.6); }
+    for (let j = 0; j < n; j++) { const k = pick(['rock_a', 'rock_b', 'rock_c', 'rock_k']), ox = (rnd() - 0.5) * 1.6, oz = (rnd() - 0.5) * 1.6; if (field(x + ox, z + oz) > 0.6) add(k, x + ox, z + oz, (j ? 0.5 : 1.1) + rnd() * (j ? 0.6 : 0.7)); }
   }
 
   // ---- instanced meshes: one per model part
@@ -224,7 +226,7 @@ export function buildForest(o: {
       if (!mat) { mat = patchLook(o.fade(part.material), part.look, uT); matCache.set(key, mat); }
       const im = new InstancedMesh(part.geometry, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, M.multiplyMatrices(m, part.matrix)));
-      mats.forEach((_, i) => im.setColorAt(i, tint(part.look, i + k.length * 31, C)));
+      mats.forEach((_, i) => im.setColorAt(i, tint(part.look, i + k.length * 31, C, k.startsWith("fl_"))));
       im.castShadow = !!kind; im.receiveShadow = true; im.name = `forest_${k}`;
       im.computeBoundingSphere();
       group.add(im);
@@ -238,11 +240,12 @@ export function buildForest(o: {
 }
 
 /** per-instance value / hue variation (white = unchanged) */
-function tint(look: Look, i: number, out: Color) {
+function tint(look: Look, i: number, out: Color, flower = false) {
   const r = prng(i * 2654435761 + 7);
   if (look === 'leaf' || look === 'pine' || look === 'bark') { const v = 0.86 + r() * 0.24, h = r(); return out.setRGB(v * (0.94 + h * 0.1), v, v * (0.92 + (1 - h) * 0.12)); }
   if (look === 'rock') { const v = 0.85 + r() * 0.3; return out.setRGB(v, v, v * (1 + r() * 0.06)); }
-  const v = 0.9 + r() * 0.2; return out.setRGB(v, v, v);
+  const v = flower ? 1.08 + r() * 0.28 : 0.9 + r() * 0.2; // flowers a little brighter than their texture (instance colour may pass 1)
+  return out.setRGB(v, v, v);
 }
 
 const V3 = (v: readonly number[]) => ({ value: new Vector3(v[0], v[1], v[2]) });
@@ -296,6 +299,20 @@ interface Paint { g: CanvasRenderingContext2D; U: (x: number) => number; V: (z: 
 export function paintForestGround(c: Paint, casters: Caster[], L: LevelDef, field: Sdf, seed: number) {
   const { g, U, V, sx } = c, rnd = prng(seed * 1931 + 5);
   g.save();
+  // forest floor: a cool, darker green under the woods (multiply), so the sunny meadow and the trail read as a lit clearing
+  {
+    const x0 = -34, x1 = 34, z0 = FOREST.zCut - 2, z1 = 16, res = 2; // 2 px per m, smoothed when drawn
+    const mw = (x1 - x0) * res, mh = (z1 - z0) * res, cv = document.createElement('canvas'); cv.width = mw; cv.height = mh;
+    const mg = cv.getContext('2d')!, img = mg.createImageData(mw, mh), [sr, sg, sb] = FOREST.floor;
+    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+      const x = x0 + (i + 0.5) / res, z = z0 + (j + 0.5) / res, d = field(x, z);
+      const a = (0.2 + 0.8 * Math.min(1, Math.max(0, (d - 0.3) / 3.2))) * Math.min(1, Math.max(0, (z - z0) / 3)) * (0.7 + 0.3 * nz(x, z, 2.5)), o = (j * mw + i) * 4; // 0.2 on the meadow: a deeper green than the lime base
+      img.data[o] = 255 * (1 - a * (1 - sr)); img.data[o + 1] = 255 * (1 - a * (1 - sg)); img.data[o + 2] = 255 * (1 - a * (1 - sb)); img.data[o + 3] = 255;
+    }
+    mg.putImageData(img, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true;
+    g.drawImage(cv, U(x0), V(z0), U(x1) - U(x0), V(z1) - V(z0));
+  }
   g.globalCompositeOperation = 'soft-light';
   for (const k of casters) {
     if (k.kind !== 'tree') continue;
