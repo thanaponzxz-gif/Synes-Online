@@ -213,23 +213,23 @@ export function sprinkleRate(kind: SprinkleKind, t: BedTargets, calm: boolean): 
   return kind === 'creak' ? base * (0.5 + t.iceNear) : base;
 }
 
-/** one bird: 2-5 quick notes high up (2.4-4.6 kHz) with a small warble */
+/** one bird: 2-5 quick notes high up (2.4-4.6 kHz), each gliding the same way, with a small warble: one tap voice (2 sources) */
 export function birdPlan(rnd: () => number, level = 1): LVoice[] {
-  const n = 2 + Math.floor(rnd() * 4), base = lerp(2400, 4200, rnd()), up = rnd() < 0.5, out: LVoice[] = []; let t = 0;
+  const n = 2 + Math.floor(rnd() * 4), base = lerp(2400, 4200, rnd()), glide = rnd() < 0.5 ? lerp(1.1, 1.35, rnd()) : lerp(0.75, 0.9, rnd()), taps: Tap[] = []; let t = 0;
   for (let i = 0; i < n; i++) {
-    const f = base * lerp(0.92, 1.12, rnd()), d = lerp(0.045, 0.09, rnd());
-    out.push(osc('sustain', t, d, f, 0.045 * level * lerp(0.75, 1, rnd()), { f2: f * (up ? lerp(1.1, 1.35, rnd()) : lerp(0.75, 0.9, rnd())), fmR: 0.012, fmD: 0.06, atk: 0.008, pri: 0 }));
+    const d = lerp(0.045, 0.09, rnd());
+    taps.push({ t, d, v: 0.045 * level * lerp(0.75, 1, rnd()), f: base * lerp(0.92, 1.12, rnd()) });
     t += d + lerp(0.03, 0.11, rnd());
   }
-  return out;
+  return [osc('sustain', 0, planLengthOf(taps), base, 1, { f2: base * glide, fmR: 0.012, fmD: 0.06, pri: 0, taps })];
 }
-/** soft crystal chimes (the lumen song): 1-3 notes of a C-major pentatonic, two octaves up, with a faint octave partial */
+/** soft crystal chimes (the lumen song): 1-3 notes of a C-major pentatonic, two octaves up, a faint FM shimmer on each */
 export const CHIME_HZ = [1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093, 2349.32] as const;
 export function chimePlan(rnd: () => number, level = 1): LVoice[] {
   const n = 1 + Math.floor(rnd() * 3), out: LVoice[] = []; let t = 0;
   for (let i = 0; i < n; i++) {
     const f = CHIME_HZ[Math.floor(rnd() * CHIME_HZ.length)], d = lerp(1.1, 1.7, rnd());
-    out.push(osc('sustain', t, d, f, 0.03 * level, { fmR: 3.01, fmD: 0.12, atk: 0.004, pri: 0 }), osc('sustain', t, d * 0.45, f * 2.005, 0.01 * level, { atk: 0.003, pri: 0 }));
+    out.push(osc('sustain', t, d, f, 0.03 * level, { fmR: 3.01, fmD: 0.12, atk: 0.004, pri: 0 }));
     t += lerp(0.18, 0.42, rnd());
   }
   return out;
