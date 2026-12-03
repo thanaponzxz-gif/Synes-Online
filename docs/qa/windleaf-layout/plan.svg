@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="709.2" height="912" font-family="Sarabun, Tahoma, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs>
+<rect width="100%" height="100%" fill="#13221d"/>
+<text x="20" y="30" font-size="16" fill="#fff" font-weight="700">ผังใหม่ ด่าน 3 ป่าใบลมผลึก (ruleset ninja-windleaf-1) · ทีม B ร่างแทนทีม A (ADR-016/022) · ร่าง รอตรวจ</text>
+<text x="20" y="52" font-size="12" fill="#fff" >มองจากด้านบน · ทิศเหนือ (−z) อยู่ด้านบน = ทิศที่กล้องมอง · 1 ช่อง = 1 ม. × 7 px · เส้นประขาว = ทางที่บอททดสอบเดิน</text>
+<rect x="20" y="70" width="476" height="812" fill="#1f3b33" rx="6"/>
+<polyline points="496,623 426,646.8000000000001 370,662.1999999999999 344.8,669.1999999999999" fill="none" stroke="#5cf2e6" stroke-opacity="0.85" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="310.5,677.6 286,682.5 244,690.1999999999999 216,695.8000000000001 184.5,707.6999999999999 165.6,718.1999999999999" fill="none" stroke="#5cf2e6" stroke-opacity="0.85" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="140.39999999999998,730.8000000000001 90,770 48,819 20,854" fill="none" stroke="#5cf2e6" stroke-opacity="0.85" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="20,420 132,392 225.1,375.2 265,350 314,329 370,322 412,287 468,252 496,238" fill="none" stroke="#5cf2e6" stroke-opacity="0.85" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="258" cy="770" r="59.5" fill="#d8cfae" stroke="none" />
+<line x1="244" y1="728" x2="184.5" y2="658" stroke="#d8cfae" stroke-width="44.800000000000004" stroke-linecap="round"/>
+<circle cx="174" cy="630" r="38.5" fill="#d8cfae" stroke="none" />
+<line x1="181" y1="605.5" x2="258" y2="486.5" stroke="#d8cfae" stroke-width="64.39999999999999" stroke-linecap="round"/>
+<circle cx="293" cy="448" r="66.5" fill="#d8cfae" stroke="none" />
+<line x1="345.5" y1="423.5" x2="405" y2="371" stroke="#d8cfae" stroke-width="39.199999999999996" stroke-linecap="round"/>
+<circle cx="426" cy="350" r="42" fill="#d8cfae" stroke="none" />
+<line x1="247.5" y1="413" x2="195" y2="329" stroke="#b9ad8a" stroke-width="42" stroke-linecap="round"/>
+<line x1="198.5" y1="336" x2="174" y2="255.5" stroke="#b9ad8a" stroke-width="42" stroke-linecap="round"/>
+<circle cx="167" cy="175" r="84" fill="#d8cfae" stroke="none" />
+<circle cx="328" cy="673.4" r="18.2" fill="#2fa7b0" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="153" cy="724.5" r="15.400000000000002" fill="#2fa7b0" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="189.4" cy="691.6" r="4.8999999999999995" fill="#7d8794" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="197.79999999999998" cy="578.9000000000001" r="6.3" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="207.6" cy="564.1999999999999" r="7" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="217.4" cy="549.5" r="6.3" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="226.5" cy="534.8000000000001" r="7" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="236.29999999999998" cy="520.0999999999999" r="5.6000000000000005" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="293" cy="448" r="9.1" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="245.40000000000003" cy="467.59999999999997" r="3.8500000000000005" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="344.09999999999997" cy="414.40000000000003" r="3.8500000000000005" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="329.40000000000003" cy="495.59999999999997" r="3.5" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="458.2" cy="369.59999999999997" r="5.6000000000000005" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="400.8" cy="324.79999999999995" r="5.6000000000000005" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="448.40000000000003" cy="319.19999999999993" r="7.700000000000001" fill="#7d8794" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="232.79999999999998" cy="761.6" r="8.75" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="269.20000000000005" cy="778.4" r="4.2" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="276.2" cy="740.6" r="2.1" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="230.49" cy="793.24" r="2.94" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="222.51" cy="795.76" r="2.94" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="295.45" cy="794.01" r="2.94" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="287.75" cy="790.79" r="2.94" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<line x1="224.442" y1="415.73" x2="260.058" y2="393.46999999999997" stroke="#ffc857" stroke-width="4" stroke-linecap="round"/>
+<line x1="154.953" y1="264.7610000000001" x2="195.147" y2="252.539" stroke="#ffc857" stroke-width="4" stroke-linecap="round"/>
+<rect x="115.55" y="211.05" width="11.9" height="11.9" fill="#a78bfa" stroke="#10241e"/>
+<rect x="206.55" y="211.05" width="11.9" height="11.9" fill="#a78bfa" stroke="#10241e"/>
+<rect x="115.55" y="127.05" width="11.9" height="11.9" fill="#a78bfa" stroke="#10241e"/>
+<rect x="206.55" y="127.05" width="11.9" height="11.9" fill="#a78bfa" stroke="#10241e"/>
+<circle cx="204.1" cy="343" r="15.400000000000002" fill="none" stroke="#5cf2e6" stroke-width="2" stroke-dasharray="3 2"/>
+<path d="M167,138 l9,9 l-9,9 l-9,-9 z" fill="#a78bfa" stroke="#fff" stroke-width="1.2"/>
+<circle cx="223" cy="702.8000000000001" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="197.79999999999998" cy="670.6" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<path d="M174,615.5 l4,7 l-8,0 z" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="157.9" cy="642.6" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="201.29999999999998" cy="543.1999999999999" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="229.29999999999998" cy="561.4000000000001" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<path d="M216,516.0999999999999 l4,7 l-8,0 z" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="244.70000000000002" cy="538.3000000000001" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="293" cy="490" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="332.2" cy="462" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<path d="M324.5,412.5 l4,7 l-8,0 z" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="290.2" cy="402.5" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="252.40000000000003" cy="424.90000000000003" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="254.5" cy="478.8" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<path d="M312.59999999999997,469.90000000000003 l4,7 l-8,0 z" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="269.20000000000005" cy="449.40000000000003" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="422.5" cy="362.59999999999997" r="3" fill="#a78bfa" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="436.5" cy="337.40000000000003" r="3" fill="#a78bfa" stroke="#10241e" stroke-width="0.8"/>
+<rect x="214.95000000000002" y="364.00000000000006" width="18.900000000000002" height="23.8" fill="#6b4a2f" stroke="#e9d2a6" transform="rotate(147.99461679191648 224.4 375.90000000000003)"/>
+<circle cx="273.40000000000003" cy="709.8000000000001" r="2.6" fill="#ffc857"/>
+<circle cx="132" cy="635.6" r="2.6" fill="#ffc857"/>
+<circle cx="213.20000000000002" cy="481.59999999999997" r="2.6" fill="#ffc857"/>
+<circle cx="361.59999999999997" cy="472.5" r="2.6" fill="#ffc857"/>
+<circle cx="179.6" cy="357" r="2.6" fill="#ffc857"/>
+<circle cx="228.6" cy="325.5" r="2.6" fill="#ffc857"/>
+<circle cx="216" cy="695.8000000000001" r="18.2" fill="none" stroke="#e9f2f0" stroke-dasharray="2 2"/>
+<polyline points="258,749 230,707 198.5,675.5 181,633.5 190.79999999999998,604.8000000000001 213.9,585.1999999999999 240.5,543.9000000000001 256.59999999999997,499.8 259.40000000000003,458.5 253.79999999999998,418.59999999999997 232.79999999999998,382.2 209.70000000000002,352.8 190.79999999999998,311.5 176.79999999999998,262.5 169.79999999999998,217" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+<text x="292" y="781" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(1) ลานต้นน้ำ (ค่าย)</text>
+<text x="230" y="695.8000000000001" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(2) ท่าข้ามลำธาร</text>
+<text x="78" y="634" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(3) ลานเฟิร์น</text>
+<text x="66" y="553" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(4) ทางคู่สันผลึก</text>
+<text x="333" y="438" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(5) ดงวงแหวนใบลม (ประตู A เปิดเมื่อ 8 ตัวล้ม)</text>
+<text x="386" y="408" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(5ข) ถ้ำผลึก (ไม่บังคับ)</text>
+<text x="238.4" y="379.90000000000003" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(6) สะพานราก</text>
+<text x="222.1" y="351" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(7) น้ำพุ (จุดเซฟ)</text>
+<text x="227" y="179" font-size="13" fill="#fff" font-weight="700" stroke="#10241e" stroke-width="3" paint-order="stroke">(8) ลานบอส + เสา 4 ต้น</text>
+<text x="252.25" y="398.59999999999997" font-size="14" fill="#fff" fill="#ffc857" font-weight="700">A</text>
+<text x="185.04999999999998" y="262.65000000000003" font-size="14" fill="#fff" fill="#ffc857" font-weight="700">B</text>
+<rect x="516" y="80" width="14" height="14" fill="#d8cfae"/><text x="536" y="92" font-size="12" fill="#fff" >พื้นที่เดิน</text>
+<rect x="516" y="102" width="14" height="14" fill="#b9ad8a"/><text x="536" y="114" font-size="12" fill="#fff" >พื้นที่หลังประตู</text>
+<rect x="516" y="124" width="14" height="14" fill="#5cf2e6"/><text x="536" y="136" font-size="12" fill="#fff" >ลำธาร / ผลึก (มีการชน)</text>
+<rect x="516" y="146" width="14" height="14" fill="#2fa7b0"/><text x="536" y="158" font-size="12" fill="#fff" >บ่อน้ำ</text>
+<rect x="516" y="168" width="14" height="14" fill="#2e7d4f"/><text x="536" y="180" font-size="12" fill="#fff" >ต้นไม้กำบัง (มีการชน)</text>
+<rect x="516" y="190" width="14" height="14" fill="#ffc857"/><text x="536" y="202" font-size="12" fill="#fff" >ประตู A/B · ตะเกียง</text>
+<rect x="516" y="212" width="14" height="14" fill="#ffffff"/><text x="536" y="224" font-size="12" fill="#fff" >มอนทางเดิน (○ พัฟแคป △ ธอร์นลิง)</text>
+<rect x="516" y="234" width="14" height="14" fill="#ff9ec7"/><text x="536" y="246" font-size="12" fill="#fff" >มอนดงใบลม 8 ตัว</text>
+<rect x="516" y="256" width="14" height="14" fill="#a78bfa"/><text x="536" y="268" font-size="12" fill="#fff" >มอนถ้ำ · บอส ◆ · เสา ■</text>
+<text x="516" y="362" font-size="12" fill="#fff" font-weight="700">ผังเดิม DES-017 (ตอนนี้ = ด่าน 2 หิมะ)</text>
+<rect x="516" y="380" width="163.2" height="278.4" fill="#1f3b33" rx="6"/>
+<circle cx="597.6" cy="620" r="21.599999999999998" fill="#d8cfae" stroke="none" />
+<line x1="597.6" y1="603.2" x2="612" y2="579.2" stroke="#d8cfae" stroke-width="16.8" stroke-linecap="round"/>
+<line x1="612" y1="579.2" x2="590.4" y2="555.2" stroke="#d8cfae" stroke-width="16.8" stroke-linecap="round"/>
+<line x1="590.4" y1="555.2" x2="602.4" y2="536" stroke="#d8cfae" stroke-width="16.8" stroke-linecap="round"/>
+<circle cx="602.4" cy="519.2" r="21.599999999999998" fill="#d8cfae" stroke="none" />
+<circle cx="578.4" cy="504.8" r="18" fill="#d8cfae" stroke="none" />
+<circle cx="624" cy="500" r="18" fill="#d8cfae" stroke="none" />
+<circle cx="602.4" cy="495.2" r="14.399999999999999" fill="#d8cfae" stroke="none" />
+<line x1="568.8" y1="514.4" x2="552" y2="528.8" stroke="#d8cfae" stroke-width="14.399999999999999" stroke-linecap="round"/>
+<circle cx="544.8" cy="533.6" r="14.399999999999999" fill="#d8cfae" stroke="none" />
+<line x1="602.4" y1="485.6" x2="602.4" y2="461.6" stroke="#b9ad8a" stroke-width="14.399999999999999" stroke-linecap="round"/>
+<line x1="602.4" y1="466.4" x2="602.4" y2="440" stroke="#b9ad8a" stroke-width="14.399999999999999" stroke-linecap="round"/>
+<circle cx="602.4" cy="413.6" r="28.799999999999997" fill="#d8cfae" stroke="none" />
+<circle cx="621.6" cy="596" r="6.24" fill="#2fa7b0" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="626.4" cy="586.4" r="4.8" fill="#2fa7b0" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="580.8" cy="572" r="5.76" fill="#2fa7b0" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="576" cy="562.4" r="4.8" fill="#2fa7b0" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="585.6" cy="596" r="1.5" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="624" cy="572" r="1.5" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="619.2" cy="557.6" r="1.5" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="576" cy="548" r="1.5" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="616.8" cy="543.2" r="1.5" fill="#2e7d4f" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="583.2" cy="586.4" r="2.16" fill="#7d8794" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="621.6" cy="566" r="1.5" fill="#7d8794" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="588" cy="519.2" r="1.5" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="614.4" cy="514.4" r="1.5" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="573.6" cy="507.2" r="1.5" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="628.8" cy="507.2" r="1.5" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="636" cy="524" r="1.5" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="564" cy="490.4" r="1.5" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="535.2" cy="543.2" r="1.92" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="532.8" cy="526.4" r="2.04" fill="#5cf2e6" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="554.4" cy="545.6" r="2.88" fill="#7d8794" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="588.96" cy="617.12" r="3" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="601.44" cy="622.88" r="1.5" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="603.84" cy="609.92" r="1.5" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="588.168" cy="627.968" r="1.5" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="585.432" cy="628.832" r="1.5" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="610.44" cy="628.232" r="1.5" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="607.8" cy="627.1279999999999" r="1.5" fill="#8a8378" stroke="#10241e" stroke-width="0.8"/>
+<line x1="595.2" y1="480.56" x2="609.6" y2="480.56" stroke="#ffc857" stroke-width="2" stroke-linecap="round"/>
+<line x1="595.2" y1="442.64" x2="609.6" y2="442.64" stroke="#ffc857" stroke-width="2" stroke-linecap="round"/>
+<rect x="584.76" y="425.96" width="4.08" height="4.08" fill="#a78bfa" stroke="#10241e"/>
+<rect x="615.96" y="425.96" width="4.08" height="4.08" fill="#a78bfa" stroke="#10241e"/>
+<rect x="584.76" y="397.15999999999997" width="4.08" height="4.08" fill="#a78bfa" stroke="#10241e"/>
+<rect x="615.96" y="397.15999999999997" width="4.08" height="4.08" fill="#a78bfa" stroke="#10241e"/>
+<circle cx="602.4" cy="468.8" r="5.28" fill="none" stroke="#5cf2e6" stroke-width="2" stroke-dasharray="3 2"/>
+<path d="M602.4,395 l9,9 l-9,9 l-9,-9 z" fill="#a78bfa" stroke="#fff" stroke-width="1.2"/>
+<circle cx="604.8" cy="591.2" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="609.6" cy="585.2" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="602.4" cy="567.2" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<path d="M597.6,558.4 l4,7 l-8,0 z" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="594" cy="545.6" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="600" cy="542" r="3" fill="#ffffff" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="592.8" cy="526.4" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="609.6" cy="528.8" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<path d="M607.2,503.2 l4,7 l-8,0 z" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="583.2" cy="512" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="576" cy="497.6" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="621.6" cy="500" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<path d="M631.2,491.2 l4,7 l-8,0 z" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="602.4" cy="495.2" r="3" fill="#ff9ec7" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="544.8" cy="538.4" r="3" fill="#a78bfa" stroke="#10241e" stroke-width="0.8"/>
+<circle cx="547.2" cy="528.8" r="3" fill="#a78bfa" stroke="#10241e" stroke-width="0.8"/>
+</svg>
