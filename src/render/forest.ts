@@ -278,7 +278,7 @@ const V3 = (v: readonly number[]) => ({ value: new Vector3(v[0], v[1], v[2]) });
 /** Shader touches on the (already near-faded) Lambert: wind sway on foliage, stone + moss on rocks, whitened petals, greener pines. */
 function patchLook(m: Material, look: Look, uT: { value: number }): Material {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
-  if (look === 'pine') (m as MeshLambertMaterial).color.setRGB(0.78, 1.0, 0.72); // the USN pines are yellow-olive: pull them toward the meadow green
+  if (look === 'pine') (m as MeshLambertMaterial).color.setRGB(0.62, 0.95, 0.6); // the USN pines are yellow-olive: pull them toward the meadow green
   const sway = look === 'leaf' || look === 'pine' ? [0.018, 1.2] : look === 'small' || look === 'white' ? [0.07, 0.05] : null;
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
