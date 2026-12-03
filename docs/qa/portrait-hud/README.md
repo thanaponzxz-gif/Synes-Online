@@ -12,7 +12,7 @@
 | `layout-portrait.json` | ตัวเลขทุกภาพแนวตั้ง: กรอบปุ่มทุกปุ่ม, ปุ่มทับกัน, ปุ่มเล็กกว่า 44 px, ปุ่มหลุดจอ, ปุ่มทับผู้เล่น, ตำแหน่งผู้เล่น/บอสบนจอ |
 | `hud-diff.json` | แนวนอน 844×390 ก่อน/หลัง เฉพาะ HUD (ซ่อนภาพ 3D) เทียบทุกพิกเซล |
 | `land-diff.json`, `land-diff-control.json` | แนวนอน 844×390 ก่อน/หลัง รวมภาพ 3D และชุดควบคุม (หลัง/หลัง) |
-| `lifecycle-*.log` | lifecycle กับบิลด์ปกติ (:8103) และบิลด์ Seyrin (:8104) |
+| (นอก repo) `C:/SYNES_ASSETS/_work/portrait-hud/lifecycle-*.log` | lifecycle กับบิลด์ปกติ (:8103) และบิลด์ Seyrin (:8104) (ไฟล์ `.log` ไม่เข้า git) |
 
 ภาพครบทุกขนาด (Low/Medium, ทุ่ง/บอส) อยู่นอก repo: `C:/SYNES_ASSETS/_work/portrait-hud/` (repo เป็นสาธารณะ เก็บเฉพาะภาพสรุป)
 
