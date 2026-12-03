@@ -23,8 +23,9 @@ export class ObjectiveBox {
   private out: Out = { x: 0, y: 0, vis: false };
   private r = { l: 0, t: 0, r: 0, b: 0 };
   private hit = false;
-  private el: HTMLElement; private project: Project; private busy: () => boolean;
-  constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false) { this.el = el; this.project = project; this.busy = busy; }
+  private el: HTMLElement; private project: Project; private busy: () => boolean; private hint: HTMLElement | null; private aside = false;
+  /** `hint` = the teaching panel at the top left: while it shows and would touch the box, the box moves to its right (team B detail) */
+  constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false, hint: HTMLElement | null = null) { this.el = el; this.project = project; this.busy = busy; this.hint = hint; }
   current(w: World) { return objectiveText(w.objective()); }
 
   private pt(x: number, y: number, z: number) {
@@ -47,12 +48,15 @@ export class ObjectiveBox {
     const text = this.current(w);
     if (text !== this.text) { this.text = text; this.el.textContent = text; }
     let show = text !== '' && !this.busy();
+    let aside = false;
+    if (show && this.hint?.classList.contains('show')) { const h = this.hint.getBoundingClientRect(); aside = h.width > 0 && h.right + PAD > (innerWidth - this.el.offsetWidth) / 2 && h.top < this.el.offsetTop + this.el.offsetHeight; }
+    if (aside !== this.aside) { this.aside = aside; this.el.classList.toggle('aside', aside); }
     if (show) {
       const b = this.el.getBoundingClientRect();
       Object.assign(this.r, { l: b.left - PAD, t: b.top - PAD, r: b.right + PAD, b: b.bottom + PAD });
       this.hit = false;
       const p = w.player; this.body(p.x, p.z, p.r, 1.7);
-      for (const e of w.actors) if (e.kind !== 'player' && e.alive && (e.active || e.kind === 'prismback' && w.bossStarted)) this.body(e.x, e.z, e.r, e.kind === 'prismback' ? 3 : 1.2);
+      for (const e of w.actors) if (e.kind !== 'player' && e.alive) this.body(e.x, e.z, e.r, e.kind === 'prismback' ? 3 : 1.2);
       for (const t of w.tele) this.tele(t);
       show = !this.hit;
     }

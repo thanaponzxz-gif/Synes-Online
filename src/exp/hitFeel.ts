@@ -16,7 +16,7 @@ export const HIT_FEEL = {
   tell: { deg: 12, inTicks: 3, backTicks: 6, y: 1.75, barW: 0.16, barH: 0.36, gap: 0.2, closeTicks: 6, pairs: 8 },
   // DES-036 par.B (DES-035 knight pull): a flat lumen streak on the ground from each pulled monster to the knight while the pull runs
   // (sim ticks [from, to) of the spin), fading out over the window. Team B detail (ADR-020), for team A's review.
-  pull: { w: 0.14, y: 0.06, alpha: 0.75, max: 8 },
+  pull: { w: 0.22, y: 0.06, alpha: 0.9, max: 8 },
   max: 16,
 } as const;
 const WHITE = lin(0xc7faf6), GOLD = lin(0xffc857);
@@ -41,7 +41,7 @@ export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
   }
   const PL = HIT_FEEL.pull, KP = NINJA.knightPull, streaks: Mesh[] = []; let pulls: { t0: number; ids: number[] }[] = [];
   for (let i = 0; i < PL.max; i++) {
-    const m = new Mesh(geo, new MeshBasicMaterial({ color: 0x5cf2e6, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false }));
+    const m = new Mesh(geo, new MeshBasicMaterial({ color: 0x5cf2e6, transparent: true, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false })); // plain blend: additive vanished on the sand
     m.visible = false; m.frustumCulled = false; m.renderOrder = 6; m.name = 'knight-pull'; m.rotation.order = 'YXZ'; view.scene.add(m); streaks.push(m);
   }
   view.flinchOf = (id, state) => {

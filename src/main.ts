@@ -66,7 +66,7 @@ const net = new Net();
 const view = new View(canvas);
 const hud = new Hud();
 const btnFade = new ButtonFade((x, y, z, out) => view.project(x, y, z, out));
-const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(x, y, z, out), () => $('#banner').classList.contains('show')); // DES-036 par.C
+const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(x, y, z, out), () => $('#banner').classList.contains('show'), $('#hint')); // DES-036 par.C
 /** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */
 let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
