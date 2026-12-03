@@ -1,6 +1,6 @@
 // DES-023 S6 "คุกน้ำแข็ง" + the frost lake's monsters (2026-12-04): shots from the REAL in-game camera of a static build, and a
 // pixel check that other stages did not change.
-//   node tools/qa/frost-s6-shots.mjs shots <build dir> <outDir> [tiers=low,medium]
+//   node tools/qa/frost-s6-shots.mjs shots <build dir> <outDir> [tiers=low,medium]     (ONLY=monsters: the monster frames only)
 //   node tools/qa/frost-s6-shots.mjs same <build dir A> <build dir B> <outDir> [tiers=low,medium]
 // The build must be a Seyrin offline build (SYNES_SEYRIN_PUBLIC=1): ?stage=2 opens the frost lake. The sim is frozen (?qafreeze)
 // and only advances through window.__synesQA.stepTicks, so the same ticks give the same picture; the QA moves the player / boss by
@@ -76,6 +76,7 @@ async function shots(build, out, tiers) {
       await shoot(page, `${scene}-${tier}`);
       await ctx.close();
     }
+    if (process.env.ONLY === 'monsters') continue; // (a build without S6: the monster frames only, for before / after numbers)
     // the boss fight, phase 2
     const { ctx, page } = await open(base, tier, '&stage=2&start=boss');
     await tp(page, 2, -79); await step(page, 2);
