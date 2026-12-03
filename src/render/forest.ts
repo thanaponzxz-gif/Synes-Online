@@ -31,7 +31,7 @@ export const FOREST = {
   /** rock: blue-grey stone (linear rgb) lifted from the dark texture, two moss greens */
   stone: [0.36, 0.42, 0.5], moss: [[0.16, 0.36, 0.07], [0.32, 0.55, 0.12]],
   /** water (sRGB): deep, shallow, sparkle */
-  water: { deep: 0x1e86b8, shallow: 0x6fe0e8, op: [0.82, 0.55] as [number, number] },
+  water: { deep: 0x1d5f7e, shallow: 0x4fb3c6, op: [0.82, 0.55] as [number, number] },
   /** warm sun flecks on the ground under the canopy edge */
   fleck: 0xfff0b8,
   /** forest floor multiply (0..1 rgb) at full depth under the woods */
@@ -50,15 +50,18 @@ const FILES: Record<string, string> = {
   fl_pink: 'env_flower_pink_clump_v01.glb', fl_purple: 'env_flower_purple_clump_v01.glb', fl_blue: 'env_flower_blue_clump_v01.glb',
   grass_t: 'env_grass_tuft_large_v01.glb', grass_s: 'env_grass_tuft_small_v01.glb', fern_a: 'env_grass_leafy_a_v01.glb', fern_b: 'env_grass_leafy_b_v01.glb',
   rock_t: 'env_rock_tall_v01.glb', bridge: 'env_bridge_wood_v01.glb',
+  log_l: 'env_log_large_v01.glb', mush_g: 'env_mushroom_group_v01.glb', mush_t: 'env_mushroom_tall_v01.glb', stones: 'env_path_stones_v01.glb',
   rock_a: 'env_rock_a_v01.glb', rock_b: 'env_rock_b_v01.glb', rock_c: 'env_rock_c_v01.glb', rock_k: 'env_rock_cluster_v01.glb',
 };
-type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine' | 'wood';
+type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine' | 'wood' | 'mush' | 'plain';
 interface Part { geometry: BufferGeometry; material: Material; matrix: Matrix4; look: Look }
 export interface ForestSet { parts: Map<string, Part[]>; dims: Map<string, { h: number; r: number; lx: number; lz: number }> }
 
 const lookOf = (kind: string, mat: Material): Look => {
   if (kind.startsWith('rock')) return 'rock';
-  if (kind === 'bridge') return 'wood';
+  if (kind === 'bridge' || kind.startsWith('log')) return 'wood';
+  if (kind.startsWith('mush')) return 'mush';
+  if (kind === 'stones') return 'plain';
   if (kind.startsWith('fl_') || kind.startsWith('grass') || kind.startsWith('fern')) return 'small';
   const n = mat.name ?? '';
   if (/bark/i.test(n)) return 'bark';
@@ -187,10 +190,10 @@ export function buildForest(o: {
     trees.push([jx, jz, g]);
     const n = nz(jx, jz, 1.3);
     if (camSide) { if (rnd() < 0.55) add(pick(['bush_r', 'bush_rf', 'bush_low']), jx, jz, 0.8 + rnd() * 0.5); else add('tree_s', jx, jz, 2.0 + rnd() * 0.6); continue; }
-    if (d < 2.6) add(n > 0.7 ? 'tree_s' : pick(['tree_b', 'tree_c', 'tree_a', 'tree_s']), jx, jz, 4.2 + rnd() * 1.4);
+    if (d < 2.6) add(n > 0.7 ? 'tree_s' : pick(['tree_b', 'tree_c', 'tree_a', 'tree_s']), jx, jz, 5.2 + rnd() * 1.6);
     else {
       const k = n < 0.2 ? 'birch' : n > 0.84 ? pick(['pine', 'pine_w']) : pick(['tree_a', 'tree_b', 'tree_c', 'tree_a']);
-      add(k, jx, jz, (d < 8 ? 5.2 : 6.2) + rnd() * 1.6);
+      add(k, jx, jz, (d < 8 ? 6.6 : 7.8) + rnd() * 1.8);
     }
   }
 
@@ -206,11 +209,11 @@ export function buildForest(o: {
     const sd = sD(jx, jz);
     if (sd < 0.2) continue;
     if (sd < 1.0 && p > 0.4) { // stream banks: small mossy stones, reeds, a few flowers
-      if (r < 0.2) add(pick(['rock_a', 'rock_b', 'rock_c']), jx, jz, 0.28 + rnd() * 0.35); else if (r < 0.5) add(pick(['grass_t', 'fern_b', 'fern_a']), jx, jz, 0.45 + rnd() * 0.3); else if (r < 0.62) flowerAt(jx, jz, 2);
+      if (r < 0.33) add(pick(['rock_a', 'rock_b', 'rock_c']), jx, jz, 0.28 + rnd() * 0.4); else if (r < 0.6) add(pick(['grass_t', 'fern_b', 'fern_a']), jx, jz, 0.45 + rnd() * 0.3); else if (r < 0.62) flowerAt(jx, jz, 2);
       continue;
     }
     const wet = inWater(jx, jz, 1.3);
-    if (wet) { if (r < 0.45) add(rnd() < 0.6 ? 'grass_t' : 'fern_b', jx, jz, 0.55 + rnd() * 0.35); else if (r < 0.6) flowerAt(jx, jz, 2); continue; }
+    if (wet) { if (r < 0.16) add(pick(['rock_a', 'rock_b', 'rock_c']), jx, jz, 0.3 + rnd() * 0.45); else if (r < 0.5) add(rnd() < 0.6 ? 'grass_t' : 'fern_b', jx, jz, 0.55 + rnd() * 0.35); else if (r < 0.6) flowerAt(jx, jz, 2); continue; }
     if (d > 1.3) { // under the trees
       if (d > 7) continue;
       if (r < 0.16) add(pick(['fern_a', 'fern_b']), jx, jz, 0.6 + rnd() * 0.4);
@@ -250,7 +253,7 @@ export function buildForest(o: {
     const x = -28 + rnd() * 56, z = zc + rnd() * (15 - zc), d = field(x, z);
     if (d < 0.8 || d > 3.5 || inWater(x, z, 0.8) || nearSolid(x, z, 1.2) || sD(x, z) < 1) continue;
     const n = 2 + Math.floor(rnd() * 3);
-    for (let j = 0; j < n; j++) { const k = pick(['rock_a', 'rock_b', 'rock_c', 'rock_k']), ox = (rnd() - 0.5) * 1.6, oz = (rnd() - 0.5) * 1.6; if (field(x + ox, z + oz) > 0.6) add(k, x + ox, z + oz, (j ? 0.5 : 1.1) + rnd() * (j ? 0.6 : 0.7)); }
+    for (let j = 0; j < n; j++) { const k = pick(['rock_a', 'rock_b', 'rock_c', 'rock_k']), ox = (rnd() - 0.5) * 1.6, oz = (rnd() - 0.5) * 1.6; if (field(x + ox, z + oz) > 0.6) add(j || i % 4 ? k : 'rock_k', x + ox, z + oz, (j ? 0.5 : i % 4 === 0 ? 1.9 : 1.1) + rnd() * (j ? 0.6 : 0.7)); }
   }
 
   // 5. bridge over the stream (deck kept low: actors walk at ground height) and the mossy arch at the clearing's mouth
@@ -260,6 +263,18 @@ export function buildForest(o: {
     items.push({ k: 'bridge', x: bx, z: bz, s, rot: 0, m: new Matrix4().compose(new Vector3(bx, 0, bz), new Quaternion().setFromEuler(new Euler(0, longX ? Math.PI / 2 : 0, 0)), longX ? new Vector3(s, sy, wide) : new Vector3(wide, sy, s)) });
     const rd = set.dims.get('rock_t')!, [ax, az] = GLADE.arch, hw = GLADE.archHalf, ps = 3.3 / rd.h;
     for (const sg of [-1, 1]) { items.push({ k: 'rock_t', x: ax + sg * hw, z: az, s: ps, rot: sg > 0 ? 0.6 : 3.9 }); add('rock_k', ax + sg * (hw + 0.9), az + 0.35 * sg, 0.8); add('rock_b', ax + sg * (hw - 0.1), az - 0.7, 0.5); }
+    // stepping stones along the trail, and fallen logs with mushrooms by the lane (walk-through decoration)
+    const sd0 = set.dims.get('stones')!, tp = forestPaths(L).filter((c) => c.id.startsWith('trail') && c.type === 'capsule') as Extract<Shape, { type: 'capsule' }>[];
+    tp.forEach((c, i) => {
+      if (i % 2 || sD(c.bx, c.bz) < 0.6) return;
+      const tx = c.bx - c.ax, tz = c.bz - c.az, tl = Math.hypot(tx, tz) || 1, side = (i % 4 ? 1 : -1) * (0.3 + rnd() * 0.4);
+      items.push({ k: 'stones', x: c.bx - (tz / tl) * side, z: c.bz + (tx / tl) * side, s: (0.42 + rnd() * 0.16) / sd0.r, rot: rnd() * 6.283 });
+    });
+    const ld = set.dims.get('log_l')!;
+    for (const [lx, lz, lr] of [[-5.4, -14.6, 0.5], [6.9, -20.2, 2.2], [-2.6, -33.4, 1.2], [-3.4, -4.6, 2.6]]) {
+      items.push({ k: 'log_l', x: lx, z: lz, s: 1.9 / (2 * ld.r), rot: lr });
+      add('mush_g', lx + 0.9, lz + 0.5, 0.36); add('mush_t', lx - 0.7, lz - 0.6, 0.5); add('mush_g', lx - 0.2, lz + 0.9, 0.28);
+    }
     const span = 2 * hw + 1.7; // lintel: a tall rock laid on its side (its +y runs toward -x)
     items.push({ k: 'rock_t', x: ax, z: az, s: 1, rot: 0, m: new Matrix4().compose(new Vector3(ax + span / 2, 3.2, az), new Quaternion().setFromEuler(new Euler(0, 0, Math.PI / 2)), new Vector3(ps * 0.62, span / rd.h, ps * 0.7)) });
   }
@@ -329,7 +344,7 @@ export function buildForest(o: {
         float band = sin( fl + sin( vUv.x * 3.0 + vUv.y * 0.7 ) * 1.4 ) * sin( fl * 0.63 + vUv.x * 2.1 + 1.3 );
         c += vec3( 0.55, 0.85, 0.9 ) * smoothstep( 0.5, 0.95, band ) * 0.3;
         float sk = sin( vXZ.x * 17.0 + uT * 2.3 ) * sin( vXZ.y * 19.0 - uT * 1.9 ) * sin( ( vXZ.x + vXZ.y ) * 11.0 + uT * 3.1 );
-        c += vec3( 1.0 ) * smoothstep( 0.82, 0.97, sk ) * 0.9;
+        c += vec3( 1.0 ) * smoothstep( 0.82, 0.97, sk ) * 0.55;
         c = mix( c, vec3( 0.95, 1.0, 1.0 ), smoothstep( 0.7, 0.95, e ) * 0.45 );
         gl_FragColor = vec4( c, ( 1.0 - smoothstep( 0.82, 1.0, e ) ) * mix( 0.82, 0.55, shore ) );
         #include <colorspace_fragment>
@@ -362,6 +377,7 @@ function tint(look: Look, i: number, out: Color, flower = false) {
   if (look === 'leaf' || look === 'pine' || look === 'bark') { const v = 0.86 + r() * 0.24, h = r(); return out.setRGB(v * (0.94 + h * 0.1), v, v * (0.92 + (1 - h) * 0.12)); }
   if (look === 'rock') { const v = 0.85 + r() * 0.3; return out.setRGB(v, v, v * (1 + r() * 0.06)); }
   if (look === 'wood') return out.setRGB(1, 1, 1);
+  if (look === 'plain') { const v = 0.62 + r() * 0.12; return out.setRGB(v, v, v * 1.05); } // stepping stones: worn grey, not white
   const v = flower ? 1.08 + r() * 0.28 : 0.9 + r() * 0.2; // flowers a little brighter than their texture (instance colour may pass 1)
   return out.setRGB(v, v, v);
 }
@@ -371,6 +387,7 @@ const V3 = (v: readonly number[]) => ({ value: new Vector3(v[0], v[1], v[2]) });
 function patchLook(m: Material, look: Look, uT: { value: number }): Material {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   if (look === 'wood') (m as MeshLambertMaterial).color.setRGB(0.4, 0.27, 0.17); // one weathered brown for the kit's orange / tan planks (orange stays reserved)
+  if (look === 'mush') { const c = (m as MeshLambertMaterial).color; if (c.r > c.g * 1.3) c.set(0xa78bfa); } // red caps -> the palette violet (red stays reserved)
   if (look === 'pine') (m as MeshLambertMaterial).color.setRGB(0.62, 0.95, 0.6); // the USN pines are yellow-olive: pull them toward the meadow green
   const sway = look === 'leaf' || look === 'pine' ? [0.018, 1.2] : look === 'small' || look === 'white' ? [0.07, 0.05] : null;
   m.onBeforeCompile = (sh, r) => {
@@ -397,7 +414,7 @@ function patchLook(m: Material, look: Look, uT: { value: number }): Material {
       { float fL = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
         vec3 fRock = uFStone * ( 0.55 + 4.0 * fL );
         float fN = 0.5 + 0.25 * sin( vFWP.x * 2.3 + sin( vFWP.z * 1.7 ) * 1.5 ) + 0.25 * sin( vFWP.z * 2.9 + vFWP.y * 1.9 );
-        float fM = smoothstep( 0.2, 0.65, vFWN.y + ( fN - 0.5 ) * 0.7 - max( 0.0, 0.25 - vFWP.y ) * 0.0 );
+        float fM = smoothstep( 0.45, 0.9, vFWN.y + ( fN - 0.5 ) * 0.7 - max( 0.0, 0.25 - vFWP.y ) * 0.0 );
         vec3 fMoss = mix( uFMossA, uFMossB, fN ) * ( 0.75 + 2.5 * fL );
         diffuseColor.rgb = mix( fRock, fMoss, fM ); }`;
     } else if (look === 'wood') {
@@ -454,18 +471,18 @@ export function paintForestGround(c: Paint, casters: Caster[], L: LevelDef, fiel
     const caps = streamCaps(), R = GLADE.streamR;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const stroke = (w: number, style: string) => { g.strokeStyle = style; g.lineWidth = w * sx; g.beginPath(); caps.forEach((c, i) => { if (c.type !== 'capsule') return; if (!i) g.moveTo(U(c.ax), V(c.az)); g.lineTo(U(c.bx), V(c.bz)); }); g.stroke(); };
-    stroke((R + 0.4) * 2, 'rgba(214,196,150,0.8)'); stroke((R + 0.08) * 2, '#2fa4bf'); stroke(R, '#1b78a0');
+    stroke((R + 0.4) * 2, 'rgba(107,90,62,0.8)'); stroke((R + 0.08) * 2, '#22809a'); stroke(R, '#15506b');
     const [ax, az] = GLADE.arch, gr = g.createRadialGradient(U(ax), V(az), 0, U(ax), V(az), 3.2 * sx);
     gr.addColorStop(0, 'rgba(120,215,255,0.55)'); gr.addColorStop(1, 'rgba(120,215,255,0)');
     g.globalCompositeOperation = 'screen'; g.fillStyle = gr; g.beginPath(); g.arc(U(ax), V(az), 3.2 * sx, 0, 6.283); g.fill(); g.globalCompositeOperation = 'source-over';
   }
   // pond bed: lighter, clear blue-green with a sandy rim (the old bed was near navy)
   const ws = L.obstacles.filter((b) => b.kind === 'water' && b.z > FOREST.zCut);
-  g.fillStyle = 'rgba(214,196,150,0.75)';
+  g.fillStyle = 'rgba(107,90,62,0.8)'; // wet earth, not a pale pool rim
   for (const w of ws) { g.beginPath(); g.arc(U(w.x), V(w.z), (w.r + 0.35) * sx, 0, 6.283); g.fill(); }
   for (const w of ws) {
     const gr = g.createRadialGradient(U(w.x), V(w.z), 0, U(w.x), V(w.z), (w.r + 0.1) * sx);
-    gr.addColorStop(0, '#1b78a0'); gr.addColorStop(0.65, '#2fa4bf'); gr.addColorStop(1, '#8fe0d6');
+    gr.addColorStop(0, '#15506b'); gr.addColorStop(0.65, '#22809a'); gr.addColorStop(1, '#5fb9b6');
     g.fillStyle = gr; g.beginPath(); g.arc(U(w.x), V(w.z), (w.r + 0.1) * sx, 0, 6.283); g.fill();
   }
   g.restore();
@@ -501,7 +518,7 @@ export function patchForestWater(mesh: Mesh, L: LevelDef) {
           float band = sin( q.x * 3.1 + sin( q.y * 2.3 + t * 0.9 ) * 1.6 + t * 1.4 ) * sin( q.y * 3.7 - sin( q.x * 1.9 - t * 0.7 ) * 1.4 - t * 1.1 );
           outgoingLight += vec3( 0.55, 0.85, 0.9 ) * smoothstep( 0.55, 0.95, band ) * 0.28;
           float sp = sin( q.x * 17.0 + t * 2.3 ) * sin( q.y * 19.0 - t * 1.9 ) * sin( ( q.x + q.y ) * 11.0 + t * 3.1 );
-          outgoingLight += vec3( 1.0 ) * smoothstep( 0.82, 0.97, sp ) * 1.4;
+          outgoingLight += vec3( 1.0 ) * smoothstep( 0.82, 0.97, sp ) * 0.85;
           outgoingLight = mix( outgoingLight, vec3( 0.95, 1.0, 1.0 ), smoothstep( 0.9, 1.0, fwR ) * 0.5 );
         }
         #include <opaque_fragment>`);

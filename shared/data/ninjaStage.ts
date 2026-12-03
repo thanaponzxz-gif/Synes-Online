@@ -74,6 +74,11 @@ export const NINJA_LEVEL: LevelDef = {
     {"kind":"ruin","x":13,"z":-39.5,"r":0.72,"model":"ruin_column","s":0.9,"rot":2.1},
     {"kind":"rock","x":18,"z":-38.5,"r":1.36,"model":"rock_a","s":1.6,"rot":4},
     {"kind":"rock","x":20,"z":-30,"r":1.1,"model":"rock_a","s":1.3,"rot":1.2},
+    // big lane-side boulders (2026-12-03, designer review: rocks larger than the hero)
+    {"kind":"rock","x":-3.4,"z":-18.7,"r":1.2,"model":"rock_a","s":1.41,"rot":0.7},
+    {"kind":"rock","x":6.4,"z":-3.4,"r":1.3,"model":"rock_a","s":1.53,"rot":2.3},
+    {"kind":"rock","x":-6.2,"z":-23.6,"r":1.2,"model":"rock_a","s":1.41,"rot":4.1},
+    {"kind":"rock","x":-4.8,"z":-33.2,"r":1.3,"model":"rock_a","s":1.53,"rot":5.2},
     {"kind":"prop","x":-3.6,"z":-1.2,"r":1.25},
     {"kind":"prop","x":1.6,"z":1.2,"r":0.6},
     {"kind":"prop","x":2.6,"z":-4.2,"r":0.3},
