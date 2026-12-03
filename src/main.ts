@@ -48,7 +48,7 @@ let ninjaFx = false;
 let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-G `?bossfx=v2` boss presentation (visual only, Prismback only)
 let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
-let hudPortrait: { update(w: World): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
+let hudPortrait: { update(w: World, stage?: View): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
@@ -389,7 +389,7 @@ function frame(now: number) {
     numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
-  hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world);
+  hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (Q.has('debug')) {

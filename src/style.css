@@ -741,6 +741,8 @@ body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A42
   body.hud3 #hud #boss-hp { display: block; grid-column: 2; grid-row: 1; align-self: center; font-size: max(12px, calc(13 * var(--u))); line-height: calc(18 * var(--u)); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
   body.hud3 #hud #boss .bar.boss { grid-column: 1 / 3; grid-row: 2; width: auto; height: calc(11 * var(--u)); }
   body.hud3 #hud #boss .bicon { display: block; position: absolute; left: calc(6 * var(--u)); top: 50%; width: calc(40 * var(--u)); height: calc(40 * var(--u)); transform: translateY(-50%); border-radius: 50%; background: var(--k); box-shadow: 0 0 0 2px var(--cr); }
+  body.hud3 #hud #boss .bicon canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: none; }
+  body.hud3 #hud #boss .bicon.shot canvas { display: block; } body.hud3 #hud #boss .bicon.shot i { display: none; }
   body.hud3 #hud #boss .bicon i { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; transform: translate(-50%, -50%) rotate(45deg); background: var(--vi); border: 2px solid var(--cr); }
   /* quest pill under the boss bar (under the top row while no boss); banner below them; the teaching hint stays hidden as on narrow landscape */
   body.hud3 #hud #objective, body.hud3 #hud #objective.aside { left: calc(var(--sl) + 12 * var(--u)); top: calc(var(--st) + 72 * var(--u)); width: calc(100vw - var(--sl) - var(--sr) - 24 * var(--u)); transform: none; }
