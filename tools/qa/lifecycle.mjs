@@ -119,11 +119,13 @@ for (const [w, h, dpr] of sizes) {
     const pb = { left: p.x - 30, right: p.x + 30, top: p.y - 40, bottom: p.y + 40 };
     for (const id of ids.slice(0, 4)) if (ov(boxes[id], pb)) overl.push(`${id}×player`);
     const off = ids.filter((id) => { const b = boxes[id]; return b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.left < -1 || b.top < -1; });
-    return { overl, off, rotate: getComputedStyle(document.getElementById('rotate')).display !== 'none' };
+    const rot = document.getElementById('rotate'); // the rotate prompt is gone since 2026-12-04 (portrait play); a build that still shows one fails
+    return { overl, off, rotate: !!rot && getComputedStyle(rot).display !== 'none' };
   });
   const portrait = h > w;
   await page.screenshot({ path: `tools/qa/out/layout-${w}x${h}.png` });
-  if (portrait) check(`layout ${w}x${h}: portrait shows rotate prompt`, r.rotate);
+  // owner 2026-12-04 "ทำรองรับจอแนวตั้ง": portrait is played as it is, so it gets the same check as landscape (and no rotate prompt)
+  if (portrait) check(`layout ${w}x${h}: portrait plays (no rotate prompt, no overlaps/offscreen)`, !r.rotate && r.overl.length === 0 && r.off.length === 0, [...(r.rotate ? ['rotate prompt'] : []), ...r.overl, ...r.off.map((o) => 'off:' + o)].join(', '));
   else check(`layout ${w}x${h}: no overlaps/offscreen`, r.overl.length === 0 && r.off.length === 0, [...r.overl, ...r.off.map((o) => 'off:' + o)].join(', '));
   await ctx.close();
 }

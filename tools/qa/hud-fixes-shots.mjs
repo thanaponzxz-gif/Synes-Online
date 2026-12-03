@@ -49,7 +49,7 @@ async function open(o, { start = '', dpr = 1, safe = false } = {}) {
   page.on('pageerror', (e) => out.errors.push(`${o.key} ${start}: ${e.message}`));
   await page.goto(`${base}/?offline&seed=1&q=medium&autostart&qafreeze${start ? '&start=' + start : ''}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synes.world, null, { timeout: 60000 });
-  if (o === P) await page.click('#btn-portrait');
+  if (o === P && await page.$('#btn-portrait')) await page.click('#btn-portrait'); // builds before 2026-12-04 still had the rotate prompt
   if (safe) await page.addStyleTag({ content: SAFE[o.key] });
   if (extraCss) await page.addStyleTag({ content: extraCss });
   await page.evaluate(() => window.__synesQA.stepTicks(0));

@@ -28,7 +28,7 @@ await page.waitForTimeout(800);
 const snap = () => page.evaluate(() => ({ ...window.__seyrinHero?.snapshot(), label: document.querySelector('#ninja-qa')?.textContent,
   ruleset: window.__synes.world.ruleset, action: window.__synes.world.ns?.action?.kind ?? null, meter: window.__synes.world.ns?.meter ?? null,
   ultLabel: document.querySelector('#btn-ult .lbl')?.textContent, ultLocked: document.querySelector('#btn-ult').classList.contains('locked'),
-  x: window.__synes.world.player.x, z: window.__synes.world.player.z, portrait: document.querySelector('#rotate').classList.contains('show') }));
+  x: window.__synes.world.player.x, z: window.__synes.world.player.z, portrait: !!document.querySelector('#rotate.show') })); // the rotate prompt is gone since 2026-12-04 (portrait play)
 let s = await snap();
 check('ninja-roam-1 runs over the LAN address', s.ruleset === 'ninja-roam-1', String(s.ruleset));
 check('Seyrin is on the player (the model came through the LAN route)', !!s.attached && s.live === 1, s.label);
