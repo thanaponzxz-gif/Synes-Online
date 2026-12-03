@@ -5,7 +5,8 @@
 // The build must be a Seyrin offline build (SYNES_SEYRIN_PUBLIC=1): ?stage=2 opens the frost lake. The sim is frozen (?qafreeze)
 // and only advances through window.__synesQA.stepTicks, so the same ticks give the same picture; the QA moves the player / boss by
 // writing the world (like stage2-frost-shots.mjs) and forces S6 with world.bossNext (the sim's own "forced next move" field).
-// `same`: stage 1 (no ?stage) and ?stage=windleaf at fixed spots and ticks in both builds, compared pixel by pixel.
+// `same`: stage 1 (no ?stage) and ?stage=windleaf at fixed spots and ticks in both builds, the 3D canvas compared pixel by pixel
+// (the HUD is DOM with real-time CSS fades, so it is left out; the renderer's Math.random is seeded the same in both).
 // LIMITS: Edge / Chromium + SwiftShader (software GPU) on a PC: not a phone; draw calls / triangles transfer, frame time does not.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -26,8 +27,10 @@ let browser;
 try { browser = await chromium.launch({ args: ARGS }); } catch { browser = await chromium.launch({ args: ARGS, executablePath: edge }); }
 const errors = [];
 
-async function open(base, tier, q) {
+async function open(base, tier, q, seeded = false) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  // `same`: the renderer's own Math.random (particles) is seeded so two runs draw the same; the sim never uses it (ADR-002)
+  if (seeded) await ctx.addInitScript(() => { let a = 12345; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${tier} ${q}: ${e.message}`));
   await page.goto(`${base}?offline&seed=1&q=${tier}&autostart&qafreeze&party=0${q}`, { waitUntil: 'load' });
@@ -117,12 +120,12 @@ async function same(a, b, out, tiers) {
   for (const tier of tiers) for (const [name, q, x, z, yaw, ticks] of cases) {
     const pics = [];
     for (const S of [A, B]) {
-      const { ctx, page } = await open(S.base, tier, q);
+      const { ctx, page } = await open(S.base, tier, q, true);
       await tp(page, x, z, yaw); await step(page, 2);
       await page.evaluate((n) => { const w = window.__synes.world; for (let i = 0; i < n; i++) { w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); } window.__synesQA.stepTicks(0); }, ticks);
       await page.waitForTimeout(200);
       const i = await info(page);
-      pics.push({ png: await page.screenshot(), i });
+      pics.push({ png: await page.locator('canvas').first().screenshot(), i }); // the 3D scene only: the HUD's CSS fades run on real time
       await ctx.close();
     }
     const diff = await cmp.evaluate(async ([p, q]) => {
