@@ -1017,3 +1017,14 @@ npm install && npm test && npm run build && npm run server
 - **HR (ADR-023):** เจ้าของ "แต่งตั้งเอเจ้นเพิ่ม ตามสาขางาน เพิ่มขึ้นเรื่อยๆได้เลย" → `.claude/agents/synes-ui-engineer.md`, `synes-vfx-artist.md`, `synes-rig-animator.md` (สั่ง Codex), `synes-perf-device.md` · CLAUDE.md ข้อ 4 ไม่จำกัด 3 สายแล้ว · ประชุม `docs/team/2026-12-04-meeting.md` · ทะเบียน `docs/team/AGENT_REGISTRY.md`
 - **สายใหม่:** 🔵 รองรับจอแนวตั้ง (mockup `C:/SYNES_ASSETS/reference/owner-ui-2026-12-04-portrait/ref-portrait-hud.png`) · 🔵 บอสปู ริกขาแยก (Codex) · 🔵 หินแตกกระจายบริเวณสกิล · สายเดิม: ป่าใบลมผังใหม่ (ส่งบรีฟซ้ำ เพราะฉบับแรกหายตอนไฟดับ), หิมะ S6 + มอน, ป่าด่าน 1
 - ไฟล์ใหม่ใน Downloads ที่ยังไม่มีใครใช้: `Synes Online_ Five Snow Bosses.png` (02:52) · ภาพแนวคิดท่าบอสด่าน 1 "5 ATTACK CONCEPTS" ไม่อยู่บนดิสก์ (บรรยายไว้ในบรีฟสายหินแตก)
+
+## 2026-12-04 สายเสียง 🔵 SUB · Synes · เสียงหินแตก + เสียงบรรยากาศ (`lane/audio-rock-amb`, ยังไม่ merge)
+- เจ้าของ: "และเรื่องเสียงเอฟเฟคละ เสียงหิน บรรยากาศ" · ทีม B ออกแบบแทน (ADR-016/020) · **ทุกตัวเลือกเสียงจดไว้ใน `docs/qa/sound-lane/README.md` ให้ทีม A ตรวจย้อนหลัง** · สังเคราะห์ทั้งหมด ไม่มีไฟล์เสียงภายนอก ไม่ได้ดาวน์โหลดอะไร (ADR-003)
+- โค้ด: `src/sound/lanePlan.ts` (pure) · `laneEngine.ts` (bus/เพดาน/bed) · `lane.ts` (ต่อเกม) · `laneRender.ts` (QA เท่านั้น) · `src/main.ts` +4 บรรทัด (สร้าง lane, `onRun` ใน `newRun`, `afterStep` ใน `simStep`) · `src/audio.ts` master soft limiter (ตรงทุกค่าต่ำกว่า −3.1 dBFS, ไม่เกิน 0.93) · ไม่แตะ `shared/` และภาพ · `?rocksfx=0` / `?amb=0` = ปิด
+- เสียงหินแตกใช้ข้อเท็จจริง sim ชุดเดียวกับสาย VFX หินแตก (สำเนาตรรกะของ `lane/rock-vfx` 4f52952; `RockHit` = ช่องเดียวกับ `BurstSpec`) · merge กับ `lane/rock-vfx` และ `main` ไม่ชนกัน (`git merge-tree`) · บันทึกข้อตกลงใน shared notes `sound-lane-rock-contract.md`
+- ด่าน: ทุ่ง (ลม + นก + น้ำใกล้บ่อ/น้ำพุ) · หิมะ `?stage=2` (ลมหนาว + หวีด + น้ำแข็งลั่น + ฟองน้ำพุร้อน) · ป่าใบลม `?stage=windleaf` (ลมใบไม้ + ระฆังผลึก + ลำธาร) · ลานบอส (ความตึง 0.35 ใกล้ลาน / 0.7 สู้ / 1.0 เฟส 2 / 0 ชนะ)
+- เสียงเตือนบนสุด: ทุก telegraph → bed ×0.3, หิน ×0.5 ค้างจนจบวง · bed ตัด −7 dB ที่ 400 Hz ตลอด (ช่องเสียงเตือน) · เพดาน one-shot 16 source, bed ≤ 9 · ทุก node ถูก disconnect เมื่อเสียงจบ
+- ทดสอบ: vitest 1141/1141 (ใหม่ `tests/soundLane.test.ts` 25 ข้อ) · tsc ผ่าน · lifecycle 20/20 (บิลด์ + server ของสายนี้ 127.0.0.1:8112) · เรนเดอร์ wav/ตัวเลข: ดูหัวข้อ 5 ของ README สายเสียง
+- บิลด์ส่วนตัว `C:/SYNES_ASSETS/playable/daily-2026-12-04-audio/` (จาก `3d98a57`, `SYNES_SEYRIN_PUBLIC=1`) + `เล่น-เสียงใหม่.cmd` (127.0.0.1:8113, `?offline`) · ไม่ขึ้น `/seyrin/`
+- Android: ยังไม่ได้ทดสอบ · iPhone: ยังไม่ได้ทดสอบ · ยังไม่มีคนฟังจริง
+- ไฟดับ 2 ครั้งระหว่างรอ heavylock (04:36, 05:09): branch push ครบทุกขั้น ไม่มีไฟล์เสีย (สแกน 601 ไฟล์ ไม่มีไฟล์ศูนย์)
