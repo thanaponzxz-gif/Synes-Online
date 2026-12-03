@@ -112,6 +112,8 @@ function trail(id: string, pts: [number, number][], r: number, sub = 4): Shape[]
  *  collision props in shared/data/ninjaStage.ts. */
 export const GLADE = {
   stream: [[-9.4, -31.4], [-5.5, -30.5], [-1, -30], [3, -29.7], [7, -30.2], [11, -29.3], [15.5, -28.3], [21, -27.6], [30, -27]] as [number, number][],
+  /** lumen wells: glowing blue rings on the ground with a soft light column [x, z, radius] (decoration, walk-through) */
+  wells: [[-8.6, -26.0, 1.6], [10.6, -14.6, 1.5], [-11, -18.6, 1.5], [0.9, 3.6, 1.1]] as [number, number, number][],
   streamR: 0.8, bridge: [3, -29.7] as [number, number], arch: [3, -32.2] as [number, number], archHalf: 2.4, veil: 0x4fc4ff,
 } as const;
 const streamCaps = () => trail('stream', GLADE.stream, GLADE.streamR, 4);
@@ -177,6 +179,14 @@ export function buildForest(o: {
   // 2. woods: Poisson-ish trees in layers outside the walkable area
   const trees: [number, number, number][] = [];
   const free = (x: number, z: number, g: number) => !trees.some(([tx, tz, tg]) => Math.hypot(x - tx, z - tz) < Math.max(g, tg));
+  // rock walls: stretches of the meadow edge are tall stacked boulders instead of trees (never on the camera side of a meadow)
+  for (let z = 15.5; z > zc; z -= 1.5) for (let x = -31; x < 31; x += 1.5) {
+    const jx = x + (rnd() - 0.5) * 0.9, jz = z + (rnd() - 0.5) * 0.9, d = field(jx, jz), back = d > 2.7;
+    if (d < 1.0 || d > 4.6 || nz(jx, jz, 0.55) < 0.56 || (o.low && back) || inWater(jx, jz, 1.5) || nearSolid(jx, jz, 1.2) || sD(jx, jz) < 1.6) continue;
+    if (jz > southZ || field(jx, jz - 1.2) < d - 0.6) continue;
+    add(pick(['rock_t', 'rock_t', 'rock_a', 'rock_c']), jx, jz, (back ? 3.3 : 2.1) + rnd() * 1.3);
+    trees.push([jx, jz, 1.7]);
+  }
   // layers by distance d outside the walkable edge: the first row stands right at the edge (its crowns lean over the meadow), the
   // rows behind are taller; nothing past 14 m (fog / off screen)
   for (let z = 15.5; z > zc; z -= 0.9) for (let x = -31; x < 31; x += 0.9) {
@@ -364,10 +374,36 @@ export function buildForest(o: {
   });
   const veil = new Mesh(vg, vm); veil.name = 'forest_veil'; veil.renderOrder = 2;
   group.add(veil);
+  // lumen wells: one additive mesh (flat ring quads + two crossed light planes each)
+  const lp: number[] = [], luv: number[] = [], lk: number[] = [], li: number[] = [];
+  const quad = (v: number[][], k: number) => { const b = lp.length / 3; v.forEach((p) => lp.push(p[0], p[1], p[2])); luv.push(0, 0, 1, 0, 1, 1, 0, 1); lk.push(k, k, k, k); li.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  for (const [x, z, R] of GLADE.wells) {
+    quad([[x - R, 0.045, z + R], [x + R, 0.045, z + R], [x + R, 0.045, z - R], [x - R, 0.045, z - R]], 0);
+    const w = R * 0.85, h = 3.4;
+    quad([[x - w, 0, z], [x + w, 0, z], [x + w, h, z], [x - w, h, z]], 1);
+    quad([[x, 0, z - w], [x, 0, z + w], [x, h, z + w], [x, h, z - w]], 1);
+  }
+  const lg = new BG(); lg.setAttribute('position', new BufferAttribute(new Float32Array(lp), 3)); lg.setAttribute('uv', new BufferAttribute(new Float32Array(luv), 2)); lg.setAttribute('aK', new BufferAttribute(new Float32Array(lk), 1)); lg.setIndex(li);
+  const lm = new ShaderMaterial({
+    uniforms: { uT, uC: { value: new Color(GLADE.veil) } }, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    vertexShader: `attribute float aK; varying vec2 vUv; varying float vK; void main() { vUv = uv; vK = aK; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+    fragmentShader: `uniform float uT; uniform vec3 uC; varying vec2 vUv; varying float vK;
+      void main() { float a;
+        if ( vK < 0.5 ) { vec2 p = vUv * 2.0 - 1.0; float r = length( p ), an = atan( p.y, p.x );
+          float ring = smoothstep( 0.05, 0.0, abs( r - 0.9 ) ) + 0.7 * smoothstep( 0.03, 0.0, abs( r - 0.66 ) );
+          float dash = smoothstep( 0.035, 0.0, abs( r - 0.78 ) ) * step( 0.5, fract( ( an + uT * 0.35 ) * 1.9099 ) );
+          float core = ( 1.0 - smoothstep( 0.0, 0.9, r ) ); core = core * core * ( 0.55 + 0.15 * sin( uT * 1.7 ) );
+          a = ( ring + dash + core ) * step( r, 1.0 );
+        } else { float ex = 1.0 - abs( vUv.x * 2.0 - 1.0 ); ex = ex * ex; float ey = ( 1.0 - vUv.y ); ey = ey * ey;
+          a = ex * ey * ( 0.32 + 0.1 * sin( vUv.y * 9.0 - uT * 2.0 ) ); }
+        gl_FragColor = vec4( uC * a * 1.7, 1.0 ); }`,
+  });
+  const wells = new Mesh(lg, lm); wells.name = 'forest_wells'; wells.frustumCulled = false; wells.renderOrder = 2;
+  group.add(wells);
   return {
     group, casters, items: items.length,
     update(time: number) { uT.value = time; },
-    dispose() { for (const m of matCache.values()) m.dispose(); wg.dispose(); wm.dispose(); sg.dispose(); sm.dispose(); vg.dispose(); vm.dispose(); group.traverse((x) => (x as InstancedMesh).isInstancedMesh && (x as InstancedMesh).dispose()); },
+    dispose() { for (const m of matCache.values()) m.dispose(); wg.dispose(); wm.dispose(); sg.dispose(); sm.dispose(); vg.dispose(); vm.dispose(); lg.dispose(); lm.dispose(); group.traverse((x) => (x as InstancedMesh).isInstancedMesh && (x as InstancedMesh).dispose()); },
   };
 }
 
