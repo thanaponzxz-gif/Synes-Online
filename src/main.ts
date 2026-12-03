@@ -49,6 +49,10 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const canvas = $<HTMLCanvasElement>('#game');
 const perf = { bootMs: performance.now(), readyMs: 0, firstPlayFrameMs: 0, kit: false };
 const sfx = new Sfx();
+// ?sfx=v2: richer synthesized SFX candidates (src/exp/sfxV2.ts); flag off = none of this runs. ?sfxlab=1: audition lab.
+let v2: import('./exp/sfxV2.ts').SfxV2 | null = null;
+if (Q.get('sfx') === 'v2') import('./exp/sfxV2.ts').then((m) => { v2 = new m.SfxV2(sfx); sfx.tap = () => v2!.tap(); (window as any).__sfxV2 = v2; });
+if (Q.has('sfxlab')) import('./exp/sfxLab.ts').then((m) => m.openSfxLab(sfx));
 const net = new Net();
 const view = new View(canvas);
 const hud = new Hud();
@@ -309,15 +313,16 @@ function handleEvents(evts: SimEvent[]) {
     if (e.t === 'hit' && !e.byPlayer) { const c = world.ps.cause; qaLog.push({ t: tt, e: `hurt ${e.amount} by ${c?.enemyTh}/${c?.attackTh}` }); }
     else if (['player-down', 'perfect', 'boss-start', 'boss-phase', 'victory', 'checkpoint', 'respawn', 'gate', 'stun', 'hint', 'interrupt', 'potion', 'skill', 'skill-hit', 'skill-cancel', 'dodge-early'].includes(e.t)) qaLog.push({ t: tt, e: e.t + ('id' in e ? ' ' + e.id : '') + ('cause' in e ? ' ' + e.cause.attackTh : '') + ('long' in e ? (e.long ? ' long' : ' short') : '') });
     switch (e.t) {
-      case 'swing': sfx.swing(e.step); hud.dismissHintIf('attack'); break;
-      case 'hit': if (e.byPlayer) sfx.hit(e.crit); else sfx.hurt(); break;
-      case 'dodge': sfx.dodge(); hud.dismissHintIf('dodge'); break;
-      case 'perfect': if (!ninjaFx) sfx.perfect(); break; // ninja-roam-1 has its own tone (DES-007 §3.4, ninjaSfx.ts)
-      case 'skill': sfx.skill(); break;
+      case 'swing': (v2 ?? sfx).swing(e.step); hud.dismissHintIf('attack'); break;
+      case 'hit': if (e.byPlayer) (v2 ?? sfx).hit(e.crit); else sfx.hurt(); break;
+      case 'dodge': (v2 ?? sfx).dodge(); hud.dismissHintIf('dodge'); break;
+      case 'perfect': if (!ninjaFx) (v2 ?? sfx).perfect(); break; // ninja-roam-1 has its own tone (DES-007 §3.4, ninjaSfx.ts)
+      case 'skill': if (!v2) sfx.skill(); break;
+      case 'skill-start': v2?.skillStart(e.slot); break;
       // slots 2-3 reuse existing sounds (no new audio assets): Crescent = the heavy swing, Crystal = the skill chime (DES gives no sound spec)
-      case 'skill-hit': if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
+      case 'skill-hit': if (v2) v2.skillHit(e.slot); else if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
       case 'heal': sfx.heal(); break;
-      case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge'); break; }
+      case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) { v2?.duck(Math.max(380, t.t * 1000)); sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge'); } break; }
       case 'boss-start': case 'boss-phase': sfx.roar(); break;
       case 'stun': sfx.stun(); break;
       case 'gate': sfx.gate(); break;

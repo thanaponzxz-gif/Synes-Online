@@ -1,0 +1,61 @@
+{
+  "snaps": [
+    {
+      "sounds": 50,
+      "graphNodes": 472,
+      "sources": 186,
+      "ended": 162
+    },
+    {
+      "sounds": 100,
+      "graphNodes": 922,
+      "sources": 366,
+      "ended": 342
+    },
+    {
+      "sounds": 150,
+      "graphNodes": 1372,
+      "sources": 546,
+      "ended": 522
+    },
+    {
+      "sounds": 200,
+      "graphNodes": 1822,
+      "sources": 726,
+      "ended": 702
+    }
+  ],
+  "final": {
+    "graphNodes": 1822,
+    "sources": 726,
+    "ended": 726,
+    "unended": 0
+  },
+  "muted": {
+    "gain": 0,
+    "before": {
+      "calls": 200,
+      "scheduled": 363,
+      "dropped": 37
+    },
+    "after": {
+      "calls": 200,
+      "scheduled": 363,
+      "dropped": 37
+    }
+  },
+  "pause": {
+    "state": "suspended",
+    "timeDelta": 0
+  },
+  "resumed": {
+    "state": "running",
+    "timeAdvanced": true
+  },
+  "stats": {
+    "calls": 201,
+    "scheduled": 390,
+    "dropped": 37
+  },
+  "note": "Connection ledger is not GC/retained-native-node proof; ended sources may be collected automatically. No explicit disconnect of gain/send edges."
+}

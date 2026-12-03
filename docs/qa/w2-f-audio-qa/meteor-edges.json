@@ -1,0 +1,164 @@
+[
+  {
+    "variant": "A",
+    "n": 1,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "A",
+    "n": 1,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "A",
+    "n": 1,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "A",
+    "n": 5,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "A",
+    "n": 5,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "A",
+    "n": 5,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "A",
+    "n": 12,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "A",
+    "n": 12,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "A",
+    "n": 12,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "B",
+    "n": 1,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "B",
+    "n": 1,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "B",
+    "n": 1,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "B",
+    "n": 5,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "B",
+    "n": 5,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "B",
+    "n": 5,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "B",
+    "n": 12,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "B",
+    "n": 12,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "B",
+    "n": 12,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "C",
+    "n": 1,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "C",
+    "n": 1,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "C",
+    "n": 1,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "C",
+    "n": 5,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "C",
+    "n": 5,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "C",
+    "n": 5,
+    "first": 0.25,
+    "error": null
+  },
+  {
+    "variant": "C",
+    "n": 12,
+    "first": 0,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.245"
+  },
+  {
+    "variant": "C",
+    "n": 12,
+    "first": 0.1,
+    "error": "RangeError: Failed to execute 'setValueAtTime' on 'AudioParam': Time must be a finite non-negative number: -0.145"
+  },
+  {
+    "variant": "C",
+    "n": 12,
+    "first": 0.25,
+    "error": null
+  }
+]

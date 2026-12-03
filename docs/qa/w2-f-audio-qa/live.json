@@ -1,0 +1,18 @@
+{
+  "stats": {
+    "calls": 53,
+    "scheduled": 187,
+    "dropped": 0
+  },
+  "state": "playing",
+  "tick": 609,
+  "pause": {
+    "state": "paused",
+    "hostState": "suspended"
+  },
+  "warnings": [
+    "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+  ],
+  "errors": [],
+  "audioRequests": []
+}

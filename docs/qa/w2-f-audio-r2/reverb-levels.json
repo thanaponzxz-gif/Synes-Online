@@ -1,0 +1,257 @@
+[
+ {
+  "id": "atk1",
+  "long": {
+   "peakDbFS": -25.6,
+   "rmsDbFS": -45.41
+  },
+  "short": {
+   "peakDbFS": -25.59,
+   "rmsDbFS": -45.34
+  },
+  "dry": {
+   "peakDbFS": -25.6,
+   "rmsDbFS": -45.39
+  }
+ },
+ {
+  "id": "atk2",
+  "long": {
+   "peakDbFS": -24.3,
+   "rmsDbFS": -43.42
+  },
+  "short": {
+   "peakDbFS": -24.29,
+   "rmsDbFS": -43.56
+  },
+  "dry": {
+   "peakDbFS": -24.3,
+   "rmsDbFS": -43.52
+  }
+ },
+ {
+  "id": "atk3",
+  "long": {
+   "peakDbFS": -24.4,
+   "rmsDbFS": -46.73
+  },
+  "short": {
+   "peakDbFS": -24.41,
+   "rmsDbFS": -46.68
+  },
+  "dry": {
+   "peakDbFS": -24.41,
+   "rmsDbFS": -46.74
+  }
+ },
+ {
+  "id": "crit1",
+  "long": {
+   "peakDbFS": -24.64,
+   "rmsDbFS": -46.35
+  },
+  "short": {
+   "peakDbFS": -24.63,
+   "rmsDbFS": -46.31
+  },
+  "dry": {
+   "peakDbFS": -24.64,
+   "rmsDbFS": -46.35
+  }
+ },
+ {
+  "id": "crit3",
+  "long": {
+   "peakDbFS": -24.23,
+   "rmsDbFS": -46.95
+  },
+  "short": {
+   "peakDbFS": -24.24,
+   "rmsDbFS": -46.91
+  },
+  "dry": {
+   "peakDbFS": -24.24,
+   "rmsDbFS": -46.96
+  }
+ },
+ {
+  "id": "dodge",
+  "long": {
+   "peakDbFS": -28.87,
+   "rmsDbFS": -48.83
+  },
+  "short": {
+   "peakDbFS": -28.87,
+   "rmsDbFS": -48.83
+  },
+  "dry": {
+   "peakDbFS": -28.87,
+   "rmsDbFS": -48.83
+  }
+ },
+ {
+  "id": "perfect",
+  "long": {
+   "peakDbFS": -24.3,
+   "rmsDbFS": -41.18
+  },
+  "short": {
+   "peakDbFS": -24.22,
+   "rmsDbFS": -41.05
+  },
+  "dry": {
+   "peakDbFS": -24.28,
+   "rmsDbFS": -41.07
+  }
+ },
+ {
+  "id": "skill1",
+  "long": {
+   "peakDbFS": -24.74,
+   "rmsDbFS": -41.72
+  },
+  "short": {
+   "peakDbFS": -24.73,
+   "rmsDbFS": -41.54
+  },
+  "dry": {
+   "peakDbFS": -24.94,
+   "rmsDbFS": -41.74
+  }
+ },
+ {
+  "id": "skill2",
+  "long": {
+   "peakDbFS": -26.47,
+   "rmsDbFS": -45.31
+  },
+  "short": {
+   "peakDbFS": -26.54,
+   "rmsDbFS": -45.4
+  },
+  "dry": {
+   "peakDbFS": -26.67,
+   "rmsDbFS": -45.52
+  }
+ },
+ {
+  "id": "skill3",
+  "long": {
+   "peakDbFS": -24.92,
+   "rmsDbFS": -44.95
+  },
+  "short": {
+   "peakDbFS": -24.92,
+   "rmsDbFS": -44.97
+  },
+  "dry": {
+   "peakDbFS": -24.93,
+   "rmsDbFS": -44.96
+  }
+ },
+ {
+  "id": "meteorA",
+  "long": {
+   "peakDbFS": -26.22,
+   "rmsDbFS": -42.11
+  },
+  "short": {
+   "peakDbFS": -26.06,
+   "rmsDbFS": -41.8
+  },
+  "dry": {
+   "peakDbFS": -26.22,
+   "rmsDbFS": -42.2
+  }
+ },
+ {
+  "id": "meteorB",
+  "long": {
+   "peakDbFS": -26.3,
+   "rmsDbFS": -42.06
+  },
+  "short": {
+   "peakDbFS": -26.24,
+   "rmsDbFS": -42.05
+  },
+  "dry": {
+   "peakDbFS": -26.36,
+   "rmsDbFS": -42.39
+  }
+ },
+ {
+  "id": "meteorC",
+  "long": {
+   "peakDbFS": -26.08,
+   "rmsDbFS": -44.01
+  },
+  "short": {
+   "peakDbFS": -26.04,
+   "rmsDbFS": -43.81
+  },
+  "dry": {
+   "peakDbFS": -26.06,
+   "rmsDbFS": -43.78
+  }
+ },
+ {
+  "id": "ultimate",
+  "long": {
+   "peakDbFS": -22.58,
+   "rmsDbFS": -41.95
+  },
+  "short": {
+   "peakDbFS": -22.67,
+   "rmsDbFS": -42.05
+  },
+  "dry": {
+   "peakDbFS": -22.59,
+   "rmsDbFS": -42.16
+  }
+ },
+ {
+  "id": "ui_tap",
+  "long": {
+   "peakDbFS": -39.08,
+   "rmsDbFS": -58.24
+  },
+  "short": {
+   "peakDbFS": -39.08,
+   "rmsDbFS": -58.24
+  },
+  "dry": {
+   "peakDbFS": -39.08,
+   "rmsDbFS": -58.24
+  }
+ },
+ {
+  "id": "ui_confirm",
+  "long": {
+   "peakDbFS": -29.4,
+   "rmsDbFS": -45.51
+  },
+  "short": {
+   "peakDbFS": -29.47,
+   "rmsDbFS": -45.6
+  },
+  "dry": {
+   "peakDbFS": -29.47,
+   "rmsDbFS": -45.7
+  }
+ },
+ {
+  "id": "ui_cancel",
+  "long": {
+   "peakDbFS": -31.56,
+   "rmsDbFS": -50.31
+  },
+  "short": {
+   "peakDbFS": -31.56,
+   "rmsDbFS": -50.31
+  },
+  "dry": {
+   "peakDbFS": -31.56,
+   "rmsDbFS": -50.31
+  }
+ }
+]

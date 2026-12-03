@@ -1,0 +1,58 @@
+{
+ "sceneSeconds": 5.85,
+ "voices": 100,
+ "reps": 7,
+ "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+ "modes": {
+  "long": {
+   "renderMsMedian": 441,
+   "renderMsAll": [
+    443.3,
+    793.8,
+    462,
+    441,
+    398,
+    398,
+    413.3
+   ],
+   "busSetupMsMedian": 15.4,
+   "realtimeFactor": 13.3,
+   "convolverNodes": 1,
+   "impulseSeconds": 1.3
+  },
+  "short": {
+   "renderMsMedian": 301.6,
+   "renderMsAll": [
+    320.3,
+    295.8,
+    294.4,
+    312.9,
+    342.3,
+    301.6,
+    285.4
+   ],
+   "busSetupMsMedian": 7.3,
+   "realtimeFactor": 19.4,
+   "convolverNodes": 1,
+   "impulseSeconds": 0.45
+  },
+  "dry": {
+   "renderMsMedian": 163.4,
+   "renderMsAll": [
+    161.4,
+    172.5,
+    163.4,
+    164.8,
+    158.4,
+    164.8,
+    161.2
+   ],
+   "busSetupMsMedian": 1.4,
+   "realtimeFactor": 35.8,
+   "convolverNodes": 0,
+   "impulseSeconds": 0
+  }
+ },
+ "headlessRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002486) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "note": "OfflineAudioContext render wall time on a desktop PC (headless Edge); a CPU proxy, NOT a phone result"
+}

@@ -1,0 +1,1330 @@
+{
+  "commit": "09e1f61ea82a7167953f142d2891faa65b2fd782",
+  "sourceStressA": {
+    "stats": {
+      "calls": 7,
+      "scheduled": 60,
+      "dropped": 43
+    },
+    "actualSources": 77,
+    "actualPeakSources": 24,
+    "intervals": [
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 1.555,
+        "e": 3.485
+      },
+      {
+        "s": 2.255,
+        "e": 3.7849999999999997
+      },
+      {
+        "s": 2.255,
+        "e": 3.7849999999999997
+      },
+      {
+        "s": 0.005,
+        "e": 0.385
+      },
+      {
+        "s": 0.005,
+        "e": 0.385
+      },
+      {
+        "s": 0.005,
+        "e": 1.4349999999999998
+      },
+      {
+        "s": 0.005,
+        "e": 1.4349999999999998
+      },
+      {
+        "s": 0.165,
+        "e": 0.545
+      },
+      {
+        "s": 0.165,
+        "e": 0.545
+      },
+      {
+        "s": 0.325,
+        "e": 0.7050000000000001
+      },
+      {
+        "s": 0.325,
+        "e": 0.7050000000000001
+      },
+      {
+        "s": 0.485,
+        "e": 0.865
+      },
+      {
+        "s": 0.485,
+        "e": 0.865
+      },
+      {
+        "s": 0.645,
+        "e": 1.025
+      },
+      {
+        "s": 0.645,
+        "e": 1.025
+      },
+      {
+        "s": 0.805,
+        "e": 1.185
+      },
+      {
+        "s": 0.805,
+        "e": 1.185
+      },
+      {
+        "s": 0.965,
+        "e": 1.345
+      },
+      {
+        "s": 0.965,
+        "e": 1.345
+      },
+      {
+        "s": 1.125,
+        "e": 1.5050000000000001
+      },
+      {
+        "s": 1.125,
+        "e": 1.5050000000000001
+      },
+      {
+        "s": 1.285,
+        "e": 1.4549999999999998
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 2.0349999999999997
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 2.8849999999999993
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.0849999999999995
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.0849999999999995
+      },
+      {
+        "s": 1.4669999999999999,
+        "e": 2.9969999999999994
+      },
+      {
+        "s": 1.4669999999999999,
+        "e": 2.9969999999999994
+      },
+      {
+        "s": 1.4749999999999999,
+        "e": 2.605
+      },
+      {
+        "s": 1.4789999999999999,
+        "e": 2.909
+      },
+      {
+        "s": 1.4789999999999999,
+        "e": 2.909
+      },
+      {
+        "s": 1.4869999999999999,
+        "e": 2.717
+      },
+      {
+        "s": 1.4909999999999999,
+        "e": 2.8209999999999997
+      },
+      {
+        "s": 1.4909999999999999,
+        "e": 2.8209999999999997
+      },
+      {
+        "s": 1.4989999999999999,
+        "e": 2.8289999999999997
+      },
+      {
+        "s": 1.511,
+        "e": 2.941
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.4849999999999994
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.4849999999999994
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 3.4849999999999994
+      },
+      {
+        "s": 2.2049999999999996,
+        "e": 3.6349999999999993
+      },
+      {
+        "s": 2.2049999999999996,
+        "e": 3.6349999999999993
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.7449999999999999
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.7449999999999999
+      },
+      {
+        "s": 1.782272727272727,
+        "e": 2.072272727272727
+      },
+      {
+        "s": 1.782272727272727,
+        "e": 2.072272727272727
+      },
+      {
+        "s": 0.005,
+        "e": 0.33499999999999996
+      },
+      {
+        "s": 0.005,
+        "e": 0.33499999999999996
+      },
+      {
+        "s": 0.005,
+        "e": 1.4849999999999999
+      },
+      {
+        "s": 0.005,
+        "e": 1.4849999999999999
+      },
+      {
+        "s": 1.3549999999999998,
+        "e": 1.4849999999999999
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.5299999999999998
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.555
+      },
+      {
+        "s": 1.4549999999999998,
+        "e": 1.6349999999999998
+      },
+      {
+        "s": 1.6386363636363634,
+        "e": 1.7886363636363634
+      },
+      {
+        "s": 1.802272727272727,
+        "e": 1.952272727272727
+      },
+      {
+        "s": 1.9659090909090908,
+        "e": 2.1159090909090907
+      },
+      {
+        "s": 2.0549999999999997,
+        "e": 2.1299999999999994
+      },
+      {
+        "s": 2.0749999999999997,
+        "e": 2.2249999999999996
+      },
+      {
+        "s": 0.005,
+        "e": 0.095
+      },
+      {
+        "s": 0.005,
+        "e": 0.135
+      },
+      {
+        "s": 0.005,
+        "e": 0.195
+      },
+      {
+        "s": 0.005,
+        "e": 0.195
+      },
+      {
+        "s": 0.005,
+        "e": 0.135
+      },
+      {
+        "s": 0.005,
+        "e": 0.155
+      },
+      {
+        "s": 0.005,
+        "e": 0.45499999999999996
+      },
+      {
+        "s": 0.034999999999999996,
+        "e": 0.485
+      },
+      {
+        "s": 0.065,
+        "e": 0.515
+      },
+      {
+        "s": 0.005,
+        "e": 0.095
+      },
+      {
+        "s": 0.005,
+        "e": 0.16
+      },
+      {
+        "s": 0.005,
+        "e": 0.265
+      },
+      {
+        "s": 0.005,
+        "e": 0.265
+      },
+      {
+        "s": 0.005,
+        "e": 0.135
+      },
+      {
+        "s": 0.005,
+        "e": 0.095
+      },
+      {
+        "s": 0.005,
+        "e": 0.18500000000000003
+      }
+    ]
+  },
+  "cap": {
+    "pure": {
+      "admitFuture": true,
+      "admitEarlier": false,
+      "maxConcurrent": 24
+    },
+    "scheduledStress": [
+      {
+        "variant": "A",
+        "stats": [
+          {
+            "scheduled": 27,
+            "dropped": 0
+          },
+          {
+            "scheduled": 19,
+            "dropped": 43
+          },
+          {
+            "scheduled": 3,
+            "dropped": 5
+          },
+          {
+            "scheduled": 1,
+            "dropped": 7
+          },
+          {
+            "scheduled": 0,
+            "dropped": 11
+          }
+        ],
+        "actualSources": 65,
+        "peakConcurrent": 24,
+        "ledgerPeak": 24
+      },
+      {
+        "variant": "B",
+        "stats": [
+          {
+            "scheduled": 27,
+            "dropped": 0
+          },
+          {
+            "scheduled": 19,
+            "dropped": 43
+          },
+          {
+            "scheduled": 3,
+            "dropped": 5
+          },
+          {
+            "scheduled": 1,
+            "dropped": 7
+          },
+          {
+            "scheduled": 0,
+            "dropped": 11
+          }
+        ],
+        "actualSources": 66,
+        "peakConcurrent": 24,
+        "ledgerPeak": 24
+      },
+      {
+        "variant": "C",
+        "stats": [
+          {
+            "scheduled": 27,
+            "dropped": 0
+          },
+          {
+            "scheduled": 19,
+            "dropped": 43
+          },
+          {
+            "scheduled": 3,
+            "dropped": 5
+          },
+          {
+            "scheduled": 1,
+            "dropped": 7
+          },
+          {
+            "scheduled": 0,
+            "dropped": 11
+          }
+        ],
+        "actualSources": 65,
+        "peakConcurrent": 24,
+        "ledgerPeak": 24
+      }
+    ]
+  },
+  "meteor": [
+    {
+      "variant": "A",
+      "n": 1,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0
+      ],
+      "bodyTickStarts": [
+        0.005
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 12,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "A",
+      "n": 1,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 15,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "A",
+      "n": 5,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0,
+        0.2,
+        0.4,
+        0.6000000000000001,
+        0.8
+      ],
+      "bodyTickStarts": [
+        0.005,
+        0.20500000000000002,
+        0.405,
+        0.6050000000000001,
+        0.805
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 29,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "A",
+      "n": 5,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1,
+        0.30000000000000004,
+        0.5,
+        0.7000000000000001,
+        0.9
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001,
+        0.30500000000000005,
+        0.505,
+        0.7050000000000001,
+        0.905
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 32,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "A",
+      "n": 12,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0,
+        0.2,
+        0.4,
+        0.6000000000000001,
+        0.8,
+        1,
+        1.2000000000000002,
+        1.4000000000000001,
+        1.6,
+        1.8,
+        2,
+        2.2
+      ],
+      "bodyTickStarts": [
+        0.005,
+        0.20500000000000002,
+        0.405,
+        0.6050000000000001,
+        0.805,
+        1.005,
+        1.205,
+        1.405,
+        1.605,
+        1.805,
+        2.005,
+        2.205
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 59,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "A",
+      "n": 12,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1,
+        0.30000000000000004,
+        0.5,
+        0.7000000000000001,
+        0.9,
+        1.1,
+        1.3000000000000003,
+        1.5000000000000002,
+        1.7000000000000002,
+        1.9000000000000001,
+        2.1,
+        2.3000000000000003
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001,
+        0.30500000000000005,
+        0.505,
+        0.7050000000000001,
+        0.905,
+        1.105,
+        1.3050000000000002,
+        1.5050000000000001,
+        1.705,
+        1.905,
+        2.105,
+        2.305
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 62,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "B",
+      "n": 1,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0
+      ],
+      "bodyTickStarts": [
+        0.005
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 12,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "B",
+      "n": 1,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 15,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "B",
+      "n": 5,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0,
+        0.2,
+        0.4,
+        0.6000000000000001,
+        0.8
+      ],
+      "bodyTickStarts": [
+        0.005,
+        0.20500000000000002,
+        0.405,
+        0.6050000000000001,
+        0.805
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 29,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "B",
+      "n": 5,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1,
+        0.30000000000000004,
+        0.5,
+        0.7000000000000001,
+        0.9
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001,
+        0.30500000000000005,
+        0.505,
+        0.7050000000000001,
+        0.905
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 32,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "B",
+      "n": 12,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0,
+        0.2,
+        0.4,
+        0.6000000000000001,
+        0.8,
+        1,
+        1.2000000000000002,
+        1.4000000000000001,
+        1.6,
+        1.8,
+        2,
+        2.2
+      ],
+      "bodyTickStarts": [
+        0.005,
+        0.20500000000000002,
+        0.405,
+        0.6050000000000001,
+        0.805,
+        1.005,
+        1.205,
+        1.405,
+        1.605,
+        1.805,
+        2.005,
+        2.205
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 59,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "B",
+      "n": 12,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1,
+        0.30000000000000004,
+        0.5,
+        0.7000000000000001,
+        0.9,
+        1.1,
+        1.3000000000000003,
+        1.5000000000000002,
+        1.7000000000000002,
+        1.9000000000000001,
+        2.1,
+        2.3000000000000003
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001,
+        0.30500000000000005,
+        0.505,
+        0.7050000000000001,
+        0.905,
+        1.105,
+        1.3050000000000002,
+        1.5050000000000001,
+        1.705,
+        1.905,
+        2.105,
+        2.305
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 62,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "C",
+      "n": 1,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0
+      ],
+      "bodyTickStarts": [
+        0.005
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 12,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "C",
+      "n": 1,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 15,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "C",
+      "n": 5,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0,
+        0.2,
+        0.4,
+        0.6000000000000001,
+        0.8
+      ],
+      "bodyTickStarts": [
+        0.005,
+        0.20500000000000002,
+        0.405,
+        0.6050000000000001,
+        0.805
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 29,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "C",
+      "n": 5,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1,
+        0.30000000000000004,
+        0.5,
+        0.7000000000000001,
+        0.9
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001,
+        0.30500000000000005,
+        0.505,
+        0.7050000000000001,
+        0.905
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 32,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "C",
+      "n": 12,
+      "first": 0,
+      "error": null,
+      "requested": [
+        0,
+        0.2,
+        0.4,
+        0.6000000000000001,
+        0.8,
+        1,
+        1.2000000000000002,
+        1.4000000000000001,
+        1.6,
+        1.8,
+        2,
+        2.2
+      ],
+      "bodyTickStarts": [
+        0.005,
+        0.20500000000000002,
+        0.405,
+        0.6050000000000001,
+        0.805,
+        1.005,
+        1.205,
+        1.405,
+        1.605,
+        1.805,
+        2.005,
+        2.205
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 59,
+        "dropped": 0
+      },
+      "pass": true
+    },
+    {
+      "variant": "C",
+      "n": 12,
+      "first": 0.1,
+      "error": null,
+      "requested": [
+        0.1,
+        0.30000000000000004,
+        0.5,
+        0.7000000000000001,
+        0.9,
+        1.1,
+        1.3000000000000003,
+        1.5000000000000002,
+        1.7000000000000002,
+        1.9000000000000001,
+        2.1,
+        2.3000000000000003
+      ],
+      "bodyTickStarts": [
+        0.10500000000000001,
+        0.30500000000000005,
+        0.505,
+        0.7050000000000001,
+        0.905,
+        1.105,
+        1.3050000000000002,
+        1.5050000000000001,
+        1.705,
+        1.905,
+        2.105,
+        2.305
+      ],
+      "stats": {
+        "calls": 1,
+        "scheduled": 62,
+        "dropped": 0
+      },
+      "pass": true
+    }
+  ],
+  "duck": [
+    {
+      "name": "single",
+      "calls": [
+        {
+          "time": 0.2,
+          "ms": 1200,
+          "end": 1.4
+        }
+      ],
+      "events": [
+        {
+          "method": "cancelScheduledValues",
+          "args": [
+            0.2
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.275,
+            0.2,
+            0.02
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.5,
+            1.4,
+            0.12
+          ]
+        }
+      ],
+      "telegraphEnd": 1.4,
+      "attackTauS": 0.02,
+      "attack90Ms": 46.06249999999998,
+      "depthDb": -5.192745668863075,
+      "holdMinDb": -5.192745668863075,
+      "holdMaxDb": -5.1751516296027775,
+      "releaseStart": 1.4,
+      "releaseTauS": 0.12,
+      "release90Ms": 276.31250000000017,
+      "releaseWithin01DbMs": 440.6041666666667,
+      "samples": [
+        {
+          "t": 1.399,
+          "db": -5.192745668863075
+        },
+        {
+          "t": 1.4,
+          "db": -5.192745668863075
+        },
+        {
+          "t": 1.52,
+          "db": -1.5719527592680769
+        },
+        {
+          "t": 1.7599999999999998,
+          "db": -0.19681525789259202
+        },
+        {
+          "t": 1.9,
+          "db": -0.060813908092352535
+        }
+      ]
+    },
+    {
+      "name": "overlap-shorter",
+      "calls": [
+        {
+          "time": 0.2,
+          "ms": 1200,
+          "end": 1.4
+        },
+        {
+          "time": 0.6,
+          "ms": 200,
+          "end": 0.8
+        }
+      ],
+      "events": [
+        {
+          "method": "cancelScheduledValues",
+          "args": [
+            0.2
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.275,
+            0.2,
+            0.02
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.5,
+            1.4,
+            0.12
+          ]
+        },
+        {
+          "method": "cancelScheduledValues",
+          "args": [
+            0.6
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.275,
+            0.6,
+            0.02
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.5,
+            1.4,
+            0.12
+          ]
+        }
+      ],
+      "telegraphEnd": 1.4,
+      "attackTauS": 0.02,
+      "attack90Ms": 46.06249999999998,
+      "depthDb": -5.192745668863075,
+      "holdMinDb": -5.192745668863075,
+      "holdMaxDb": -5.1751516296027775,
+      "releaseStart": 1.4,
+      "releaseTauS": 0.12,
+      "release90Ms": 276.31250000000017,
+      "releaseWithin01DbMs": 440.6041666666667,
+      "samples": [
+        {
+          "t": 1.399,
+          "db": -5.192745668863075
+        },
+        {
+          "t": 1.4,
+          "db": -5.192745668863075
+        },
+        {
+          "t": 1.52,
+          "db": -1.5719527592680769
+        },
+        {
+          "t": 1.7599999999999998,
+          "db": -0.19681525789259202
+        },
+        {
+          "t": 1.9,
+          "db": -0.060813908092352535
+        }
+      ]
+    },
+    {
+      "name": "overlap-longer",
+      "calls": [
+        {
+          "time": 0.2,
+          "ms": 1200,
+          "end": 1.4
+        },
+        {
+          "time": 0.6,
+          "ms": 200,
+          "end": 0.8
+        },
+        {
+          "time": 1,
+          "ms": 1000,
+          "end": 2
+        }
+      ],
+      "events": [
+        {
+          "method": "cancelScheduledValues",
+          "args": [
+            0.2
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.275,
+            0.2,
+            0.02
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.5,
+            1.4,
+            0.12
+          ]
+        },
+        {
+          "method": "cancelScheduledValues",
+          "args": [
+            0.6
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.275,
+            0.6,
+            0.02
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.5,
+            1.4,
+            0.12
+          ]
+        },
+        {
+          "method": "cancelScheduledValues",
+          "args": [
+            1
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.275,
+            1,
+            0.02
+          ]
+        },
+        {
+          "method": "setTargetAtTime",
+          "args": [
+            0.5,
+            2,
+            0.12
+          ]
+        }
+      ],
+      "telegraphEnd": 2,
+      "attackTauS": 0.02,
+      "attack90Ms": 46.06249999999998,
+      "depthDb": -5.192745668863075,
+      "holdMinDb": -5.192745668863075,
+      "holdMaxDb": -5.1751516296027775,
+      "releaseStart": 2,
+      "releaseTauS": 0.12,
+      "release90Ms": 276.31249999999994,
+      "releaseWithin01DbMs": 440.6041666666667,
+      "samples": [
+        {
+          "t": 1.999,
+          "db": -5.192745668863075
+        },
+        {
+          "t": 2,
+          "db": -5.192745668863075
+        },
+        {
+          "t": 2.12,
+          "db": -1.5719527592680769
+        },
+        {
+          "t": 2.36,
+          "db": -0.19681525789259202
+        },
+        {
+          "t": 2.5,
+          "db": -0.060813908092352535
+        }
+      ]
+    }
+  ],
+  "duckCalls": [
+    {
+      "time": 0.8906666666666667,
+      "args": [
+        1216.6666666666665
+      ]
+    },
+    {
+      "time": 0.9013333333333333,
+      "args": [
+        916.6666666666666
+      ]
+    },
+    {
+      "time": 0.9306666666666666,
+      "args": [
+        1216.6666666666665
+      ]
+    },
+    {
+      "time": 0.9306666666666666,
+      "args": [
+        1216.6666666666665
+      ]
+    },
+    {
+      "time": 0.9413333333333334,
+      "args": [
+        916.6666666666666
+      ]
+    }
+  ],
+  "browsersClosed": true,
+  "legacy": {
+    "identical": true,
+    "runs": [
+      {
+        "version": "e8322d8",
+        "ticks": 600,
+        "tick": 600,
+        "v2": false,
+        "errors": [],
+        "calls": 53,
+        "traceSha256": "05698ffd43c910f46de4083ebc0980b8ff32725582c6ac43db0eeaccfff8ab86",
+        "sameAsRound1": true
+      },
+      {
+        "version": "lane",
+        "ticks": 600,
+        "tick": 600,
+        "v2": false,
+        "errors": [],
+        "calls": 53,
+        "traceSha256": "05698ffd43c910f46de4083ebc0980b8ff32725582c6ac43db0eeaccfff8ab86",
+        "sameAsRound1": true
+      }
+    ]
+  },
+  "tests": {
+    "npm test": {
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": [
+        "Test Files  41 passed (41)",
+        "Tests  737 passed (737)",
+        "Duration  8.74s (transform 3.89s, setup 0ms, collect 11.35s, tests 27.24s, environment 13ms, prepare 7.30s)"
+      ]
+    },
+    "npm run typecheck": {
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": []
+    }
+  },
+  "scope": {
+    "reviewedCommit": "09e1f61ea82a7167953f142d2891faa65b2fd782",
+    "readOnly": [
+      "src/",
+      "tests/",
+      "tools/"
+    ],
+    "writes": [
+      "docs/qa/w2-f-audio-qa/round2.md",
+      "docs/qa/w2-f-audio-qa/round2.json"
+    ],
+    "reopenedRound1Items": [
+      2,
+      4,
+      5
+    ],
+    "quickChecks": [
+      1,
+      7
+    ],
+    "otherItems": "not re-reviewed"
+  },
+  "method": {
+    "sourceScripts": [
+      "raw/qa.mjs",
+      "raw/native.mjs",
+      "raw/extra.mjs"
+    ],
+    "execution": "Extracted and adapted in memory; original scripts and round-1 JSON unchanged.",
+    "runtime": "Node v26.13.1; Playwright via required NODE_PATH; required Edge executable; Vite 5404 only",
+    "tests": "package.json npm test/typecheck script entry points executed directly with Node: node node_modules/vitest/vitest.mjs run; node node_modules/typescript/bin/tsc --noEmit. No extra test flags.",
+    "duck": "OfflineAudioContext mono 48000 Hz; constant 0.1 probe at makeBus().out isolates production duck gain; master=0.5, TRIM=0.5, unducked reference=0.025. Suspend/resume invokes actual SfxV2.duck at recorded audio times; 90% times refer to gain change, not dB change.",
+    "meteor": "Fresh OfflineAudioContext per case, count actual 220 Hz body oscillators at requested impact +0.005s, then render to completion."
+  },
+  "cleanup": {
+    "browsersClosed": true,
+    "ownedViteStopped": true,
+    "port5404Listening": false
+  },
+  "verdict": {
+    "voiceCap": "PASS",
+    "duck": "PASS",
+    "meteor": "PASS",
+    "legacy": "PASS",
+    "tests": "PASS",
+    "overall": "PASS within requested re-verification scope"
+  },
+  "commitDelivery": {
+    "committed": false,
+    "attempt": "git add -- docs/qa/w2-f-audio-qa/round2.md docs/qa/w2-f-audio-qa/round2.json",
+    "reason": "Sandbox denied creation of git worktree index.lock outside writable root; no commit or permission bypass attempted."
+  }
+}
