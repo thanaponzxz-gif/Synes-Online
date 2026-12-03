@@ -85,6 +85,8 @@ export const NINJA_LEVEL: LevelDef = {
     {"kind":"prop","x":2.8,"z":-10,"r":0.22},
     {"kind":"prop","x":6.5,"z":-44,"r":0.22},
     {"kind":"prop","x":-0.4,"z":-46,"r":0.22},
+    {"kind":"prop","x":0.6,"z":-32.2,"r":0.6},
+    {"kind":"prop","x":5.4,"z":-32.2,"r":0.6},
   ],
   "roam": true,
   "gates": [{"id":"clearingExit","x":-2,"z":-55.6,"dirx":1,"dirz":0,"width":6,"startsOpen":false},{"id":"arenaEntry","x":-2,"z":-64.2,"dirx":1,"dirz":0,"width":6,"startsOpen":true}],

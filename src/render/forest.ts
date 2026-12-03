@@ -9,7 +9,7 @@
 //   - clear blue water with ripples and sparkles over the existing pond; warm sun flecks painted under the canopy
 // `?forest=0` = the picture before. Values below are team B's picks (ADR-020 item 3), for team A to review afterwards.
 import {
-  Group, InstancedMesh, Matrix4, Quaternion, Euler, Vector3, Color, Box3, type BufferGeometry, type Material, type Mesh, type Object3D,
+  Group, InstancedMesh, Matrix4, Quaternion, Euler, Vector3, Color, Box3, type BufferGeometry, type Material, Mesh, type Object3D, DoubleSide,
   MeshLambertMaterial, PlaneGeometry, BufferGeometry as BG, BufferAttribute, ShaderMaterial, AdditiveBlending, Points,
 } from 'three';
 import { loadAsset } from './models.ts';
@@ -47,14 +47,16 @@ const FILES: Record<string, string> = {
   bush_r: 'env_bush_round_v01.glb', bush_rf: 'env_bush_round_flowers_v01.glb', bush_lf: 'env_bush_long_flowers_v01.glb', bush_low: 'env_bush_low_flowers_v01.glb',
   fl_pink: 'env_flower_pink_clump_v01.glb', fl_purple: 'env_flower_purple_clump_v01.glb', fl_blue: 'env_flower_blue_clump_v01.glb',
   grass_t: 'env_grass_tuft_large_v01.glb', fern_a: 'env_grass_leafy_a_v01.glb', fern_b: 'env_grass_leafy_b_v01.glb',
+  rock_t: 'env_rock_tall_v01.glb', bridge: 'env_bridge_wood_v01.glb',
   rock_a: 'env_rock_a_v01.glb', rock_b: 'env_rock_b_v01.glb', rock_c: 'env_rock_c_v01.glb', rock_k: 'env_rock_cluster_v01.glb',
 };
-type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine';
+type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine' | 'wood';
 interface Part { geometry: BufferGeometry; material: Material; matrix: Matrix4; look: Look }
-export interface ForestSet { parts: Map<string, Part[]>; dims: Map<string, { h: number; r: number }> }
+export interface ForestSet { parts: Map<string, Part[]>; dims: Map<string, { h: number; r: number; lx: number; lz: number }> }
 
 const lookOf = (kind: string, mat: Material): Look => {
   if (kind.startsWith('rock')) return 'rock';
+  if (kind === 'bridge') return 'wood';
   if (kind.startsWith('fl_') || kind.startsWith('grass') || kind.startsWith('fern')) return 'small';
   const n = mat.name ?? '';
   if (/bark/i.test(n)) return 'bark';
@@ -65,7 +67,7 @@ const lookOf = (kind: string, mat: Material): Look => {
 export async function loadForest(base = './assets/models/forest_v1/'): Promise<ForestSet | null> {
   const roots = await Promise.all(Object.entries(FILES).map(async ([k, f]) => [k, await loadAsset(base + f)] as const));
   if (roots.some(([, r]) => !r)) { console.warn('[synes] forest set incomplete, old picture kept'); return null; }
-  const parts = new Map<string, Part[]>(), dims = new Map<string, { h: number; r: number }>();
+  const parts = new Map<string, Part[]>(), dims = new Map<string, { h: number; r: number; lx: number; lz: number }>();
   const box = new Box3();
   for (const [k, root] of roots) {
     root!.updateMatrixWorld(true);
@@ -76,7 +78,7 @@ export async function loadForest(base = './assets/models/forest_v1/'): Promise<F
       list.push({ geometry: m.geometry, material: mat, matrix: m.matrixWorld.clone(), look: lookOf(k, mat) });
     });
     box.setFromObject(root!);
-    dims.set(k, { h: Math.max(0.05, box.max.y), r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 });
+    dims.set(k, { h: Math.max(0.05, box.max.y), r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, lx: box.max.x - box.min.x, lz: box.max.z - box.min.z });
     parts.set(k, list);
   }
   // white flowers: the pink clump's geometry, its material whitened in the shader (no new file)
@@ -100,6 +102,26 @@ function trail(id: string, pts: [number, number][], r: number, sub = 4): Shape[]
   }
   return out;
 }
+/** Proof week day 3 (team B's picks, ADR-020 item 3): a stream from the pond across the trail's end, a wooden bridge over it and a
+ *  mossy stone arch with a blue lumen veil at the mouth of the clearing. Render only, except the two arch pillars, which have
+ *  collision props in shared/data/ninjaStage.ts. */
+export const GLADE = {
+  stream: [[-9.4, -31.4], [-5.5, -30.5], [-1, -30], [3, -29.7], [7, -30.2], [11, -29.3], [15.5, -28.3], [21, -27.6], [30, -27]] as [number, number][],
+  streamR: 0.8, bridge: [3, -29.7] as [number, number], arch: [3, -32.2] as [number, number], archHalf: 2.4, veil: 0x4fc4ff,
+} as const;
+const streamCaps = () => trail('stream', GLADE.stream, GLADE.streamR, 4);
+/** distance to the stream's edge (negative = in the water) */
+function streamSdf(): Sdf {
+  const caps = streamCaps();
+  return (x, z) => {
+    let best = 1e9;
+    for (const c of caps) { if (c.type !== 'capsule') continue;
+      const abx = c.bx - c.ax, abz = c.bz - c.az, k = Math.max(0, Math.min(1, ((x - c.ax) * abx + (z - c.az) * abz) / (abx * abx + abz * abz || 1)));
+      best = Math.min(best, Math.hypot(x - (c.ax + abx * k), z - (c.az + abz * k)) - c.r); }
+    return best;
+  };
+}
+
 /** Stage 1: the camp's sand disc and the straight trail capsule become a small plaza and a winding trail with a branch to the pond.
  *  Paint (and decoration placement) only: the sim's walkable shapes are not touched. Other levels keep their paths. */
 export function forestPaths(L: LevelDef): Shape[] {
@@ -116,7 +138,7 @@ export function forestPaths(L: LevelDef): Shape[] {
 type Sdf = (x: number, z: number) => number;
 /** Low tier: the heavier small plants swap for lighter ones (grass tuft 516 tris -> fern 160, blue clump 620 -> purple 136) */
 const LOW_SWAP: Record<string, string> = { grass_t: 'fern_b', fl_blue: 'fl_purple' };
-interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number }
+interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number; /** full matrix instead of x/z/s/rot */ m?: Matrix4 }
 export interface ForestBuild { group: Group; casters: Caster[]; items: number; update(time: number): void; dispose(): void }
 
 /** smooth value-ish noise from sines (render side: trig is fine here), about 0..1 */
@@ -136,6 +158,7 @@ export function buildForest(o: {
   const inWater = (x: number, z: number, pad: number) => waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + pad);
   const nearSolid = (x: number, z: number, pad: number) => solid.some((b) => Math.hypot(x - b.x, z - b.z) < b.r + pad);
   const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
+  const sD = streamSdf();
   const southZ = L.start.z + 5; // south of the camp: behind/below the camera, low plants only
   const df = o.low ? 0.55 : 1; // small plants on Low
 
@@ -153,7 +176,7 @@ export function buildForest(o: {
   // rows behind are taller; nothing past 14 m (fog / off screen)
   for (let z = 15.5; z > zc; z -= 0.9) for (let x = -31; x < 31; x += 0.9) {
     const jx = x + (rnd() - 0.5) * 0.8, jz = z + (rnd() - 0.5) * 0.8, d = field(jx, jz), r = rnd();
-    if (d < 0.7 || d > (o.low ? 6 : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0)) continue;
+    if (d < 0.7 || d > (o.low ? 6 : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0) || sD(jx, jz) < 1.3) continue;
     // a tree on the camera side of a meadow (toward +z) or south of the camp stands between the camera and the player: keep it low
     const camSide = jz > southZ || (field(jx, jz - 1.2) < d - 0.6 && d < 6);
     const g = d < 2.6 ? 2.0 : d < 8 ? 2.5 : 3.2;
@@ -178,6 +201,12 @@ export function buildForest(o: {
   for (let z = 15.5; z > zc; z -= 0.75) for (let x = -30; x < 30; x += 0.75) {
     const jx = x + (rnd() - 0.5) * 0.7, jz = z + (rnd() - 0.5) * 0.7, d = field(jx, jz), p = path(jx, jz), r = rnd() / df, n = nz(jx, jz, 1.7);
     if (inWater(jx, jz, 0.25) || nearSolid(jx, jz, 0.35)) continue;
+    const sd = sD(jx, jz);
+    if (sd < 0.2) continue;
+    if (sd < 1.0 && p > 0.4) { // stream banks: small mossy stones, reeds, a few flowers
+      if (r < 0.2) add(pick(['rock_a', 'rock_b', 'rock_c']), jx, jz, 0.28 + rnd() * 0.35); else if (r < 0.5) add(pick(['grass_t', 'fern_b', 'fern_a']), jx, jz, 0.45 + rnd() * 0.3); else if (r < 0.62) flowerAt(jx, jz, 2);
+      continue;
+    }
     const wet = inWater(jx, jz, 1.3);
     if (wet) { if (r < 0.45) add(rnd() < 0.6 ? 'grass_t' : 'fern_b', jx, jz, 0.55 + rnd() * 0.35); else if (r < 0.6) flowerAt(jx, jz, 2); continue; }
     if (d > 1.3) { // under the trees
@@ -208,9 +237,20 @@ export function buildForest(o: {
   // 4. rock clusters at the meadow edges (2-4 mossy rocks each, outside the walkable ground)
   for (let i = 0; i < 70; i++) {
     const x = -28 + rnd() * 56, z = zc + rnd() * (15 - zc), d = field(x, z);
-    if (d < 0.8 || d > 3.5 || inWater(x, z, 0.8) || nearSolid(x, z, 1.2)) continue;
+    if (d < 0.8 || d > 3.5 || inWater(x, z, 0.8) || nearSolid(x, z, 1.2) || sD(x, z) < 1) continue;
     const n = 2 + Math.floor(rnd() * 3);
     for (let j = 0; j < n; j++) { const k = pick(['rock_a', 'rock_b', 'rock_c', 'rock_k']), ox = (rnd() - 0.5) * 1.6, oz = (rnd() - 0.5) * 1.6; if (field(x + ox, z + oz) > 0.6) add(k, x + ox, z + oz, (j ? 0.5 : 1.1) + rnd() * (j ? 0.6 : 0.7)); }
+  }
+
+  // 5. bridge over the stream (deck kept low: actors walk at ground height) and the mossy arch at the clearing's mouth
+  {
+    const bd = set.dims.get('bridge')!, [bx, bz] = GLADE.bridge, s = 3.6 / Math.max(bd.lx, bd.lz);
+    const longX = bd.lx > bd.lz, sy = s * Math.min(1, 0.7 / (bd.h * s)), wide = s * 0.74; // narrower than the kit's deck, rails kept readable
+    items.push({ k: 'bridge', x: bx, z: bz, s, rot: 0, m: new Matrix4().compose(new Vector3(bx, 0, bz), new Quaternion().setFromEuler(new Euler(0, longX ? Math.PI / 2 : 0, 0)), longX ? new Vector3(s, sy, wide) : new Vector3(wide, sy, s)) });
+    const rd = set.dims.get('rock_t')!, [ax, az] = GLADE.arch, hw = GLADE.archHalf, ps = 3.3 / rd.h;
+    for (const sg of [-1, 1]) { items.push({ k: 'rock_t', x: ax + sg * hw, z: az, s: ps, rot: sg > 0 ? 0.6 : 3.9 }); add('rock_k', ax + sg * (hw + 0.9), az + 0.35 * sg, 0.8); add('rock_b', ax + sg * (hw - 0.1), az - 0.7, 0.5); }
+    const span = 2 * hw + 1.7; // lintel: a tall rock laid on its side (its +y runs toward -x)
+    items.push({ k: 'rock_t', x: ax, z: az, s: 1, rot: 0, m: new Matrix4().compose(new Vector3(ax + span / 2, 3.2, az), new Quaternion().setFromEuler(new Euler(0, 0, Math.PI / 2)), new Vector3(ps * 0.62, span / rd.h, ps * 0.7)) });
   }
 
   // ---- instanced meshes: one per model part
@@ -222,8 +262,8 @@ export function buildForest(o: {
   const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3(), C = new Color();
   for (const [k, list] of byK) {
     const dm = set.dims.get(k)!, kind: Caster['kind'] | null = k.startsWith('tree') || k.startsWith('birch') || k.startsWith('pine') ? 'tree' : k.startsWith('rock') ? 'rock' : k.startsWith('bush') ? 'bush' : null;
-    const mats = list.map((it) => M.compose(P.set(it.x, 0, it.z), Q.setFromEuler(E.set(0, it.rot, 0)), S.set(it.s, it.s * (it.sy ?? 1), it.s)).clone());
-    if (kind) for (const it of list) casters.push({ x: it.x, z: it.z, s: it.s, r: dm.r, h: dm.h, kind });
+    const mats = list.map((it) => it.m ?? M.compose(P.set(it.x, 0, it.z), Q.setFromEuler(E.set(0, it.rot, 0)), S.set(it.s, it.s * (it.sy ?? 1), it.s)).clone());
+    if (kind) for (const it of list) if (!it.m) casters.push({ x: it.x, z: it.z, s: it.s, r: dm.r, h: dm.h, kind });
     for (const part of set.parts.get(k)!) {
       const key = part.material.uuid + part.look;
       let mat = matCache.get(key);
@@ -258,10 +298,50 @@ export function buildForest(o: {
   });
   const wisps = new Points(wg, wm); wisps.name = 'forest_wisps'; wisps.frustumCulled = false; wisps.renderOrder = 2;
   group.add(wisps);
+  // stream: a ribbon along the spline (unlit, moving light bands and sparkles like the pond)
+  const caps = streamCaps().filter((c) => c.type === 'capsule') as Extract<Shape, { type: 'capsule' }>[];
+  const sp: number[] = [], suv: number[] = [], si: number[] = []; let run = 0;
+  const pts = [[caps[0].ax, caps[0].az], ...caps.map((c) => [c.bx, c.bz])];
+  pts.forEach(([x, z], i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / tl, nzz = (b[0] - a[0]) / tl, w = GLADE.streamR + 0.12;
+    if (i) run += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+    sp.push(x + nx * w, 0.03, z + nzz * w, x - nx * w, 0.03, z - nzz * w); suv.push(-1, run, 1, run);
+    if (i) { const k = i * 2; si.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  });
+  const sg = new BG(); sg.setAttribute('position', new BufferAttribute(new Float32Array(sp), 3)); sg.setAttribute('uv', new BufferAttribute(new Float32Array(suv), 2)); sg.setIndex(si);
+  const sm = new ShaderMaterial({
+    uniforms: { uT, uDeep: { value: new Color(FOREST.water.deep) }, uShal: { value: new Color(FOREST.water.shallow) } }, transparent: true, depthWrite: false, side: DoubleSide,
+    vertexShader: `varying vec2 vUv; varying vec2 vXZ; void main() { vUv = uv; vXZ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+    fragmentShader: `uniform float uT; uniform vec3 uDeep; uniform vec3 uShal; varying vec2 vUv; varying vec2 vXZ;
+      void main() { float e = abs( vUv.x ); float shore = smoothstep( 0.4, 1.0, e ); vec3 c = mix( uDeep, uShal, shore );
+        float fl = vUv.y * 2.2 - uT * 1.3;
+        float band = sin( fl + sin( vUv.x * 3.0 + vUv.y * 0.7 ) * 1.4 ) * sin( fl * 0.63 + vUv.x * 2.1 + 1.3 );
+        c += vec3( 0.55, 0.85, 0.9 ) * smoothstep( 0.5, 0.95, band ) * 0.3;
+        float sk = sin( vXZ.x * 17.0 + uT * 2.3 ) * sin( vXZ.y * 19.0 - uT * 1.9 ) * sin( ( vXZ.x + vXZ.y ) * 11.0 + uT * 3.1 );
+        c += vec3( 1.0 ) * smoothstep( 0.82, 0.97, sk ) * 0.9;
+        c = mix( c, vec3( 0.95, 1.0, 1.0 ), smoothstep( 0.7, 0.95, e ) * 0.45 );
+        gl_FragColor = vec4( c, ( 1.0 - smoothstep( 0.82, 1.0, e ) ) * mix( 0.82, 0.55, shore ) );
+        #include <colorspace_fragment>
+      }`,
+  });
+  const stream = new Mesh(sg, sm); stream.name = 'forest_stream'; stream.frustumCulled = false; stream.renderOrder = 1;
+  group.add(stream);
+  // lumen veil in the arch (additive, the palette's cool blue; never orange/red)
+  const vg = new PlaneGeometry(GLADE.archHalf * 2 - 0.5, 3.0); vg.translate(GLADE.arch[0], 1.55, GLADE.arch[1]);
+  const vm = new ShaderMaterial({
+    uniforms: { uT, uC: { value: new Color(GLADE.veil) } }, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+    fragmentShader: `uniform float uT; uniform vec3 uC; varying vec2 vUv;
+      void main() { float ex = 1.0 - smoothstep( 0.5, 1.0, abs( vUv.x * 2.0 - 1.0 ) ); float ey = smoothstep( 0.0, 0.1, vUv.y ) * ( 1.0 - smoothstep( 0.7, 1.0, vUv.y ) );
+        float s = 0.55 + 0.45 * sin( vUv.x * 26.0 + sin( vUv.y * 5.0 - uT * 1.4 ) * 2.0 ) * sin( vUv.y * 9.0 - uT * 2.2 );
+        gl_FragColor = vec4( uC * ex * ey * ( 0.3 + 0.45 * s ) * 0.85, 1.0 ); }`,
+  });
+  const veil = new Mesh(vg, vm); veil.name = 'forest_veil'; veil.renderOrder = 2;
+  group.add(veil);
   return {
     group, casters, items: items.length,
     update(time: number) { uT.value = time; },
-    dispose() { for (const m of matCache.values()) m.dispose(); wg.dispose(); wm.dispose(); group.traverse((x) => (x as InstancedMesh).isInstancedMesh && (x as InstancedMesh).dispose()); },
+    dispose() { for (const m of matCache.values()) m.dispose(); wg.dispose(); wm.dispose(); sg.dispose(); sm.dispose(); vg.dispose(); vm.dispose(); group.traverse((x) => (x as InstancedMesh).isInstancedMesh && (x as InstancedMesh).dispose()); },
   };
 }
 
@@ -270,6 +350,7 @@ function tint(look: Look, i: number, out: Color, flower = false) {
   const r = prng(i * 2654435761 + 7);
   if (look === 'leaf' || look === 'pine' || look === 'bark') { const v = 0.86 + r() * 0.24, h = r(); return out.setRGB(v * (0.94 + h * 0.1), v, v * (0.92 + (1 - h) * 0.12)); }
   if (look === 'rock') { const v = 0.85 + r() * 0.3; return out.setRGB(v, v, v * (1 + r() * 0.06)); }
+  if (look === 'wood') return out.setRGB(1, 1, 1);
   const v = flower ? 1.08 + r() * 0.28 : 0.9 + r() * 0.2; // flowers a little brighter than their texture (instance colour may pass 1)
   return out.setRGB(v, v, v);
 }
@@ -278,6 +359,7 @@ const V3 = (v: readonly number[]) => ({ value: new Vector3(v[0], v[1], v[2]) });
 /** Shader touches on the (already near-faded) Lambert: wind sway on foliage, stone + moss on rocks, whitened petals, greener pines. */
 function patchLook(m: Material, look: Look, uT: { value: number }): Material {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
+  if (look === 'wood') (m as MeshLambertMaterial).color.setRGB(0.4, 0.27, 0.17); // one weathered brown for the kit's orange / tan planks (orange stays reserved)
   if (look === 'pine') (m as MeshLambertMaterial).color.setRGB(0.62, 0.95, 0.6); // the USN pines are yellow-olive: pull them toward the meadow green
   const sway = look === 'leaf' || look === 'pine' ? [0.018, 1.2] : look === 'small' || look === 'white' ? [0.07, 0.05] : null;
   m.onBeforeCompile = (sh, r) => {
@@ -307,6 +389,10 @@ function patchLook(m: Material, look: Look, uT: { value: number }): Material {
         float fM = smoothstep( 0.2, 0.65, vFWN.y + ( fN - 0.5 ) * 0.7 - max( 0.0, 0.25 - vFWP.y ) * 0.0 );
         vec3 fMoss = mix( uFMossA, uFMossB, fN ) * ( 0.75 + 2.5 * fL );
         diffuseColor.rgb = mix( fRock, fMoss, fM ); }`;
+    } else if (look === 'wood') {
+      frag = `
+      { float fPl = smoothstep( 0.0, 0.08, abs( fract( vFWP.z * 2.4 ) - 0.5 ) - 0.04 ); // plank gaps across the walking direction
+        diffuseColor.rgb *= ( 0.62 + 0.38 * fPl ) * ( 0.9 + 0.2 * sin( floor( vFWP.z * 2.4 ) * 12.9898 ) ); }`;
     } else if (look === 'white') {
       frag = `
       { vec3 c = diffuseColor.rgb; float fP = smoothstep( 0.0, 0.06, max( c.r, c.b ) - c.g );
@@ -352,6 +438,16 @@ export function paintForestGround(c: Paint, casters: Caster[], L: LevelDef, fiel
     }
   }
   g.globalCompositeOperation = 'source-over';
+  // stream bed (sandy rim, clear blue-green) and the veil's light on the ground under the arch
+  {
+    const caps = streamCaps(), R = GLADE.streamR;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const stroke = (w: number, style: string) => { g.strokeStyle = style; g.lineWidth = w * sx; g.beginPath(); caps.forEach((c, i) => { if (c.type !== 'capsule') return; if (!i) g.moveTo(U(c.ax), V(c.az)); g.lineTo(U(c.bx), V(c.bz)); }); g.stroke(); };
+    stroke((R + 0.4) * 2, 'rgba(214,196,150,0.8)'); stroke((R + 0.08) * 2, '#2fa4bf'); stroke(R, '#1b78a0');
+    const [ax, az] = GLADE.arch, gr = g.createRadialGradient(U(ax), V(az), 0, U(ax), V(az), 3.2 * sx);
+    gr.addColorStop(0, 'rgba(120,215,255,0.55)'); gr.addColorStop(1, 'rgba(120,215,255,0)');
+    g.globalCompositeOperation = 'screen'; g.fillStyle = gr; g.beginPath(); g.arc(U(ax), V(az), 3.2 * sx, 0, 6.283); g.fill(); g.globalCompositeOperation = 'source-over';
+  }
   // pond bed: lighter, clear blue-green with a sandy rim (the old bed was near navy)
   const ws = L.obstacles.filter((b) => b.kind === 'water' && b.z > FOREST.zCut);
   g.fillStyle = 'rgba(214,196,150,0.75)';
