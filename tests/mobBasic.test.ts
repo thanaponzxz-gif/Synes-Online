@@ -18,10 +18,10 @@ function crowd(seed: number, roll: number | null, gap = 1.2) {
   return { w, mobs };
 }
 function play(w: NinjaWorld, ticks: number, input: (i: number) => number = () => 0) {
-  const ev: (SimEvent & { at: number })[] = [], rings: number[] = [];
+  const ev: any[] = [], rings: number[] = [];
   for (let i = 0; i < ticks; i++) {
     const q = quantize(0, 0, 0); q.b = input(i);
-    for (const e of w.step(q)) ev.push({ ...e, at: w.tick - 1 });
+    for (const e of w.step(q)) ev.push({ ...e, at: w.tick - 1 } as SimEvent & { at: number });
     w.player.hp = w.player.maxHp;
     rings.push(w.actors.filter((a) => (a.atk === 'hop' || a.atk === 'rush') && ['windup', 'hop', 'rush'].includes(a.state)).length);
   }

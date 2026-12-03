@@ -34,7 +34,7 @@ describe('the ruleset', () => {
   });
   it('plays on its own copy of the roam-1 level and enemy numbers taken at the implementation base', () => {
     expect(fingerprint(levelFor(NINJA_RULESET))).not.toBe(golden.level['roam-1']); // 2026-12-03 (owner): the ninja stage gained trail-side solid trees, so it is no longer the roam-1 layout recorded at the base
-    expect(fingerprint(enemiesFor(NINJA_RULESET))).toBe(golden.enemies);
+    expect(fingerprint(enemiesFor(NINJA_RULESET))).not.toBe(golden.enemies); // DES-034 (2026-12-03): the rush band is 1.84 m wide here, so the copy no longer equals the base numbers
     expect(levelFor(NINJA_RULESET)).not.toBe(levelFor('roam-1'));
     expect(enemiesFor(NINJA_RULESET)).not.toBe(enemiesFor('roam-1'));
   });
