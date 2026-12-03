@@ -1,5 +1,5 @@
 {
- "when": "2026-12-03T22:40:30.766Z",
+ "when": "2026-12-03T23:20:32.326Z",
  "base": "http://127.0.0.1:8113",
  "note": "headless Edge on the PC (SwiftShader), autoplay allowed by flag; not a phone; nothing listened to",
  "runs": [
@@ -8,28 +8,30 @@
    "query": "start=boss",
    "samples": [
     {
-     "t": 3.3,
+     "t": 3.6,
      "bed": true,
      "theme": "meadow",
-     "live": 20,
-     "active": 0,
-     "made": 20,
+     "live": 22,
+     "active": 1,
+     "made": 28,
      "rocks": 0,
      "rockBig": 0,
      "dust": 0,
      "ducks": 0,
-     "sprinkles": {},
+     "sprinkles": {
+      "bird": 1
+     },
      "tension": 0.7,
-     "water": 0.011833239972122002,
+     "water": 0.001575690580928803,
      "ctx": "v2"
     },
     {
-     "t": 8.3,
+     "t": 8.5,
      "bed": true,
      "theme": "meadow",
-     "live": 20,
+     "live": 22,
      "active": 8,
-     "made": 80,
+     "made": 82,
      "rocks": 3,
      "rockBig": 1,
      "dust": 0,
@@ -42,54 +44,54 @@
      "ctx": "v2"
     },
     {
-     "t": 13.3,
+     "t": 13.4,
      "bed": true,
      "theme": "meadow",
-     "live": 20,
+     "live": 22,
      "active": 4,
-     "made": 108,
+     "made": 116,
      "rocks": 4,
      "rockBig": 1,
      "dust": 2,
      "ducks": 3,
      "sprinkles": {
-      "bird": 1
+      "bird": 2
      },
      "tension": 0.7,
      "water": 0,
      "ctx": "v2"
     },
     {
-     "t": 18.3,
+     "t": 18.5,
      "bed": true,
      "theme": "meadow",
-     "live": 38,
+     "live": 40,
      "active": 8,
-     "made": 171,
+     "made": 179,
      "rocks": 7,
      "rockBig": 3,
      "dust": 2,
      "ducks": 5,
      "sprinkles": {
-      "bird": 1
+      "bird": 2
      },
      "tension": 0.7,
      "water": 0,
      "ctx": "v2"
     },
     {
-     "t": 23.3,
+     "t": 23.4,
      "bed": true,
      "theme": "meadow",
-     "live": 20,
+     "live": 22,
      "active": 1,
-     "made": 218,
+     "made": 226,
      "rocks": 9,
      "rockBig": 3,
      "dust": 3,
      "ducks": 7,
      "sprinkles": {
-      "bird": 2
+      "bird": 3
      },
      "tension": 0.7,
      "water": 0,
@@ -99,15 +101,15 @@
      "t": 28.4,
      "bed": true,
      "theme": "meadow",
-     "live": 20,
+     "live": 22,
      "active": 4,
-     "made": 259,
+     "made": 267,
      "rocks": 11,
      "rockBig": 4,
      "dust": 4,
      "ducks": 8,
      "sprinkles": {
-      "bird": 2
+      "bird": 3
      },
      "tension": 1,
      "water": 0,
@@ -115,9 +117,9 @@
     }
    ],
    "pause": {
-    "madeAtPause": 259,
+    "madeAtPause": 267,
     "ctxState": "suspended",
-    "madeAfter3s": 259,
+    "madeAfter3s": 267,
     "stepsSkippedWhilePaused": 0
    },
    "mute": {
@@ -131,7 +133,7 @@
    "query": "",
    "samples": [
     {
-     "t": 3.4,
+     "t": 3.3,
      "bed": true,
      "theme": "meadow",
      "live": 13,
@@ -147,11 +149,11 @@
      "ctx": "v2"
     },
     {
-     "t": 8,
+     "t": 8.1,
      "bed": true,
      "theme": "meadow",
      "live": 13,
-     "active": 1,
+     "active": 9,
      "made": 52,
      "rocks": 2,
      "rockBig": 0,
@@ -165,29 +167,29 @@
      "ctx": "v2"
     },
     {
-     "t": 12.7,
+     "t": 13,
      "bed": true,
      "theme": "meadow",
-     "live": 13,
-     "active": 8,
-     "made": 91,
+     "live": 19,
+     "active": 6,
+     "made": 97,
      "rocks": 4,
      "rockBig": 0,
      "dust": 0,
      "ducks": 0,
      "sprinkles": {
-      "bird": 2
+      "bird": 3
      },
      "tension": 0,
      "water": 0.029319922364492882,
      "ctx": "v2"
     },
     {
-     "t": 17.9,
+     "t": 18,
      "bed": true,
      "theme": "meadow",
      "live": 13,
-     "active": 1,
+     "active": 6,
      "made": 97,
      "rocks": 4,
      "rockBig": 0,
@@ -197,7 +199,7 @@
       "bird": 3
      },
      "tension": 0,
-     "water": 0.218755850730379,
+     "water": 0.2879177434921484,
      "ctx": "v2"
     }
    ],
@@ -218,72 +220,72 @@
    "query": "stage=2&start=boss",
    "samples": [
     {
-     "t": 4,
+     "t": 4.3,
      "bed": true,
      "theme": "frost",
-     "live": 24,
+     "live": 26,
      "active": 1,
-     "made": 40,
+     "made": 38,
      "rocks": 0,
      "rockBig": 0,
      "dust": 0,
      "ducks": 0,
      "sprinkles": {
-      "bubble": 4
+      "bubble": 3
      },
      "tension": 0.7,
      "water": 0,
      "ctx": "v2"
     },
     {
-     "t": 9,
+     "t": 9.3,
      "bed": true,
      "theme": "frost",
-     "live": 24,
+     "live": 26,
      "active": 9,
-     "made": 84,
+     "made": 82,
      "rocks": 2,
      "rockBig": 0,
      "dust": 0,
-     "ducks": 1,
+     "ducks": 2,
      "sprinkles": {
-      "bubble": 4
+      "bubble": 3
      },
      "tension": 0.7,
      "water": 0,
      "ctx": "v2"
     },
     {
-     "t": 14,
+     "t": 14.2,
      "bed": true,
      "theme": "frost",
-     "live": 39,
-     "active": 9,
-     "made": 158,
-     "rocks": 5,
+     "live": 45,
+     "active": 10,
+     "made": 178,
+     "rocks": 6,
      "rockBig": 0,
      "dust": 1,
      "ducks": 5,
      "sprinkles": {
-      "bubble": 4
+      "bubble": 3
      },
      "tension": 0.7,
      "water": 0,
      "ctx": "v2"
     },
     {
-     "t": 18.9,
+     "t": 19.3,
      "bed": true,
      "theme": "frost",
-     "live": 24,
+     "live": 26,
      "active": 2,
-     "made": 195,
+     "made": 193,
      "rocks": 6,
      "rockBig": 0,
      "dust": 2,
      "ducks": 7,
      "sprinkles": {
-      "bubble": 4,
+      "bubble": 3,
       "creak": 1
      },
      "tension": 0.7,
@@ -291,18 +293,18 @@
      "ctx": "v2"
     },
     {
-     "t": 24.1,
+     "t": 24.3,
      "bed": true,
      "theme": "frost",
-     "live": 24,
+     "live": 26,
      "active": 9,
-     "made": 240,
+     "made": 238,
      "rocks": 8,
      "rockBig": 0,
      "dust": 2,
      "ducks": 8,
      "sprinkles": {
-      "bubble": 4,
+      "bubble": 3,
       "creak": 1
      },
      "tension": 0.7,
@@ -310,18 +312,18 @@
      "ctx": "v2"
     },
     {
-     "t": 29.1,
+     "t": 29.3,
      "bed": true,
      "theme": "frost",
-     "live": 27,
+     "live": 26,
      "active": 9,
-     "made": 262,
+     "made": 260,
      "rocks": 9,
      "rockBig": 0,
      "dust": 2,
      "ducks": 9,
      "sprinkles": {
-      "bubble": 4,
+      "bubble": 3,
       "creak": 1
      },
      "tension": 1,
@@ -330,9 +332,9 @@
     }
    ],
    "pause": {
-    "madeAtPause": 262,
+    "madeAtPause": 283,
     "ctxState": "suspended",
-    "madeAfter3s": 262,
+    "madeAfter3s": 283,
     "stepsSkippedWhilePaused": 0
    },
    "mute": {
@@ -346,7 +348,7 @@
    "query": "stage=windleaf",
    "samples": [
     {
-     "t": 4.7,
+     "t": 4.6,
      "bed": true,
      "theme": "windleaf",
      "live": 13,
@@ -358,7 +360,7 @@
      "ducks": 0,
      "sprinkles": {},
      "tension": 0,
-     "water": 0.4889024575785735,
+     "water": 0.45071800840402243,
      "ctx": "v2"
     },
     {
@@ -366,7 +368,7 @@
      "bed": true,
      "theme": "windleaf",
      "live": 13,
-     "active": 5,
+     "active": 4,
      "made": 78,
      "rocks": 3,
      "rockBig": 0,
@@ -385,20 +387,20 @@
      "t": 14.6,
      "bed": true,
      "theme": "windleaf",
-     "live": 13,
+     "live": 21,
      "active": 2,
-     "made": 107,
+     "made": 115,
      "rocks": 4,
      "rockBig": 0,
      "dust": 0,
      "ducks": 1,
      "sprinkles": {
-      "leaf": 2,
+      "leaf": 3,
       "chime": 1,
       "bird": 1
      },
      "tension": 0,
-     "water": 0.5048897748849855,
+     "water": 0.5096758882709639,
      "ctx": "v2"
     }
    ],

@@ -1,6 +1,6 @@
 {
- "when": "2026-12-03T23:05:09.309Z",
- "renderMs": 3219,
+ "when": "2026-12-03T23:18:11.405Z",
+ "renderMs": 3285,
  "sampleRate": 44100,
  "masterGain": 0.5,
  "note": "headless PC render (OfflineAudioContext), game master 0.5 + master limiter; not a phone result; no human listening yet",
@@ -16,8 +16,8 @@
    "scheduled": 2,
    "dropped": 0,
    "durationS": 0.46,
-   "peakDbFS": -59.09,
-   "rmsDbFS": -82.02
+   "peakDbFS": -42.47,
+   "rmsDbFS": -65.66
   },
   {
    "id": "rock_stone_s",
@@ -30,8 +30,8 @@
    "scheduled": 4,
    "dropped": 0,
    "durationS": 0.68,
-   "peakDbFS": -47.1,
-   "rmsDbFS": -64.65
+   "peakDbFS": -37.95,
+   "rmsDbFS": -55.51
   },
   {
    "id": "rock_stone_m",
@@ -44,8 +44,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.79,
-   "peakDbFS": -44.66,
-   "rmsDbFS": -62.06
+   "peakDbFS": -35.51,
+   "rmsDbFS": -52.91
   },
   {
    "id": "rock_crystal_m",
@@ -58,8 +58,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.84,
-   "peakDbFS": -45.41,
-   "rmsDbFS": -63.19
+   "peakDbFS": -36.27,
+   "rmsDbFS": -54.04
   },
   {
    "id": "rock_stone_l",
@@ -72,8 +72,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.85,
-   "peakDbFS": -41.94,
-   "rmsDbFS": -59.2
+   "peakDbFS": -32.79,
+   "rmsDbFS": -50.05
   },
   {
    "id": "rock_pillar",
@@ -86,8 +86,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.86,
-   "peakDbFS": -41.42,
-   "rmsDbFS": -58.86
+   "peakDbFS": -32.27,
+   "rmsDbFS": -49.72
   },
   {
    "id": "rock_boss_slam",
@@ -100,8 +100,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.96,
-   "peakDbFS": -37.25,
-   "rmsDbFS": -54.9
+   "peakDbFS": -28.11,
+   "rmsDbFS": -45.75
   },
   {
    "id": "rock_boss_shard",
@@ -114,8 +114,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.82,
-   "peakDbFS": -42.48,
-   "rmsDbFS": -60.33
+   "peakDbFS": -33.33,
+   "rmsDbFS": -51.18
   },
   {
    "id": "ice_snow",
@@ -128,8 +128,8 @@
    "scheduled": 2,
    "dropped": 0,
    "durationS": 0.46,
-   "peakDbFS": -57.87,
-   "rmsDbFS": -80.02
+   "peakDbFS": -41.4,
+   "rmsDbFS": -63.65
   },
   {
    "id": "ice_s",
@@ -142,8 +142,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.74,
-   "peakDbFS": -49.2,
-   "rmsDbFS": -66.58
+   "peakDbFS": -40.05,
+   "rmsDbFS": -57.43
   },
   {
    "id": "ice_m",
@@ -156,8 +156,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.79,
-   "peakDbFS": -45.92,
-   "rmsDbFS": -63.77
+   "peakDbFS": -36.77,
+   "rmsDbFS": -54.63
   },
   {
    "id": "ice_hymar_slam",
@@ -170,8 +170,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.85,
-   "peakDbFS": -42.84,
-   "rmsDbFS": -60.87
+   "peakDbFS": -33.69,
+   "rmsDbFS": -51.73
   },
   {
    "id": "ice_hymar_avalanche",
@@ -184,8 +184,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.95,
-   "peakDbFS": -39.13,
-   "rmsDbFS": -57.05
+   "peakDbFS": -29.98,
+   "rmsDbFS": -47.91
   }
  ],
  "scenes": [
@@ -193,29 +193,29 @@
    "id": "amb_meadow_pond",
    "label": "stage 1 meadow: walk 26 m to the pond in 14 s, then stand by it (wind, birds, the water rising)",
    "seconds": 20,
-   "peakDbFS": -31.45,
-   "rmsDbFS": -50.94,
+   "peakDbFS": -31.33,
+   "rmsDbFS": -49.64,
    "rmsPerSecondDbFS": [
-    -60.83,
-    -54.8,
-    -53.41,
-    -53.49,
-    -52.22,
-    -57.21,
-    -59.41,
-    -59.9,
-    -59.09,
-    -53.56,
-    -55.46,
-    -53.57,
-    -51.91,
-    -49.55,
-    -47.66,
-    -47.98,
-    -47.5,
-    -47.21,
-    -47.21,
-    -47.3
+    -57.31,
+    -51.28,
+    -49.89,
+    -49.97,
+    -50.08,
+    -53.68,
+    -55.89,
+    -56.39,
+    -55.69,
+    -51.95,
+    -52.75,
+    -51.45,
+    -50.47,
+    -48.75,
+    -47.25,
+    -47.56,
+    -47.07,
+    -46.59,
+    -46.36,
+    -46.24
    ],
    "sprinkles": {
     "bird": 4
@@ -237,29 +237,29 @@
    "id": "amb_frost_spring",
    "label": "stage 2 frost lake: across the ice lake to the hot spring (cold wind + whistle, ice creaks, bubbles near the spring)",
    "seconds": 20,
-   "peakDbFS": -31.81,
-   "rmsDbFS": -48.58,
+   "peakDbFS": -32.79,
+   "rmsDbFS": -48.64,
    "rmsPerSecondDbFS": [
-    -58.1,
-    -52.29,
-    -50.73,
-    -50.35,
-    -51.3,
-    -52.72,
-    -55.06,
-    -56.84,
-    -57.61,
-    -55.88,
-    -54.95,
-    -51.49,
-    -48.38,
-    -45.55,
-    -45.05,
-    -45.31,
-    -45.16,
-    -45.06,
-    -45.39,
-    -45.88
+    -56.35,
+    -50.55,
+    -48.99,
+    -48.6,
+    -49.53,
+    -50.94,
+    -53.27,
+    -55.05,
+    -55.95,
+    -54.55,
+    -53.5,
+    -50.62,
+    -48.01,
+    -46,
+    -45.6,
+    -45.61,
+    -45.84,
+    -46.16,
+    -46.56,
+    -46.66
    ],
    "sprinkles": {
     "bubble": 10,
@@ -328,29 +328,29 @@
    "id": "amb_boss_meadow",
    "label": "stage 1 boss arena: walk in, fight from 6 s (warnings every 3.2 s, skill 2 hits), phase 2 at 13 s",
    "seconds": 20,
-   "peakDbFS": -18.72,
-   "rmsDbFS": -34.43,
+   "peakDbFS": -24.47,
+   "rmsDbFS": -43.62,
    "rmsPerSecondDbFS": [
-    -52.74,
-    -45.7,
-    -44.58,
-    -43.33,
-    -39.49,
-    -38.71,
-    -36.19,
-    -43.12,
-    -33.95,
-    -32.03,
-    -39.29,
-    -36.26,
-    -32.04,
-    -37.01,
-    -36.66,
-    -30.43,
-    -31,
-    -31.85,
-    -30.36,
-    -30.59
+    -52.3,
+    -46.75,
+    -47.07,
+    -48.87,
+    -48.89,
+    -49.77,
+    -42.22,
+    -48.36,
+    -42.02,
+    -40.74,
+    -46.31,
+    -41.42,
+    -44.3,
+    -46.18,
+    -42.13,
+    -42.81,
+    -40.41,
+    -43.79,
+    -42.76,
+    -39.62
    ],
    "sprinkles": {
     "bird": 2
@@ -379,10 +379,10 @@
      200,
      400
     ],
-    "warnOverRestBandDb": 9.66,
-    "worstFrameBandDb": -24.37,
-    "warnOverRestWholeDb": 0.76,
-    "restPeakInWindowDbFS": -26.3
+    "warnOverRestBandDb": 20.69,
+    "worstFrameBandDb": -10.93,
+    "warnOverRestWholeDb": 3.19,
+    "restPeakInWindowDbFS": -33.2
    },
    {
     "atS": 10.2,
@@ -391,10 +391,10 @@
      400,
      700
     ],
-    "warnOverRestBandDb": 29.68,
-    "worstFrameBandDb": -2.23,
-    "warnOverRestWholeDb": 13.77,
-    "restPeakInWindowDbFS": -34.98
+    "warnOverRestBandDb": 26.59,
+    "worstFrameBandDb": -6.17,
+    "warnOverRestWholeDb": 12.26,
+    "restPeakInWindowDbFS": -44.01
    },
    {
     "atS": 13.4,
@@ -403,10 +403,10 @@
      200,
      400
     ],
-    "warnOverRestBandDb": 5.98,
-    "worstFrameBandDb": -29.52,
-    "warnOverRestWholeDb": -4.22,
-    "restPeakInWindowDbFS": -29.82
+    "warnOverRestBandDb": 17.13,
+    "worstFrameBandDb": -16.56,
+    "warnOverRestWholeDb": -0.49,
+    "restPeakInWindowDbFS": -38.21
    },
    {
     "atS": 16.6,
@@ -415,44 +415,44 @@
      400,
      700
     ],
-    "warnOverRestBandDb": 25.87,
-    "worstFrameBandDb": -9.18,
-    "warnOverRestWholeDb": -5.74,
-    "restPeakInWindowDbFS": -29.81
+    "warnOverRestBandDb": 25.25,
+    "worstFrameBandDb": -7.96,
+    "warnOverRestWholeDb": -4.42,
+    "restPeakInWindowDbFS": -30.38
    }
   ],
   "mix": {
-   "peakDbFS": -18.72,
-   "rmsDbFS": -34.43
+   "peakDbFS": -24.47,
+   "rmsDbFS": -43.62
   },
   "warnOnly": {
    "peakDbFS": -27.16,
    "rmsDbFS": -54.42
   },
   "rest": {
-   "peakDbFS": -18.72,
-   "rmsDbFS": -34.47
+   "peakDbFS": -24.47,
+   "rmsDbFS": -43.99
   },
-  "sumCheckPeakDbFS": -18.72
+  "sumCheckPeakDbFS": -24.54
  },
  "pileUp": {
   "ducked": {
-   "warnOverRestBandDb": 29.13,
-   "worstFrameBandDb": 15.61,
-   "warnOverLaneOnlyBandDb": 30.33,
+   "warnOverRestBandDb": 20.96,
+   "worstFrameBandDb": 11.19,
+   "warnOverLaneOnlyBandDb": 21.19,
    "warnOverV2OnlyBandDb": 36.22,
-   "restPeakDbFS": -30.71,
-   "laneOnlyPeakDbFS": -34.27,
-   "mixPeakDbFS": -25.42
+   "restPeakDbFS": -25.13,
+   "laneOnlyPeakDbFS": -25.13,
+   "mixPeakDbFS": -22.14
   },
   "notDucked": {
-   "warnOverRestBandDb": 20.65,
-   "worstFrameBandDb": 10.28,
-   "warnOverLaneOnlyBandDb": 21.24,
+   "warnOverRestBandDb": 11.98,
+   "worstFrameBandDb": 2.1,
+   "warnOverLaneOnlyBandDb": 12.09,
    "warnOverV2OnlyBandDb": 31.03,
-   "restPeakDbFS": -25.54,
-   "laneOnlyPeakDbFS": -29.37,
-   "mixPeakDbFS": -23.66
+   "restPeakDbFS": -20.23,
+   "laneOnlyPeakDbFS": -20.23,
+   "mixPeakDbFS": -18.97
   }
  },
  "pageErrors": []
