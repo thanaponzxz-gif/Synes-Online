@@ -1039,3 +1039,12 @@ npm install && npm test && npm run build && npm run server
 - **HR (ADR-023):** เจ้าของ "แต่งตั้งเอเจ้นเพิ่ม ตามสาขางาน เพิ่มขึ้นเรื่อยๆได้เลย" → `.claude/agents/synes-ui-engineer.md`, `synes-vfx-artist.md`, `synes-rig-animator.md` (สั่ง Codex), `synes-perf-device.md` · CLAUDE.md ข้อ 4 ไม่จำกัด 3 สายแล้ว · ประชุม `docs/team/2026-12-04-meeting.md` · ทะเบียน `docs/team/AGENT_REGISTRY.md`
 - **สายใหม่:** 🔵 รองรับจอแนวตั้ง (mockup `C:/SYNES_ASSETS/reference/owner-ui-2026-12-04-portrait/ref-portrait-hud.png`) · 🔵 บอสปู ริกขาแยก (Codex) · 🔵 หินแตกกระจายบริเวณสกิล · สายเดิม: ป่าใบลมผังใหม่ (ส่งบรีฟซ้ำ เพราะฉบับแรกหายตอนไฟดับ), หิมะ S6 + มอน, ป่าด่าน 1
 - ไฟล์ใหม่ใน Downloads ที่ยังไม่มีใครใช้: `Synes Online_ Five Snow Bosses.png` (02:52) · ภาพแนวคิดท่าบอสด่าน 1 "5 ATTACK CONCEPTS" ไม่อยู่บนดิสก์ (บรรยายไว้ในบรีฟสายหินแตก)
+
+## 2026-12-04 รอบ 14 ต่อ 7 (PM): รวมด่าน 2 หิมะ S6 + มอน และด่าน 3 ป่าใบลม เข้า main · ไฟดับรอบ 3–4 · แก้ heavylock
+- รวม `lane/frost-s6` (`da9b721` → merge `8957373`): S6 คุกน้ำแข็ง (`ninja-stage2-2` เท่านั้น) + มอนหิมะ Big Yeti / Blob Yeti / Glub (Quaternius CC0)
+- รวม `claude/lane-stage2-assets-81a845` (`1d258c1` → merge `dde5b9b`): ด่าน 3 ป่าใบลมผังใหม่ ruleset `ninja-windleaf-1` (`?stage=windleaf`) + ฉากป่า · ขัดกันแค่ `docs/ASSETS.md`, `docs/HANDOFF.md` (เก็บทั้งสองฝั่ง)
+- ตรวจหลังรวม (PM): tsc ผ่าน · vitest 1148/1149 (ข้อที่ตกคือเทสต์จับเวลา CPU `tests/seyrinCloth.test.ts` p95 ระหว่างเครื่องเพิ่งบูต · รันแยก 3 รอบผ่าน 25/25 ทุกรอบ · ไฟล์นี้และโค้ดที่ทดสอบไม่ได้ถูกแก้ในการรวม) · golden 27/27 อยู่ในชุด · build ผ่าน · lifecycle 20/20 · เปิดด่าน 1 / `?stage=2` / `?stage=windleaf` ไม่มี page error ไม่มีไฟล์ 4xx (`tools/qa/live-smoke.mjs` รับ query เพิ่มแล้ว) · push `main` = `bbf480a` · Android/iPhone ยังไม่ได้ทดสอบ · ยังไม่ขึ้น `/seyrin/`
+- branch สำรองระหว่างตรวจ `pm/merge-verify-2026-12-04` ยังอยู่บน GitHub (ลบได้เมื่อเจ้าของตกลง)
+- **ไฟดับรอบ 3 (04:36) และ 4 (05:09):** ไม่เสียงาน (ทุกสาย push ครบ, fsck สะอาด) ปลุกทุกสายต่อแล้ว
+- **heavylock แก้แล้ว** (`C:/SYNES_ASSETS/_locks/heavylock.mjs`, สาย frost-s6 พบ): `--max-min` นับจากตอนได้คิว ไม่ใช่ตอนเริ่มรอ (เดิมงานที่รอนานถูกแย่งคิวทันทีที่ได้ → งานหนักซ้อนกัน)
+- สายที่ยังทำอยู่: แนวตั้ง, บอสปู ริก (Codex), เสียง, หินแตก, ด่าน 1 ป่าต่อ, ตรวจรับมอนด่าน 2 · สายที่เสร็จแล้ว: ด่าน 3 ป่าใบลม, ด่าน 2 หิมะ S6
