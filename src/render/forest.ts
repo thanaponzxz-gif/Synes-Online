@@ -158,6 +158,9 @@ export const FOREST_SOUTH = {
   logs: [[-6.6, -45.4, 1.4], [5.7, -50.4, 0.4], [-15.6, -43.2, 2.0]] as [number, number, number][],
   /** lumen wisps in this stretch (Low, Medium+) */
   wisps: [35, 80] as [number, number],
+  /** fewer kinds of model here (each kind in view is a draw call, two with shadows; the arena's own meshes already fill this view):
+   *  birch / wide pine / long & low flower bushes / two small rocks / tall mushroom take the look of a close cousin in the set */
+  swap: { birch: 'tree_a', pine_w: 'pine', bush_lf: 'bush_rf', bush_low: 'bush_r', rock_a: 'rock_c', rock_b: 'rock_c', mush_t: 'mush_g' } as Record<string, string>,
 } as const;
 
 /** the trail shapes painted past the clearing (the spring's trodden ground included) */
@@ -262,7 +265,8 @@ export function buildForest(o: {
   let rnd = prng(o.seed * 7477 + 11); // the pass past the clearing swaps in its own stream, then this one is put back
   const items: Item[] = [];
   const H = (k: string) => set.dims.get(k)!.h;
-  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (o.low) k = LOW_SWAP[k] ?? k; if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
+  let swap: Record<string, string> | null = null, zoneOk: Ok | null = null; // the pass past the clearing: FOREST_SOUTH.swap, its area (final spot)
+  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (zoneOk && !zoneOk(x, z)) return; if (o.low) k = LOW_SWAP[k] ?? k; if (swap) k = swap[k] ?? k; if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
   const waters = L.obstacles.filter((b) => b.kind === 'water');
   const solid = L.obstacles.filter((b) => b.kind !== 'water');
   const inWater = (x: number, z: number, pad: number) => waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + pad);
@@ -276,7 +280,7 @@ export function buildForest(o: {
   const obstacleModels = (inZone: Ok) => { for (const b of L.obstacles) {
     if (!inZone(b.x, b.z) || !b.model) continue;
     if (b.kind === 'tree') add(b.model === 'tree_pine' ? 'pine_w' : b.model === 'tree_round_b' ? 'tree_b' : pick(['tree_a', 'tree_c']), b.x, b.z, 4.1 + (b.s ?? 1) * 0.5, b.rot);
-    else if (b.kind === 'rock') { const k = b.r > 0.8 ? 'rock_k' : 'rock_b', d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
+    else if (b.kind === 'rock') { let k = b.r > 0.8 ? 'rock_k' : 'rock_b'; if (swap) k = swap[k] ?? k; const d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
   } };
   obstacleModels((_x, z) => z > zc);
 
@@ -432,7 +436,7 @@ export function buildForest(o: {
   const nNorth = items.length;
   if (southOk) {
     const FS = FOREST_SOUTH, mainRnd = rnd, sPath = sdfOf(southPaintShapes(L));
-    rnd = prng(o.seed * 6151 + 29);
+    rnd = prng(o.seed * 6151 + 29); swap = FS.swap; zoneOk = southOk;
     obstacleModels((x, z) => z <= zc && southOk(x, z));
     rockWalls(zRock, FS.zEnd, southOk); woods(zWood, FS.zEnd, southOk);
     understory(zUnder, FS.zEnd, sPath, southOk); smallGrass(zGrass, FS.zEnd, sPath, southOk);
@@ -449,7 +453,7 @@ export function buildForest(o: {
       items.push({ k: 'log_l', x: lx, z: lz, s: 1.9 / (2 * ld.r), rot: lr });
       add('mush_g', lx + 0.9, lz + 0.5, 0.36); add('mush_t', lx - 0.7, lz - 0.6, 0.5); add('mush_g', lx - 0.2, lz + 0.9, 0.28);
     }
-    rnd = mainRnd;
+    rnd = mainRnd; swap = null; zoneOk = null;
     for (let i = nNorth; i < items.length; i++) items[i].south = true;
   }
 
