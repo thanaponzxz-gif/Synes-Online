@@ -19,7 +19,7 @@ export class DpsMeter {
     parent.append(this.box); this.table = table; this.setOn(false);
   }
   /** names shown for attack / slot 1 / 2 / 3 / ult */
-  setNames(skills: readonly string[]) { this.names = { attack: 'โจมตีธรรมดา', spin_slash: `1 ${skills[0] ?? ''}`, resonant_knot: `2 ${skills[1] ?? ''}`, chime_storm: `3 ${skills[2] ?? ''}`, lumen_loom: `อัลติ ${skills[3] ?? ''}` }; }
+  setNames(skills: readonly string[]) { this.names = { attack: 'ตีธรรมดา', spin_slash: `1 ${skills[0] ?? ''}`, resonant_knot: `2 ${skills[1] ?? ''}`, chime_storm: `3 ${skills[2] ?? ''}`, lumen_loom: `อัลติ ${skills[3] ?? ''}` }; }
   setOn(on: boolean) { this.on = on; this.box.style.display = on ? '' : 'none'; }
   reset(w?: World) { this.core.reset(); this.hp.clear(); if (w) for (const a of w.actors) this.hp.set(a.id, a.hp); this.draw(w?.tick ?? 0); }
   afterStep(w: World, events: readonly SimEvent[]) {
@@ -37,7 +37,7 @@ export class DpsMeter {
     const top = this.core.top();
     if (this.on) {
       this.l1.textContent = `คุณ · DPS ${f1(this.core.dps5(now))}`;
-      this.l2.textContent = top ? `สูงสุด: ${this.names[top.kind] ?? top.kind} · ${Math.round(top.total)}` : 'ยังไม่มีดาเมจ';
+      this.l2.textContent = top ? `สูงสุด ${Math.round(top.total)} · ${this.names[top.kind] ?? top.kind}` : 'ยังไม่มีดาเมจ';
     }
     if (this.table && this.table.offsetParent !== null) this.fill(now);
   }

@@ -930,3 +930,8 @@ npm install && npm test && npm run build && npm run server
 - DES-032 ขั้น 1 ลงแล้ว (รายงานท้าย `docs/design/DES-032-combat-feel.md`, มี 5 ข้อที่ต่างจากดีไซน์) · test 959/959 · ยังไม่ push
 - REQ-031 → DES-034 (ทีม A เห็นด้วย: มอนทั่วไปตีธรรมดาไม่มีวง 80% / 75%, สกิลมีวง 20% / 25%, วงมอนทั่วไปพร้อมกันไม่เกิน 2, เริ่มท่าห่างกัน ≥18 tick) **ยังไม่ได้ลงโค้ด** เป็นงาน sim (`shared/sim/ninjaWorld.ts`, `tuning.ts`, `ninjaStage.ts`, Auto)
 - ค้าง: คำตอบเจ้าของ 5 ข้อของ DES-033, คลิป, FPS, มือถือ
+
+## 2026-12-03 รอบ 12 (PM): DES-034 ลงแล้ว + DES-035 (อัลติ, นักดาบดึง, DPS meter)
+- เจ้าของสั่ง: Auto ใช้ช่อง 1–3 อัลติกดมือ (แทนมติ 1–2) · อัลติอ่อน · เพลย์สไตล์อาชีพ + นักดาบดึง · DPS meter → REQ-032 → DES-035
+- ลงแล้ว: DES-034 ทั้ง sim + ภาพ/เสียงท่าไม่มีวง · อัลติ 120 dmg · counter ไม่ใช้กับ storm/ult · นักดาบดึง (`combatClass 'knight'`) · DPS meter เล่นคนเดียว · test 974/974 · ยังไม่ push
+- ค้าง: override 5 อาชีพที่เหลือ (ตาราง DES-035 §B), HP 72 + hit-stun (DES-032 ขั้น 2), ภาพแรงดึง, ท่าอัลติ Seyrin, schema DPS ฝั่ง server, คลิป, มือถือ, คำตอบ 5 ข้อของ DES-033
