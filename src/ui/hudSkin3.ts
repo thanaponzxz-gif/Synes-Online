@@ -38,7 +38,7 @@ const ICONS: [sel: string, body: string, label: string][] = [
   ['#btn-skill', SPIN, 'สกิล 1 หมุนฟันรอบตัว'], ['#btn-skill2', KNOT, 'สกิล 2 ปมคมสะท้อน'], ['#btn-skill3', STORM, 'สกิล 3 วงเวทพายุระฆัง'],
   ['#btn-ult', LOOM, 'อัลติ ร้อยเงารวมคม'], ['#btn-potion', POTION, 'ดื่มยา'],
 ];
-interface Stage { renderer: WebGLRenderer; scene: Scene }
+interface Stage { renderer: WebGLRenderer; scene: Scene; /** off-screen things back for this shot (view.ts, perf set A) */ uncull?(): void }
 
 export class HudSkin3 {
   private ult: HTMLElement; private fill: HTMLElement; private num: HTMLElement; private face: HTMLElement | null = null;
@@ -110,9 +110,10 @@ export class HudSkin3 {
   }
 
   /** head-and-shoulders of the body that is on the field, from the front, into the 128 px canvas of the name panel */
-  private portrait(w: World, { renderer, scene }: Stage) {
-    const cv = this.face?.querySelector('canvas'), g = cv?.getContext('2d');
+  private portrait(w: World, stage: Stage) {
+    const { renderer, scene } = stage, cv = this.face?.querySelector('canvas'), g = cv?.getContext('2d');
     if (!cv || !g) return;
+    stage.uncull?.(); // the shot looks back at the hero: what the play camera left out behind it must be there (as before)
     const p = w.player as unknown as { x: number; z: number; fx?: number; fz?: number }, fx = p.fx ?? 0, fz = p.fz ?? 1, S = 128;
     const cam = new PerspectiveCamera(24, 1, 0.1, 40);
     cam.position.set(p.x + fx * 2.3 + fz * 0.5, 1.55, p.z + fz * 2.3 - fx * 0.5); cam.lookAt(p.x, 1.22, p.z);

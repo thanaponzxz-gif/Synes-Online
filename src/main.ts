@@ -10,6 +10,7 @@ import { loadKit, kitLoaded, loadKitExtra, loadEnvLib } from './render/models.ts
 import { loadForest } from './render/forest.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
+import { StillFrame } from './render/stillFrame.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
@@ -58,6 +59,8 @@ let pickedMage: () => boolean = () => false; // ?dodgecd=0.87 &start=boss ; inva
 for (const h of ['debug', 'offline']) if (location.hash === '#' + h) Q.set(h, '1');
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const canvas = $<HTMLCanvasElement>('#game');
+/** perf set A1 (docs/qa/perf-stage1): a paused scene is drawn once, not 60 times a second (the picture is the same) */
+const stillFrame = new StillFrame();
 const perf = { bootMs: performance.now(), readyMs: 0, firstPlayFrameMs: 0, kit: false };
 const sfx = new Sfx();
 // Sound v2 (src/exp/sfxV2.ts) is the default since 2026-12-03 (ADR-020: no work hidden behind a flag); ?sfx=v1 = the old sounds. ?sfxlab=1: audition lab.
@@ -370,7 +373,8 @@ function frame(now: number) {
     if (steps === 8) acc = 0; // spiral-of-death guard on very slow frames
   }
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
-  renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
+  if (stillFrame.shouldDraw(state === 'paused' && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`))
+    renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoAllowedHere(world), autoNote(world));
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
@@ -482,11 +486,12 @@ sel.addEventListener('change', () => {
   view.setQuality(TIERS[tierName]);
   hud.setFloatTier(tierName);
   if (world) view.buildLevel(world, 7);
+  stillFrame.invalidate();
 });
 $<HTMLInputElement>('#chk-sound').addEventListener('change', (e) => sfx.setMuted(!(e.target as HTMLInputElement).checked));
 
 // back from the background: the next frame's dt starts now (time spent hidden adds no age to anything on screen)
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause('hidden'); else last = performance.now(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause('hidden'); else { last = performance.now(); stillFrame.invalidate(); } }); // (a phone may drop the canvas while away)
 addEventListener('pagehide', () => pause('hidden'));
 addEventListener('blur', () => { if (matchMedia('(pointer: coarse)').matches) return; });
 addEventListener('offline', () => { hud.netChip.textContent = ticket ? 'ออนไลน์ (สัญญาณหลุด รอส่งผล)' : 'ออฟไลน์'; });
@@ -502,14 +507,14 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.ca
 for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => { if ((e.target as Element | null)?.closest?.('#hud, #game')) e.preventDefault(); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause('hidden'); $('#resume-tap').classList.remove('show'); $('#ctx-lost').classList.add('show'); });
-canvas.addEventListener('webglcontextrestored', () => { $('#ctx-lost').classList.remove('show'); if (world) view.buildLevel(world, 7); $('#resume-tap').classList.add('show'); });
+canvas.addEventListener('webglcontextrestored', () => { $('#ctx-lost').classList.remove('show'); if (world) view.buildLevel(world, 7); stillFrame.invalidate(); $('#resume-tap').classList.add('show'); });
 
 function checkOrientation() {
   const portrait = innerHeight > innerWidth && matchMedia('(pointer: coarse)').matches;
   $('#rotate').classList.toggle('show', portrait && !portraitOk && state !== 'menu');
 }
 $('#btn-portrait').addEventListener('click', () => { portraitOk = true; checkOrientation(); });
-addEventListener('resize', () => { view.resize(); checkOrientation(); });
+addEventListener('resize', () => { view.resize(); checkOrientation(); stillFrame.invalidate(); });
 
 document.querySelectorAll('.build-id').forEach((el) => (el.textContent = __BUILD__));
 function tierLabel(t: string) { return t === 'low' ? 'ต่ำ' : t === 'medium' ? 'กลาง' : 'สูง'; }

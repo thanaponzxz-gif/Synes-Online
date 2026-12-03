@@ -1,0 +1,130 @@
+{
+  "build": "build-perfA",
+  "note": "Edge + SwiftShader 844x390 DPR1; diff = pixels with any channel off by more than 8",
+  "tiers": {
+    "low": {
+      "spots": {
+        "camp": {
+          "before": {
+            "calls": 92,
+            "tris": 573270
+          },
+          "after": {
+            "calls": 86,
+            "tris": 280606
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 1
+        },
+        "meadow": {
+          "before": {
+            "calls": 82,
+            "tris": 575812
+          },
+          "after": {
+            "calls": 79,
+            "tris": 246524
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 0
+        },
+        "clearing": {
+          "before": {
+            "calls": 85,
+            "tris": 578358
+          },
+          "after": {
+            "calls": 76,
+            "tris": 101258
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 1
+        },
+        "arena": {
+          "before": {
+            "calls": 53,
+            "tris": 69631
+          },
+          "after": {
+            "calls": 46,
+            "tris": 52451
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 0
+        }
+      },
+      "pause": {
+        "state": "paused",
+        "framesIn2sPlaying": 22,
+        "framesIn2sPaused": 0,
+        "framesIn1sAfterResize": 1
+      }
+    },
+    "medium": {
+      "spots": {
+        "camp": {
+          "before": {
+            "calls": 172,
+            "tris": 1523078
+          },
+          "after": {
+            "calls": 160,
+            "tris": 865264
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 0
+        },
+        "meadow": {
+          "before": {
+            "calls": 160,
+            "tris": 1541800
+          },
+          "after": {
+            "calls": 150,
+            "tris": 880154
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 0
+        },
+        "clearing": {
+          "before": {
+            "calls": 153,
+            "tris": 1539944
+          },
+          "after": {
+            "calls": 149,
+            "tris": 458728
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 0
+        },
+        "arena": {
+          "before": {
+            "calls": 123,
+            "tris": 627653
+          },
+          "after": {
+            "calls": 85,
+            "tris": 98625
+          },
+          "pixelsChanged": 0,
+          "share": 0,
+          "noisePixels": 0
+        }
+      },
+      "pause": {
+        "state": "paused",
+        "framesIn2sPlaying": 5,
+        "framesIn2sPaused": 0,
+        "framesIn1sAfterResize": 1
+      }
+    }
+  }
+}

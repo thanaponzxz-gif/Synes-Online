@@ -31,6 +31,8 @@ import { patchGroundDark } from './groundDark.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
 import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS } from './look.ts';
 import { PostChain } from './post.ts';
+import { PuppetCuller } from './puppetCull.ts';
+import { InstanceCuller } from './instanceCull.ts';
 import { FOREST_GRASS_H, forestFromQuery, forestPaths, buildForest, paintForestGround, patchForestWater, FOREST, type ForestSet, type ForestBuild } from './forest.ts';
 import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
 
@@ -146,6 +148,10 @@ export class View {
   forest: ForestSet | null = null;
   readonly forestOn = forestFromQuery(this.flags);
   private forestB: ForestBuild | null = null;
+  /** perf set A (docs/qa/perf-stage1): monster puppets and forest instances off screen are not drawn; the picture is the same */
+  private puppetCull = new PuppetCuller(); private forestCull: InstanceCuller | null = null;
+  /** `?cull=0`: draw everything as before (QA before / after comparison) */
+  private readonly cullOn = this.flags.get('cull') !== '0';
   private forestWater: { update(time: number): void } | null = null;
   private get forestHere() { return this.forestOn && this.L.id === NINJA_LEVEL.id; }
   private water: RoamWater | null = null;
@@ -198,6 +204,8 @@ export class View {
   }
   setPixelRatio(r: number) { this.pixelRatio = Math.min(r, this.q.maxPixelRatio); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); }
   /** real sun shadows on (Medium/High in the proof-week look, High before) */
+  /** perf set A: everything drawn for one render from another camera (hudSkin3's portrait shot); the next frame culls again */
+  uncull() { this.forestCull?.showAll(); this.puppetCull.showAll(this.actors.values()); }
   get realShadows() { return this.renderer.shadowMap.enabled; }
 
   resize() {
@@ -307,7 +315,7 @@ export class View {
     const stale = this.envResources(); // D3-B: what the old level drew; whatever the new one does not reuse is disposed at the end
     this.L = world.level;
     this.paths = this.forestHere ? forestPaths(this.L) : this.L.paths;
-    this.forestB?.dispose(); this.forestB = null; this.forestWater = null;
+    this.forestB?.dispose(); this.forestB = null; this.forestWater = null; this.forestCull = null;
     this.fire?.dispose(); this.fire = null;
     const L = this.L, roam = L.roam;
     this.water?.dispose(); this.water = null;
@@ -529,6 +537,8 @@ export class View {
     if (fset) {
       this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.forestB.group); this.envProf.forestItems = this.forestB.items;
+      this.forestB.group.updateMatrixWorld(true);
+      if (this.cullOn) this.forestCull = new InstanceCuller(this.forestB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
     }
     if (env && gctx) {
       const casters: Caster[] = [...(this.forestB?.casters ?? [])];
@@ -767,6 +777,10 @@ export class View {
     if (this.lookV2) this.updateV2(w);
     this.arenaDeco?.update(this.time);
     this.updateCamera(world, dt);
+    // after the camera: what is off screen this frame is hidden (monster puppets: their clips wait; forest: left out of the instances)
+    if (this.cullOn) this.puppetCull.update(this.actors.values(), this.camera, dt);
+    else for (const v of this.actors.values()) if (v.lib && (v.a.alive || v.deathT < 0.9)) v.lib.update(v.a.alive, v.a.state, v.flash, dt);
+    this.forestCull?.update(this.camera, this.renderer.shadowMap.enabled && this.sun.castShadow ? this.sun.shadow.camera : null);
     // after the camera: the stage VFX read this frame's camera and target (they were one frame behind while this ran before updateCamera)
     if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.viewTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
     if (this.envArt) this.updateEnvArt(world);
@@ -868,7 +882,7 @@ export class View {
     v.model.position.set(0, 0, 0); v.model.rotation.x = 0; v.model.rotation.z = 0; v.model.scale.set(hit, hit, hit);
     if (a.kind !== 'player' && a.kind !== 'prismback') { const fl = this.flinchOf?.(a.id, a.state) ?? null; v.root.rotation.x = fl ? fl.z : 0; v.root.rotation.z = fl ? -fl.x : 0; } // DES-032 stage 1: picture-only flinch
     v.stars.visible = false;
-    if (v.lib && (a.alive || v.deathT < 0.9)) v.lib.update(a.alive, a.state, v.flash, dt); // ?dense experiment: clips follow the same states
+    // (the library puppet's clips run in puppetCull.update after the camera moved: only for puppets in view)
     if (!a.alive) {
       if (v.lib) { v.deathT += dt; const k = v.deathT < 0.6 ? 1 : Math.max(0, 1 - (v.deathT - 0.6) / 0.3); v.model.scale.setScalar(k); v.shadow.visible = k > 0; v.root.visible = k > 0; return; }
       v.deathT += dt; const k = Math.max(0, 1 - v.deathT / 0.45);
