@@ -181,9 +181,9 @@ export function spireAt(i: number, n: number, arenaR: number): [number, number, 
 /** Ballistic height (m) with floor clamp */
 export const fall = (y0: number, vy: number, g: number, t: number, floor = 0.06) => Math.max(floor, y0 + vy * t - 0.5 * g * t * t);
 
-/** Is the flag on? Only `?bossfx=v2`, and only for the Prismback picture (the crab files' licence is unknown: never with the crab). */
+/** On by default since 2026-12-03 (ADR-020), `?bossfx=v1` = off; only for the Prismback picture (the crab files' licence is unknown: never with the crab). */
 export function bossFxOn(query: URLSearchParams, picture: 'crab' | 'prismback'): boolean {
-  return query.get('bossfx') === 'v2' && picture === 'prismback';
+  return query.get('bossfx') !== 'v1' && picture === 'prismback';
 }
 
 /** Per-tier piece counts (Low = about half). `after` = the held afterglow motes: 0 unless the sub-flag asks for them (BP5). */

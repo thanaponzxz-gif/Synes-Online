@@ -123,11 +123,12 @@ describe('W2-G boss fx: victory dissolve', () => {
 });
 
 describe('W2-G boss fx: flag', () => {
-  it('only ?bossfx=v2 with the Prismback picture; never with the crab', () => {
+  it('on by default with the Prismback picture (?bossfx=v1 = off); never with the crab', () => {
     expect(bossFxOn(new URLSearchParams('bossfx=v2'), 'prismback')).toBe(true);
     expect(bossFxOn(new URLSearchParams('bossfx=v2'), 'crab')).toBe(false);
-    expect(bossFxOn(new URLSearchParams(''), 'prismback')).toBe(false);
-    expect(bossFxOn(new URLSearchParams('bossfx=1'), 'prismback')).toBe(false);
+    expect(bossFxOn(new URLSearchParams(''), 'prismback')).toBe(true);
+    expect(bossFxOn(new URLSearchParams(''), 'crab')).toBe(false);
+    expect(bossFxOn(new URLSearchParams('bossfx=v1'), 'prismback')).toBe(false);
   });
   it('Low draws fewer pieces than Medium', () => {
     const lo = counts('low', true), md = counts('medium', true);

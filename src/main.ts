@@ -50,9 +50,9 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const canvas = $<HTMLCanvasElement>('#game');
 const perf = { bootMs: performance.now(), readyMs: 0, firstPlayFrameMs: 0, kit: false };
 const sfx = new Sfx();
-// ?sfx=v2: richer synthesized SFX candidates (src/exp/sfxV2.ts); flag off = none of this runs. ?sfxlab=1: audition lab.
+// Sound v2 (src/exp/sfxV2.ts) is the default since 2026-12-03 (ADR-020: no work hidden behind a flag); ?sfx=v1 = the old sounds. ?sfxlab=1: audition lab.
 let v2: import('./exp/sfxV2.ts').SfxV2 | null = null;
-if (Q.get('sfx') === 'v2') import('./exp/sfxV2.ts').then((m) => { v2 = new m.SfxV2(sfx); sfx.tap = () => v2!.tap(); (window as any).__sfxV2 = v2; });
+if (Q.get('sfx') !== 'v1') import('./exp/sfxV2.ts').then((m) => { v2 = new m.SfxV2(sfx); sfx.tap = () => v2!.tap(); (window as any).__sfxV2 = v2; });
 if (Q.has('sfxlab')) import('./exp/sfxLab.ts').then((m) => m.openSfxLab(sfx));
 const net = new Net();
 const view = new View(canvas);
@@ -143,7 +143,7 @@ const qaLog: { t: number; e: string }[] = [];
     view.forestOn && !Q.has('nokit') ? loadForest().then((f) => { view.forest = f; }) : null,
   ]);
   bar.style.width = '100%';
-  if (Q.get('bossfx') === 'v2') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }
+  if (Q.get('bossfx') !== 'v1') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }
   $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : 'ออฟไลน์: ผลไม่ถูกบันทึก';
   const btn = $<HTMLButtonElement>('#btn-start');
   btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
