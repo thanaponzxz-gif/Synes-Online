@@ -1,11 +1,20 @@
 // Synthesized SFX (no audio files to download or license). Pitch/colour pairing echoes the Synes "light-song" theme.
+/** the curve of the master limiter over the WaveShaper's input range [-1, 1] (inputs beyond it take the end values):
+ *  y = x for |x| <= 0.7, then 0.7 + 0.3 tanh((|x| - 0.7) / 0.3), so the output never passes 0.93 */
+export function masterLimiterCurve(n = 4097): Float32Array<ArrayBuffer> {
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a <= 0.7 ? a : 0.7 + 0.3 * Math.tanh((a - 0.7) / 0.3)); }
+  return c;
+}
 export class Sfx {
   ctx: AudioContext | null = null; master: GainNode | null = null; muted = false;
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     try {
       const AC = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new AC();
-      this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.5; this.master.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.5;
+      // master limiter (sound lane 2026-12-04): a soft clipper, exactly linear up to 0.7 (-3.1 dBFS), so no sound below that changes; above it bends toward 1 and never clips
+      const lim = this.ctx.createWaveShaper(); lim.curve = masterLimiterCurve(); this.master.connect(lim); lim.connect(this.ctx.destination);
     } catch { this.ctx = null; }
   }
   setMuted(m: boolean) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.5; }

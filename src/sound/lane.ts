@@ -1,0 +1,101 @@
+// Sound lane in the game (owner 2026-12-04): rock / crystal / ice shatter sounds where ground blows land, and the stage's ambience bed.
+// main.ts makes one SoundLane on the Sfx host and calls onRun (new world) and afterStep (after every sim step). It only reads the
+// world: no sim change, no picture change. ?rocksfx=0 = no shatter sounds, ?amb=0 = no ambience.
+// What fires a shatter sound: the same sim facts the rock VFX lane (lane/rock-vfx, src/render/rockBurstFx.ts) bursts on: an attack
+// pulse of a ground-hitting skill, the knight's field spawn, a boss warning that really ran out (there before the step, gone after,
+// its timer used up), a pillar the boss broke, and the boss stopping short (wall). All bursts of one step make one sound.
+// Starts only after the first tap (the context is made by sfx.unlock), stops with the pause (sfx.suspend suspends the context),
+// follows the sound switch (muted: the bed is stopped, nothing is scheduled), and ducks under every telegraph.
+import type { SimEvent, World } from '../../shared/sim/world.ts';
+import { TICK } from '../../shared/data/tuning.ts';
+import { mulberry32 } from '../exp/sfxV2Plan.ts';
+import {
+  bedTargets, bossHits, combine, distGain, fieldHits, panOf, pillarHits, playerHits, rockPlan, SPRINKLE_PLAN, sprinkleRate, stageGeo, themeFor, wallHits,
+  type BedTargets, type RockHit, type StageGeo, type TeleFact, type Theme,
+} from './lanePlan.ts';
+import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
+
+export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean }
+export interface LaneOpts { look: () => string | null; camYaw: () => number; rock?: boolean; amb?: boolean }
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+/** the bed is re-aimed every this many sim steps (5 Hz), and at once on a boss event */
+const BED_EVERY = 6;
+
+export class SoundLane {
+  readonly o: Required<LaneOpts>;
+  theme: Theme = 'meadow'; geo: StageGeo | null = null; bed: Bed | null = null; last: BedTargets | null = null;
+  /** QA: what the lane did (shatter sounds by size, sprinkles by kind, ducks) */
+  qa = { rocks: 0, rockBig: 0, dust: 0, sprinkles: {} as Record<string, number>, ducks: 0, skippedPaused: 0 };
+  private host: Host; private teles = new Map<number, { left: number; fact: TeleFact }>();
+  private steps = 0; private seed = 1; private rnd = mulberry32(1); private next: Record<string, number> = {};
+  private lastRock = -9; private lastDust = -9;
+  constructor(host: Host, o: LaneOpts) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+    this.host = host; this.o = { rock: q.get('rocksfx') !== '0', amb: q.get('amb') !== '0', ...o };
+  }
+  private bus(): LaneBus | null { const c = this.host.ctx, m = this.host.master; return c && m ? laneBus(c, m) : null; }
+
+  /** a new world: its stage decides the bed; boss warnings of the old world are forgotten */
+  onRun(w: World) {
+    this.teles.clear(); this.steps = 0; this.seed = (w.seed >>> 0) || 1; this.rnd = mulberry32(this.seed); this.next = {};
+    const theme = themeFor(w.ruleset);
+    if (this.bed && this.bed.theme !== theme) { this.bed.stop(); this.bed = null; }
+    this.theme = theme; this.geo = stageGeo(w.level, theme);
+  }
+
+  afterStep(w: World, evts: readonly SimEvent[]) {
+    const hits: RockHit[] = [], boss = w.boss; let bossHit = false, bossEvt = false, warnMs = 0;
+    for (const e of evts) {
+      if (e.t === 'attack-pulse') hits.push(...playerHits(this.o.look(), e));
+      else if (e.t === 'field-spawn') hits.push(...fieldHits(this.o.look(), e.x, e.z));
+      else if (e.t === 'pillar-break') { const p = w.pillars[e.i]; if (p) { hits.push(...pillarHits(p.x, p.z)); bossHit = true; } }
+      else if (e.t === 'stun' && e.id === boss.id && !e.long) { hits.push(...wallHits(boss.x, boss.z, boss.fx, boss.fz, boss.r)); bossHit = true; }
+      else if (e.t === 'telegraph') { const t = w.tele.find((x) => x.id === e.id); if (t) warnMs = Math.max(warnMs, 380, t.t * 1000); }
+      else if (e.t === 'respawn') this.teles.clear();
+      if (e.t === 'boss-start' || e.t === 'boss-phase' || e.t === 'victory' || e.t === 'respawn') bossEvt = true;
+    }
+    // boss blows that landed: there before this step, gone after it, timer used up (the rule of src/boss/bossClock.ts)
+    const seen = new Set<number>();
+    for (const t of w.tele) { if (t.owner !== boss.id) continue; seen.add(t.id); this.teles.set(t.id, { left: t.t, fact: { atk: t.atk.id, x: t.x, z: t.z, r: t.r, ri: t.ri } }); }
+    for (const [id, tr] of this.teles) {
+      if (seen.has(id)) continue; this.teles.delete(id);
+      if (tr.left - TICK <= 1e-9 && boss.alive) { const b = bossHits(tr.fact, boss.r); if (b.length) { hits.push(...b); bossHit = true; } }
+    }
+    this.steps++;
+    const c = this.host.ctx, bus = this.bus();
+    if (!c || !bus) return; // before the first tap
+    if (this.host.muted) { if (this.bed) { this.bed.stop(c.currentTime, 0.05); this.bed = null; } return; }
+    if (c.state !== 'running') { this.qa.skippedPaused++; return; } // paused (suspended): nothing is scheduled
+    const now = c.currentTime;
+    if (warnMs) { duckLane(bus, warnMs, now); this.qa.ducks++; }
+    if (this.o.rock && hits.length) this.rock(bus, w, hits, bossHit, now);
+    if (this.o.amb && this.geo && (bossEvt || this.steps % BED_EVERY === 1)) this.ambience(bus, w, now, bossEvt);
+  }
+
+  private rock(bus: LaneBus, w: World, hits: RockHit[], boss: boolean, now: number) {
+    const im = combine(hits, this.theme === 'frost', boss); if (!im) return;
+    if (!im.chunks ? now - this.lastDust < 0.12 : now - this.lastRock < 0.045) return; // storm pulses: one dust sound per 120 ms at most
+    if (im.chunks) this.lastRock = now; else this.lastDust = now;
+    const p = w.player, dx = im.x - p.x, dz = im.z - p.z;
+    playPlan(bus, 'fx', rockPlan(im, w.tick), now + 0.005, { gain: distGain(Math.hypot(dx, dz)), pan: panOf(dx, dz, this.o.camYaw()), tag: 'rock' });
+    if (!im.chunks) this.qa.dust++; else { this.qa.rocks++; if (im.size > 0.75) this.qa.rockBig++; }
+  }
+
+  private ambience(bus: LaneBus, w: World, now: number, quick: boolean) {
+    if (!this.bed) { this.bed = new Bed(bus, this.theme); this.bed.start(now); }
+    const t = bedTargets(this.theme, this.geo!, { x: w.player.x, z: w.player.z }, { started: w.bossStarted, phase: w.phase, alive: w.boss.alive, victory: w.victory });
+    this.bed.set(t, now, quick ? 0.35 : 0.6); this.last = t;
+    for (const s of this.bed.spec.sprinkles) {
+      const rate = sprinkleRate(s.kind, t, !!s.calm), gap = () => lerp(s.gap[0], s.gap[1], this.rnd()) / Math.max(0.15, rate);
+      if (this.next[s.kind] === undefined) this.next[s.kind] = now + gap();
+      if (rate < 0.02) { this.next[s.kind] = Math.max(this.next[s.kind], now + s.gap[0]); continue; }
+      if (now < this.next[s.kind]) continue;
+      this.next[s.kind] = now + gap();
+      const r = playPlan(bus, 'amb', SPRINKLE_PLAN[s.kind](this.rnd, s.level), now + 0.02, { pan: lerp(-0.6, 0.6, this.rnd()), tag: s.kind });
+      if (r.scheduled) this.qa.sprinkles[s.kind] = (this.qa.sprinkles[s.kind] ?? 0) + 1;
+    }
+  }
+
+  /** QA: the lane's live numbers */
+  report() { const b = this.host.ctx ? this.bus() : null; return { theme: this.theme, bed: !!this.bed?.running, bedSources: this.bed?.sourceCount ?? 0, targets: this.last, stats: b ? { ...b.stats, active: b.active.length } : null, qa: this.qa }; }
+}
