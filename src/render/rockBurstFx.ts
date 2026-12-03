@@ -6,7 +6,8 @@
 // Draw calls, only while something shows: kit-rock chunks (Medium / High, InstancedMesh) + bits (crystal / ice / pebbles,
 // InstancedMesh) + one sprite batch (puffs, cracks, rubble) = +3 at most, +2 on Low (no kit rocks).
 // Everything draws under the warnings: renderOrder 4-5 with depth test, the telegraphs are 10 without (ADR-005). No flash, no bloom.
-// Assets (asset first, docs/ASSETS.md): the kit's `rock_b` (synes_kit.glb), CX-V `fx_crystal_shard_b.glb`, and a Kenney
+// Assets (asset first, docs/ASSETS.md): KayKit Forest Nature Pack `Rock_1_A` (48 tris; the kit's `rock_b` if it is missing),
+// CX-V `fx_crystal_shard_b.glb`, and a Kenney
 // Particle Pack 1.1 atlas (smoke_07, spark_02, dirt_01, smoke_02; CC0) built by tools/exp/rockBurst/build-atlas.mjs.
 import {
   BufferAttribute, BufferGeometry, Color, DodecahedronGeometry, DoubleSide, DynamicDrawUsage, Euler, InstancedMesh, Matrix4,
@@ -27,6 +28,8 @@ import {
 const BASE = import.meta.env.BASE_URL;
 const ATLAS = `${BASE}assets/fx/kenney/fx_rock_burst_atlas_v01.png`;
 const SHARD = `${BASE}assets/exp/fx/kit/fx_crystal_shard_b.glb`;
+/** KayKit Forest Nature Pack 1.0 `Rock_1_A` (CC0), shape only, 48 tris (tools/exp/rockBurst/pack-kaykit-rock.mjs) */
+const CHUNK = `${BASE}assets/fx/kaykit/fx_rock_chunk_kaykit_v01.glb`;
 /** atlas cells (2 x 2 of 128 px): 0 puff, 1 crack, 2 rubble, 3 puff 2 */
 const CELL: Record<SpriteKind, readonly [number, number]> = { puff: [0, 0], crack: [1, 0], rubble: [0, 1] };
 const PUFF2: readonly [number, number] = [1, 1];
@@ -40,6 +43,7 @@ function unitGeometry(g: BufferGeometry): BufferGeometry {
   out.computeVertexNormals(); out.computeBoundingSphere();
   return out;
 }
+/** the kit's own rock (synes_kit.glb `rock_b`, 117 tris): the fallback when the KayKit chunk is missing */
 function kitRock(): BufferGeometry {
   if (kitHas('rock_b')) {
     const parts = flattenProp('rock_b');
@@ -47,16 +51,18 @@ function kitRock(): BufferGeometry {
   }
   return unitGeometry(new DodecahedronGeometry(0.5, 0));
 }
-async function crystalShard(): Promise<BufferGeometry> {
+/** the first mesh of a small GLB as a unit geometry, or the fallback */
+async function shapeOf(url: string, fallback: () => BufferGeometry): Promise<BufferGeometry> {
   try {
-    const gltf = await new GLTFLoader().loadAsync(SHARD);
+    const gltf = await new GLTFLoader().loadAsync(url);
     let g: BufferGeometry | null = null;
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((o) => { const m = o as Mesh; if (!g && m.isMesh) { g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld); } });
     if (g) return unitGeometry(g);
-  } catch (err) { console.warn('[rock burst] crystal shard GLB unavailable, using an octahedron', err); }
-  const o = new OctahedronGeometry(0.5, 0); o.scale(0.45, 1, 0.45); return unitGeometry(o);
+  } catch (err) { console.warn('[rock burst] shape unavailable, using a fallback', url, err); }
+  return fallback();
 }
+const shardFallback = () => { const o = new OctahedronGeometry(0.5, 0); o.scale(0.45, 1, 0.45); return unitGeometry(o); };
 
 /** one dynamic quad batch with uv + RGBA vertex colours over the atlas (one draw call, hidden when empty) */
 class SpriteBatch {
@@ -109,7 +115,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   const tex = await new TextureLoader().loadAsync(ATLAS).catch(() => null);
   if (tex) tex.colorSpace = SRGBColorSpace;
   const core = new RockBurstCore(o.theme ?? themeFor(o.ruleset), view.q.tier), reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const rockGeo = kitRock(), bitGeo = await crystalShard();
+  const [rockGeo, bitGeo] = await Promise.all([shapeOf(CHUNK, kitRock), shapeOf(SHARD, shardFallback)]);
   const inst = (geo: BufferGeometry, cap: number, name: string) => {
     const m = new InstancedMesh(geo, new MeshLambertMaterial({ flatShading: true }), cap);
     m.name = name; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
