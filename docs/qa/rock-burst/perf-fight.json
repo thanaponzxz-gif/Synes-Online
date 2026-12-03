@@ -1,0 +1,113 @@
+{
+ "what": "the same scripted stage-1 boss fight (tools/qa/rock-burst-fight.js: knight, skill 2 + skill 3 + ult every move, boss forced through slam / sweep / charge / phase-2 shard rain / slam), a frame drawn and measured every 3 ticks; ?rock=0 = before",
+ "where": "vite dev server on 127.0.0.1:8107, the app's built-in browser pane (real GPU of this PC); renderer.info counts do not depend on the GPU, frame time was not measured",
+ "url": "?ruleset=ninja-roam-1&offline&seed=3&q=<tier>&autostart&qafreeze&party=0&ult=1&start=boss&player=knight[&rock=0]",
+ "commit": "lane/rock-vfx after a379a7d..f2f2246 + Low cap 32 + clock fix",
+ "samples": 325,
+ "sameTicksBothRuns": true,
+ "bursts": 27,
+ "low": {
+  "before": {
+   "calls": {
+    "max": 49,
+    "mean": 44.8
+   },
+   "tris": {
+    "max": 52025,
+    "mean": 52004.7
+   }
+  },
+  "after": {
+   "calls": {
+    "max": 51,
+    "mean": 46
+   },
+   "tris": {
+    "max": 52581,
+    "mean": 52096.5
+   }
+  },
+  "perFrameDelta": {
+   "calls": {
+    "max": 2,
+    "mean": 1.22
+   },
+   "tris": {
+    "max": 580,
+    "mean": 92
+   },
+   "framesWithTheEffect": "229/325"
+  },
+  "poolLends": 3
+ },
+ "medium": {
+  "before": {
+   "calls": {
+    "max": 89,
+    "mean": 84.2
+   },
+   "tris": {
+    "max": 102885,
+    "mean": 102213.5
+   }
+  },
+  "after": {
+   "calls": {
+    "max": 92,
+    "mean": 86.1
+   },
+   "tris": {
+    "max": 105919,
+    "mean": 102967.6
+   }
+  },
+  "perFrameDelta": {
+   "calls": {
+    "max": 3,
+    "mean": 1.83
+   },
+   "tris": {
+    "max": 3054,
+    "mean": 754
+   },
+   "framesWithTheEffect": "229/325"
+  },
+  "poolLends": 59
+ },
+ "note": "a stress script: a ground skill or a boss blow every ~1 s. Idle (nothing breaking) = +0 calls, +0 triangles (the meshes are hidden).",
+ "mediumKayKitChunks": {
+  "commit": "9a82be9",
+  "before": {
+   "calls": {
+    "max": 89,
+    "mean": 84.2
+   },
+   "tris": {
+    "max": 102885,
+    "mean": 102213.5
+   }
+  },
+  "after": {
+   "calls": {
+    "max": 92,
+    "mean": 86.1
+   },
+   "tris": {
+    "max": 104939,
+    "mean": 102687.7
+   }
+  },
+  "perFrameDelta": {
+   "calls": {
+    "max": 3,
+    "mean": 1.83
+   },
+   "tris": {
+    "max": 2074,
+    "mean": 474
+   }
+  },
+  "poolLends": 59,
+  "note": "big chunks = KayKit Rock_1_A 48 tris (was kit rock_b 117); Low does not draw kit chunks, its numbers are unchanged"
+ }
+}

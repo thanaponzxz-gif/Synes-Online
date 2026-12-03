@@ -1,0 +1,2120 @@
+{
+ "build": "daily-2026-12-04-rock-vfx",
+ "size": "844x390",
+ "seed": 3,
+ "generatedAt": "2026-12-03T23:05:43.329Z",
+ "note": "Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not",
+ "strips": [
+  {
+   "name": "s2-hymar-slam",
+   "tier": "low",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 36,
+    "at": 39,
+    "p3": 39,
+    "p8": 38
+   },
+   "callsOff": {
+    "before": 36,
+    "at": 37,
+    "p3": 37,
+    "p8": 36
+   },
+   "tris": {
+    "before": 58511,
+    "at": 58663,
+    "p3": 58663,
+    "p8": 58615
+   },
+   "trisOff": {
+    "before": 58511,
+    "at": 58559,
+    "p3": 58559,
+    "p8": 58511
+   },
+   "warnPx": {
+    "before": 1224,
+    "at": 2541,
+    "p3": 2543,
+    "p8": 2589
+   },
+   "warnPxOff": {
+    "before": 1224,
+    "at": 2541,
+    "p3": 2543,
+    "p8": 2589
+   },
+   "tele": {
+    "before": [
+     "glacier_slam"
+    ],
+    "p3": [
+     "glacier_spikes"
+    ]
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s2-hymar-starfall",
+   "tier": "low",
+   "ticksToImpact": 86,
+   "sameTicks": true,
+   "calls": {
+    "before": 37,
+    "at": 38,
+    "p3": 38,
+    "p8": 37
+   },
+   "callsOff": {
+    "before": 37,
+    "at": 36,
+    "p3": 36,
+    "p8": 35
+   },
+   "tris": {
+    "before": 58519,
+    "at": 58851,
+    "p3": 58751,
+    "p8": 58635
+   },
+   "trisOff": {
+    "before": 58519,
+    "at": 58541,
+    "p3": 58541,
+    "p8": 58509
+   },
+   "warnPx": {
+    "before": 807,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 807,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "ice_starfall"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 15,
+     "sprite": 5,
+     "bursts": 6,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 10,
+     "sprite": 5,
+     "bursts": 6,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 6,
+     "sprite": 3,
+     "bursts": 6,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s2-knight-knot",
+   "tier": "low",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 35,
+    "at": 45,
+    "p3": 38,
+    "p8": 43
+   },
+   "callsOff": {
+    "before": 35,
+    "at": 43,
+    "p3": 36,
+    "p8": 41
+   },
+   "tris": {
+    "before": 58509,
+    "at": 59235,
+    "p3": 59009,
+    "p8": 59271
+   },
+   "trisOff": {
+    "before": 58509,
+    "at": 59131,
+    "p3": 58905,
+    "p8": 59167
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 11225
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 11225
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s2-hymar-slam",
+   "tier": "medium",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 68,
+    "at": 73,
+    "p3": 72,
+    "p8": 71
+   },
+   "callsOff": {
+    "before": 68,
+    "at": 70,
+    "p3": 69,
+    "p8": 68
+   },
+   "tris": {
+    "before": 115402,
+    "at": 116182,
+    "p3": 116150,
+    "p8": 116054
+   },
+   "trisOff": {
+    "before": 115402,
+    "at": 115530,
+    "p3": 115498,
+    "p8": 115402
+   },
+   "warnPx": {
+    "before": 1232,
+    "at": 2549,
+    "p3": 2588,
+    "p8": 2630
+   },
+   "warnPxOff": {
+    "before": 1232,
+    "at": 2549,
+    "p3": 2588,
+    "p8": 2630
+   },
+   "tele": {
+    "before": [
+     "glacier_slam"
+    ],
+    "p3": [
+     "glacier_spikes"
+    ]
+   },
+   "rock": {
+    "at": {
+     "rock": 8,
+     "bit": 13,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 8,
+     "bit": 13,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 8,
+     "bit": 13,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s2-hymar-starfall",
+   "tier": "medium",
+   "ticksToImpact": 86,
+   "sameTicks": true,
+   "calls": {
+    "before": 69,
+    "at": 72,
+    "p3": 71,
+    "p8": 70
+   },
+   "callsOff": {
+    "before": 69,
+    "at": 69,
+    "p3": 68,
+    "p8": 67
+   },
+   "tris": {
+    "before": 115410,
+    "at": 116856,
+    "p3": 116626,
+    "p8": 115958
+   },
+   "trisOff": {
+    "before": 115410,
+    "at": 115496,
+    "p3": 115464,
+    "p8": 115400
+   },
+   "warnPx": {
+    "before": 829,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 829,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "ice_starfall"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 15,
+     "bit": 31,
+     "sprite": 10,
+     "bursts": 6,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 13,
+     "bit": 26,
+     "sprite": 9,
+     "bursts": 6,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 6,
+     "bit": 13,
+     "sprite": 5,
+     "bursts": 6,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s2-knight-knot",
+   "tier": "medium",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 67,
+    "at": 80,
+    "p3": 71,
+    "p8": 76
+   },
+   "callsOff": {
+    "before": 67,
+    "at": 77,
+    "p3": 68,
+    "p8": 73
+   },
+   "tris": {
+    "before": 115400,
+    "at": 116963,
+    "p3": 116414,
+    "p8": 116682
+   },
+   "trisOff": {
+    "before": 115400,
+    "at": 116371,
+    "p3": 115822,
+    "p8": 116090
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 10262
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 10262
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-knight-knot",
+   "tier": "low",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 39,
+    "at": 49,
+    "p3": 42,
+    "p8": 42
+   },
+   "callsOff": {
+    "before": 39,
+    "at": 47,
+    "p3": 40,
+    "p8": 40
+   },
+   "tris": {
+    "before": 51453,
+    "at": 52179,
+    "p3": 51953,
+    "p8": 51559
+   },
+   "trisOff": {
+    "before": 51453,
+    "at": 52075,
+    "p3": 51849,
+    "p8": 51455
+   },
+   "warnPx": {
+    "before": 1,
+    "at": 1,
+    "p3": 1,
+    "p8": 3831
+   },
+   "warnPxOff": {
+    "before": 1,
+    "at": 1,
+    "p3": 1,
+    "p8": 3831
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-knight-ult",
+   "tier": "low",
+   "ticksToImpact": 19,
+   "sameTicks": true,
+   "calls": {
+    "before": 39,
+    "at": 53,
+    "p3": 42,
+    "p8": 42
+   },
+   "callsOff": {
+    "before": 39,
+    "at": 51,
+    "p3": 40,
+    "p8": 40
+   },
+   "tris": {
+    "before": 51453,
+    "at": 52631,
+    "p3": 51565,
+    "p8": 51557
+   },
+   "trisOff": {
+    "before": 51453,
+    "at": 52527,
+    "p3": 51461,
+    "p8": 51455
+   },
+   "warnPx": {
+    "before": 1,
+    "at": 0,
+    "p3": 1,
+    "p8": 3732
+   },
+   "warnPxOff": {
+    "before": 1,
+    "at": 0,
+    "p3": 1,
+    "p8": 3732
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 1,
+     "bursts": 1,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-knight-field",
+   "tier": "low",
+   "ticksToImpact": 11,
+   "sameTicks": true,
+   "calls": {
+    "before": 39,
+    "at": 44,
+    "p3": 44,
+    "p8": 45
+   },
+   "callsOff": {
+    "before": 39,
+    "at": 42,
+    "p3": 42,
+    "p8": 43
+   },
+   "tris": {
+    "before": 51453,
+    "at": 51945,
+    "p3": 51945,
+    "p8": 52043
+   },
+   "trisOff": {
+    "before": 51453,
+    "at": 51881,
+    "p3": 51881,
+    "p8": 51979
+   },
+   "warnPx": {
+    "before": 1,
+    "at": 2,
+    "p3": 0,
+    "p8": 3893
+   },
+   "warnPxOff": {
+    "before": 1,
+    "at": 2,
+    "p3": 0,
+    "p8": 3893
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 3,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 3,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 3,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-barbarian-knot",
+   "tier": "low",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 39,
+    "at": 45,
+    "p3": 42,
+    "p8": 42
+   },
+   "callsOff": {
+    "before": 39,
+    "at": 43,
+    "p3": 40,
+    "p8": 40
+   },
+   "tris": {
+    "before": 52772,
+    "at": 53572,
+    "p3": 53354,
+    "p8": 52958
+   },
+   "trisOff": {
+    "before": 52772,
+    "at": 53386,
+    "p3": 53168,
+    "p8": 52774
+   },
+   "warnPx": {
+    "before": 1,
+    "at": 1,
+    "p3": 1,
+    "p8": 3831
+   },
+   "warnPxOff": {
+    "before": 1,
+    "at": 1,
+    "p3": 1,
+    "p8": 3831
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 9,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 9,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 9,
+     "sprite": 2,
+     "bursts": 2,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-mage-ult",
+   "tier": "low",
+   "ticksToImpact": 19,
+   "sameTicks": true,
+   "calls": {
+    "before": 38,
+    "at": 90,
+    "p3": 44,
+    "p8": 41
+   },
+   "callsOff": {
+    "before": 38,
+    "at": 88,
+    "p3": 42,
+    "p8": 39
+   },
+   "tris": {
+    "before": 52199,
+    "at": 52849,
+    "p3": 52583,
+    "p8": 52533
+   },
+   "trisOff": {
+    "before": 52199,
+    "at": 52473,
+    "p3": 52207,
+    "p8": 52201
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 1,
+    "p3": 0,
+    "p8": 3405
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 1,
+    "p3": 0,
+    "p8": 3405
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 18,
+     "sprite": 8,
+     "bursts": 4,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 18,
+     "sprite": 8,
+     "bursts": 4,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 16,
+     "sprite": 6,
+     "bursts": 4,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-ranger-ult",
+   "tier": "low",
+   "ticksToImpact": 19,
+   "sameTicks": true,
+   "calls": {
+    "before": 39,
+    "at": 45,
+    "p3": 42,
+    "p8": 42
+   },
+   "callsOff": {
+    "before": 39,
+    "at": 43,
+    "p3": 40,
+    "p8": 40
+   },
+   "tris": {
+    "before": 54847,
+    "at": 56009,
+    "p3": 54959,
+    "p8": 54951
+   },
+   "trisOff": {
+    "before": 54847,
+    "at": 55905,
+    "p3": 54855,
+    "p8": 54849
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 1,
+    "p3": 0,
+    "p8": 3391
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 1,
+    "p3": 0,
+    "p8": 3391
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 1,
+     "bursts": 1,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-slam",
+   "tier": "low",
+   "ticksToImpact": 17,
+   "sameTicks": true,
+   "calls": {
+    "before": 40,
+    "at": 42,
+    "p3": 41,
+    "p8": 41
+   },
+   "callsOff": {
+    "before": 40,
+    "at": 40,
+    "p3": 39,
+    "p8": 39
+   },
+   "tris": {
+    "before": 51455,
+    "at": 51691,
+    "p3": 51659,
+    "p8": 51659
+   },
+   "trisOff": {
+    "before": 51455,
+    "at": 51485,
+    "p3": 51453,
+    "p8": 51453
+   },
+   "warnPx": {
+    "before": 3384,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 3384,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "slam"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 10,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 10,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 10,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-sweep",
+   "tier": "low",
+   "ticksToImpact": 13,
+   "sameTicks": true,
+   "calls": {
+    "before": 40,
+    "at": 41,
+    "p3": 40,
+    "p8": 40
+   },
+   "callsOff": {
+    "before": 40,
+    "at": 40,
+    "p3": 39,
+    "p8": 39
+   },
+   "tris": {
+    "before": 51455,
+    "at": 51475,
+    "p3": 51459,
+    "p8": 51459
+   },
+   "trisOff": {
+    "before": 51455,
+    "at": 51469,
+    "p3": 51453,
+    "p8": 51453
+   },
+   "warnPx": {
+    "before": 2650,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 2650,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "sweep"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 0,
+     "sprite": 3,
+     "bursts": 4,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 0,
+     "sprite": 3,
+     "bursts": 4,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 0,
+     "sprite": 3,
+     "bursts": 4,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-charge",
+   "tier": "low",
+   "ticksToImpact": 42,
+   "sameTicks": true,
+   "calls": {
+    "before": 41,
+    "at": 50,
+    "p3": 49,
+    "p8": 49
+   },
+   "callsOff": {
+    "before": 41,
+    "at": 49,
+    "p3": 48,
+    "p8": 48
+   },
+   "tris": {
+    "before": 52065,
+    "at": 51557,
+    "p3": 51549,
+    "p8": 51549
+   },
+   "trisOff": {
+    "before": 52065,
+    "at": 51553,
+    "p3": 51545,
+    "p8": 51545
+   },
+   "warnPx": {
+    "before": 1345,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 1345,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "charge"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 0,
+     "sprite": 2,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 0,
+     "sprite": 2,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 0,
+     "sprite": 2,
+     "bursts": 2,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-shard",
+   "tier": "low",
+   "ticksToImpact": 33,
+   "sameTicks": true,
+   "calls": {
+    "before": 44,
+    "at": 42,
+    "p3": 41,
+    "p8": 43
+   },
+   "callsOff": {
+    "before": 44,
+    "at": 40,
+    "p3": 39,
+    "p8": 41
+   },
+   "tris": {
+    "before": 51463,
+    "at": 51981,
+    "p3": 51969,
+    "p8": 52335
+   },
+   "trisOff": {
+    "before": 51463,
+    "at": 51461,
+    "p3": 51453,
+    "p8": 52065
+   },
+   "warnPx": {
+    "before": 2485,
+    "at": 0,
+    "p3": 0,
+    "p8": 1531
+   },
+   "warnPxOff": {
+    "before": 2485,
+    "at": 0,
+    "p3": 0,
+    "p8": 1532
+   },
+   "tele": {
+    "before": [
+     "shard",
+     "shard",
+     "shard",
+     "shard",
+     "shard"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 25,
+     "sprite": 10,
+     "bursts": 6,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 25,
+     "sprite": 8,
+     "bursts": 6,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 13,
+     "sprite": 5,
+     "bursts": 6,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s3-windleaf-knot",
+   "tier": "low",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 36,
+    "at": 46,
+    "p3": 39,
+    "p8": 39
+   },
+   "callsOff": {
+    "before": 36,
+    "at": 44,
+    "p3": 37,
+    "p8": 37
+   },
+   "tris": {
+    "before": 81961,
+    "at": 82687,
+    "p3": 82461,
+    "p8": 82067
+   },
+   "trisOff": {
+    "before": 81961,
+    "at": 82583,
+    "p3": 82357,
+    "p8": 81963
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 3835
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 3835
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 2,
+     "bursts": 1,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s3-windleaf-slam",
+   "tier": "low",
+   "ticksToImpact": 17,
+   "sameTicks": true,
+   "calls": {
+    "before": 37,
+    "at": 39,
+    "p3": 38,
+    "p8": 38
+   },
+   "callsOff": {
+    "before": 37,
+    "at": 37,
+    "p3": 36,
+    "p8": 36
+   },
+   "tris": {
+    "before": 81963,
+    "at": 82199,
+    "p3": 82167,
+    "p8": 82167
+   },
+   "trisOff": {
+    "before": 81963,
+    "at": 81993,
+    "p3": 81961,
+    "p8": 81961
+   },
+   "warnPx": {
+    "before": 3384,
+    "at": 1,
+    "p3": 1,
+    "p8": 1
+   },
+   "warnPxOff": {
+    "before": 3384,
+    "at": 1,
+    "p3": 1,
+    "p8": 1
+   },
+   "tele": {
+    "before": [
+     "slam"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 10,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 10,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 10,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "low"
+    }
+   }
+  },
+  {
+   "name": "s1-knight-knot",
+   "tier": "medium",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 72,
+    "at": 85,
+    "p3": 76,
+    "p8": 76
+   },
+   "callsOff": {
+    "before": 72,
+    "at": 82,
+    "p3": 73,
+    "p8": 73
+   },
+   "tris": {
+    "before": 96823,
+    "at": 98386,
+    "p3": 97837,
+    "p8": 97417
+   },
+   "trisOff": {
+    "before": 96823,
+    "at": 97794,
+    "p3": 97245,
+    "p8": 96825
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4534
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4506
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-knight-ult",
+   "tier": "medium",
+   "ticksToImpact": 19,
+   "sameTicks": true,
+   "calls": {
+    "before": 72,
+    "at": 89,
+    "p3": 76,
+    "p8": 76
+   },
+   "callsOff": {
+    "before": 72,
+    "at": 86,
+    "p3": 73,
+    "p8": 73
+   },
+   "tris": {
+    "before": 96823,
+    "at": 99464,
+    "p3": 97611,
+    "p8": 97503
+   },
+   "trisOff": {
+    "before": 96823,
+    "at": 98784,
+    "p3": 96931,
+    "p8": 96825
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 1,
+    "p3": 1,
+    "p8": 4573
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 1,
+    "p3": 1,
+    "p8": 4565
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 9,
+     "bit": 12,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 9,
+     "bit": 12,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 9,
+     "bit": 12,
+     "sprite": 3,
+     "bursts": 1,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-knight-field",
+   "tier": "medium",
+   "ticksToImpact": 11,
+   "sameTicks": true,
+   "calls": {
+    "before": 72,
+    "at": 78,
+    "p3": 78,
+    "p8": 79
+   },
+   "callsOff": {
+    "before": 72,
+    "at": 75,
+    "p3": 75,
+    "p8": 76
+   },
+   "tris": {
+    "before": 96823,
+    "at": 98169,
+    "p3": 98181,
+    "p8": 98473
+   },
+   "trisOff": {
+    "before": 96823,
+    "at": 97727,
+    "p3": 97739,
+    "p8": 98031
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 3,
+    "p3": 7,
+    "p8": 4488
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 3,
+    "p3": 7,
+    "p8": 4488
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 7,
+     "bit": 5,
+     "sprite": 3,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 7,
+     "bit": 5,
+     "sprite": 3,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 7,
+     "bit": 5,
+     "sprite": 3,
+     "bursts": 1,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-barbarian-knot",
+   "tier": "medium",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 72,
+    "at": 79,
+    "p3": 76,
+    "p8": 76
+   },
+   "callsOff": {
+    "before": 72,
+    "at": 76,
+    "p3": 73,
+    "p8": 73
+   },
+   "tris": {
+    "before": 99461,
+    "at": 101256,
+    "p3": 100719,
+    "p8": 100295
+   },
+   "trisOff": {
+    "before": 99461,
+    "at": 100420,
+    "p3": 99883,
+    "p8": 99463
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4534
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4502
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 8,
+     "bit": 22,
+     "sprite": 6,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 8,
+     "bit": 22,
+     "sprite": 6,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 8,
+     "bit": 22,
+     "sprite": 4,
+     "bursts": 2,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-mage-ult",
+   "tier": "medium",
+   "ticksToImpact": 19,
+   "sameTicks": true,
+   "calls": {
+    "before": 70,
+    "at": 122,
+    "p3": 77,
+    "p8": 74
+   },
+   "callsOff": {
+    "before": 70,
+    "at": 119,
+    "p3": 74,
+    "p8": 71
+   },
+   "tris": {
+    "before": 98315,
+    "at": 100384,
+    "p3": 100003,
+    "p8": 99663
+   },
+   "trisOff": {
+    "before": 98315,
+    "at": 98704,
+    "p3": 98323,
+    "p8": 98317
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4153
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4152
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 16,
+     "bit": 44,
+     "sprite": 16,
+     "bursts": 4,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 16,
+     "bit": 44,
+     "sprite": 16,
+     "bursts": 4,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 16,
+     "bit": 28,
+     "sprite": 9,
+     "bursts": 4,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-ranger-ult",
+   "tier": "medium",
+   "ticksToImpact": 19,
+   "sameTicks": true,
+   "calls": {
+    "before": 72,
+    "at": 79,
+    "p3": 76,
+    "p8": 76
+   },
+   "callsOff": {
+    "before": 72,
+    "at": 76,
+    "p3": 73,
+    "p8": 73
+   },
+   "tris": {
+    "before": 103611,
+    "at": 106124,
+    "p3": 104291,
+    "p8": 104183
+   },
+   "trisOff": {
+    "before": 103611,
+    "at": 105552,
+    "p3": 103719,
+    "p8": 103613
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4161
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 0,
+    "p8": 4164
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 8,
+     "bit": 9,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 8,
+     "bit": 9,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 8,
+     "bit": 9,
+     "sprite": 3,
+     "bursts": 1,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-slam",
+   "tier": "medium",
+   "ticksToImpact": 17,
+   "sameTicks": true,
+   "calls": {
+    "before": 73,
+    "at": 77,
+    "p3": 75,
+    "p8": 75
+   },
+   "callsOff": {
+    "before": 73,
+    "at": 74,
+    "p3": 72,
+    "p8": 72
+   },
+   "tris": {
+    "before": 96825,
+    "at": 98003,
+    "p3": 97843,
+    "p8": 97841
+   },
+   "trisOff": {
+    "before": 96825,
+    "at": 96983,
+    "p3": 96823,
+    "p8": 96823
+   },
+   "warnPx": {
+    "before": 4616,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 4616,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "slam"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 11,
+     "bit": 24,
+     "sprite": 6,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 11,
+     "bit": 24,
+     "sprite": 6,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 11,
+     "bit": 24,
+     "sprite": 5,
+     "bursts": 2,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-sweep",
+   "tier": "medium",
+   "ticksToImpact": 13,
+   "sameTicks": true,
+   "calls": {
+    "before": 73,
+    "at": 76,
+    "p3": 74,
+    "p8": 74
+   },
+   "callsOff": {
+    "before": 73,
+    "at": 74,
+    "p3": 72,
+    "p8": 72
+   },
+   "tris": {
+    "before": 96825,
+    "at": 97141,
+    "p3": 97069,
+    "p8": 97069
+   },
+   "trisOff": {
+    "before": 96825,
+    "at": 96895,
+    "p3": 96823,
+    "p8": 96823
+   },
+   "warnPx": {
+    "before": 3307,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 3307,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "sweep"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 12,
+     "sprite": 3,
+     "bursts": 4,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 12,
+     "sprite": 3,
+     "bursts": 4,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 12,
+     "sprite": 3,
+     "bursts": 4,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-charge",
+   "tier": "medium",
+   "ticksToImpact": 42,
+   "sameTicks": true,
+   "calls": {
+    "before": 74,
+    "at": 89,
+    "p3": 89,
+    "p8": 89
+   },
+   "callsOff": {
+    "before": 74,
+    "at": 87,
+    "p3": 87,
+    "p8": 87
+   },
+   "tris": {
+    "before": 97435,
+    "at": 97425,
+    "p3": 97409,
+    "p8": 97409
+   },
+   "trisOff": {
+    "before": 97435,
+    "at": 97319,
+    "p3": 97303,
+    "p8": 97303
+   },
+   "warnPx": {
+    "before": 1934,
+    "at": 3,
+    "p3": 5,
+    "p8": 4
+   },
+   "warnPxOff": {
+    "before": 1934,
+    "at": 3,
+    "p3": 5,
+    "p8": 4
+   },
+   "tele": {
+    "before": [
+     "charge"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 0,
+     "bit": 5,
+     "sprite": 3,
+     "bursts": 2,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s1-boss-shard",
+   "tier": "medium",
+   "ticksToImpact": 33,
+   "sameTicks": true,
+   "calls": {
+    "before": 77,
+    "at": 76,
+    "p3": 75,
+    "p8": 77
+   },
+   "callsOff": {
+    "before": 77,
+    "at": 73,
+    "p3": 72,
+    "p8": 74
+   },
+   "tris": {
+    "before": 96833,
+    "at": 98487,
+    "p3": 98455,
+    "p8": 98321
+   },
+   "trisOff": {
+    "before": 96833,
+    "at": 96847,
+    "p3": 96823,
+    "p8": 97435
+   },
+   "warnPx": {
+    "before": 3267,
+    "at": 0,
+    "p3": 0,
+    "p8": 2058
+   },
+   "warnPxOff": {
+    "before": 3267,
+    "at": 0,
+    "p3": 0,
+    "p8": 2085
+   },
+   "tele": {
+    "before": [
+     "shard",
+     "shard",
+     "shard",
+     "shard",
+     "shard"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 10,
+     "bit": 56,
+     "sprite": 20,
+     "bursts": 6,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 10,
+     "bit": 56,
+     "sprite": 16,
+     "bursts": 6,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 6,
+     "bit": 29,
+     "sprite": 9,
+     "bursts": 6,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s3-windleaf-knot",
+   "tier": "medium",
+   "ticksToImpact": 15,
+   "sameTicks": true,
+   "calls": {
+    "before": 68,
+    "at": 81,
+    "p3": 72,
+    "p8": 72
+   },
+   "callsOff": {
+    "before": 68,
+    "at": 78,
+    "p3": 69,
+    "p8": 69
+   },
+   "tris": {
+    "before": 165261,
+    "at": 166824,
+    "p3": 166275,
+    "p8": 165855
+   },
+   "trisOff": {
+    "before": 165261,
+    "at": 166232,
+    "p3": 165683,
+    "p8": 165263
+   },
+   "warnPx": {
+    "before": 0,
+    "at": 0,
+    "p3": 1,
+    "p8": 4553
+   },
+   "warnPxOff": {
+    "before": 0,
+    "at": 0,
+    "p3": 1,
+    "p8": 4512
+   },
+   "tele": {
+    "before": [],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 8,
+     "bit": 10,
+     "sprite": 4,
+     "bursts": 1,
+     "tier": "medium"
+    }
+   }
+  },
+  {
+   "name": "s3-windleaf-slam",
+   "tier": "medium",
+   "ticksToImpact": 17,
+   "sameTicks": true,
+   "calls": {
+    "before": 69,
+    "at": 73,
+    "p3": 71,
+    "p8": 71
+   },
+   "callsOff": {
+    "before": 69,
+    "at": 70,
+    "p3": 68,
+    "p8": 68
+   },
+   "tris": {
+    "before": 165263,
+    "at": 166441,
+    "p3": 166281,
+    "p8": 166279
+   },
+   "trisOff": {
+    "before": 165263,
+    "at": 165421,
+    "p3": 165261,
+    "p8": 165261
+   },
+   "warnPx": {
+    "before": 4624,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "warnPxOff": {
+    "before": 4624,
+    "at": 0,
+    "p3": 0,
+    "p8": 0
+   },
+   "tele": {
+    "before": [
+     "slam"
+    ],
+    "p3": []
+   },
+   "rock": {
+    "at": {
+     "rock": 11,
+     "bit": 24,
+     "sprite": 6,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p3": {
+     "rock": 11,
+     "bit": 24,
+     "sprite": 6,
+     "bursts": 2,
+     "tier": "medium"
+    },
+    "p8": {
+     "rock": 11,
+     "bit": 24,
+     "sprite": 5,
+     "bursts": 2,
+     "tier": "medium"
+    }
+   }
+  }
+ ],
+ "errors": []
+}
