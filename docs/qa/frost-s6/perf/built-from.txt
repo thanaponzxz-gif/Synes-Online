@@ -1,0 +1,1 @@
+4ca842c QA frost-s6-shots same: stop the game's own frame loop once it plays and re-seed Math.random, so only the QA steps draw (the control main-vs-main differed: the loop draws as often as real time allows and drawing takes random numbers)

@@ -1,0 +1,249 @@
+{
+ "build": "main-build",
+ "size": "844x390",
+ "seed": 1,
+ "note": "Edge/Chromium + SwiftShader on a PC, not a phone",
+ "shots": [
+  {
+   "name": "m1-trail-low",
+   "calls": 33,
+   "tris": 56260,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m2-trail-thorn-low",
+   "calls": 47,
+   "tris": 84484,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m3-clearing-low",
+   "calls": 59,
+   "tris": 94056,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m4-hollow-low",
+   "calls": 31,
+   "tris": 67996,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m5-clearing-thorn-low",
+   "calls": 54,
+   "tris": 81856,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m1-trail-medium",
+   "calls": 70,
+   "tris": 117827,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m2-trail-thorn-medium",
+   "calls": 89,
+   "tris": 171123,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m3-clearing-medium",
+   "calls": 101,
+   "tris": 187349,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m4-hollow-medium",
+   "calls": 66,
+   "tris": 141017,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m5-clearing-thorn-medium",
+   "calls": 94,
+   "tris": 163305,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Flying_Ghost",
+    "clearing/thornling": "Flying_Ghost",
+    "hollow/puffcap": "Flying_Ghost"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  }
+ ],
+ "errors": []
+}

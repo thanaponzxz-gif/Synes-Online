@@ -1,0 +1,661 @@
+{
+ "build": "daily-2026-12-04-frost-s6",
+ "size": "844x390",
+ "seed": 1,
+ "note": "Edge/Chromium + SwiftShader on a PC, not a phone",
+ "shots": [
+  {
+   "name": "m1-trail-low",
+   "calls": 33,
+   "tris": 56260,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m2-trail-thorn-low",
+   "calls": 47,
+   "tris": 82890,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m3-clearing-low",
+   "calls": 59,
+   "tris": 92196,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m4-hollow-low",
+   "calls": 31,
+   "tris": 63500,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m5-clearing-thorn-low",
+   "calls": 54,
+   "tris": 81324,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6a-leap-low",
+   "calls": 36,
+   "tris": 59119,
+   "tick": 208,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "prison_leap",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6b-walls-low",
+   "calls": 38,
+   "tris": 59505,
+   "tick": 219,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [
+    "ice_prison:circle:0.13"
+   ],
+   "prison": true,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 48,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6c-warning-low",
+   "calls": 38,
+   "tris": 59505,
+   "tick": 245,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [
+    "ice_prison:circle:0.71"
+   ],
+   "prison": true,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 48,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6d-burst-low",
+   "calls": 37,
+   "tris": 59319,
+   "tick": 261,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [],
+   "prison": false,
+   "chunks": 6,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 25,
+    "dropped": 0,
+    "effects": 1
+   }
+  },
+  {
+   "name": "s6e-cover-low",
+   "calls": 44,
+   "tris": 59221,
+   "tick": 319,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "ice_lances",
+    "phase": 2
+   },
+   "tele": [
+    "ice_lances:line:0.63",
+    "ice_lances:line:0.63",
+    "ice_lances:line:0.63"
+   ],
+   "prison": false,
+   "chunks": 6,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 12,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6f-lance-blocked-low",
+   "calls": 41,
+   "tris": 59295,
+   "tick": 332,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "ice_lances",
+    "phase": 2
+   },
+   "tele": [],
+   "prison": false,
+   "chunks": 6,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 22,
+    "dropped": 0,
+    "effects": 4
+   }
+  },
+  {
+   "name": "s6g-exit-low",
+   "calls": 38,
+   "tris": 59505,
+   "tick": 383,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [
+    "ice_prison:circle:0.49"
+   ],
+   "prison": true,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 48,
+    "dropped": 0,
+    "effects": 4
+   }
+  },
+  {
+   "name": "m1-trail-medium",
+   "calls": 70,
+   "tris": 117827,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m2-trail-thorn-medium",
+   "calls": 89,
+   "tris": 167935,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m3-clearing-medium",
+   "calls": 101,
+   "tris": 183629,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m4-hollow-medium",
+   "calls": 66,
+   "tris": 132025,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "m5-clearing-thorn-medium",
+   "calls": 94,
+   "tris": 162241,
+   "tick": 23,
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6a-leap-medium",
+   "calls": 68,
+   "tris": 116010,
+   "tick": 208,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "prison_leap",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [],
+   "prison": false,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 0,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6b-walls-medium",
+   "calls": 70,
+   "tris": 116396,
+   "tick": 219,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [
+    "ice_prison:circle:0.13"
+   ],
+   "prison": true,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 48,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6c-warning-medium",
+   "calls": 70,
+   "tris": 116396,
+   "tick": 245,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [
+    "ice_prison:circle:0.71"
+   ],
+   "prison": true,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 48,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6d-burst-medium",
+   "calls": 70,
+   "tris": 116354,
+   "tick": 261,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [],
+   "prison": false,
+   "chunks": 6,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 32,
+    "instances": 39,
+    "dropped": 0,
+    "effects": 1
+   }
+  },
+  {
+   "name": "s6e-cover-medium",
+   "calls": 81,
+   "tris": 116306,
+   "tick": 319,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "ice_lances",
+    "phase": 2
+   },
+   "tele": [
+    "ice_lances:line:0.63",
+    "ice_lances:line:0.63",
+    "ice_lances:line:0.63"
+   ],
+   "prison": false,
+   "chunks": 6,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 12,
+    "dropped": 0,
+    "effects": 0
+   }
+  },
+  {
+   "name": "s6f-lance-blocked-medium",
+   "calls": 79,
+   "tris": 116450,
+   "tick": 332,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "ice_lances",
+    "phase": 2
+   },
+   "tele": [],
+   "prison": false,
+   "chunks": 6,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 38,
+    "instances": 26,
+    "dropped": 0,
+    "effects": 4
+   }
+  },
+  {
+   "name": "s6g-exit-medium",
+   "calls": 70,
+   "tris": 116396,
+   "tick": 383,
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_prison",
+    "phase": 2
+   },
+   "tele": [
+    "ice_prison:circle:0.49"
+   ],
+   "prison": true,
+   "chunks": 0,
+   "looks": {
+    "trail/puffcap": "Flying_Hywirl",
+    "trail/thornling": "Flying_Ghost",
+    "clearing/puffcap": "Blob_Yeti",
+    "clearing/thornling": "Big_Yeti",
+    "hollow/puffcap": "Flying_Glub"
+   },
+   "fx": {
+    "lines": 0,
+    "instances": 48,
+    "dropped": 0,
+    "effects": 4
+   }
+  }
+ ],
+ "errors": []
+}
