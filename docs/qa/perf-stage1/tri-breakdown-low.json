@@ -1,0 +1,406 @@
+{
+  "build": "daily-2026-12-03",
+  "tier": "low",
+  "scenes": {
+    "camp": {
+      "total": 586908,
+      "meshes": 107,
+      "offscreenSkinned": {
+        "meshes": 6,
+        "tris": 13484,
+        "names": {
+          "Goleling": 1,
+          "Mushnub_Blob": 3,
+          "Mushroom": 1,
+          "MushroomKing": 1
+        }
+      },
+      "rendererTris": 573270,
+      "rendererCalls": 92,
+      "byGroup": [
+        [
+          "Group",
+          586730
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "forest_grass_s ×1494",
+          86652
+        ],
+        [
+          "forest_tree_a ×16",
+          55008
+        ],
+        [
+          "forest_tree_s ×23",
+          50186
+        ],
+        [
+          "forest_tree_b ×16",
+          45888
+        ],
+        [
+          "forest_tree_c ×12",
+          42120
+        ],
+        [
+          "forest_fern_a ×84",
+          35280
+        ],
+        [
+          "forest_bush_rf ×58",
+          27724
+        ],
+        [
+          "forest_fern_b ×159",
+          25440
+        ],
+        [
+          "forest_fl_white ×138",
+          18768
+        ],
+        [
+          "forest_fl_pink ×121",
+          16456
+        ],
+        [
+          "forest_rock_c ×20",
+          14240
+        ],
+        [
+          "env_grass",
+          13708
+        ],
+        [
+          "forest_fl_purple ×98",
+          13328
+        ],
+        [
+          "forest_bush_r ×31",
+          12400
+        ],
+        [
+          "forest_rock_t ×25",
+          11400
+        ]
+      ]
+    },
+    "meadow": {
+      "total": 41952,
+      "meshes": 31,
+      "offscreenSkinned": {
+        "meshes": 4,
+        "tris": 8540,
+        "names": {
+          "Mushnub_Blob": 2,
+          "Mushroom": 1,
+          "MushroomKing": 1
+        }
+      },
+      "rendererTris": 575812,
+      "rendererCalls": 82,
+      "byGroup": [
+        [
+          "Group",
+          41770
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "mob-tell",
+          4
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "env_grass",
+          13708
+        ],
+        [
+          "Goleling",
+          7392
+        ],
+        [
+          "kaykit_body",
+          5800
+        ],
+        [
+          "MushroomKing",
+          5484
+        ],
+        [
+          "v2_backdrop",
+          4032
+        ],
+        [
+          "Mushnub_Blob",
+          3744
+        ],
+        [
+          "Mushroom",
+          560
+        ],
+        [
+          "sword_1handed",
+          300
+        ],
+        [
+          "shield_badge_color",
+          262
+        ],
+        [
+          "lantern_post_geo",
+          194
+        ],
+        [
+          "crystal_cluster_geo_1",
+          128
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "forest_stream",
+          64
+        ],
+        [
+          "Mesh",
+          52
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ]
+      ]
+    },
+    "clearing": {
+      "total": 42046,
+      "meshes": 31,
+      "offscreenSkinned": {
+        "meshes": 2,
+        "tris": 7392,
+        "names": {
+          "Goleling": 2
+        }
+      },
+      "rendererTris": 578358,
+      "rendererCalls": 85,
+      "byGroup": [
+        [
+          "Group",
+          41868
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "env_grass",
+          13708
+        ],
+        [
+          "Goleling",
+          7392
+        ],
+        [
+          "kaykit_body",
+          5800
+        ],
+        [
+          "MushroomKing",
+          5484
+        ],
+        [
+          "v2_backdrop",
+          4032
+        ],
+        [
+          "Mushnub_Blob",
+          3744
+        ],
+        [
+          "Mushroom",
+          560
+        ],
+        [
+          "lantern_post_geo",
+          388
+        ],
+        [
+          "sword_1handed",
+          300
+        ],
+        [
+          "shield_badge_color",
+          262
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "Mesh",
+          84
+        ],
+        [
+          "forest_stream",
+          64
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "forest_wells",
+          24
+        ]
+      ]
+    },
+    "arena": {
+      "total": 39716,
+      "meshes": 38,
+      "offscreenSkinned": {
+        "meshes": 7,
+        "tris": 17180,
+        "names": {
+          "Goleling": 2,
+          "Mushnub_Blob": 3,
+          "Mushroom": 1,
+          "MushroomKing": 1
+        }
+      },
+      "rendererTris": 69631,
+      "rendererCalls": 53,
+      "byGroup": [
+        [
+          "Group",
+          39538
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ],
+        [
+          "scene-fire-glow",
+          48
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "boss_crab_body",
+          8988
+        ],
+        [
+          "Goleling",
+          7392
+        ],
+        [
+          "kaykit_body",
+          5800
+        ],
+        [
+          "MushroomKing",
+          5484
+        ],
+        [
+          "v2_backdrop",
+          4032
+        ],
+        [
+          "Mushnub_Blob",
+          3744
+        ],
+        [
+          "ruin_arch_shrine",
+          930
+        ],
+        [
+          "crystal_pillar_geo_baked",
+          880
+        ],
+        [
+          "Mushroom",
+          560
+        ],
+        [
+          "lantern_post_geo",
+          388
+        ],
+        [
+          "sword_1handed",
+          300
+        ],
+        [
+          "shield_badge_color",
+          262
+        ],
+        [
+          "crystal_gate_geo",
+          188
+        ],
+        [
+          "crystal_gate_geo_1",
+          176
+        ],
+        [
+          "scene-fire-flames",
+          128
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "build": "https://thanaponzxz-gif.github.io/Synes-Online/seyrin/",
+  "tier": "low",
+  "windowSec": 10,
+  "fps": 27.8,
+  "puppetsWithMixers": 24,
+  "lastFrame": {
+    "calls": 90,
+    "tris": 151084
+  },
+  "msPerFrame": {
+    "devtoolsScript": 5.57,
+    "devtoolsTask": 6.98,
+    "sim": 0.06,
+    "viewRenderAll": 4.77,
+    "threeRendererRender": 4.43,
+    "viewOwnJs": 0.35,
+    "monsterMixers": 0.17
+  },
+  "note": "Edge + SwiftShader (software GL: renderer.render includes slow software WebGL calls); per-frame averages over the window"
+}

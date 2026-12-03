@@ -1,0 +1,21 @@
+{
+  "build": "daily-2026-12-03",
+  "tier": "low",
+  "windowSec": 10,
+  "fps": 16,
+  "puppetsWithMixers": 6,
+  "lastFrame": {
+    "calls": 46,
+    "tris": 51467
+  },
+  "msPerFrame": {
+    "devtoolsScript": 7.81,
+    "devtoolsTask": 9.44,
+    "sim": 0.06,
+    "viewRenderAll": 7.16,
+    "threeRendererRender": 6.99,
+    "viewOwnJs": 0.17,
+    "monsterMixers": 0
+  },
+  "note": "Edge + SwiftShader (software GL: renderer.render includes slow software WebGL calls); per-frame averages over the window"
+}

@@ -1,0 +1,350 @@
+{
+  "build": "https://thanaponzxz-gif.github.io/Synes-Online/seyrin/",
+  "tier": "medium",
+  "scenes": {
+    "camp": {
+      "total": 194951,
+      "meshes": 111,
+      "rendererTris": 189583,
+      "rendererCalls": 106,
+      "byGroup": [
+        [
+          "Group",
+          180906
+        ],
+        [
+          "kaykit-mate",
+          14043
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "Alien",
+          23028
+        ],
+        [
+          "Mesh ×74",
+          22496
+        ],
+        [
+          "Mesh ×49",
+          16072
+        ],
+        [
+          "GreenSpiky_Blob",
+          13560
+        ],
+        [
+          "kaykit_body",
+          12923
+        ],
+        [
+          "env_grass",
+          12043
+        ],
+        [
+          "Armabee_Evolved",
+          9600
+        ],
+        [
+          "seyrin_body",
+          9196
+        ],
+        [
+          "Goleling",
+          7392
+        ],
+        [
+          "Mesh ×54",
+          6750
+        ],
+        [
+          "Alien_Blob",
+          6744
+        ],
+        [
+          "Mesh ×42",
+          6132
+        ],
+        [
+          "MushroomKing",
+          5484
+        ],
+        [
+          "Mesh ×43",
+          5332
+        ],
+        [
+          "Mesh ×30",
+          4320
+        ]
+      ]
+    },
+    "meadow": {
+      "total": 125140,
+      "meshes": 92,
+      "rendererTris": 192559,
+      "rendererCalls": 105,
+      "byGroup": [
+        [
+          "Group",
+          111093
+        ],
+        [
+          "kaykit-mate",
+          14043
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          2
+        ]
+      ],
+      "byMesh": [
+        [
+          "Alien",
+          23028
+        ],
+        [
+          "GreenSpiky_Blob",
+          13560
+        ],
+        [
+          "kaykit_body",
+          12923
+        ],
+        [
+          "env_grass",
+          12043
+        ],
+        [
+          "Armabee_Evolved",
+          9600
+        ],
+        [
+          "seyrin_body",
+          9196
+        ],
+        [
+          "Goleling",
+          7392
+        ],
+        [
+          "Alien_Blob",
+          6744
+        ],
+        [
+          "MushroomKing",
+          5484
+        ],
+        [
+          "Mushnub_Evolved",
+          4056
+        ],
+        [
+          "Mushnub_Blob",
+          3744
+        ],
+        [
+          "Green_Blob",
+          3456
+        ],
+        [
+          "Mushnub_Evolved002",
+          2952
+        ],
+        [
+          "Mushnub_Evolved001",
+          2208
+        ],
+        [
+          "lantern_post_geo",
+          1164
+        ]
+      ]
+    },
+    "clearing": {
+      "total": 124476,
+      "meshes": 83,
+      "rendererTris": 194278,
+      "rendererCalls": 98,
+      "byGroup": [
+        [
+          "Group",
+          110427
+        ],
+        [
+          "kaykit-mate",
+          14043
+        ],
+        [
+          "Mesh",
+          4
+        ],
+        [
+          "hero_ring",
+          2
+        ]
+      ],
+      "byMesh": [
+        [
+          "Alien",
+          23028
+        ],
+        [
+          "GreenSpiky_Blob",
+          13560
+        ],
+        [
+          "kaykit_body",
+          12923
+        ],
+        [
+          "env_grass",
+          12043
+        ],
+        [
+          "Armabee_Evolved",
+          9600
+        ],
+        [
+          "seyrin_body",
+          9196
+        ],
+        [
+          "Goleling",
+          7392
+        ],
+        [
+          "Alien_Blob",
+          6744
+        ],
+        [
+          "MushroomKing",
+          5484
+        ],
+        [
+          "Mushnub_Evolved",
+          4056
+        ],
+        [
+          "Mushnub_Blob",
+          3744
+        ],
+        [
+          "Green_Blob",
+          3456
+        ],
+        [
+          "Mushnub_Evolved002",
+          2952
+        ],
+        [
+          "Mushnub_Evolved001",
+          2208
+        ],
+        [
+          "GreenSpiky_Blob002",
+          1104
+        ]
+      ]
+    },
+    "arena": {
+      "total": 121949,
+      "meshes": 73,
+      "rendererTris": 186846,
+      "rendererCalls": 86,
+      "byGroup": [
+        [
+          "Group",
+          107904
+        ],
+        [
+          "kaykit-mate",
+          14043
+        ],
+        [
+          "hero_ring",
+          2
+        ],
+        [
+          "Mesh",
+          0
+        ]
+      ],
+      "byMesh": [
+        [
+          "Alien",
+          23028
+        ],
+        [
+          "GreenSpiky_Blob",
+          13560
+        ],
+        [
+          "kaykit_body",
+          12923
+        ],
+        [
+          "Armabee_Evolved",
+          9600
+        ],
+        [
+          "seyrin_body",
+          9196
+        ],
+        [
+          "boss_crab_body",
+          8988
+        ],
+        [
+          "Goleling",
+          7392
+        ],
+        [
+          "Alien_Blob",
+          6744
+        ],
+        [
+          "MushroomKing",
+          5484
+        ],
+        [
+          "Mushnub_Evolved",
+          4056
+        ],
+        [
+          "Mushnub_Blob",
+          3744
+        ],
+        [
+          "Green_Blob",
+          3456
+        ],
+        [
+          "Mushnub_Evolved002",
+          2952
+        ],
+        [
+          "Mushnub_Evolved001",
+          2208
+        ],
+        [
+          "GreenSpiky_Blob002",
+          1104
+        ]
+      ]
+    }
+  }
+}
