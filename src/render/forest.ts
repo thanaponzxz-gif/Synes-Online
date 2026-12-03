@@ -118,7 +118,7 @@ export const GLADE = {
   stream: [[-9.4, -31.4], [-5.5, -30.5], [-1, -30], [3, -29.7], [7, -30.2], [11, -29.3], [15.5, -28.3], [21, -27.6], [30, -27]] as [number, number][],
   /** lumen wells: glowing blue rings on the ground with a soft light column [x, z, radius] (decoration, walk-through) */
   wells: [[-8.6, -26.0, 1.6], [10.6, -14.6, 1.5], [-11, -18.6, 1.5], [0.9, 3.6, 1.1]] as [number, number, number][],
-  streamR: 0.8, bridge: [3, -29.7] as [number, number], arch: [3, -32.2] as [number, number], archHalf: 2.4, veil: 0x4fc4ff,
+  streamR: 0.8, bridge: [3, -29.7] as [number, number], arch: [10.5, -33.4] as [number, number] /* owner 2026-12-03: moved off the trail to the right, it hid the fight at the bridge */, archHalf: 2.4, veil: 0x4fc4ff,
 } as const;
 const streamCaps = () => trail('stream', GLADE.stream, GLADE.streamR, 4);
 /** distance to the stream's edge (negative = in the water) */

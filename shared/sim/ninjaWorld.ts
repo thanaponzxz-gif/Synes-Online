@@ -451,7 +451,7 @@ export class NinjaWorld extends World {
       this.events.push({ t: 'needle-hit', id: n.id, target: hit.id, x: n.x, z: n.z });
       this.removeNeedle(n, 'hit');
       const owner = !this.ns.down; // after the owner fell a needle still hurts, but leaves no mark and no meter
-      if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], N.combo.steps[n.step].dmg, false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
+      if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], N.mageBolt.dmg[n.step] ?? N.mageBolt.dmg[0], false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
       else {
         this.deal(n.actionId, 'echo_needle', 0, [hit], N.needle.dmg, false, owner ? n : null, now);
         if (owner && hit.alive) this.setMark(hit.id, now);
