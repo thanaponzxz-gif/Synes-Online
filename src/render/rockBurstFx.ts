@@ -193,7 +193,8 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
     blade: () => inner?.blade?.() ?? null,
     look: () => inner?.look?.() ?? null,
     onRun(w) { inner?.onRun(w); core.clear(); teles.clear(); },
-    afterStep(w, events) { inner?.afterStep(w, events); observe(w, events); },
+    // the clock also moves on every step (as if alpha = 1), so a frame drawn without beforeRender (QA, a still frame) never shows stale ages
+    afterStep(w, events) { inner?.afterStep(w, events); observe(w, events); rt = w.tick - 1; },
     beforeRender(w, alpha, dt) { inner?.beforeRender(w, alpha, dt); rt = w.tick - 2 + alpha; },
   };
 }
