@@ -12,6 +12,11 @@ for (const [name, opt] of [['desktop', {}], ['touch', { isMobile: true, hasTouch
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, ...opt }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(`${base}?offline&q=low&autostart&qafreeze&seed=3`); await p.waitForFunction(() => window.__synes?.state === 'playing', null, { timeout: 180000 });
   const manifest = await p.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); const r = await fetch(l.href); return { status: r.status, display: (await r.json()).display }; });
+  // the top-right HUD button (owner mockup 2026-12-04): shown, toggles, icon follows the state
+  const hudBtn = async () => p.evaluate(() => { const b = document.querySelector('#btn-fullscreen'), r = b.getBoundingClientRect(); return { hidden: b.hidden, w: Math.round(r.width), x: Math.round(r.left), pressed: b.getAttribute('aria-pressed'), label: b.getAttribute('aria-label'), fs: !!document.fullscreenElement }; });
+  const hud0 = await hudBtn(); await p.screenshot({ path: path.join(out, `hud-button-${name}-a.png`), clip: { x: 560, y: 0, width: 284, height: 70 } });
+  await p.click('#btn-fullscreen'); await p.waitForTimeout(600); const hud1 = await hudBtn(); await p.screenshot({ path: path.join(out, `hud-button-${name}-b.png`), clip: { x: 560, y: 0, width: 284, height: 70 } });
+  await p.click('#btn-fullscreen'); await p.waitForTimeout(600); const hud2 = await hudBtn();
   await p.evaluate(() => document.querySelector('#btn-pause').click()); await p.waitForTimeout(400);
   const row = await p.evaluate(() => { const r = document.querySelector('#row-fullscreen'), b = r.getBoundingClientRect(), card = document.querySelector('#paused .card').getBoundingClientRect(); return { hidden: r.hidden, top: Math.round(b.top), bottom: Math.round(b.bottom), cardBottom: Math.round(card.bottom), scrollable: document.querySelector('#paused .card').scrollHeight > document.querySelector('#paused .card').clientHeight }; });
   await p.screenshot({ path: path.join(out, `pause-fullscreen-${name}.png`) });
@@ -19,6 +24,6 @@ for (const [name, opt] of [['desktop', {}], ['touch', { isMobile: true, hasTouch
   const on = await p.evaluate(() => ({ fs: !!document.fullscreenElement, checked: document.querySelector('#chk-fullscreen').checked }));
   await p.click('#chk-fullscreen'); await p.waitForTimeout(600);
   const off = await p.evaluate(() => ({ fs: !!document.fullscreenElement, checked: document.querySelector('#chk-fullscreen').checked }));
-  res[name] = { manifest, row, on, off, errs }; await ctx.close();
+  res[name] = { manifest, hud: [hud0, hud1, hud2], row, on, off, errs }; await ctx.close();
 }
 console.log(JSON.stringify(res, null, 1)); await browser.close(); srv.close();

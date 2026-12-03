@@ -499,9 +499,10 @@ sel.addEventListener('change', () => {
 $<HTMLInputElement>('#chk-sound').addEventListener('change', (e) => sfx.setMuted(!(e.target as HTMLInputElement).checked));
 // owner 2026-12-04: fullscreen on / off in the pause menu, only where the page can go fullscreen (not on iPhone: use the home screen)
 {
-  const row = $('#row-fullscreen'), chk = $<HTMLInputElement>('#chk-fullscreen'), fsDoc = document as unknown as FsDoc;
-  const sync = () => { const s = fullscreenState(fsDoc, isStandalone()); row.hidden = !s.show; chk.checked = s.on; };
-  chk.addEventListener('change', () => { sfx.tap(); void toggleFullscreen(fsDoc, screen.orientation as unknown as { lock?: (o: 'landscape') => Promise<void> }).then(sync); });
+  const row = $('#row-fullscreen'), chk = $<HTMLInputElement>('#chk-fullscreen'), btn = $<HTMLButtonElement>('#btn-fullscreen'), fsDoc = document as unknown as FsDoc;
+  const sync = () => { const s = fullscreenState(fsDoc, isStandalone()); row.hidden = btn.hidden = !s.show; chk.checked = s.on; btn.setAttribute('aria-pressed', String(s.on)); btn.setAttribute('aria-label', s.on ? 'กลับจอปกติ' : 'เต็มจอ'); };
+  const flip = () => { sfx.tap(); void toggleFullscreen(fsDoc, screen.orientation as unknown as { lock?: (o: 'landscape') => Promise<void> }).then(sync); };
+  chk.addEventListener('change', flip); btn.addEventListener('click', flip); // the pause menu switch and the top-right HUD button (owner mockup 2026-12-04)
   document.addEventListener('fullscreenchange', sync); sync();
 }
 

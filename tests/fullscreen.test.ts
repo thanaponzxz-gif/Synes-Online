@@ -54,6 +54,9 @@ describe('home-screen web app (iPhone: Safari > Share > Add to Home Screen)', ()
     expect(html).toMatch(/<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">/);
     expect(html).toMatch(/<meta name="apple-mobile-web-app-title" content="Synes">/);
     expect(html).toMatch(/viewport-fit=cover/);
+    // the top-right HUD button (owner mockup 2026-12-04) and the pause-menu switch, both hidden until the page knows it can go fullscreen
+    expect(html).toContain('<button id="btn-fullscreen" aria-label="เต็มจอ" aria-pressed="false" hidden></button><button id="btn-pause"');
+    expect(html).toContain('<label id="row-fullscreen" hidden>');
   });
   it('the manifest opens the game fullscreen in landscape from the folder it was added from', () => {
     expect(manifest).toMatchObject({ name: 'Synes Online', short_name: 'Synes', start_url: './', scope: './', display: 'fullscreen', orientation: 'landscape' });

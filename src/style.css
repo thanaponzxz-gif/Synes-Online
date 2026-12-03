@@ -383,10 +383,13 @@ body.hud3 .p2mark { background: var(--cr); }
 body.hud3 #top-right { right: calc(var(--sr) + 12 * var(--u)); top: calc(var(--st) + 12 * var(--u)); gap: max(6px, calc(8 * var(--u))); }
 body.hud3 #net-chip, body.hud3 #timer { height: calc(28 * var(--u)); padding: 0 calc(4 * var(--u)); display: flex; align-items: center; justify-content: center; background: none; border: 0; box-shadow: none; color: var(--cr);
   font-size: max(13px, calc(16 * var(--u))); font-weight: 900; -webkit-text-stroke: 4px var(--k); paint-order: stroke fill; text-shadow: none; font-variant-numeric: tabular-nums; }
-body.hud3 #btn-pause { --gh: max(44px, calc(44 * var(--u))); width: var(--gh); height: var(--gh); margin: 0; background: var(--nv); border: 4px solid var(--k); border-radius: 50%; box-shadow: 0 4px 0 var(--k); display: flex; align-items: center; justify-content: center; }
-body.hud3 #btn-pause svg, body.hud3 #btn-auto-set svg { width: 78%; height: 78%; pointer-events: none; }
-body.hud3 #btn-pause:active, body.hud3 #btn-auto-set:active, body.hud3 #btn-auto:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--k); filter: none; }
-body.hud3 #btn-pause:focus-visible, body.hud3 .act:focus-visible, body.hud3 #btn-auto:focus-visible, body.hud3 #btn-auto-set:focus-visible { outline: 3px solid var(--vi); outline-offset: 2px; }
+#btn-fullscreen { display: none; } /* owner 2026-12-04: only the HUD looks (hud3) draw it; [hidden] where the page cannot go fullscreen (iPhone) */
+body.hud3 #btn-fullscreen:not([hidden]) { display: flex; }
+body.hud3 #btn-fullscreen[aria-pressed="true"] .fs-in, body.hud3 #btn-fullscreen:not([aria-pressed="true"]) .fs-out { display: none; }
+body.hud3 #btn-pause, body.hud3 #btn-fullscreen { --gh: max(44px, calc(44 * var(--u))); width: var(--gh); height: var(--gh); margin: 0; background: var(--nv); border: 4px solid var(--k); border-radius: 50%; box-shadow: 0 4px 0 var(--k); display: flex; align-items: center; justify-content: center; }
+body.hud3 #btn-pause svg, body.hud3 #btn-fullscreen svg, body.hud3 #btn-auto-set svg { width: 78%; height: 78%; pointer-events: none; }
+body.hud3 #btn-pause:active, body.hud3 #btn-fullscreen:active, body.hud3 #btn-auto-set:active, body.hud3 #btn-auto:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--k); filter: none; }
+body.hud3 #btn-pause:focus-visible, body.hud3 #btn-fullscreen:focus-visible, body.hud3 .act:focus-visible, body.hud3 #btn-auto:focus-visible, body.hud3 #btn-auto-set:focus-visible { outline: 3px solid var(--vi); outline-offset: 2px; }
 /* stick */
 body.hud3 #stick-base { left: calc(var(--sl) + 104 * var(--u)); top: calc(100% - var(--sb) - 140 * var(--u)); width: calc(112 * var(--u)); height: calc(112 * var(--u)); opacity: 1; }
 body.hud3 #stick-base::before { width: 100%; height: 100%; background: var(--cr); border: 4px solid var(--k); border-radius: 50%; opacity: 0.24; transition: opacity 0.15s; box-sizing: border-box; }
@@ -687,11 +690,12 @@ body.hud3.skinP #banner.big { color: #1A1206; background: linear-gradient(#F3D98
 body.hud3.skinP #boss-fill { background: linear-gradient(180deg, #CDBBFF, #A78BFA 50%, #6E54C8); }
 /* top right: one online + time pill, gold-ringed gear */
 body.hud3.skinP #top-right { gap: 0; }
+body.hud3.skinP #btn-fullscreen { margin-right: max(4px, calc(6 * var(--u))); }
 body.hud3.skinP #net-chip, body.hud3.skinP #timer { height: calc(30 * var(--u)); background: var(--gs); color: var(--gt); border: 1.5px solid var(--gd); box-sizing: border-box; }
 body.hud3.skinP #net-chip { border-right: 0; border-radius: 99px 0 0 99px; padding: 0 calc(8 * var(--u)) 0 calc(10 * var(--u)); gap: calc(6 * var(--u)); }
 body.hud3.skinP #net-chip::before { content: ''; width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; background: #4ADE80; box-shadow: 0 0 5px #4ADE80; flex: none; }
 body.hud3.skinP #timer { border-left: 1px solid rgba(201, 160, 79, 0.55); border-radius: 0 99px 99px 0; padding: 0 calc(10 * var(--u)); margin-right: calc(8 * var(--u)); }
-body.hud3.skinP #btn-pause, body.hud3.skinP #btn-auto-set, body.skinP #btn-bag { background: radial-gradient(circle at 50% 38%, #2A425E, #0A121E 75%); border: 3px solid var(--gd, #C9A04F); box-shadow: 0 0 0 1.5px #2A1A08, inset 0 0 0 1px rgba(255, 241, 196, 0.3), 0 3px 4px rgba(0, 0, 0, 0.5); }
+body.hud3.skinP #btn-pause, body.hud3.skinP #btn-fullscreen, body.hud3.skinP #btn-auto-set, body.skinP #btn-bag { background: radial-gradient(circle at 50% 38%, #2A425E, #0A121E 75%); border: 3px solid var(--gd, #C9A04F); box-shadow: 0 0 0 1.5px #2A1A08, inset 0 0 0 1px rgba(255, 241, 196, 0.3), 0 3px 4px rgba(0, 0, 0, 0.5); }
 /* glass joystick with four lumen gems */
 body.hud3.skinP #stick-base::before { background: radial-gradient(circle at 50% 42%, rgba(210, 246, 255, 0.2), rgba(40, 72, 100, 0.22) 68%, rgba(10, 20, 32, 0.3)); border: 2px solid rgba(225, 246, 255, 0.6); opacity: 1;
   box-shadow: inset 0 0 18px rgba(150, 230, 255, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.3); }

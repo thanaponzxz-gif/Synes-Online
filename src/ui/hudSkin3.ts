@@ -29,6 +29,8 @@ const POTION = `<rect x="19" y="8" width="10" height="9" fill="${CREAM}"/><ellip
 const GEAR = `${thick('M37 24H43M33.2 33.2 37.4 37.4M24 37V43M14.8 33.2 10.6 37.4M11 24H5M14.8 14.8 10.6 10.6M24 11V5M33.2 14.8 37.4 10.6', CREAM)}` +
   `<path d="M36 29 29 36H19L12 29V19L19 12H29L36 19Z" fill="${CREAM}"/>`;
 const GEAR_PAUSE = `${GEAR}<circle cx="24" cy="24" r="5" fill="${NAVY}"/>`;
+/** owner 2026-12-04 (portrait mockup, top right): fullscreen = four corners out, back to the normal screen = four corners in */
+const FS_IN = thick('M8 18V8H18M30 8H40V18M40 30V40H30M18 40H8V30', CREAM), FS_OUT = thick('M18 8V18H8M30 8V18H40M40 30H30V40M8 30H18V40', CREAM);
 const GEAR_AUTO = `${GEAR}<circle cx="24" cy="24" r="7" fill="${NAVY}" stroke-width="2.4"/><path d="M20.5 24H20.6M24 24H24.1M27.5 24H27.6" stroke="${CREAM}" stroke-width="2.6"/>`;
 const HEAD = `<circle cx="24" cy="18" r="10" fill="${CREAM}"/><path d="M6 46Q8 30 24 30Q40 30 42 46Z" fill="${CREAM}"/>`; // while the portrait is not taken yet
 const ARROWS = `<path d="M24 5 28 11H20ZM24 43 28 37H20ZM5 24 11 20V28ZM43 24 37 20V28Z" fill="${INK}" stroke-width="1.5"/>`;
@@ -62,6 +64,7 @@ export class HudSkin3 {
       btn.setAttribute('aria-label', label);
     }
     document.querySelector('#btn-pause')?.replaceChildren(html(svg(GEAR_PAUSE)));
+    document.querySelector('#btn-fullscreen')?.replaceChildren(html(svg(FS_IN, 'ico fs-in')), html(svg(FS_OUT, 'ico fs-out')));
     document.querySelector('#btn-auto-set')?.replaceChildren(html(svg(GEAR_AUTO)));
     document.querySelector('#stick-base')?.prepend(html(svg(ARROWS, 'dirs')));
     const tl = document.querySelector('#top-left');
