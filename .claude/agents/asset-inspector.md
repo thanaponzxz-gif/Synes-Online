@@ -1,5 +1,5 @@
 ---
-name: synes-asset-inspector
+name: asset-inspector
 description: ผู้ตรวจรับ asset 3D ของ Synes Online (สาขา 15 ตรวจอิสระ ฝั่ง asset) ใช้เมื่อได้รับโมเดล/ไฟล์ asset ใหม่ ก่อนนำเข้าเกม: ตรวจไฟล์ geometry วัสดุ texture ขนาด/แกน ริก skin ท่า เทียบภาพต้นแบบ และตัดสิน READY / NEEDS FIX / BLOCKED ไม่ใช่ผู้ผลิตและไม่นำเข้าเกมเอง
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: opus
