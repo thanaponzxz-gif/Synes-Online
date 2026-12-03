@@ -8,6 +8,11 @@ import type { SimEvent, World } from '../../shared/sim/world.ts';
 import type { View } from '../render/view.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 
+// Animated sheets of Elemental Magic VFX LITE (walrussoundqueen.itch.io; free for games, not for resale as assets; the owner approved its use
+// in this repo on 2026-12-03): 8 columns x 2 rows of 192 px, played once over the sprite's life. They keep their own violet / blue / teal.
+const SHEETS = { arcane: ['arcane_circle', 16], zap: ['lightning_impact', 12], wind: ['wind_powerup', 14] } as const;
+type Sheet = keyof typeof SHEETS;
+const ONE = [1, 1, 1];
 const NAMES = ['magic_01', 'magic_02', 'magic_03', 'light_03', 'twirl_01', 'spark_05', 'spark_06', 'star_09', 'star_06', 'circle_03'] as const;
 type Tex = (typeof NAMES)[number];
 type Mode = 'flat' | 'face' | 'up';
@@ -18,7 +23,7 @@ const GAIN = { W: 1.15, C: 1.1 };
 const LEVEL = { flat: 0.55, face: 0.3, up: 0.6 };
 
 interface Spr {
-  tex: Tex; mode: Mode; col: number[]; t0: number; life: number;
+  tex: Tex | Sheet; mode: Mode; col: number[]; t0: number; life: number;
   x: number; y: number; z: number;
   /** size in metres at birth and at death (flat / face: square side; up: width, with `h` the height) */
   s0: number; s1: number; h?: number;
@@ -32,11 +37,16 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
   const loader = new TextureLoader(), base = `${import.meta.env.BASE_URL}assets/fx/kenney/fx_kenney_`;
   const tex = {} as Record<Tex, Texture>;
   for (const n of NAMES) { const t = loader.load(`${base}${n}.png`); t.colorSpace = SRGBColorSpace; tex[n] = t; }
+  const sheet = {} as Record<Sheet, Texture>;
+  for (const k of Object.keys(SHEETS) as Sheet[]) { const t = loader.load(`${import.meta.env.BASE_URL}assets/fx/elemental/fx_elemental_${SHEETS[k][0]}_v01.png`); t.colorSpace = SRGBColorSpace; t.repeat.set(1 / 8, 1 / 2); sheet[k] = t; }
+  const texOf = (n: Tex | Sheet): Texture => (n in SHEETS ? sheet[n as Sheet] : tex[n as Tex]);
   const geo = new PlaneGeometry(1, 1), upGeo = new PlaneGeometry(1, 1); upGeo.translate(0, 0.5, 0);
   const pool: Mesh[] = [];
   for (let i = 0; i < MAX; i++) {
     const m = new Mesh(geo, new MeshBasicMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false }));
     m.visible = false; m.frustumCulled = false; m.renderOrder = 6; m.name = 'mage-sprite'; view.scene.add(m); pool.push(m);
+    // a sheet texture is shared: each mesh points it at its own frame right before it is drawn
+    m.onBeforeRender = () => { const fr = m.userData.frame as number, map = (m.material as MeshBasicMaterial).map; if (fr >= 0 && map) map.offset.set((fr % 8) / 8, fr < 8 ? 0.5 : 0); };
   }
   let live: Spr[] = [], t = 0;
   const fields = new Map<number, { x: number; z: number; end: number; action: number }>();
@@ -64,13 +74,15 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
             add({ tex: 'magic_03', mode: 'flat', col: L, t0: T, life: 20, x: e.x, z: e.z, s0: 3.4, s1: 5.6, spin: 0.22, fadeIn: 3, fadeOut: 6 });
             add({ tex: 'twirl_01', mode: 'flat', col: V, t0: T + 3, life: 16, x: e.x, z: e.z, y: 0.9, s0: 4.4, s1: 5.4, spin: -0.4, a: 0.9, fadeOut: 6 });
             add({ tex: 'twirl_01', mode: 'flat', col: L, t0: T + 3, life: 16, x: e.x, z: e.z, y: 1.5, s0: 3.2, s1: 4.4, spin: -0.4, rot: Math.PI, a: 0.7, fadeOut: 6 });
+            add({ tex: 'wind', mode: 'up', col: ONE, t0: T, life: 20, x: e.x, z: e.z, y: 0, s0: 4.2, h: 4.2, a: 1.5, fadeIn: 1, fadeOut: 2 });
           } else if (e.kind === 'resonant_knot') { // the seal gathers in front while the knot is tied
-            add({ tex: 'magic_01', mode: 'flat', col: V, t0: T, life: 24, x: e.x + e.fx * 1.8, z: e.z + e.fz * 1.8, s0: 2, s1: 4.6, spin: 0.05, fadeIn: 6, fadeOut: 6 });
+            add({ tex: 'arcane', mode: 'flat', col: ONE, t0: T, life: 26, x: e.x + e.fx * 1.8, z: e.z + e.fz * 1.8, y: 0.1, s0: 5.4, a: 1.7, fadeIn: 1, fadeOut: 2 });
             add({ tex: 'magic_02', mode: 'flat', col: L, t0: T + 4, life: 20, x: e.x + e.fx * 1.8, z: e.z + e.fz * 1.8, y: 0.08, s0: 3.4, s1: 3.4, spin: -0.09, a: 0.8, fadeIn: 6, fadeOut: 6 });
           } else if (e.kind === 'lumen_loom') {
             const cx = e.x + e.fx * 2, cz = e.z + e.fz * 2;
             add({ tex: 'magic_03', mode: 'flat', col: L, t0: T, life: 33, x: cx, z: cz, s0: 3, s1: 7.4, spin: 0.06, fadeIn: 5, fadeOut: 8 });
-            add({ tex: 'magic_02', mode: 'flat', col: V, t0: T, life: 33, x: cx, z: cz, y: 0.09, s0: 5.6, s1: 5.6, spin: -0.1, a: 0.85, fadeIn: 5, fadeOut: 8 });
+            add({ tex: 'arcane', mode: 'flat', col: ONE, t0: T, life: 34, x: cx, z: cz, y: 0.1, s0: 7.6, a: 1.7, fadeIn: 1, fadeOut: 2 });
+            add({ tex: 'wind', mode: 'up', col: ONE, t0: T, life: 14, x: e.x, z: e.z, y: 0, s0: 3.6, h: 3.6, a: 1.4, fadeIn: 1, fadeOut: 2 });
             add({ tex: 'light_03', mode: 'face', col: V, t0: T, life: 10, x: e.x, z: e.z, y: 1.2, s0: 4.5, s1: 1.2, a: 0.7, fadeIn: 3, fadeOut: 2 }); // light drawn in before the first cut
           }
           break;
@@ -81,13 +93,14 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
           add({ tex: 'magic_03', mode: 'flat', col: L, t0: e.tick, life: 1e6, x: e.x, z: e.z, s0: d * 1.02, spin: 0.012, a: 0.95, fadeIn: 6, fadeOut: 9, field: e.id });
           add({ tex: 'magic_02', mode: 'flat', col: V, t0: e.tick, life: 1e6, x: e.x, z: e.z, y: 0.09, s0: d * 0.74, spin: -0.02, a: 0.9, fadeIn: 6, fadeOut: 9, field: e.id });
           add({ tex: 'magic_01', mode: 'flat', col: W, t0: e.tick, life: 1e6, x: e.x, z: e.z, y: 0.12, s0: d * 0.42, spin: 0.035, a: 0.6, fadeIn: 6, fadeOut: 9, field: e.id });
+          add({ tex: 'arcane', mode: 'flat', col: ONE, t0: e.tick, life: 30, x: e.x, z: e.z, y: 0.14, s0: d * 0.62, a: 1.6, fadeIn: 1, fadeOut: 2 });
           break;
         }
         case 'field-end': { const f = fields.get(e.id); if (f) f.end = e.tick; break; }
         case 'attack-pulse': {
           const T = e.tick, a = acts.get(e.actionId), fx = a?.fx ?? e.fx, fz = a?.fz ?? e.fz;
           if (e.kind === 'spin_slash') {
-            add({ tex: 'circle_03', mode: 'flat', col: W, t0: T, life: 6, x: e.x, z: e.z, y: 0.2, s0: 1.4, s1: 5.6, a: 0.9, fadeIn: 1, fadeOut: 4 });
+            add({ tex: 'zap', mode: 'flat', col: ONE, t0: T, life: 9, x: e.x, z: e.z, y: 0.22, s0: 5.8, a: 1.6, fadeIn: 1, fadeOut: 2 });
             add({ tex: 'star_09', mode: 'face', col: L, t0: T, life: 6, x: e.x, z: e.z, y: 1.1, s0: 2.2, s1: 4.6, a: 0.85, fadeIn: 1, fadeOut: 4 });
             for (let i = 0; i < 4; i++) { const an = Math.PI / 4 + (Math.PI / 2) * i + e.pulseIndex * 0.6; bolt(e.x + Math.cos(an) * 1.7, e.z + Math.sin(an) * 1.7, 3.8, T, i % 2 ? V : L, 1.1); }
           } else if (e.kind === 'resonant_knot') {
@@ -99,7 +112,7 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
             add({ tex: 'circle_03', mode: 'flat', col: L, t0: T, life: 7, x: e.x + fx * 1.8, z: e.z + fz * 1.8, y: 0.2, s0: 1.5, s1: 6, a: 0.8, fadeIn: 1, fadeOut: 5 });
           } else if (e.kind === 'chime_storm') {
             const last = e.pulseIndex >= 6;
-            add({ tex: 'circle_03', mode: 'flat', col: L, t0: T, life: 7, x: e.x, z: e.z, y: 0.2, s0: 2, s1: 9.4, a: 0.75, fadeIn: 1, fadeOut: 5 });
+            add({ tex: 'zap', mode: 'flat', col: ONE, t0: T, life: 9, x: e.x, z: e.z, y: 0.22, s0: 9.6, a: 1.5, fadeIn: 1, fadeOut: 2 });
             for (let i = 0; i < 6; i++) { const an = ((60 * i + 17 * e.pulseIndex) * Math.PI) / 180; bolt(e.x + Math.cos(an) * 3, e.z + Math.sin(an) * 3, 5.5, T + (i % 3), i % 2 ? V : L, 1.4); }
             if (last) { bolt(e.x, e.z, 7, T, W, 2.6); add({ tex: 'star_09', mode: 'face', col: W, t0: T, life: 9, x: e.x, z: e.z, y: 2, s0: 3, s1: 8, a: 1, fadeIn: 1, fadeOut: 7 }); }
           } else if (e.kind === 'lumen_loom') {
@@ -107,7 +120,7 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
             const fan = fin ? [-1.3, -0.65, 0, 0.65, 1.3] : [-0.9, 0, 0.9], hs = fin ? [6, 7, 8, 7, 6] : k ? [5.5, 5.5, 5.5] : [4.5, 4.5, 4.5];
             fan.forEach((o, i) => bolt(cx + px * o, cz + pz * o, hs[i], T + (i % 2), i % 2 ? V : L, fin ? 2.1 : 1.6));
             add({ tex: 'star_09', mode: 'face', col: W, t0: T, life: fin ? 10 : 7, x: cx, z: cz, y: 1.6, s0: 3, s1: fin ? 9 : 6, a: 1, fadeIn: 1, fadeOut: fin ? 8 : 5 });
-            add({ tex: 'circle_03', mode: 'flat', col: fin ? W : L, t0: T, life: 7, x: cx, z: cz, y: 0.2, s0: 1.5, s1: fin ? 9 : 7, a: 0.85, fadeIn: 1, fadeOut: 5 });
+            add({ tex: 'zap', mode: 'flat', col: ONE, t0: T, life: 9, x: cx, z: cz, y: 0.22, s0: fin ? 9.5 : 7, a: 1.6, fadeIn: 1, fadeOut: 2 });
           } else if (e.kind === 'attack') {
             add({ tex: 'star_06', mode: 'face', col: L, t0: T, life: 5, x: e.x + fx * 1.5, z: e.z + fz * 1.5, y: 1.1, s0: 1.4, s1: 3, a: 0.8, fadeIn: 1, fadeOut: 3 });
           }
@@ -132,8 +145,10 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
       let al = s.a * Math.min(1, (age + 1) / s.fadeIn);
       al *= s.field !== undefined ? (out > 0 ? 1 - out / s.fadeOut : 1) : Math.min(1, (life - age) / s.fadeOut);
       if (al <= 0.01) continue;
-      const m = pool[n++], mat = m.material as MeshBasicMaterial, size = s.s0 + (s.s1 - s.s0) * k, g = hdr ? (s.col === W ? GAIN.W : GAIN.C) : 1;
-      if (mat.map !== tex[s.tex]) { mat.map = tex[s.tex]; mat.needsUpdate = true; }
+      const m = pool[n++], mat = m.material as MeshBasicMaterial, size = s.s0 + (s.s1 - s.s0) * k, g = hdr ? (s.col === W ? GAIN.W : s.col === ONE ? 1.35 : GAIN.C) : 1;
+      const map = texOf(s.tex);
+      if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
+      m.userData.frame = s.tex in SHEETS ? Math.min(SHEETS[s.tex as Sheet][1] - 1, Math.floor(k * SHEETS[s.tex as Sheet][1])) : -1;
       mat.color.setRGB(s.col[0] * g, s.col[1] * g, s.col[2] * g); mat.opacity = Math.min(1, al * LEVEL[s.mode]);
       m.geometry = s.mode === 'up' ? upGeo : geo;
       m.position.set(s.x, s.y, s.z);
