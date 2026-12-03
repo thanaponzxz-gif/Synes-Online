@@ -39,6 +39,7 @@ const Q = new URLSearchParams(location.search);
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
 let ninjaFx = false;
+let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-G `?bossfx=v2` boss presentation (visual only, Prismback only)
 let hudSkin2: { update(w: World): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') !== '0';
@@ -142,6 +143,7 @@ const qaLog: { t: number; e: string }[] = [];
     view.forestOn && !Q.has('nokit') ? loadForest().then((f) => { view.forest = f; }) : null,
   ]);
   bar.style.width = '100%';
+  if (Q.get('bossfx') === 'v2') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }
   $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : 'ออฟไลน์: ผลไม่ถูกบันทึก';
   const btn = $<HTMLButtonElement>('#btn-start');
   btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
@@ -308,6 +310,7 @@ function handleEvents(evts: SimEvent[]) {
   if (!world || !evts.length) return;
   view.onEvents(evts, world);
   hud.onEvents(evts, world, (id, h, out) => view.actorScreenPos(id, h, out));
+  bossFx?.onEvents(evts, world);
   for (const e of evts) {
     const tt = +(world.tick / 30).toFixed(1);
     if (e.t === 'hit' && !e.byPlayer) { const c = world.ps.cause; qaLog.push({ t: tt, e: `hurt ${e.amount} by ${c?.enemyTh}/${c?.attackTh}` }); }

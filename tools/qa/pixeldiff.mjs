@@ -7,7 +7,9 @@ import { chromium } from './pw.mjs';
 
 const [a, b, outJson] = process.argv.slice(2);
 const files = fs.readdirSync(a).filter((f) => f.endsWith('.png') && !f.startsWith('diff-') && fs.existsSync(path.join(b, f)));
-const browser = await chromium.launch();
+// On Windows without Playwright's bundled Chromium, fall back to the installed Edge (same as atmos-shots.mjs)
+const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const browser = await chromium.launch(fs.existsSync(edge) ? { executablePath: edge } : {});
 const page = await browser.newPage();
 const res = {};
 for (const f of files) {

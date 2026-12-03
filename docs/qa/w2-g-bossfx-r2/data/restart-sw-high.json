@@ -1,0 +1,143 @@
+{
+ "bad": false,
+ "rows": [
+  {
+   "round": 0,
+   "geometries": 65,
+   "textures": 8,
+   "programs": 27,
+   "fxMeshes": 2,
+   "cards": 1,
+   "heapMB": 20.5,
+   "sceneChildren": 21,
+   "played": {
+    "fx": true,
+    "hooks": [
+     "onIntroStart",
+     "onStunStart",
+     "onPhaseShift",
+     "onVictoryStart",
+     "onIntroPeak",
+     "onVictoryPeak"
+    ],
+    "finished": true,
+    "victory": true
+   }
+  },
+  {
+   "round": 1,
+   "geometries": 65,
+   "textures": 8,
+   "programs": 27,
+   "fxMeshes": 2,
+   "cards": 1,
+   "heapMB": 21.1,
+   "sceneChildren": 21,
+   "played": {
+    "fx": true,
+    "hooks": [
+     "onIntroStart",
+     "onStunStart",
+     "onPhaseShift",
+     "onVictoryStart",
+     "onIntroPeak",
+     "onVictoryPeak"
+    ],
+    "finished": true,
+    "victory": true
+   }
+  },
+  {
+   "round": 2,
+   "geometries": 65,
+   "textures": 8,
+   "programs": 27,
+   "fxMeshes": 2,
+   "cards": 1,
+   "heapMB": 21.4,
+   "sceneChildren": 21,
+   "played": {
+    "fx": true,
+    "hooks": [
+     "onIntroStart",
+     "onStunStart",
+     "onPhaseShift",
+     "onVictoryStart",
+     "onIntroPeak",
+     "onVictoryPeak"
+    ],
+    "finished": true,
+    "victory": true
+   }
+  },
+  {
+   "round": 3,
+   "geometries": 65,
+   "textures": 8,
+   "programs": 27,
+   "fxMeshes": 2,
+   "cards": 1,
+   "heapMB": 21.4,
+   "sceneChildren": 21,
+   "played": {
+    "fx": true,
+    "hooks": [
+     "onIntroStart",
+     "onStunStart",
+     "onPhaseShift",
+     "onVictoryStart",
+     "onIntroPeak",
+     "onVictoryPeak"
+    ],
+    "finished": true,
+    "victory": true
+   }
+  },
+  {
+   "round": 4,
+   "geometries": 65,
+   "textures": 8,
+   "programs": 27,
+   "fxMeshes": 2,
+   "cards": 1,
+   "heapMB": 21.6,
+   "sceneChildren": 21,
+   "played": {
+    "fx": true,
+    "hooks": [
+     "onIntroStart",
+     "onStunStart",
+     "onPhaseShift",
+     "onVictoryStart",
+     "onIntroPeak",
+     "onVictoryPeak"
+    ],
+    "finished": true,
+    "victory": true
+   }
+  },
+  {
+   "round": 5,
+   "geometries": 65,
+   "textures": 8,
+   "programs": 27,
+   "fxMeshes": 2,
+   "cards": 1,
+   "heapMB": 21.7,
+   "sceneChildren": 21,
+   "played": {
+    "fx": true,
+    "hooks": [
+     "onIntroStart",
+     "onStunStart",
+     "onPhaseShift",
+     "onVictoryStart",
+     "onIntroPeak",
+     "onVictoryPeak"
+    ],
+    "finished": true,
+    "victory": true
+   }
+  }
+ ]
+}

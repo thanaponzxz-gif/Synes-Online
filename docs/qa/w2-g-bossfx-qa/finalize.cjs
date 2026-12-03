@@ -1,0 +1,9 @@
+﻿const fs=require('node:fs'),crypto=require('node:crypto');
+const root='docs/qa/w2-g-bossfx-qa/';
+const e=JSON.parse(fs.readFileSync(root+'evidence.json'));const repro={};
+for(const q of ['low','medium','high']){const a=JSON.parse(fs.readFileSync(root+'raw/repro11/stats-'+q+'-on.json')),b=JSON.parse(fs.readFileSync(root+'raw/repro11/stats-'+q+'-off.json'));repro[q]={frames:Object.fromEntries(Object.entries(a.moments).map(([k,v])=>[k,v.map((m,i)=>({calls:m.calls,offCalls:b.moments[k]?.[i]?.calls,deltaCalls:b.moments[k]?.[i]?m.calls-b.moments[k][i].calls:null,deltaTris:b.moments[k]?.[i]?m.tris-b.moments[k][i].tris:null,meshDelta:m.calls-m.callsNoFx,meshTris:m.tris-m.trisNoFx,playerChanged:m.playerChanged,teleEdgeChanged:m.teleEdgeChanged,teleEdgePx:m.teleEdgePx,textures:m.textures,programs:m.programs,geometries:m.geometries}))])),fired:a.fired};}
+e.reproduction=repro;e.restartActive=JSON.parse(fs.readFileSync(root+'raw/restart-active.json'));e.temporalNet={};for(const q of ['low','medium','high']){const a=JSON.parse(fs.readFileSync(root+'raw/audit/stats-'+q+'-on.json')),b=JSON.parse(fs.readFileSync(root+'raw/audit/stats-'+q+'-off.json'));e.temporalNet[q]={};for(const k of Object.keys(a.temporal)){const d=a.temporal[k].map((m,i)=>m.mean-b.temporal[k][i].mean);e.temporalNet[q][k]={frames:d.length,maxNetFrameDelta:Math.max(...d.slice(1).map((m,i)=>Math.abs(m-d[i])))};}}
+e.rawManifest=[];for(const dir of ['audit','repro11'])for(const f of fs.readdirSync(root+'raw/'+dir).filter(f=>f.endsWith('.json'))){const p=root+'raw/'+dir+'/'+f;e.rawManifest.push({path:p,sha256:crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')});}
+for(const p of ['src/exp/bossFxCore.ts','src/exp/bossFxV2.ts'])e.rawManifest.push({path:p,sha256:crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'),source:'Claude Opus W2-G procedural code; no external asset'});
+fs.writeFileSync(root+'evidence.json',JSON.stringify(e,null,1));
+

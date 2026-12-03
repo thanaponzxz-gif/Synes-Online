@@ -655,6 +655,9 @@ export class View {
   actorBox = new Map<number, (out: Box3) => boolean>();
   /** seconds an actor has been shown dead (the view's own 0.45 s clock); 0 while alive */
   actorDeathT(id: number): number { const v = this.actors.get(id); return v && !v.a.alive ? v.deathT : 0; }
+  /** W2-G (exp/bossFxV2.ts, `?bossfx=v2` only): called once per frame after the camera, the effects and the fades are updated,
+   *  right before the scene is drawn. Render-only. null (the default) = nothing runs */
+  preDraw: ((world: World, alpha: number, dt: number) => void) | null = null;
   /** the proxy that decides when an actor hides the player (picture only): radius and height in metres */
   setOccluder(id: number, r: number, h: number) { for (const o of this.occluders) if (o.actor?.id === id) { o.r = r; o.h = h; } }
 
@@ -753,6 +756,7 @@ export class View {
     if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.viewTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
     if (this.envArt) this.updateEnvArt(world);
     this.updateOccluders(world, dt);
+    this.preDraw?.(world, alpha, dt); // W2-G `?bossfx=v2` only (exp/bossFxV2.ts); null otherwise
     const fr0 = this.firstRenderT0 < 0 ? performance.now() : 0;
     if (this.post) { // info counts the whole chain for the frame (the scene pass + the post passes), as the single render did
       const info = this.renderer.info; info.autoReset = false; info.reset();

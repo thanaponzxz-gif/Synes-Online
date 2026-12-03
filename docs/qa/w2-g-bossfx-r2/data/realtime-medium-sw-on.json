@@ -1,0 +1,238 @@
+{
+ "video": "E_realtime_844x390_medium_sw_on.webm",
+ "videoInfo": {
+  "mime": "video/webm;codecs=vp9",
+  "bytes": 4732492,
+  "frames": 368,
+  "seconds": 21.1999,
+  "videoT0_s": 0.59,
+  "note": "timeline t = videoT + videoT0_s  (video time 0 = first captured frame)"
+ },
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "tier": "medium",
+ "dev": "sw",
+ "mode": "on",
+ "viewport": "844x390",
+ "fx": true,
+ "frames": {
+  "n": 357,
+  "medianMs": 38.9,
+  "p95Ms": 88.9,
+  "p99Ms": 166.8,
+  "maxMs": 827.7,
+  "fpsMedian": 25.7
+ },
+ "marks": {
+  "stunSeen": 9.458
+ },
+ "intro": {
+  "sim": 5.24,
+  "peakHookEvent": 0.528,
+  "startHookEvent": 0
+ },
+ "victory": {
+  "sim": 16.105,
+  "startHook": 0,
+  "peakHook": 0.5,
+  "bossHidden": 16.513,
+  "resultCard": 17.567
+ },
+ "phase": {
+  "sim": 10.614,
+  "hook": 0
+ },
+ "stun": {
+  "sim": 9.37,
+  "hook": 0
+ },
+ "derived": {
+  "introPeakAfterStart_s": 0.528,
+  "victoryPeakAfterVictory_s": 0.5,
+  "bossHiddenAfterVictory_s": 0.408,
+  "resultCardAfterVictory_s": 1.462,
+  "hookEventVsCallbackSame": true,
+  "hookEvents": [
+   [
+    "onIntroStart",
+    0,
+    null
+   ],
+   [
+    "onIntroPeak",
+    0.528,
+    null
+   ],
+   [
+    "onStunStart",
+    0,
+    null
+   ],
+   [
+    "onPhaseShift",
+    0,
+    null
+   ],
+   [
+    "onStunStart",
+    0,
+    null
+   ],
+   [
+    "onVictoryStart",
+    0,
+    null
+   ],
+   [
+    "onVictoryPeak",
+    0.5,
+    null
+   ]
+  ],
+  "hookCallbacks": [
+   [
+    "onIntroStart",
+    5.241
+   ],
+   [
+    "onIntroPeak",
+    5.759
+   ],
+   [
+    "onStunStart",
+    9.37
+   ],
+   [
+    "onPhaseShift",
+    10.615
+   ],
+   [
+    "onStunStart",
+    15.897
+   ],
+   [
+    "onVictoryStart",
+    16.106
+   ],
+   [
+    "onVictoryPeak",
+    16.509
+   ]
+  ]
+ },
+ "timeline": [
+  {
+   "t": 5.24,
+   "k": "sim-boss-start",
+   "tick": 18
+  },
+  {
+   "t": 0,
+   "k": "hook-event",
+   "hook": "onIntroStart"
+  },
+  {
+   "t": 5.241,
+   "k": "hook-cb",
+   "hook": "onIntroStart"
+  },
+  {
+   "t": 0.528,
+   "k": "hook-event",
+   "hook": "onIntroPeak"
+  },
+  {
+   "t": 5.759,
+   "k": "hook-cb",
+   "hook": "onIntroPeak"
+  },
+  {
+   "t": 9.37,
+   "k": "sim-stun",
+   "tick": 141
+  },
+  {
+   "t": 0,
+   "k": "hook-event",
+   "hook": "onStunStart"
+  },
+  {
+   "t": 9.37,
+   "k": "hook-cb",
+   "hook": "onStunStart"
+  },
+  {
+   "t": 10.614,
+   "k": "sim-boss-phase",
+   "tick": 179
+  },
+  {
+   "t": 0,
+   "k": "hook-event",
+   "hook": "onPhaseShift"
+  },
+  {
+   "t": 10.615,
+   "k": "hook-cb",
+   "hook": "onPhaseShift"
+  },
+  {
+   "t": 15.896,
+   "k": "sim-pillar-break",
+   "tick": 334
+  },
+  {
+   "t": 15.896,
+   "k": "sim-stun",
+   "tick": 334
+  },
+  {
+   "t": 0,
+   "k": "hook-event",
+   "hook": "onStunStart"
+  },
+  {
+   "t": 15.897,
+   "k": "hook-cb",
+   "hook": "onStunStart"
+  },
+  {
+   "t": 16.105,
+   "k": "sim-death",
+   "tick": 343
+  },
+  {
+   "t": 16.105,
+   "k": "sim-victory",
+   "tick": 343
+  },
+  {
+   "t": 0,
+   "k": "hook-event",
+   "hook": "onVictoryStart"
+  },
+  {
+   "t": 16.106,
+   "k": "hook-cb",
+   "hook": "onVictoryStart"
+  },
+  {
+   "t": 0.5,
+   "k": "hook-event",
+   "hook": "onVictoryPeak"
+  },
+  {
+   "t": 16.509,
+   "k": "hook-cb",
+   "hook": "onVictoryPeak"
+  },
+  {
+   "t": 16.513,
+   "k": "boss-model-hidden"
+  },
+  {
+   "t": 17.567,
+   "k": "result-card-show"
+  }
+ ],
+ "wallSec": 44.833
+}
