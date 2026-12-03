@@ -11,7 +11,7 @@ import { loadForest } from './render/forest.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
-import { fullscreenState, toggleFullscreen, isStandalone, type FsDoc } from './ui/fullscreen.ts';
+import { fullscreenState, toggleFullscreen, isStandalone, heldOrientation, type FsDoc, type FsOrientation } from './ui/fullscreen.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
@@ -48,6 +48,7 @@ let ninjaFx = false;
 let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-G `?bossfx=v2` boss presentation (visual only, Prismback only)
 let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
+let hudPortrait: { update(w: World): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
@@ -137,7 +138,6 @@ lootUi.onBlocked = (t) => hud.showBanner(t, 1.6);
 let state: 'menu' | 'playing' | 'paused' | 'done' = 'menu';
 let acc = 0, last = performance.now();
 let bot: Bot | null = null;
-let portraitOk = false;
 let qaFloatLive = false; // QA: with the sim frozen, the damage-number clock runs on the real frame time (paint evidence)
 let qaPend = 0; // QA: ticks stepped since the last drawn frame (effect/camera smoothing gets exactly that much time, so stepping is deterministic)
 let qaFrozen = Q.has('qafreeze'); // ?qafreeze: start with the sim frozen (QA only; deterministic stepping via __synesQA.stepTicks)
@@ -212,8 +212,8 @@ const qaLog: { t: number; e: string }[] = [];
     if (!hudSkin2 && Q.get('hud') === '2') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=2 = the bronze DES-013 skin, ?hud=1 = the DES-002 buttons (before/after)
     else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await import('./ui/hudSkin3.ts')).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
-      const [{ HudPrismatic }, sk] = await Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts')]);
-      hudP = new HudPrismatic();
+      const [{ HudPrismatic }, sk, { HudPortrait }] = await Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')]);
+      hudP = new HudPrismatic(); hudPortrait = new HudPortrait();
       const cur = sk.loadHudSkin(Q); sk.applyHudSkin(cur);
       const sel = $<HTMLSelectElement>('#sel-hudskin');
       sel.replaceChildren(...sk.HUD_SKINS.map((d) => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.th; return o; }));
@@ -292,7 +292,7 @@ async function startGame() {
   const el = document.documentElement as any;
   if (matchMedia('(pointer: coarse)').matches && !Q.has('bot')) {
     try { await (el.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()); } catch { /* iOS Safari / in-app browsers */ }
-    try { await (screen.orientation as any)?.lock?.('landscape'); } catch { /* unsupported */ }
+    try { await (screen.orientation as any)?.lock?.(heldOrientation()); } catch { /* unsupported */ } // portrait play (2026-12-04): keep the way the phone is held
   }
   if (heroReady) { const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = true; btn.textContent = 'กำลังโหลดตัวละคร…'; await heroReady(); heroReady = null; }
   $('#start').classList.add('hidden');
@@ -345,7 +345,6 @@ async function newRun() {
   handleEvents(world.events.splice(0));
   state = 'playing'; acc = 0; last = performance.now();
   (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };
-  checkOrientation();
 }
 function showResultOf(res: any) { hud.setReward(rewardHtml(res, net.loot)); }
 
@@ -390,7 +389,7 @@ function frame(now: number) {
     numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
-  hudSkin2?.update(world, view); hudP?.update(world);
+  hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (Q.has('debug')) {
@@ -500,7 +499,7 @@ $<HTMLInputElement>('#chk-sound').addEventListener('change', (e) => sfx.setMuted
 {
   const row = $('#row-fullscreen'), chk = $<HTMLInputElement>('#chk-fullscreen'), btn = $<HTMLButtonElement>('#btn-fullscreen'), fsDoc = document as unknown as FsDoc;
   const sync = () => { const s = fullscreenState(fsDoc, isStandalone()); row.hidden = btn.hidden = !s.show; chk.checked = s.on; btn.setAttribute('aria-pressed', String(s.on)); btn.setAttribute('aria-label', s.on ? 'กลับจอปกติ' : 'เต็มจอ'); };
-  const flip = () => { sfx.tap(); void toggleFullscreen(fsDoc, screen.orientation as unknown as { lock?: (o: 'landscape') => Promise<void> }).then(sync); };
+  const flip = () => { sfx.tap(); void toggleFullscreen(fsDoc, screen.orientation as unknown as FsOrientation, heldOrientation()).then(sync); };
   chk.addEventListener('change', flip); btn.addEventListener('click', flip); // the pause menu switch and the top-right HUD button (owner mockup 2026-12-04)
   document.addEventListener('fullscreenchange', sync); sync();
 }
@@ -524,12 +523,9 @@ document.addEventListener('dblclick', (e) => { if ((e.target as Element | null)?
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause('hidden'); $('#resume-tap').classList.remove('show'); $('#ctx-lost').classList.add('show'); });
 canvas.addEventListener('webglcontextrestored', () => { $('#ctx-lost').classList.remove('show'); if (world) view.buildLevel(world, 7); stillFrame.invalidate(); $('#resume-tap').classList.add('show'); });
 
-function checkOrientation() {
-  const portrait = innerHeight > innerWidth && matchMedia('(pointer: coarse)').matches;
-  $('#rotate').classList.toggle('show', portrait && !portraitOk && state !== 'menu');
-}
-$('#btn-portrait').addEventListener('click', () => { portraitOk = true; checkOrientation(); });
-addEventListener('resize', () => { view.resize(); checkOrientation(); stillFrame.invalidate(); });
+// owner 2026-12-04 "ทำรองรับจอแนวตั้ง": portrait is played as it is (portrait HUD in style.css, PORTRAIT_CAM in render/look.ts); the old
+// "rotate your phone" prompt is gone. Turning the phone mid-run just re-lays the HUD and the camera.
+addEventListener('resize', () => { view.resize(); stillFrame.invalidate(); });
 
 document.querySelectorAll('.build-id').forEach((el) => (el.textContent = __BUILD__));
 function tierLabel(t: string) { return t === 'low' ? 'ต่ำ' : t === 'medium' ? 'กลาง' : 'สูง'; }
