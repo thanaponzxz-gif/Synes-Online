@@ -1,4 +1,4 @@
-// DES-026 section 4
+// DES-026 section 4 (+ DES-028 §2: the pillar texture)
 // original Synes pattern drawn by code
 // no external image
 import { CanvasTexture, ClampToEdgeWrapping, LinearFilter, NoColorSpace, RepeatWrapping } from 'three';
@@ -8,6 +8,8 @@ export interface MageGrandTextures {
   band: CanvasTexture;
   glow: CanvasTexture;
   chip: CanvasTexture;
+  /** DES-028 §2: 128x256, white on clear, alpha(u,v) = max(0, 1-|2u-1|)^2 * min(1, 8v, 8(1-v)) (the pillars' sheath and halo) */
+  pillar: CanvasTexture;
   dispose(): void;
 }
 
@@ -75,5 +77,13 @@ export function createMageGrandTextures(): MageGrandTextures {
     ctx.fillRect(0, 0, 64, 64);
     ctx.globalCompositeOperation = 'source-over';
   });
-  return { step, band, glow, chip, dispose() { for (const texture of [step, band, glow, chip]) texture.dispose(); } };
+  const pillar = make('fx_mage_pillar_v01', 128, 256, ctx => {
+    const img = ctx.createImageData(128, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) {
+      const u = (x + 0.5) / 128, v = (y + 0.5) / 256, a = Math.max(0, 1 - Math.abs(2 * u - 1)) ** 2 * Math.min(1, 8 * v, 8 * (1 - v)), i = (y * 128 + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(a * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+  });
+  return { step, band, glow, chip, pillar, dispose() { for (const texture of [step, band, glow, chip, pillar]) texture.dispose(); } };
 }

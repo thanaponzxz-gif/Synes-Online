@@ -1,47 +1,56 @@
-// DES-026 package B: the mage's grand skill effects ("ชั้นเสียงลูเมน"). A wrapper around a SeyrinHero like ninjaFx.ts: it forwards
-// onRun / afterStep / beforeRender / blade / look to the inner hero and draws ONLY while inner.look() === 'mage'.
-// Two parts in one file:
+// DES-028 §2 (replaces DES-026 package B's numbers): the mage's grand skill effects, "tall, bright, layered" without bloom.
+// A wrapper around a SeyrinHero like ninjaFx.ts: it forwards onRun / afterStep / beforeRender / blade / look to the inner hero and
+// draws ONLY while inner.look() === 'mage'. Two parts in one file:
 //   1. the PLAN (pure: no three.js, no DOM): sim events in, resolved pieces (layer, hue, alpha, shape) out for a render time t.
-//      Every tick / radius / width comes from DES-026 §2-§5 or NINJA (tuning.ts); tests/mageGrandFx.test.ts checks it.
-//   2. the DRAWING: five pooled dynamic batches (ground-step Normal; band, step, glow, chip Additive) = at most 5 draw calls,
-//      refilled each frame in scene.onBeforeRender. renderOrder 5 / 6, depth test on, no depth write: the warning rings (10) win.
+//      Every tick / radius / width / height comes from DES-028 §2 or NINJA (tuning.ts); tests/mageGrandFx.test.ts checks it.
+//   2. the DRAWING: pooled dynamic batches (dark ground Normal 4; seal rings + glyphs Normal 5; bands, pillars, glows, chips
+//      Additive 6; hit flashes Additive 7), refilled each frame in scene.onBeforeRender. Depth test on, no depth write:
+//      the enemy warning rings (renderOrder 10, no depth test) draw over all of it.
+// Each value is final: there is no stage multiplier any more and no automatic pool / seal (DES-028 §2: one set only).
 // A picture of the sim only (ADR-002): pulse pictures come from real `attack-pulse` events, hit flashes from real `hit` events.
-import { CanvasTexture, LinearFilter, NoColorSpace, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, Color, Vector3, AdditiveBlending, NormalBlending } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, Color, AdditiveBlending, NormalBlending } from 'three';
 import type { Texture, Scene } from 'three';
 import { NINJA } from '../../shared/data/tuning.ts';
 import type { World, SimEvent, NinjaActionKind } from '../../shared/sim/world.ts';
 import type { View } from '../render/view.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
-import { getMageGrandStepPolylines } from './mageGrandTextures.ts';
 
-export interface MageGrandTex { step: Texture; band: Texture; glow: Texture; chip: Texture; dispose(): void }
+export interface MageGrandTex { step: Texture; band: Texture; glow: Texture; chip: Texture; pillar: Texture; dispose(): void }
 
 // ---------------------------------------------------------------- the plan (pure)
 
-export type Hue = 'V' | 'L' | 'W';
-/** DES-026 §1: the only three colours */
-export const HUE_HEX: Readonly<Record<Hue, number>> = { V: 0xa78bfa, L: 0x5cf2e6, W: 0xc6faf6 };
-export type Layer = 'ground' | 'band' | 'step' | 'glow' | 'chip';
+/** V violet, L lumen, W white core, D the dark ground (#100D2A) */
+export type Hue = 'V' | 'L' | 'W' | 'D';
+/** DES-028 §2: the only colours (never the warning orange / red) */
+export const HUE_HEX: Readonly<Record<Hue, number>> = { V: 0xa78bfa, L: 0x5cf2e6, W: 0xc6faf6, D: 0x100d2a };
+/** dark = D under the effect; seal / sealStep = the ground seal S; band = bands, cores, rings, rays, plates; pillar = sheath + halo */
+export type Layer = 'dark' | 'seal' | 'sealStep' | 'band' | 'pillar' | 'glow' | 'chip' | 'flash';
 export type Shape =
   /** a flat ribbon on an arc around (x,z): outer radius r, width w inward, at height y; angles are atan2(z,x); scroll = U offset in turns */
   | { s: 'arc'; x: number; z: number; a0: number; a1: number; r: number; w: number; y: number; scroll: number }
+  /** a flat dark disc / cone sector: full alpha to 0.7R, then down to 0 at R */
+  | { s: 'disc'; x: number; z: number; a0: number; a1: number; R: number; y: number }
   /** flat copies of the step pattern: centres at distance rho from (x,z) along each angle; square `size` m, turned with the angle */
   | { s: 'steps'; x: number; z: number; angles: number[]; rho: number; size: number; y: number }
-  /** the pattern at the staff tip (camera facing), turned by rot */
-  | { s: 'tip'; size: number; rot: number }
   /** camera facing gradient quad */
   | { s: 'glow'; x: number; y: number; z: number; w: number; h: number }
-  /** an upright strip (turns about Y to face the camera) from y0 to y1 */
+  /** a flat round glow on the ground */
+  | { s: 'spot'; x: number; z: number; y: number; size: number }
+  /** an upright strip standing on the world Y axis (turns about Y to face the camera) from y0 to y1 */
   | { s: 'upright'; x: number; z: number; y0: number; y1: number; w: number }
   /** a vertical plate whose width runs along angle `ang`, from y0 to y1 */
   | { s: 'plate'; x: number; z: number; ang: number; w: number; y0: number; y1: number; scroll: number }
+  /** a flat ray from (x,z) along angle `ang`, from distance r0 to r1, width w, at height y */
+  | { s: 'ray'; x: number; z: number; ang: number; r0: number; r1: number; w: number; y: number }
   /** a small camera facing rectangle (debris), turned by rot */
   | { s: 'chip'; x: number; y: number; z: number; rot: number; w: number; h: number };
 export interface Piece {
   layer: Layer; hue: Hue; alpha: number; shape: Shape; tag: string;
-  /** farthest ground distance of the geometry from the action's origin (m), for the "never past the sim's range" check; 0 for flashes / tip */
+  /** farthest ground distance of the geometry from the action's origin (m), for the "never past the sim's range" check; 0 for flashes */
   reach: number;
   halo?: boolean; flash?: boolean; debris?: boolean;
+  /** debris: the tick its set was born (the oldest are dropped first past the cap) */
+  born?: number;
 }
 export interface PlanOpts { low: boolean; reduced: boolean }
 
@@ -50,19 +59,27 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ramp = (t: number, t0: number, t1: number) => clamp01((t - t0) / (t1 - t0));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const HALF_CONE: Record<string, number> = { attack: 60 * D2R, resonant_knot: Math.acos(NINJA.knot.cosHalf), lumen_loom: Math.acos(NINJA.loom.cosHalf) };
-/** DES-026 §5 */
-export const CAPS = { debris: 36, flashMedium: 6, flashLow: 3 } as const;
-/** the first-class numbers of DES-026 that NINJA does not hold */
+/** DES-028 §2: debris at most 96 (Low 48) at once, the oldest dropped; hit flashes 6 (Low 3, DES-026) */
+export const CAPS = { debris: 96, debrisLow: 48, flashMedium: 6, flashLow: 3 } as const;
+/** DES-028 §2 common numbers */
 export const DES = {
-  floorA: 0.22, plateA: 0.36, coreA: 0.85, haloA: 0.14, debrisA: 0.55, edgeA: 0.65, edgeW: 0.06, coreW: 0.12,
-  stepSize: 0.65, stepY: 0.035, ringY: 0.18, flashCore: [0.3, 0.5] as const, flashHalo: 0.8, flashY: 0.9, tipRot: 0.01, bandScroll: 0.04,
-  combo: { floorA: 0.12, rho: 0.65, widths: [[0.28, 0.14], [0.28, 0.14], [0.42, 0.21]] as const, y: [0.9, 1.1] as const, debris: [3, 3, 6] as const, tip: 0.3, tipA: 0.5 },
-  spin: { r0: 1.2, prep: 4, y: [0.65, 1.05] as const, w: [0.3, 0.2] as const, span: 100 * D2R, ringTicks: 3, coreTicks: 2, debris: 6 },
-  knot: { dist: [0.8, 1.6, 2.4] as const, y: 0.6, h: 0.9, shrink: 0.5, uv: 0.08, pillars: [[1.0, 0], [2.0, -22.5 * D2R], [2.8, 22.5 * D2R]] as const, pillar: 0.28, sheath: 0.55, h2: 2.4, tipW: 0.3, tip: 0.45, debris: 9, front: 2.5, tipA: 0.65 },
-  storm: { castR: 0.7, tip: 0.45, copy: 1.0, copyRho: 3.2, arc: 35 * D2R, arcW: 0.08, rot: 0.006, plate: [0.65, 1.1] as const, plateR: 3.8, plateY: 0.7, fieldA: 0.18, warnA: [0.18, 0.35] as const,
-    line: [0.12, 1.4] as const, lineR: 3.0, lineY: [2.3, 0.9] as const, ringA: 0.45, ringW: 0.12, debris: 6 },
-  loom: { r0: [1.2, 2.2, 3.6] as const, y0: [0.5, 1.0, 1.5] as const, y1: [0.6, 0.9, 1.2] as const, w: [0.32, 0.32, 0.64] as const, core: [0.12, 0.12, 0.24] as const, halo: [0.7, 0.7, 1.0] as const,
-    prepW: 0.32, stepA: 0.5, rStart: 0.8, debris: [6, 6, 12] as const, front: 2.6, tip: 0.6 },
+  groundY: 0.04,
+  seal: { outerW: 0.14, outerA: 0.8, inner: 0.78, innerW: 0.08, innerA: 0.6, stepAt: 0.56, step: 0.8, stepA: 0.7 },
+  band: { a: 0.6, coreW: 0.14, coreA: 0.95, haloK: 1.6, haloA: 0.2 },
+  pillar: { sheathA: 0.45, coreA: 0.95, coreK: 0.24, haloA: 0.18, haloK: 1.8 },
+  debris: { w: 0.1, h: 0.35, a: 0.8, out: 0.8, up: 1.2, life: 8 },
+  flash: { w: 0.45, h: 0.8, halo: 1.2, y: 1, a: 0.9, haloA: 0.2, life: 3 },
+  uv: 0.04,
+  segs: { medium: 48, low: 24 },
+  combo: { darkA: 0.28, sealK: 0.45, y: [0.9, 1.35, 1.8] as const, w: [0.48, 0.24, 0.36] as const, pillar: { at: 1.2, w: 0.65, h: 3.2 }, debris: [8, 10, 18] as const },
+  spin: { darkA: 0.48, sealTurn: 0.035, span: 160 * D2R, y: [0.8, 1.6] as const, w: [0.65, 0.45] as const, turn: 0.4, ring: { r0: 0.5, w: 0.24, y: 0.2, a: 0.8 }, pillar: { r: 1.65, w: 0.42, h: 3.8 }, debris: 16 },
+  knot: { darkA: 0.58, plates: { w: [0.8, 1.4, 2] as const, d: [0.8, 1.6, 2.3] as const, h: 1.6, y: 0.3, a: 0.55 },
+    pillars: [[1.1, 0, 0.65, 4.5], [2, -22.5 * D2R, 0.8, 5.5], [2.6, 22.5 * D2R, 1, 6]] as const, tip: { y: 0.6, w: 0.65 }, rays: { n: 12, w: 0.08, len: 0.7, y: 0.08, a: 0.9 }, debris: 24 },
+  storm: { foot: { R: 0.8, a: 0.65, step: 0.35 }, darkA: 0.58, step: 1.2, turnOut: 0.012, turnIn: -0.018, plates: { n: 6, r: 3.7, w: 0.8, h: 2.4, y: 0.4, a: 0.28 },
+    pillar: { r: 3, w: 0.65, h: 5.5 }, spot: { size: 0.4, a: [0.2, 0.6] as const }, ring: { w: 0.22, y: 0.2, r0: 1, a: 0.7 }, centre: { w: 1.2, h: 7 }, debris: 18 },
+  loom: { darkA: 0.68, prep: { y: [0.5, 1.4, 2.3] as const, r: [1.2, 2.4, 3.6] as const, w: 0.5, y1: 0.6 }, r0: 0.6, w: [0.7, 0.9, 1.2] as const, y: [0.7, 1.1, 1.6] as const, debris: [18, 24, 36] as const,
+    pillars3: { d: [1.4, 2.2, 2.8] as const, ang: [-25, 0, 25] as const, w: 0.7, h: [4.5, 5.5] as const },
+    pillars5: { d: 2, ang: [-40, -20, 0, 20, 40] as const, w: 0.8, h: [6, 7, 8, 7, 6] as const }, rays: { n: 16, at: 2, len: 1.2, w: 0.12, y: 1.5, a: 0.9, life: 5 } },
 };
 
 interface Act { id: number; kind: NinjaActionKind; step: number; start: number; x: number; z: number; th: number; cancel: number; pulses: number[] }
@@ -76,17 +93,19 @@ const MAGE_KINDS = new Set<NinjaActionKind>(['attack', 'spin_slash', 'resonant_k
 function reachOf(s: Shape, ox: number, oz: number): number {
   switch (s.s) {
     case 'arc': return Math.hypot(s.x - ox, s.z - oz) + s.r;
+    case 'disc': return Math.hypot(s.x - ox, s.z - oz) + s.R;
     case 'steps': return Math.hypot(s.x - ox, s.z - oz) + s.rho + s.size * Math.SQRT1_2;
-    case 'tip': return 0;
     case 'glow': return Math.hypot(s.x - ox, s.z - oz) + Math.max(s.w, s.h) / 2;
+    case 'spot': return Math.hypot(s.x - ox, s.z - oz) + s.size / 2;
     case 'upright': return Math.hypot(s.x - ox, s.z - oz) + s.w / 2;
-    case 'plate': { const dx = Math.cos(s.ang) * s.w / 2, dz = Math.sin(s.ang) * s.w / 2; return Math.max(Math.hypot(s.x + dx - ox, s.z + dz - oz), Math.hypot(s.x - dx - ox, s.z - dz - oz)); } // its two ends
+    case 'plate': { const dx = Math.cos(s.ang) * s.w / 2, dz = Math.sin(s.ang) * s.w / 2; return Math.max(Math.hypot(s.x + dx - ox, s.z + dz - oz), Math.hypot(s.x - dx - ox, s.z - dz - oz)); }
+    case 'ray': return Math.hypot(s.x + Math.cos(s.ang) * s.r1 - ox, s.z + Math.sin(s.ang) * s.r1 - oz);
     case 'chip': return Math.hypot(s.x - ox, s.z - oz) + Math.max(s.w, s.h) / 2;
   }
 }
 const wrapPi = (a: number) => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
 
-/** angles of the 6 (Low 3) floor copies; in a cone only those whose whole square stays inside it (DES-026 §2: clip with the size of the pattern) */
+/** angles of the 6 (Low 3) floor glyphs; in a cone only those whose whole square stays inside it (cut with the real angle) */
 function stepAngles(o: PlanOpts, base: number, rho: number, size: number, cone?: { th: number; half: number }, rot = 0): number[] {
   const n = o.low ? 3 : 6, st = TAU / n, out: number[] = [];
   const ext = Math.asin(Math.min(1, (size * Math.SQRT1_2) / Math.max(rho, 1e-6)));
@@ -97,15 +116,22 @@ function stepAngles(o: PlanOpts, base: number, rho: number, size: number, cone?:
   }
   return out;
 }
-/** pull a ground point back into the action's own circle / cone (DES-026 §2: clip debris with the move) */
+function inRegion(R: Region, x: number, z: number, margin: number): boolean {
+  const dx = x - R.ox, dz = z - R.oz, d = Math.hypot(dx, dz);
+  if (d > R.R - margin) return false;
+  if (R.half < PI && d > 0.05) { const phi = wrapPi(Math.atan2(dz, dx) - R.th); if (Math.abs(phi) > R.half) return false; }
+  return true;
+}
+/** pull a ground point back into the action's own circle / cone (clip debris with the move) */
 function clampPt(R: Region, x: number, z: number): [number, number] {
-  let dx = x - R.ox, dz = z - R.oz, d = Math.hypot(dx, dz);
+  let dx = x - R.ox, dz = z - R.oz;
+  const d = Math.hypot(dx, dz);
   if (d < 1e-6) return [x, z];
   if (R.half < PI) {
     const a = Math.atan2(dz, dx), phi = wrapPi(a - R.th), lim = R.half - 0.02;
     if (Math.abs(phi) > lim && d > 0.15) { const a2 = R.th + Math.sign(phi) * lim; dx = Math.cos(a2) * d; dz = Math.sin(a2) * d; }
   }
-  const max = R.R - 0.15; // keeps the chip (0.09 m half size) inside the range too
+  const max = R.R - 0.2; // keeps the chip (0.175 m half size) inside the range too
   if (d > max) { dx *= max / d; dz *= max / d; }
   return [R.ox + dx, R.oz + dz];
 }
@@ -144,7 +170,7 @@ export class MageGrandPlan {
   /** recently flashed targets (id, where), for the near-centre mask */
   recentTargets(t: number): readonly FlashRec[] { return this.flashes.filter((f) => t - f.at < 6); }
 
-  /** all pieces visible at render time t (sim ticks, interpolated); `from` = where the player is, to pick the nearest flashes / debris */
+  /** all pieces visible at render time t (sim ticks, interpolated); `from` = where the player is, to pick the nearest flashes */
   collect(t: number, o: PlanOpts, out: Piece[], from: { x: number; z: number } = { x: 0, z: 0 }) {
     const deb: Piece[] = [];
     for (const a of this.acts.values()) {
@@ -162,20 +188,22 @@ export class MageGrandPlan {
       if (cf <= 0 || t < f.start) continue;
       this.field(f, { t, o, out, deb, tag: 'storm', ox: f.x, oz: f.z, cf });
     }
-    if (!o.low && deb.length) { // §5: at most 36 chips at once, the ones nearest the player first
-      deb.sort((p, q) => { const a = p.shape as Extract<Shape, { s: 'chip' }>, b = q.shape as Extract<Shape, { s: 'chip' }>; return Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z); });
-      for (let i = 0; i < deb.length && i < CAPS.debris; i++) out.push(deb[i]);
+    if (deb.length) { // at most 96 (Low 48) chips at once: the newest sets first, the oldest dropped
+      const cap = o.low ? CAPS.debrisLow : CAPS.debris;
+      if (deb.length > cap) deb.sort((p, q) => (q.born ?? 0) - (p.born ?? 0));
+      for (let i = 0; i < deb.length && i < cap; i++) out.push(deb[i]);
     }
     // hit flashes: the latest per target, the nearest to the player first, then by id
     const latest = new Map<number, FlashRec>();
     for (const f of this.flashes) { const p = latest.get(f.target); if (!p || f.at >= p.at) latest.set(f.target, f); }
-    const live = [...latest.values()].filter((f) => t >= f.at && t - f.at < 3)
+    const F = DES.flash;
+    const live = [...latest.values()].filter((f) => t >= f.at && t - f.at < F.life)
       .sort((p, q) => Math.hypot(p.x - from.x, p.z - from.z) - Math.hypot(q.x - from.x, q.z - from.z) || p.target - q.target)
       .slice(0, o.low ? CAPS.flashLow : CAPS.flashMedium);
     for (const f of live) {
-      const k = 1 - (t - f.at) / 3;
-      out.push({ layer: 'glow', hue: 'W', alpha: DES.coreA * k, shape: { s: 'glow', x: f.x, y: DES.flashY, z: f.z, w: DES.flashCore[0], h: DES.flashCore[1] }, tag: 'flash', reach: 0, flash: true });
-      if (!o.low) out.push({ layer: 'glow', hue: 'L', alpha: DES.haloA * k, shape: { s: 'glow', x: f.x, y: DES.flashY, z: f.z, w: DES.flashHalo, h: DES.flashHalo }, tag: 'flash', reach: 0, flash: true, halo: true });
+      const k = 1 - (t - f.at) / F.life;
+      out.push({ layer: 'flash', hue: 'W', alpha: F.a * k, shape: { s: 'glow', x: f.x, y: F.y, z: f.z, w: F.w, h: F.h }, tag: 'flash', reach: 0, flash: true });
+      if (!o.low) out.push({ layer: 'flash', hue: 'L', alpha: F.haloA * k, shape: { s: 'glow', x: f.x, y: F.y, z: f.z, w: F.halo, h: F.halo }, tag: 'flash', reach: 0, flash: true, halo: true });
     }
     return out;
   }
@@ -187,206 +215,223 @@ export class MageGrandPlan {
     const p: Piece = { layer, hue, alpha: al, shape, tag: c.tag, reach: reachOf(shape, c.ox, c.oz), ...extra };
     (p.debris ? c.deb : c.out).push(p);
   }
-  /** a violet band with its lumen edge (0.06 m, α0.65, inside the band's width, on the outer side); `fk` = the band's own fade 0..1 */
-  private band(c: Ctx, x: number, z: number, a0: number, a1: number, r: number, w: number, y: number, bodyA: number, fk: number, scroll: number, opts?: { halo?: boolean }) {
-    if (a1 - a0 < 1e-4 || fk <= 0) return;
-    this.emit(c, 'band', 'V', bodyA * fk, { s: 'arc', x, z, a0, a1, r, w, y, scroll }, opts);
-    this.emit(c, 'band', 'L', DES.edgeA * fk, { s: 'arc', x, z, a0, a1, r, w: Math.min(DES.edgeW, w), y: y + 0.003, scroll });
+  /** D: the dark ground, in the hit circle / cone only */
+  private dark(c: Ctx, x: number, z: number, R: number, a: number, cone?: { th: number; half: number }) {
+    if (a <= 0) return;
+    this.emit(c, 'dark', 'D', a, { s: 'disc', x, z, a0: cone ? cone.th - cone.half : 0, a1: cone ? cone.th + cone.half : TAU, R, y: DES.groundY });
   }
-  private core(c: Ctx, x: number, z: number, a0: number, a1: number, r: number, w: number, y: number, a: number, scroll = 0) {
-    this.emit(c, 'band', 'W', a, { s: 'arc', x, z, a0, a1, r, w, y: y + 0.006, scroll });
+  /** S: outer ring R (0.14 m, L 0.8), inner ring 0.78R (0.08 m, V 0.6), six step glyph sets at 0.56R; the cone cuts rings and glyphs */
+  private seal(c: Ctx, x: number, z: number, R: number, k: number, cone?: { th: number; half: number }, rot = 0, glyph: number = DES.seal.step) {
+    if (k <= 0) return;
+    const S = DES.seal, a0 = cone ? cone.th - cone.half : 0, a1 = cone ? cone.th + cone.half : TAU, y = DES.groundY + 0.006;
+    this.emit(c, 'seal', 'L', S.outerA * k, { s: 'arc', x, z, a0, a1, r: R, w: S.outerW, y, scroll: 0 });
+    this.emit(c, 'seal', 'V', S.innerA * k, { s: 'arc', x, z, a0, a1, r: S.inner * R + S.innerW / 2, w: S.innerW, y, scroll: 0 });
+    const rho = S.stepAt * R, ang = stepAngles(c.o, cone ? cone.th : 0, rho, glyph, cone, cone ? 0 : rot);
+    if (ang.length) this.emit(c, 'sealStep', 'L', S.stepA * k, { s: 'steps', x, z, angles: ang, rho, size: glyph, y: y + 0.004 });
   }
-  private tip(c: Ctx, size: number, a: number, rel: number) {
-    this.emit(c, 'step', 'L', a, { s: 'tip', size, rot: c.o.reduced ? 0 : DES.tipRot * rel });
+  /** B: violet band (alpha 0.6) + white core 0.14 m (0.95) + lumen halo 1.6x the band (0.2, not on Low); width grows inward from r */
+  private band(c: Ctx, x: number, z: number, a0: number, a1: number, r: number, w: number, y: number, k: number, scroll = 0) {
+    if (a1 - a0 < 1e-4 || k <= 0 || r <= 0) return;
+    const B = DES.band, sc = c.o.reduced ? 0 : scroll;
+    if (!c.o.low) this.emit(c, 'band', 'L', B.haloA * k, { s: 'arc', x, z, a0, a1, r, w: Math.min(r, w * B.haloK), y: y - 0.004, scroll: sc }, { halo: true });
+    this.emit(c, 'band', 'V', B.a * k, { s: 'arc', x, z, a0, a1, r, w: Math.min(r, w), y, scroll: sc });
+    const cw = Math.min(B.coreW, w), cr = r - (w - cw) / 2;
+    if (cr > 0) this.emit(c, 'band', 'W', B.coreA * k, { s: 'arc', x, z, a0, a1, r: cr, w: Math.min(cr, cw), y: y + 0.004, scroll: sc });
   }
-  /** debris (§2): i = 0..N-1, angle 137.5 i deg, r = 0.2 + 0.15 (i mod 4), y = 0.7 + 0.12 (i mod 3); drifts 0.35 m out and 0.45 m up over 6 ticks */
-  private chips(c: Ctx, sx: number, sz: number, rp: number, n: number, i0: number, R: Region) {
-    if (c.o.low || rp < 0 || rp >= 6) return;
-    const k = rp / 6;
-    for (let j = 0; j < n; j++) {
-      const i = i0 + j, a = 137.5 * D2R * i, r0 = 0.2 + 0.15 * (i % 4) + 0.35 * k;
+  /** an upright pillar: violet sheath (0.45) + white core 24% wide (0.95) + lumen halo 1.8x (0.18, not on Low), 3 quads */
+  private pillar(c: Ctx, x: number, z: number, y0: number, y1: number, w: number, k: number) {
+    if (k <= 0 || y1 - y0 < 0.01) return;
+    const P = DES.pillar;
+    if (!c.o.low) this.emit(c, 'pillar', 'L', P.haloA * k, { s: 'upright', x, z, y0, y1, w: w * P.haloK }, { halo: true, reach: Math.hypot(x - c.ox, z - c.oz) + w / 2 });
+    this.emit(c, 'pillar', 'V', P.sheathA * k, { s: 'upright', x, z, y0, y1, w });
+    this.emit(c, 'band', 'W', P.coreA * k, { s: 'upright', x, z, y0, y1, w: w * P.coreK });
+  }
+  /** debris set N: angle 137.5i deg, r = .25 + .12 (i mod 5), y = .5 + .15 (i mod 4); 0.10 x 0.35 m, L 0.8; 0.8 m out, 1.2 m up, gone in 8 ticks */
+  private chips(c: Ctx, sx: number, sz: number, rp: number, n: number, R: Region, born: number, i0 = 0) {
+    const D = DES.debris;
+    if (rp < 0 || rp >= D.life) return;
+    const m = c.o.low ? Math.floor(n / 2) : n, k = rp / D.life;
+    for (let j = 0; j < m; j++) {
+      const i = i0 + j, a = 137.5 * D2R * i, r0 = 0.25 + 0.12 * (i % 5) + D.out * k;
       const [x, z] = clampPt(R, sx + Math.cos(a) * r0, sz + Math.sin(a) * r0);
-      this.emit(c, 'chip', 'L', DES.debrisA * (1 - k), { s: 'chip', x, y: 0.7 + 0.12 * (i % 3) + 0.45 * k, z, rot: a + (c.o.reduced ? 0 : 0.12 * rp), w: 0.06, h: 0.18 }, { debris: true });
+      this.emit(c, 'chip', 'L', D.a * (1 - k), { s: 'chip', x, y: 0.5 + 0.15 * (i % 4) + D.up * k, z, rot: c.o.reduced ? 0 : 0.5 * Math.sin(a), w: D.w, h: D.h }, { debris: true, born });
     }
   }
-  private floor(c: Ctx, hue: Hue, alpha: number, x: number, z: number, angles: number[], rho: number, size: number) {
-    if (angles.length) this.emit(c, 'ground', hue, alpha, { s: 'steps', x, z, angles, rho, size, y: DES.stepY });
+  /** n flat rays around (px,pz), each cut so it never leaves the hit area; prog 0..1 = how far they have shot (reduced motion: still) */
+  private rays(c: Ctx, px: number, pz: number, n: number, len: number, w: number, y: number, a: number, prog: number, R: Region) {
+    if (a <= 0) return;
+    const shot = c.o.reduced ? 0 : 0.5 * prog;
+    for (let i = 0; i < n; i++) {
+      const ang = R.th + (i * TAU) / n, r0 = 0.12 + shot;
+      let r1 = r0 + len;
+      while (r1 > r0 + 0.05 && !inRegion(R, px + Math.cos(ang) * r1, pz + Math.sin(ang) * r1, 0.05)) r1 -= 0.05;
+      if (r1 - r0 <= 0.05 || !inRegion(R, px + Math.cos(ang) * r0, pz + Math.sin(ang) * r0, 0.05)) continue;
+      this.emit(c, 'band', 'W', a, { s: 'ray', x: px, z: pz, ang, r0, r1, w, y });
+    }
   }
-  /** the cone's lumen rim (0.06 m) on its outer radius; α follows the floor's (x3, at most 0.65) so the area stays readable */
-  private rim(c: Ctx, x: number, z: number, th: number, half: number, R: number, floorA: number) {
-    this.emit(c, 'band', 'L', Math.min(DES.edgeA, floorA * 3), { s: 'arc', x, z, a0: th - half, a1: th + half, r: R, w: DES.edgeW, y: DES.stepY + 0.004, scroll: 0 });
+  /** a full or cone ring of light expanding on the ground */
+  private ring(c: Ctx, x: number, z: number, r: number, w: number, y: number, a: number) {
+    if (a > 0 && r > 0) this.emit(c, 'band', 'L', a, { s: 'arc', x, z, a0: 0, a1: TAU, r, w: Math.min(r, w), y, scroll: 0 });
   }
 
-  // ---- combo: three swings of the sound sheet
+  // ---- combo: three swings of the sound wave
   private combo(a: Act, c: Ctx) {
     const st = NINJA.combo.steps[a.step];
     if (!st) return;
-    const h = st.hit, R = st.range, half = HALF_CONE.attack, rel = c.t - a.start, th = a.th, D = DES.combo;
-    if (rel >= h + 6) return;
-    const fade = 1 - ramp(rel, h, h + 3);
-    if (rel < h + 3) {
-      const fA = D.floorA * ramp(rel, 0, h - 2) * fade;
-      this.floor(c, 'L', fA, a.x, a.z, stepAngles(c.o, th, D.rho, DES.stepSize, { th, half }), D.rho, DES.stepSize);
-      this.rim(c, a.x, a.z, th, half, R, fA);
-      if (rel < h) this.tip(c, D.tip, D.tipA * ramp(rel, 0, h - 2) * (1 - ramp(rel, h - 2, h)), rel);
-      if (rel >= h - 2) { // the release: the bands open from one side of the cone to the other in 2 ticks (the second swing goes back)
-        const sign = a.step === 1 ? -1 : 1, from = th - sign * half, head = from + sign * 2 * half * ramp(rel, h - 2, h);
-        const a0 = Math.min(from, head), a1 = Math.max(from, head), w = D.widths[a.step], sc = c.o.reduced ? 0 : DES.bandScroll * rel;
-        this.band(c, a.x, a.z, a0, a1, R, w[0], D.y[0], DES.plateA, fade, sc);
-        if (!c.o.low) this.band(c, a.x, a.z, a0, a1, R, w[1], D.y[1], DES.plateA, fade, sc);
-      }
+    const D = DES.combo, h = st.hit, R = st.range, half = HALF_CONE.attack, rel = c.t - a.start, th = a.th, cone = { th, half };
+    if (rel >= h + DES.debris.life) return;
+    if (rel < h + 5) { // D and the cone seal (alpha x0.45) over [0,h+5): up in 2 ticks, down over the last 3
+      const k = ramp(rel, 0, 2) * (1 - ramp(rel, h + 2, h + 5));
+      this.dark(c, a.x, a.z, R, D.darkA * k, cone);
+      this.seal(c, a.x, a.z, R, D.sealK * k, cone);
+    }
+    if (rel >= h - 2 && rel < h + 3) { // the bands open from one side of the cone to the other in 2 ticks (the second swing goes back)
+      const sign = a.step === 1 ? -1 : 1, from = th - sign * half, head = from + sign * 2 * half * ramp(rel, h - 2, h);
+      const a0 = Math.min(from, head), a1 = Math.max(from, head), fade = 1 - ramp(rel, h, h + 3), nb = a.step === 2 ? 3 : 2;
+      for (let i = 0; i < nb; i++) this.band(c, a.x, a.z, a0, a1, R, D.w[i], D.y[i], fade, DES.uv * rel);
     }
     const p = a.pulses[0];
     if (p !== undefined) {
       const rp = c.t - p;
-      if (rp >= 0 && rp < 3) this.core(c, a.x, a.z, th - half, th + half, R, DES.coreW, D.y[0], DES.coreA * (1 - rp / 3));
-      this.chips(c, a.x, a.z, rp, D.debris[a.step], 0, { ox: a.x, oz: a.z, R, th, half });
+      if (a.step === 2 && rp >= 0 && rp < 5) { // the third swing's pillar, 1.2 m in front: 0 -> 3.2 m in 1 tick, then fades
+        const x = a.x + Math.cos(th) * D.pillar.at, z = a.z + Math.sin(th) * D.pillar.at;
+        this.pillar(c, x, z, 0, D.pillar.h * ramp(rp, 0, 1), D.pillar.w, 1 - ramp(rp, 1, 5));
+      }
+      this.chips(c, a.x, a.z, rp, D.debris[a.step], { ox: a.x, oz: a.z, R, th, half }, p);
     }
   }
 
-  // ---- slot 1 spin_slash: the paired sound sheets
-  private spinBand(a: Act, i: number, rel: number, o: PlanOpts) {
-    const r = lerp(DES.spin.r0, NINJA.spin.radius, ramp(rel, 0, DES.spin.prep));
-    const c = a.th + i * PI + (o.reduced ? 0 : (TAU / NINJA.spin.end) * Math.max(0, rel)), hs = DES.spin.span / 2;
-    return { r, a0: c - hs, a1: c + hs };
-  }
+  // ---- slot 1 spin_slash: the paired wave cylinder
   private spin(a: Act, c: Ctx) {
-    const rel = c.t - a.start, D = DES.spin, R = NINJA.spin.radius, end = NINJA.spin.end;
-    if (rel >= end) return;
-    const fade = 1 - ramp(rel, 12, end), prep = ramp(rel, 0, D.prep), r = lerp(D.r0, R, prep);
-    const bodyK = prep * fade, size = DES.stepSize;
-    this.floor(c, 'L', DES.floorA * bodyK, a.x, a.z, stepAngles(c.o, a.th, r - size * Math.SQRT1_2, size), r - size * Math.SQRT1_2, size);
-    const nb = c.o.low ? 1 : 2;
-    for (let i = 0; i < nb; i++) {
-      const b = this.spinBand(a, i, rel, c.o);
-      this.band(c, a.x, a.z, b.a0, b.a1, b.r, D.w[i], D.y[i], DES.plateA, bodyK, c.o.reduced ? 0 : DES.bandScroll * rel);
+    const D = DES.spin, rel = c.t - a.start, R = NINJA.spin.radius, end = NINJA.spin.end;
+    if (rel >= end + 2) return;
+    if (rel < end) {
+      const k = ramp(rel, 0, 4) * (1 - ramp(rel, end - 6, end));
+      this.dark(c, a.x, a.z, R, D.darkA * k);
+      this.seal(c, a.x, a.z, R, k, undefined, c.o.reduced ? 0 : D.sealTurn * rel);
+      if (rel >= 4) {
+        const bk = ramp(rel, 4, 6) * (1 - ramp(rel, 12, end)), hs = D.span / 2;
+        for (let i = 0; i < 2; i++) {
+          const cA = a.th + i * PI + (c.o.reduced ? 0 : D.turn * (rel - 4));
+          this.band(c, a.x, a.z, cA - hs, cA + hs, R, D.w[i], D.y[i], bk, DES.uv * rel);
+        }
+      }
     }
+    const region = { ox: a.x, oz: a.z, R, th: a.th, half: PI };
     NINJA.spin.hits.forEach((_, idx) => {
       const p = a.pulses[idx];
       if (p === undefined) return;
       const rp = c.t - p;
-      if (rp >= 0 && rp < D.ringTicks) { const k = rp / D.ringTicks; this.emit(c, 'band', 'L', 0.65 * (1 - k), { s: 'arc', x: a.x, z: a.z, a0: 0, a1: TAU, r: lerp(D.r0, R, k), w: DES.coreW, y: DES.ringY, scroll: 0 }); }
-      if (rp >= 0 && rp < D.coreTicks) for (let i = 0; i < nb; i++) { const b = this.spinBand(a, i, rel, c.o); this.core(c, a.x, a.z, b.a0, b.a1, b.r, DES.coreW, D.y[i], DES.coreA * (1 - rp / D.coreTicks)); }
-      this.chips(c, a.x, a.z, rp, D.debris, 0, { ox: a.x, oz: a.z, R, th: 0, half: PI });
+      if (rp >= 0 && rp < 4) {
+        this.ring(c, a.x, a.z, lerp(D.ring.r0, R, ramp(rp, 0, 3)), D.ring.w, D.ring.y, D.ring.a * (1 - ramp(rp, 1, 4)));
+        for (let i = 0; i < 4; i++) {
+          const an = a.th + (45 + 90 * i) * D2R;
+          this.pillar(c, a.x + Math.cos(an) * D.pillar.r, a.z + Math.sin(an) * D.pillar.r, 0, D.pillar.h * ramp(rp, 0, 1), D.pillar.w, 1 - ramp(rp, 0.5, 4));
+        }
+      }
+      this.chips(c, a.x, a.z, rp, D.debris, region, p, idx * 7);
     });
   }
 
-  // ---- slot 2 resonant_knot: the compressed sound column
+  // ---- slot 2 resonant_knot: the great chord of sound pillars
   private knot(a: Act, c: Ctx) {
-    const rel = c.t - a.start, D = DES.knot, R = NINJA.knot.range, half = HALF_CONE.resonant_knot, hit = NINJA.knot.hit, th = a.th;
-    if (rel >= 22) return;
+    const D = DES.knot, rel = c.t - a.start, R = NINJA.knot.range, half = HALF_CONE.resonant_knot, hit = NINJA.knot.hit, th = a.th, cone = { th, half };
+    if (rel >= NINJA.knot.end) return;
     const fx = Math.cos(th), fz = Math.sin(th);
-    const fl = ramp(rel, 0, hit) * (1 - ramp(rel, hit, 22));
-    this.floor(c, 'L', DES.floorA * fl, a.x, a.z, stepAngles(c.o, th, R - DES.stepSize * Math.SQRT1_2, DES.stepSize, { th, half }), R - DES.stepSize * Math.SQRT1_2, DES.stepSize);
-    this.rim(c, a.x, a.z, th, half, R, DES.floorA * fl);
-    if (rel < hit) {
-      this.tip(c, D.tip, 0.65 * ramp(rel, 0, hit), rel);
-      const k = ramp(rel, 0, hit);
-      D.dist.forEach((d, i) => {
-        if (c.o.low && i !== 1) return; // Low keeps one plate
-        const w = d * (1 - D.shrink * ramp(rel, 12, hit)), sc = c.o.reduced ? 0 : D.uv * Math.max(0, rel - 12);
-        const x = a.x + fx * d, z = a.z + fz * d;
-        this.emit(c, 'band', 'V', DES.plateA * k, { s: 'plate', x, z, ang: th + PI / 2, w, y0: D.y, y1: D.y + D.h, scroll: 0 });
-        this.emit(c, 'band', 'L', DES.edgeA * k, { s: 'plate', x, z, ang: th + PI / 2, w, y0: D.y + D.h - DES.edgeW, y1: D.y + D.h, scroll: sc });
+    const k = ramp(rel, 0, 6) * (1 - ramp(rel, 18, 24));
+    this.dark(c, a.x, a.z, R, D.darkA * k, cone);
+    this.seal(c, a.x, a.z, R, k, cone);
+    if (rel < hit) { // three violet plates gather, then close to 50% over [12,14)
+      const pk = D.plates.a * ramp(rel, 0, 12), sh = 1 - 0.5 * ramp(rel, 12, hit);
+      D.plates.d.forEach((d, i) => {
+        this.emit(c, 'band', 'V', pk, { s: 'plate', x: a.x + fx * d, z: a.z + fz * d, ang: th + PI / 2, w: D.plates.w[i] * sh, y0: D.plates.y, y1: D.plates.y + D.plates.h, scroll: c.o.reduced ? 0 : DES.uv * rel });
       });
     }
     const p = a.pulses[0];
-    if (p !== undefined) {
-      const rp = c.t - p, fd = 1 - ramp(rp, 2, 6), grow = ramp(rp, 0, 2);
-      if (rp >= 0 && rp < 6) {
-        for (const [d, phi] of D.pillars) {
-          const x = a.x + Math.cos(th + phi) * d, z = a.z + Math.sin(th + phi) * d;
-          this.emit(c, 'chip', 'V', DES.plateA * fd, { s: 'upright', x, z, y0: 0, y1: D.h2 * grow, w: D.sheath });
-          this.emit(c, 'chip', 'W', DES.coreA * fd, { s: 'upright', x, z, y0: 0, y1: D.h2 * grow, w: D.pillar });
-        }
-        this.emit(c, 'band', 'L', D.tipA * fd, { s: 'arc', x: a.x, z: a.z, a0: th - half, a1: th + half, r: R, w: D.tipW, y: 0.9, scroll: 0 });
-      }
-      this.chips(c, a.x + fx * D.front, a.z + fz * D.front, rp, D.debris, 0, { ox: a.x, oz: a.z, R, th, half });
+    if (p === undefined) return;
+    const rp = c.t - p, region = { ox: a.x, oz: a.z, R, th, half };
+    if (rp >= 0 && rp < 8) { // t14: three pillars, full in [14,16), fading over [16,22)
+      for (const [d, phi, w, h] of D.pillars) this.pillar(c, a.x + Math.cos(th + phi) * d, a.z + Math.sin(th + phi) * d, 0, h * ramp(rp, 0, 2), w, 1 - ramp(rp, 2, 8));
     }
+    if (rp >= 0 && rp < 6) {
+      this.band(c, a.x, a.z, th - half, th + half, R, D.tip.w, D.tip.y, 1 - ramp(rp, 0, 6)); // the band on the cone's far edge, [14,20)
+      const [d0, phi0] = D.pillars[0];
+      this.rays(c, a.x + Math.cos(th + phi0) * d0, a.z + Math.sin(th + phi0) * d0, D.rays.n, D.rays.len, D.rays.w, D.rays.y, D.rays.a * (1 - ramp(rp, 0, 6)), ramp(rp, 0, 6), region);
+    }
+    this.chips(c, a.x + fx * 1.6, a.z + fz * 1.6, rp, D.debris, region, p);
   }
 
   // ---- slot 3 chime_storm: the cast (from the action) ...
   private cast(a: Act, c: Ctx) {
-    const rel = c.t - a.start, D = DES.storm, sp = NINJA.storm.spawnTick, end = sp + 8;
-    if (rel >= end) return;
-    const k = ramp(rel, 0, sp) * (1 - ramp(rel, sp, end));
-    this.floor(c, 'L', DES.floorA * k, a.x, a.z, stepAngles(c.o, a.th, D.castR, DES.stepSize), D.castR, DES.stepSize);
-    this.tip(c, D.tip, 0.65 * k, rel);
+    const rel = c.t - a.start, F = DES.storm.foot, sp = NINJA.storm.spawnTick;
+    if (rel >= sp) return;
+    this.seal(c, a.x, a.z, F.R, (F.a / DES.seal.outerA) * ramp(rel, 0, sp), undefined, 0, F.step);
   }
-  // ... and the field (from field-spawn: it stays where it was cast)
+  // ... and the field (from field-spawn: it stays where it was cast). u = ticks since the field appeared (action tick 10)
   private field(f: Field, c: Ctx) {
-    const u = c.t - f.start, D = DES.storm, life = NINJA.storm.life, fk = 1 - ramp(u, life - 9, life);
+    const D = DES.storm, u = c.t - f.start, life = NINJA.storm.life;
     if (u >= life) return;
-    const rot = c.o.reduced ? 0 : D.rot * u, n = c.o.low ? 3 : 6, base = 0;
-    this.floor(c, 'L', D.fieldA * fk, f.x, f.z, stepAngles(c.o, base, D.copyRho, D.copy, undefined, rot), D.copyRho, D.copy);
-    for (let i = 0; i < n; i++) { // six (Low three) arcs of 35 deg; the outer edge stays on the sim's radius
-      const a0 = (i * TAU) / n + rot;
-      this.emit(c, 'band', 'L', D.fieldA * fk, { s: 'arc', x: f.x, z: f.z, a0, a1: a0 + D.arc, r: f.r, w: D.arcW, y: DES.stepY + 0.004, scroll: 0 });
+    const k = ramp(u, 0, 4) * (1 - ramp(u, life - 9, life));
+    this.dark(c, f.x, f.z, f.r, D.darkA * k);
+    const rotO = c.o.reduced ? 0 : D.turnOut * u;
+    this.seal(c, f.x, f.z, f.r, k, undefined, rotO, D.step);
+    if (!c.o.reduced) { // the inner ring's turn (-0.018 rad/tick) shows as six short lumen marks on it
+      for (let i = 0; i < 6; i++) { const a0 = (i * TAU) / 6 + D.turnIn * u; this.emit(c, 'seal', 'L', 0.6 * k, { s: 'arc', x: f.x, z: f.z, a0, a1: a0 + 12 * D2R, r: DES.seal.inner * f.r + 0.06, w: 0.12, y: DES.groundY + 0.01, scroll: 0 }); }
     }
-    const plates = (hue: Hue, alpha: number, edge: boolean) => {
-      for (let i = 0; i < 6; i++) {
-        const a = i * 60 * D2R + rot, x = f.x + Math.cos(a) * D.plateR, z = f.z + Math.sin(a) * D.plateR;
-        this.emit(c, 'band', hue, alpha, { s: 'plate', x, z, ang: a + PI / 2, w: D.plate[0], y0: D.plateY, y1: D.plateY + D.plate[1], scroll: 0 });
-        if (edge) this.emit(c, 'band', 'L', DES.edgeA * (alpha / DES.plateA), { s: 'plate', x, z, ang: a + PI / 2, w: D.plate[0], y0: D.plateY + D.plate[1] - DES.edgeW, y1: D.plateY + D.plate[1], scroll: 0 });
+    if (!c.o.low) for (let i = 0; i < D.plates.n; i++) { // six violet plates on the tangent at r 3.7 (no solid wall)
+      const an = (i * TAU) / D.plates.n + PI / 6;
+      this.emit(c, 'band', 'V', D.plates.a * k, { s: 'plate', x: f.x + Math.cos(an) * D.plates.r, z: f.z + Math.sin(an) * D.plates.r, ang: an + PI / 2, w: D.plates.w, y0: D.plates.y, y1: D.plates.y + D.plates.h, scroll: c.o.reduced ? 0 : DES.uv * u });
+    }
+    const { firstPulse, every, pulses } = NINJA.storm, region = { ox: f.x, oz: f.z, R: f.r, th: 0, half: PI };
+    const angs = (j: number) => (c.o.low ? [0, 120, 240] : [0, 60, 120, 180, 240, 300].map((x) => x + 17 * j)).map((x) => x * D2R);
+    for (let j = 0; j < pulses; j++) {
+      const due = f.start + firstPulse + j * every, real = f.pulses[j];
+      if (c.t >= due - 3 && c.t < due && real === undefined) { // the base marks before a pulse
+        const al = lerp(D.spot.a[0], D.spot.a[1], ramp(c.t, due - 3, due)) * k;
+        for (const an of angs(j)) this.emit(c, 'glow', 'L', al, { s: 'spot', x: f.x + Math.cos(an) * D.pillar.r, z: f.z + Math.sin(an) * D.pillar.r, y: DES.groundY + 0.02, size: D.spot.size });
       }
-    };
-    if (!c.o.low) plates('V', D.fieldA * fk, true);
-    const { firstPulse, every, pulses } = NINJA.storm;
-    for (let k = 0; k < pulses; k++) {
-      const p = f.start + firstPulse + k * every, real = f.pulses[k];
-      if (!c.o.low && c.t >= p - 3 && c.t < p && real === undefined) plates('L', lerp(D.warnA[0], D.warnA[1], ramp(c.t, p - 3, p)) * fk, false); // the warning before a pulse
       if (real === undefined) continue;
       const rp = c.t - real;
-      if (rp < 0 || rp >= 6) continue;
-      const fall = 1 - ramp(rp, 2, 4);
-      if (rp < 4) {
-        for (let i = 0; i < 6; i++) {
-          const a = (i * 60 + (17 * k)) * D2R, x = f.x + Math.cos(a) * D.lineR, z = f.z + Math.sin(a) * D.lineR, yc = lerp(D.lineY[0], D.lineY[1], ramp(rp, 0, 2));
-          this.emit(c, 'chip', 'W', DES.coreA * fall, { s: 'upright', x, z, y0: yc - D.line[1] / 2, y1: yc + D.line[1] / 2, w: D.line[0] });
-        }
-        const kr = rp / 4;
-        this.emit(c, 'band', 'L', D.ringA * (1 - kr), { s: 'arc', x: f.x, z: f.z, a0: 0, a1: TAU, r: lerp(1.2, f.r, kr), w: D.ringW, y: DES.ringY, scroll: 0 });
+      if (rp >= 0 && rp < 5) { // the pillars come down from 5.5 m to the ground in 2 ticks, then fade over 3
+        const y0 = D.pillar.h * (1 - ramp(rp, 0, 2)), fk = 1 - ramp(rp, 2, 5);
+        for (const an of angs(j)) this.pillar(c, f.x + Math.cos(an) * D.pillar.r, f.z + Math.sin(an) * D.pillar.r, y0, D.pillar.h, D.pillar.w, fk);
       }
-      for (let i = 0; i < 6; i++) { // one chip per falling line
-        const a = (i * 60 + 17 * k) * D2R;
-        this.chips(c, f.x + Math.cos(a) * D.lineR, f.z + Math.sin(a) * D.lineR, rp, 1, i, { ox: f.x, oz: f.z, R: f.r, th: 0, half: PI });
-      }
+      if (rp >= 0 && rp < 4) this.ring(c, f.x, f.z, lerp(D.ring.r0, f.r, ramp(rp, 0, 4)), D.ring.w, D.ring.y, D.ring.a * (1 - ramp(rp, 0, 4)));
+      if (j === pulses - 1 && rp >= 0 && rp < 6) this.pillar(c, f.x, f.z, 0, D.centre.h * ramp(rp, 0, 2), D.centre.w, 1 - ramp(rp, 2, 6)); // the last pulse's centre pillar
+      angs(j).forEach((an, i) => this.chips(c, f.x + Math.cos(an) * D.pillar.r, f.z + Math.sin(an) * D.pillar.r, rp, D.debris / 6, region, real, i * 3));
     }
   }
 
-  // ---- ultimate lumen_loom: the interwoven sound sheets
+  // ---- ultimate lumen_loom: the great lumen layers of sound
   private loom(a: Act, c: Ctx) {
-    const rel = c.t - a.start, D = DES.loom, R = NINJA.loom.range, half = HALF_CONE.lumen_loom, hits = NINJA.loom.hits, th = a.th;
-    if (rel >= 29) return;
-    const prep = hits[0] - 2, fk = ramp(rel, 0, prep) * (1 - ramp(rel, 21, 29));
-    if (rel < 29) {
-      this.floor(c, 'L', DES.floorA * fk, a.x, a.z, stepAngles(c.o, th, R - DES.stepSize * Math.SQRT1_2, DES.stepSize, { th, half }), R - DES.stepSize * Math.SQRT1_2, DES.stepSize);
-      this.rim(c, a.x, a.z, th, half, R, DES.floorA * fk);
+    const D = DES.loom, rel = c.t - a.start, R = NINJA.loom.range, half = HALF_CONE.lumen_loom, hits = NINJA.loom.hits, th = a.th, cone = { th, half }, end = NINJA.loom.end;
+    if (rel >= end) return;
+    const k = ramp(rel, 0, 5) * (1 - ramp(rel, end - 8, end));
+    this.dark(c, a.x, a.z, R, D.darkA * k, cone);
+    this.seal(c, a.x, a.z, R, k, cone);
+    if (rel < hits[0]) { // [0,9): three bands at y .5/1.4/2.3, edges 1.2/2.4/3.6, then they fold down to y .6 by t9
+      const up = ramp(rel, 0, 5), fold = ramp(rel, 6, hits[0]);
+      for (let i = 0; i < 3; i++) this.band(c, a.x, a.z, th - half, th + half, D.prep.r[i], D.prep.w, lerp(D.prep.y[i], D.prep.y1, fold), up * (1 - 0.6 * fold), DES.uv * rel);
     }
-    if (rel < hits[0] + 3) this.tip(c, D.tip, 0.65 * ramp(rel, 0, prep) * (1 - ramp(rel, hits[0], hits[0] + 3)), rel);
-    if (rel < hits[0] && !c.o.low) { // the three prep sheets line up on the far edge, then give way to the first pulse at t9
-      const k = ramp(rel, 0, prep) * (1 - ramp(rel, prep, hits[0])), sl = ramp(rel, prep, hits[0]);
-      for (let i = 0; i < 3; i++) {
-        const r = lerp(D.r0[i], R, sl), y = lerp(D.y0[i], D.y1[i], sl);
-        this.band(c, a.x, a.z, th - half, th + half, r, D.prepW, y, DES.plateA, k, 0);
-        if (rel >= prep) this.emit(c, 'step', 'L', D.stepA * (1 - sl), { s: 'steps', x: a.x, z: a.z, angles: [th], rho: r - DES.stepSize * Math.SQRT1_2, size: DES.stepSize, y: y + 0.01 });
-      }
-    }
+    const region = { ox: a.x, oz: a.z, R, th, half };
     hits.forEach((_, i) => {
       const p = a.pulses[i];
       if (p === undefined) return;
       const rp = c.t - p;
-      if (rp < 0 || rp >= 5) return;
-      const k = 1 - ramp(rp, 2, 5), r = lerp(D.rStart, R, ramp(rp, 0, 2)), y = D.y1[i];
-      this.band(c, a.x, a.z, th - half, th + half, r, D.w[i], y, DES.plateA, k, c.o.reduced ? 0 : DES.bandScroll * rp);
-      this.core(c, a.x, a.z, th - half, th + half, r, D.core[i], y, DES.coreA * k);
-      if (!c.o.low) { const hr = Math.max(0, r - D.halo[i] / 2); this.emit(c, 'glow', 'L', DES.haloA * k, { s: 'glow', x: a.x + Math.cos(th) * hr, y, z: a.z + Math.sin(th) * hr, w: D.halo[i], h: D.halo[i] }, { halo: true }); }
+      if (rp >= 0 && rp < 6) {
+        this.band(c, a.x, a.z, th - half, th + half, lerp(D.r0, R, ramp(rp, 0, 2)), D.w[i], D.y[i], 1 - ramp(rp, 2, 6), DES.uv * rp);
+        const grow = ramp(rp, 0, 2), fk = 1 - ramp(rp, 2, 6);
+        if (i < 2) { const P = D.pillars3; P.d.forEach((d, j) => { const an = th + P.ang[j] * D2R; this.pillar(c, a.x + Math.cos(an) * d, a.z + Math.sin(an) * d, 0, P.h[i] * grow, P.w, fk); }); }
+        else { const P = D.pillars5; P.ang.forEach((g, j) => { const an = th + g * D2R; this.pillar(c, a.x + Math.cos(an) * P.d, a.z + Math.sin(an) * P.d, 0, P.h[j] * grow, P.w, fk); }); }
+      }
+      if (i === 2 && rp >= 0 && rp < D.rays.life) { const r = D.rays; this.rays(c, a.x + Math.cos(th) * r.at, a.z + Math.sin(th) * r.at, r.n, r.len, r.w, r.y, r.a * (1 - ramp(rp, 0, r.life)), ramp(rp, 0, r.life), region); }
+      this.chips(c, a.x + Math.cos(th) * 1.8, a.z + Math.sin(th) * 1.8, rp, D.debris[i], region, p, i * 11);
     });
-    hits.forEach((_, i) => { const p = a.pulses[i]; if (p !== undefined) this.chips(c, a.x + Math.cos(th) * D.front, a.z + Math.sin(th) * D.front, c.t - p, D.debris[i], 0, { ox: a.x, oz: a.z, R, th, half }); });
   }
 }
 
-/** world-space masks of DES-026 §4 (done here instead of in screen space): alpha after the enemy-warning mask and the near-centre cap */
+/** per-piece masks (team B lean mode: per piece / segment instead of DES-028's per-fragment screen mask): alpha after the
+ *  enemy-warning mask and the near-centre cap round the player / a target (<= 0.12, halos 0, hit flashes <= 0.45) */
 export function maskAlpha(alpha: number, x: number, z: number, p: { flash?: boolean; halo?: boolean }, inTele: (x: number, z: number) => boolean, centres: readonly (readonly [number, number])[]): number {
   if (inTele(x, z)) return 0;
   let a = alpha;
@@ -414,11 +459,11 @@ class TexBatch {
     this.geo.setAttribute('color', new BufferAttribute(this.col, 4).setUsage(DynamicDrawUsage));
     this.geo.setIndex(new BufferAttribute(idx, 1));
     this.geo.setDrawRange(0, 0);
-    this.mesh = new Mesh(this.geo, new MeshBasicMaterial({ map, vertexColors: true, transparent: true, blending: additive ? AdditiveBlending : NormalBlending, depthTest: true, depthWrite: false, side: DoubleSide, fog: false, forceSinglePass: true }));
+    this.mesh = new Mesh(this.geo, new MeshBasicMaterial({ map, vertexColors: true, transparent: true, blending: additive ? AdditiveBlending : NormalBlending, depthTest: true, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false, forceSinglePass: true }));
     this.mesh.name = `mage-grand-${name}`; this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; scene.add(this.mesh);
   }
   begin() { this.n = 0; }
-  /** start a quad: false when the pool is full; then four vert() calls */
+  /** start a quad: false when the pool is full; then four vert() calls (an optional 6th argument sets that corner's own alpha) */
   quad(r: number, g: number, b: number, a: number): boolean {
     if (this.n >= this.cap) return false;
     this.o = 0;
@@ -427,9 +472,10 @@ class TexBatch {
     this.n++;
     return true;
   }
-  vert(x: number, y: number, z: number, u: number, v: number) {
+  vert(x: number, y: number, z: number, u: number, v: number, a?: number) {
     const i = (this.n - 1) * 4 + this.o++;
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
+    if (a !== undefined) this.col[i * 4 + 3] = a;
   }
   end() {
     this.geo.setDrawRange(0, this.n * 6);
@@ -440,100 +486,51 @@ class TexBatch {
   dispose() { this.geo.dispose(); (this.mesh.material as MeshBasicMaterial).dispose(); this.mesh.removeFromParent(); }
 }
 
-const RGB: Record<Hue, [number, number, number]> = (() => { const f = (h: number): [number, number, number] => { const c = new Color(h); return [c.r, c.g, c.b]; }; return { V: f(HUE_HEX.V), L: f(HUE_HEX.L), W: f(HUE_HEX.W) }; })();
-
-/** Stage gain (team B after the first in-game shots, 2026-12-03: at DES-026's alphas the effect could hardly be seen on the bright
- *  meadow from the high camera; for team A's review). Applied when drawing only: the plan keeps DES-026's numbers. Alphas are
- *  multiplied (and clamped to 1), widths grow inward so no edge passes the sim's range, and a dark violet pool (the V hue darkened,
- *  normal blending) lies under each effect so the additive light has something to shine against. ?magegain=1 on the page = DES-026 as written */
-export const STAGE = { alpha: 2.8, ground: 3.2, width: 2.6, glow: 3.4, chip: 2.4, upright: 4, step: 1.5, pool: 0.62, poolDark: 0.14, poolSize: 2.7, seal: 0.85, sealTurn: 0.012 };
-
-/** the seal: a filled circle of rings, ticks and six copies of the mage's step pattern, drawn by code (white on clear), laid on the
- *  ground under the two all-round effects (the spin and the storm field) and turned slowly. Team B stage layer, for team A's review */
-function makeSealTexture(): CanvasTexture {
-  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d')!, m = S / 2;
-  const fill = g.createRadialGradient(m, m, 0, m, m, m);
-  fill.addColorStop(0, 'rgba(255,255,255,0.30)'); fill.addColorStop(0.55, 'rgba(255,255,255,0.12)'); fill.addColorStop(0.92, 'rgba(255,255,255,0.20)'); fill.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = fill; g.beginPath(); g.arc(m, m, m - 2, 0, TAU); g.fill();
-  g.strokeStyle = '#ffffff'; g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const [r, w] of [[0.94, 9], [0.86, 3], [0.6, 5], [0.3, 3]] as const) { g.lineWidth = w; g.beginPath(); g.arc(m, m, m * r, 0, TAU); g.stroke(); }
-  g.lineWidth = 4;
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, r0 = m * (i % 2 ? 0.88 : 0.62), r1 = m * 0.93; g.beginPath(); g.moveTo(m + Math.cos(a) * r0, m + Math.sin(a) * r0); g.lineTo(m + Math.cos(a) * r1, m + Math.sin(a) * r1); g.stroke(); }
-  const lines = getMageGrandStepPolylines();
-  for (let i = 0; i < 6; i++) { // the step pattern (256 px art) at 0.42 scale, six times round the middle ring
-    g.save(); g.translate(m, m); g.rotate((i / 6) * TAU); g.translate(m * 0.45, 0); g.rotate(Math.PI / 2); g.scale(0.42, 0.42); g.translate(-112, -128); g.lineWidth = 16;
-    for (const p of lines) { g.beginPath(); g.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]); g.stroke(); }
-    g.restore();
-  }
-  const t = new CanvasTexture(c); t.name = 'fx_mage_seal_v01'; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false; t.colorSpace = NoColorSpace;
-  return t;
-}
+const RGB: Record<Hue, [number, number, number]> = (() => { const f = (h: number): [number, number, number] => { const c = new Color(h); return [c.r, c.g, c.b]; }; return { V: f(HUE_HEX.V), L: f(HUE_HEX.L), W: f(HUE_HEX.W), D: f(HUE_HEX.D) }; })();
 
 export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex): SeyrinHero {
   const plan = new MageGrandPlan();
   const scene = view.scene;
-  const batches = {
-    ground: new TexBatch(scene, 'ground', tex.step, false, 5, 160),
-    band: new TexBatch(scene, 'band', tex.band, true, 6, 900),
-    step: new TexBatch(scene, 'step', tex.step, true, 6, 120),
-    glow: new TexBatch(scene, 'glow', tex.glow, true, 6, 80),
-    chip: new TexBatch(scene, 'chip', tex.chip, true, 6, 200),
+  const batches: Record<Layer, TexBatch> = {
+    dark: new TexBatch(scene, 'dark', tex.glow, false, 4, 240),
+    seal: new TexBatch(scene, 'seal', tex.band, false, 5, 600),
+    sealStep: new TexBatch(scene, 'sealStep', tex.step, false, 5, 60),
+    band: new TexBatch(scene, 'band', tex.band, true, 6, 1600),
+    pillar: new TexBatch(scene, 'pillar', tex.pillar, true, 6, 120),
+    glow: new TexBatch(scene, 'glow', tex.glow, true, 6, 60),
+    chip: new TexBatch(scene, 'chip', tex.chip, true, 6, 120),
+    flash: new TexBatch(scene, 'flash', tex.glow, true, 7, 24),
   };
-  const pool = new TexBatch(scene, 'pool', tex.glow, false, 4, 12), sealTex = makeSealTexture(), seal = new TexBatch(scene, 'seal', sealTex, true, 5, 12);
-  const all = [pool, seal, ...Object.values(batches)];
-  const raw = typeof location !== 'undefined' && new URLSearchParams(location.search).get('magegain') === '1';
-  const G = raw ? { alpha: 1, ground: 1, width: 1, glow: 1, chip: 1, upright: 1, step: 1, pool: 0, poolDark: 0, poolSize: 0, seal: 0, sealTurn: 0 } : STAGE;
+  const all = Object.values(batches);
   const pieces: Piece[] = [];
   const reducedQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let world: World | null = null, t = 0;
-  const tipV = new Vector3();
-  let camR = new Vector3(1, 0, 0), camU = new Vector3(0, 1, 0);
+  const camR = { x: 1, y: 0, z: 0 }, camU = { x: 0, y: 1, z: 0 };
+  const discs: { x: number; z: number; R: number; a: number }[] = [];
 
   const isMage = () => inner.look?.() === 'mage';
 
   function drawPieces(w: World, o: PlanOpts) {
     const cm = view.camera.matrixWorld.elements;
-    camR.set(cm[0], cm[1], cm[2]).normalize(); camU.set(cm[4], cm[5], cm[6]).normalize();
-    const hr = Math.hypot(camR.x, camR.z) || 1, rx = camR.x / hr, rz = camR.z / hr; // horizontal right, for upright strips
+    let l = Math.hypot(cm[0], cm[1], cm[2]) || 1; camR.x = cm[0] / l; camR.y = cm[1] / l; camR.z = cm[2] / l;
+    l = Math.hypot(cm[4], cm[5], cm[6]) || 1; camU.x = cm[4] / l; camU.y = cm[5] / l; camU.z = cm[6] / l;
+    const hr = Math.hypot(camR.x, camR.z) || 1, rx = camR.x / hr, rz = camR.z / hr; // horizontal right, for the upright pillars
     const centres: [number, number][] = [[w.player.x, w.player.z]];
     for (const f of plan.recentTargets(t)) { const a = w.actors.find((e) => e.id === f.target); centres.push(a ? [a.x, a.z] : [f.x, f.z]); }
     const tele = w.tele;
     const inTele = (x: number, z: number) => { for (let i = 0; i < tele.length; i++) if (w.insideTele(tele[i], x, z, 0.15)) return true; return false; };
-    const shade = (p: Piece, x: number, z: number) => Math.min(1, maskAlpha(p.alpha, x, z, p, inTele, centres) * (p.layer === 'ground' ? G.ground : G.alpha));
-    // the dark pool: one soft disc per effect on screen, as wide as its widest arc, as strong as its strongest piece
-    if (G.pool > 0) {
-      const pools = new Map<string, { x: number; z: number; r: number; a: number }>();
-      for (const p of pieces) {
-        if (p.flash || p.debris) continue;
-        let q = pools.get(p.tag);
-        if (p.shape.s === 'arc') { if (!q) pools.set(p.tag, q = { x: p.shape.x, z: p.shape.z, r: 0, a: 0 }); if (p.shape.r > q.r) { q.r = p.shape.r; q.x = p.shape.x; q.z = p.shape.z; } }
-        if (q) q.a = Math.max(q.a, Math.min(1, p.alpha * 3));
-      }
-      const v = RGB.V, d = G.poolDark;
-      for (const q of pools.values()) {
-        const h = (q.r * G.poolSize) / 2, al = q.a * G.pool; // the enemy rings draw over this (renderOrder 10, no depth test)
-        if (al <= 0.003 || q.r <= 0 || !pool.quad(v[0] * d, v[1] * d, v[2] * d, al)) continue;
-        pool.vert(q.x - h, 0.03, q.z - h, 0, 0); pool.vert(q.x + h, 0.03, q.z - h, 1, 0); pool.vert(q.x + h, 0.03, q.z + h, 1, 1); pool.vert(q.x - h, 0.03, q.z + h, 0, 1);
-      }
-      for (const [tag, q] of pools) { // the seal, violet under lumen, only where the hit area is a full circle
-        if ((tag !== 'spin' && tag !== 'storm') || q.r <= 0) continue;
-        const turn = o.reduced ? 0 : t * G.sealTurn * (tag === 'spin' ? 6 : 1);
-        for (const [hue, k, dir] of [['V', 1, 1], ['L', 0.82, -1]] as const) {
-          const al = Math.min(1, q.a * G.seal * (hue === 'V' ? 1 : 0.7)), r = q.r * k, cs = Math.cos(turn * dir) * r, sn = Math.sin(turn * dir) * r, col = RGB[hue];
-          if (al <= 0.003 || !seal.quad(col[0], col[1], col[2], al)) continue;
-          seal.vert(q.x - cs + sn, 0.05, q.z - sn - cs, 0, 0); seal.vert(q.x + cs + sn, 0.05, q.z + sn - cs, 1, 0); seal.vert(q.x + cs - sn, 0.05, q.z + sn + cs, 1, 1); seal.vert(q.x - cs - sn, 0.05, q.z - sn + cs, 0, 1);
-        }
-      }
-    }
-    const segsPer = o.low ? 12 : 24, step = TAU / segsPer;
-    const sockets = inner.blade?.();
+    const shade = (p: Piece, x: number, z: number, flags: { halo?: boolean; flash?: boolean } = p) => Math.min(1, maskAlpha(p.alpha, x, z, flags, inTele, centres));
+    const step = TAU / (o.low ? DES.segs.low : DES.segs.medium);
+    // D: overlapping dark grounds keep the strongest one (max, not a sum): a weaker disc whose centre lies in a stronger one is skipped
+    discs.length = 0;
+    for (const p of pieces) if (p.shape.s === 'disc') discs.push({ x: p.shape.x, z: p.shape.z, R: p.shape.R, a: p.alpha });
+    discs.sort((p, q) => q.a - p.a);
 
     for (const p of pieces) {
       const B = batches[p.layer], col = RGB[p.hue], s = p.shape;
       switch (s.s) {
         case 'arc': {
-          const n = Math.max(1, Math.ceil((s.a1 - s.a0) / step - 1e-6)), da = (s.a1 - s.a0) / n, ro = s.r, ri = Math.max(0, s.r - s.w * G.width), rm = (ro + ri) / 2;
+          const n = Math.max(1, Math.ceil((s.a1 - s.a0) / step - 1e-6)), da = (s.a1 - s.a0) / n, ro = s.r, ri = Math.max(0, s.r - s.w), rm = (ro + ri) / 2;
           let u0 = s.scroll;
           for (let i = 0; i < n; i++) {
             const as = s.a0 + i * da, ae = as + da, am = as + da / 2, u1 = u0 + da * rm;
@@ -546,8 +543,26 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           }
           break;
         }
+        case 'disc': {
+          const me = discs.find((d) => d.x === s.x && d.z === s.z && d.R === s.R && d.a === p.alpha);
+          if (discs.some((d) => d !== me && d.a > p.alpha + 1e-6 && Math.hypot(d.x - s.x, d.z - s.z) < d.R)) break;
+          const n = Math.max(1, Math.ceil((s.a1 - s.a0) / step - 1e-6)), da = (s.a1 - s.a0) / n, r7 = 0.7 * s.R;
+          for (let i = 0; i < n; i++) { // per segment: centre -> 0.7R at full alpha, 0.7R -> R fading to 0 (UV at the glow's opaque middle)
+            const as = s.a0 + i * da, ae = as + da, am = as + da / 2;
+            const al = shade(p, s.x + Math.cos(am) * s.R * 0.6, s.z + Math.sin(am) * s.R * 0.6);
+            if (al <= 0.003) continue;
+            const cs = Math.cos(as), ss = Math.sin(as), ce = Math.cos(ae), se = Math.sin(ae);
+            if (B.quad(col[0], col[1], col[2], al)) {
+              B.vert(s.x, s.y, s.z, 0.5, 0.5); B.vert(s.x + cs * r7, s.y, s.z + ss * r7, 0.5, 0.5); B.vert(s.x + ce * r7, s.y, s.z + se * r7, 0.5, 0.5); B.vert(s.x, s.y, s.z, 0.5, 0.5);
+            }
+            if (B.quad(col[0], col[1], col[2], al)) {
+              B.vert(s.x + cs * r7, s.y, s.z + ss * r7, 0.5, 0.5); B.vert(s.x + cs * s.R, s.y, s.z + ss * s.R, 0.5, 0.5, 0); B.vert(s.x + ce * s.R, s.y, s.z + se * s.R, 0.5, 0.5, 0); B.vert(s.x + ce * r7, s.y, s.z + se * r7, 0.5, 0.5);
+            }
+          }
+          break;
+        }
         case 'steps': {
-          const h = (s.size * G.step) / 2;
+          const h = s.size / 2;
           for (const a of s.angles) {
             const cx = s.x + Math.cos(a) * s.rho, cz = s.z + Math.sin(a) * s.rho, al = shade(p, cx, cz);
             if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) continue;
@@ -556,27 +571,28 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           }
           break;
         }
-        case 'tip': {
-          if (!sockets) break;
-          sockets[1].getWorldPosition(tipV);
-          const al = shade(p, tipV.x, tipV.z), h = (s.size * G.glow) / 2, c = Math.cos(s.rot) * h, sn = Math.sin(s.rot) * h;
-          if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
-          const ax = camR.x * c + camU.x * sn, ay = camR.y * c + camU.y * sn, az = camR.z * c + camU.z * sn, bx = -camR.x * sn + camU.x * c, by = -camR.y * sn + camU.y * c, bz = -camR.z * sn + camU.z * c;
-          B.vert(tipV.x - ax - bx, tipV.y - ay - by, tipV.z - az - bz, 0, 0); B.vert(tipV.x + ax - bx, tipV.y + ay - by, tipV.z + az - bz, 1, 0);
-          B.vert(tipV.x + ax + bx, tipV.y + ay + by, tipV.z + az + bz, 1, 1); B.vert(tipV.x - ax + bx, tipV.y - ay + by, tipV.z - az + bz, 0, 1);
-          break;
-        }
         case 'glow': {
-          const al = shade(p, s.x, s.z), hw = (s.w * G.glow) / 2, hh = (s.h * G.glow) / 2;
+          const al = shade(p, s.x, s.z), hw = s.w / 2, hh = s.h / 2;
           if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
           B.vert(s.x - camR.x * hw - camU.x * hh, s.y - camR.y * hw - camU.y * hh, s.z - camR.z * hw - camU.z * hh, 0, 0); B.vert(s.x + camR.x * hw - camU.x * hh, s.y + camR.y * hw - camU.y * hh, s.z + camR.z * hw - camU.z * hh, 1, 0);
           B.vert(s.x + camR.x * hw + camU.x * hh, s.y + camR.y * hw + camU.y * hh, s.z + camR.z * hw + camU.z * hh, 1, 1); B.vert(s.x - camR.x * hw + camU.x * hh, s.y - camR.y * hw + camU.y * hh, s.z - camR.z * hw + camU.z * hh, 0, 1);
           break;
         }
+        case 'spot': {
+          const al = shade(p, s.x, s.z), h = s.size / 2;
+          if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
+          B.vert(s.x - h, s.y, s.z - h, 0, 0); B.vert(s.x + h, s.y, s.z - h, 1, 0); B.vert(s.x + h, s.y, s.z + h, 1, 1); B.vert(s.x - h, s.y, s.z + h, 0, 1);
+          break;
+        }
         case 'upright': {
-          const al = shade(p, s.x, s.z), hw = (s.w * G.upright) / 2;
+          const al = shade(p, s.x, s.z), hw = s.w / 2;
           if (al <= 0.003 || s.y1 - s.y0 < 0.01 || !B.quad(col[0], col[1], col[2], al)) break;
-          B.vert(s.x - rx * hw, s.y0, s.z - rz * hw, 0, 0); B.vert(s.x + rx * hw, s.y0, s.z + rz * hw, 1, 0); B.vert(s.x + rx * hw, s.y1, s.z + rz * hw, 1, 1); B.vert(s.x - rx * hw, s.y1, s.z - rz * hw, 0, 1);
+          if (p.layer === 'pillar') { // pillar texture: u across, v up
+            B.vert(s.x - rx * hw, s.y0, s.z - rz * hw, 0, 0); B.vert(s.x + rx * hw, s.y0, s.z + rz * hw, 1, 0); B.vert(s.x + rx * hw, s.y1, s.z + rz * hw, 1, 1); B.vert(s.x - rx * hw, s.y1, s.z - rz * hw, 0, 1);
+          } else { // the white core on the band texture turned upright: its gradient (v) runs across, u up
+            const uS = s.y1 - s.y0; // the band texture repeats once a metre up the core
+            B.vert(s.x - rx * hw, s.y0, s.z - rz * hw, 0, 0); B.vert(s.x + rx * hw, s.y0, s.z + rz * hw, 0, 1); B.vert(s.x + rx * hw, s.y1, s.z + rz * hw, uS, 1); B.vert(s.x - rx * hw, s.y1, s.z - rz * hw, uS, 0);
+          }
           break;
         }
         case 'plate': {
@@ -585,8 +601,16 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           B.vert(s.x - dx, s.y0, s.z - dz, s.scroll, 1); B.vert(s.x + dx, s.y0, s.z + dz, s.scroll + s.w, 1); B.vert(s.x + dx, s.y1, s.z + dz, s.scroll + s.w, 0); B.vert(s.x - dx, s.y1, s.z - dz, s.scroll, 0);
           break;
         }
+        case 'ray': {
+          const cx = Math.cos(s.ang), sz = Math.sin(s.ang), nx = -sz * s.w / 2, nz = cx * s.w / 2, rm = (s.r0 + s.r1) / 2;
+          const al = shade(p, s.x + cx * rm, s.z + sz * rm);
+          if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
+          const x0 = s.x + cx * s.r0, z0 = s.z + sz * s.r0, x1 = s.x + cx * s.r1, z1 = s.z + sz * s.r1;
+          B.vert(x0 - nx, s.y, z0 - nz, 0, 0); B.vert(x0 + nx, s.y, z0 + nz, 0, 1); B.vert(x1 + nx, s.y, z1 + nz, 1, 1); B.vert(x1 - nx, s.y, z1 - nz, 1, 0);
+          break;
+        }
         case 'chip': {
-          const al = shade(p, s.x, s.z), c = Math.cos(s.rot), sn = Math.sin(s.rot), hw = (s.w * G.chip) / 2, hh = (s.h * G.chip) / 2;
+          const al = shade(p, s.x, s.z), c = Math.cos(s.rot), sn = Math.sin(s.rot), hw = s.w / 2, hh = s.h / 2;
           if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
           // local x = right*c + up*sn, local y = -right*sn + up*c
           const xx = camR.x * c + camU.x * sn, xy = camR.y * c + camU.y * sn, xz = camR.z * c + camU.z * sn, yx = -camR.x * sn + camU.x * c, yy = -camR.y * sn + camU.y * c, yz = -camR.z * sn + camU.z * c;
@@ -597,7 +621,6 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
       }
     }
   }
-
   const before = scene.onBeforeRender;
   scene.onBeforeRender = (...args) => {
     before.apply(scene, args);
@@ -612,7 +635,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     for (const b of all) { b.end(); if (b.n > 0) calls++; quads += b.n; }
     lastStats = { calls, tris: quads * 2, pieces: pieces.length };
   };
-  addEventListener('pagehide', () => { for (const b of all) b.dispose(); sealTex.dispose(); });
+  addEventListener('pagehide', () => { for (const b of all) b.dispose(); tex.dispose(); });
   (window as unknown as Record<string, unknown>).__mageFx = {
     snapshot: () => ({ ...lastStats, mage: isMage(), t, batches: Object.fromEntries(Object.entries(batches).map(([k, b]) => [k, b.n])), tier: view.q.tier, reduced: !!reducedQ?.matches }),
   };
