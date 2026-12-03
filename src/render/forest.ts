@@ -10,7 +10,7 @@
 // `?forest=0` = the picture before. Values below are team B's picks (ADR-020 item 3), for team A to review afterwards.
 import {
   Group, InstancedMesh, Matrix4, Quaternion, Euler, Vector3, Color, Box3, type BufferGeometry, type Material, Mesh, type Object3D, DoubleSide,
-  MeshLambertMaterial, PlaneGeometry, BufferGeometry as BG, BufferAttribute, ShaderMaterial, AdditiveBlending, Points,
+  MeshLambertMaterial, PlaneGeometry, SRGBColorSpace, BufferGeometry as BG, BufferAttribute, ShaderMaterial, AdditiveBlending, Points,
 } from 'three';
 import { loadAsset } from './models.ts';
 import { prng, type Caster } from './envArt.ts';
@@ -50,10 +50,12 @@ const FILES: Record<string, string> = {
   fl_pink: 'env_flower_pink_clump_v01.glb', fl_purple: 'env_flower_purple_clump_v01.glb', fl_blue: 'env_flower_blue_clump_v01.glb',
   grass_t: 'env_grass_tuft_large_v01.glb', grass_s: 'env_grass_tuft_small_v01.glb', fern_a: 'env_grass_leafy_a_v01.glb', fern_b: 'env_grass_leafy_b_v01.glb',
   rock_t: 'env_rock_tall_v01.glb', bridge: 'env_bridge_wood_v01.glb',
+  p_tent: 'prop_tent_open_v01.glb', p_tent_s: 'prop_tent_small_v01.glb', p_fence: 'prop_fence_simple_v01.glb', p_sign: 'prop_sign_v01.glb', p_logs: 'prop_log_stack_v01.glb',
+  p_pot: 'prop_pot_large_v01.glb', p_stump: 'prop_stump_round_v01.glb', p_bed: 'prop_bedroll_v01.glb', p_ring: 'prop_campfire_stones_v01.glb',
   log_l: 'env_log_large_v01.glb', mush_g: 'env_mushroom_group_v01.glb', mush_t: 'env_mushroom_tall_v01.glb', stones: 'env_path_stones_v01.glb',
   rock_a: 'env_rock_a_v01.glb', rock_b: 'env_rock_b_v01.glb', rock_c: 'env_rock_c_v01.glb', rock_k: 'env_rock_cluster_v01.glb',
 };
-type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine' | 'wood' | 'mush' | 'plain';
+type Look = 'leaf' | 'bark' | 'rock' | 'small' | 'white' | 'pine' | 'wood' | 'mush' | 'plain' | 'prop';
 interface Part { geometry: BufferGeometry; material: Material; matrix: Matrix4; look: Look }
 export interface ForestSet { parts: Map<string, Part[]>; dims: Map<string, { h: number; r: number; lx: number; lz: number }> }
 
@@ -62,6 +64,7 @@ const lookOf = (kind: string, mat: Material): Look => {
   if (kind === 'bridge' || kind.startsWith('log')) return 'wood';
   if (kind.startsWith('mush')) return 'mush';
   if (kind === 'stones') return 'plain';
+  if (kind.startsWith('p_')) return 'prop';
   if (kind.startsWith('fl_') || kind.startsWith('grass') || kind.startsWith('fern')) return 'small';
   const n = mat.name ?? '';
   if (/bark/i.test(n)) return 'bark';
@@ -285,6 +288,14 @@ export function buildForest(o: {
       items.push({ k: 'log_l', x: lx, z: lz, s: 1.9 / (2 * ld.r), rot: lr });
       add('mush_g', lx + 0.9, lz + 0.5, 0.36); add('mush_t', lx - 0.7, lz - 0.6, 0.5); add('mush_g', lx - 0.2, lz + 0.9, 0.28);
     }
+    // camp (owner 2026-12-03): the kit's tent / fences / signpost give way to these on the same spots (their collision props are unchanged);
+    // the campfire and the lantern posts stay (flame + light). Sizes are heights in metres, except fences (length).
+    const prop = (k: string, x: number, z: number, h: number, rot: number) => items.push({ k, x, z, s: h / H(k), rot });
+    prop('p_tent', -3.6, -1.2, 2.0, 0.4); prop('p_tent_s', -7.9, 3.0, 1.9, 1.1);
+    for (const [fx, fz, fr] of [[-4.5, 3.5, 0.3], [4.8, 3.2, -0.4]]) items.push({ k: 'p_fence', x: fx, z: fz, s: 2.3 / set.dims.get('p_fence')!.lx, rot: fr });
+    prop('p_sign', 2.6, -4.2, 1.45, -0.5); prop('p_logs', -5.5, -2.5, 0.8, 0.9); prop('p_pot', 0.5, 0.45, 0.42, 0.3); prop('p_bed', -1.9, 0.9, 0.16, 1.2);
+    for (const [sx0, sz0] of [[0.35, 1.9], [2.75, 2.1], [2.7, 0.1]]) prop('p_stump', sx0, sz0, 0.42, rnd() * 6.283);
+    items.push({ k: 'p_ring', x: 1.6, z: 1.2, s: 1.5 / set.dims.get('p_ring')!.lx, rot: 0.2 });
     const span = 2 * hw + 1.7; // lintel: a tall rock laid on its side (its +y runs toward -x)
     items.push({ k: 'rock_t', x: ax, z: az, s: 1, rot: 0, m: new Matrix4().compose(new Vector3(ax + span / 2, 3.2, az), new Quaternion().setFromEuler(new Euler(0, 0, Math.PI / 2)), new Vector3(ps * 0.62, span / rd.h, ps * 0.7)) });
   }
@@ -307,7 +318,7 @@ export function buildForest(o: {
       const im = new InstancedMesh(part.geometry, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, M.multiplyMatrices(m, part.matrix)));
       mats.forEach((_, i) => im.setColorAt(i, tint(part.look, i + k.length * 31, C, k.startsWith("fl_"))));
-      im.castShadow = !!kind; im.receiveShadow = true; im.name = `forest_${k}`;
+      im.castShadow = !!kind || k.startsWith('p_tent') || k === 'p_logs' || k === 'p_fence' || k === 'p_sign'; im.receiveShadow = true; im.name = `forest_${k}`;
       im.computeBoundingSphere();
       group.add(im);
     }
@@ -423,6 +434,11 @@ const V3 = (v: readonly number[]) => ({ value: new Vector3(v[0], v[1], v[2]) });
 function patchLook(m: Material, look: Look, uT: { value: number }): Material {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   if (look === 'wood') (m as MeshLambertMaterial).color.setRGB(0.4, 0.27, 0.17); // one weathered brown for the kit's orange / tan planks (orange stays reserved)
+  if (look === 'prop') { // the kit's red canvas and orange wood -> cream canvas, teal trim, weathered browns (red / orange stay reserved)
+    const P: Record<string, [number, number, number]> = { colorRed: [0.87, 0.81, 0.66], colorRedDark: [0.17, 0.6, 0.55], wood: [0.5, 0.34, 0.22], woodDark: [0.36, 0.24, 0.15], woodBark: [0.4, 0.28, 0.18],
+      woodBarkDark: [0.33, 0.22, 0.15], woodInner: [0.8, 0.67, 0.5], woodBirch: [0.86, 0.81, 0.7], leafsDark: [0.17, 0.6, 0.55], stone: [0.5, 0.55, 0.6] };
+    const c = P[m.name]; if (c) (m as MeshLambertMaterial).color.setRGB(c[0], c[1], c[2], SRGBColorSpace);
+  }
   if (look === 'mush') { const c = (m as MeshLambertMaterial).color; if (c.r > c.g * 1.3) c.set(0xa78bfa); } // red caps -> the palette violet (red stays reserved)
   if (look === 'pine') (m as MeshLambertMaterial).color.setRGB(0.62, 0.95, 0.6); // the USN pines are yellow-olive: pull them toward the meadow green
   const sway = look === 'leaf' || look === 'pine' ? [0.018, 1.2] : look === 'small' || look === 'white' ? [0.07, 0.05] : null;

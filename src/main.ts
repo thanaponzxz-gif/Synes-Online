@@ -151,7 +151,7 @@ const qaLog: { t: number; e: string }[] = [];
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
     if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=1 = the DES-002 buttons, for before/after
     { // owner 2026-12-01: pick the character on the title card (Seyrin or a KayKit CC0 adventurer; ?player= presets it) + 2 KayKit
-      // companions (?party=0 = none). The wrappers below hold one slot; the picker swaps the body inside it before the first round.
+      // companions (off since 2026-12-03; ?party=2 = on). The wrappers below hold one slot; the picker swaps the body inside it before the first round.
       const kk = await import('./exp/kaykit.ts');
       const bodies = new Map<string, Promise<SeyrinHero | null>>();
       const bodyFor = (id: string): Promise<SeyrinHero | null> => {
@@ -190,7 +190,8 @@ const qaLog: { t: number; e: string }[] = [];
       });
       draw(); showPick(); $('#pick-wrap').classList.remove('hidden');
       seyrin = slot;
-      if (Q.get('party') !== '0') seyrin = kk.withKayKitParty(view, seyrin, () => kk.playerChoice(pickId), Math.max(0, Math.min(3, +(Q.get('party') ?? 2) || 2)));
+      const partyN = Math.max(0, Math.min(3, +(Q.get('party') ?? 0) || 0)); // owner 2026-12-03: no companions by default; ?party=1..3 brings them back
+      if (partyN > 0) seyrin = kk.withKayKitParty(view, seyrin, () => kk.playerChoice(pickId), partyN);
     }
     if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
     if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)

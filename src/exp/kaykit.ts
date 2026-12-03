@@ -5,7 +5,7 @@
 // Team B chose the clip mapping, sizes and companion count in team A's place (ADR-016 scope: a direct owner order); team A
 // reviews it afterwards and the owner approves each asset before it counts as final (CLAUDE.md 5.2).
 //   ?player=knight|barbarian|mage|ranger|rogue|rogue_hooded  the player is drawn with that adventurer (default: Seyrin)
-//   ?party=0  no companions (default: 2 adventurers follow the player)   ?kkmon=0  no skeleton monsters
+//   ?party=2  two adventurers follow the player (default since 2026-12-03: none, owner order)   ?kkmon=0  no skeleton monsters
 import { AdditiveAnimationBlendMode, AnimationAction, AnimationClip, AnimationMixer, AnimationUtils, Box3, Group, LoopRepeat, Object3D, Vector3, type BufferGeometry, type Material, type Mesh, type SkinnedMesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
