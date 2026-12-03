@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>forest_v1 viewer</title>
+<style>
+  html, body { margin: 0; background: #1d2a2a; color: #eef; font: 13px/1.3 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #labels { position: absolute; inset: 0; pointer-events: none; }
+  .lab { position: absolute; padding: 3px 6px; background: rgba(10, 20, 24, .72); border-radius: 4px; white-space: nowrap; }
+  .lab b { color: #5cf2e6; font-weight: 600; }
+  #title { position: absolute; left: 10px; top: 8px; padding: 4px 8px; background: rgba(10, 20, 24, .8); border-radius: 4px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="labels"></div>
+<div id="title"></div>
+<!-- ?mode=sheet (default): one tile per model · ?mode=grove: dense mock forest -->
+<script type="module" src="./main.js"></script>
+</body>
+</html>
