@@ -218,6 +218,7 @@ const qaLog: { t: number; e: string }[] = [];
     if (seyrin && Q.get('magefx') !== '0') { // DES-026: the mage's grand skill effects (only drawn for the mage; ?magefx=0 = the older ones)
       const [g, tx, kf] = await Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')]);
       kf.GRAND_LOOKS.add('mage'); seyrin = g.withMageGrandFx(view, seyrin, tx.createMageGrandTextures());
+      if (Q.get('magesprites') !== '0') seyrin = (await import('./exp/mageSprites.ts')).withMageSprites(view, seyrin); // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
     btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
