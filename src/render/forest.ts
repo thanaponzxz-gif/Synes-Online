@@ -13,6 +13,7 @@ import {
   MeshLambertMaterial, PlaneGeometry, SRGBColorSpace, BufferGeometry as BG, BufferAttribute, ShaderMaterial, AdditiveBlending, Points,
 } from 'three';
 import { loadAsset } from './models.ts';
+import { patchGroundDark } from './groundDark.ts';
 import { prng, type Caster } from './envArt.ts';
 import type { LevelDef, Shape } from '../../shared/data/level.ts';
 
@@ -158,6 +159,8 @@ export function buildForest(o: {
   set: ForestSet; L: LevelDef; field: Sdf; path: Sdf; seed: number; dens: number; low: boolean;
   /** wrap each material (near fade); called once per source material */
   fade: (m: Material) => Material;
+  /** DES-029 par.2: grass + flowers take the dark-ground tint */
+  gdark?: boolean;
 }): ForestBuild {
   const { set, L, field, path } = o, rnd = prng(o.seed * 7477 + 11), zc = FOREST.zCut;
   const items: Item[] = [];
@@ -314,7 +317,7 @@ export function buildForest(o: {
     for (const part of set.parts.get(k)!) {
       const key = part.material.uuid + part.look;
       let mat = matCache.get(key);
-      if (!mat) { mat = patchLook(o.fade(part.material), part.look, uT); matCache.set(key, mat); }
+      if (!mat) { mat = patchLook(o.fade(part.material), part.look, uT); if (o.gdark && (part.look === 'small' || part.look === 'white')) patchGroundDark(mat); matCache.set(key, mat); }
       const im = new InstancedMesh(part.geometry, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, M.multiplyMatrices(m, part.matrix)));
       mats.forEach((_, i) => im.setColorAt(i, tint(part.look, i + k.length * 31, C, k.startsWith("fl_"))));

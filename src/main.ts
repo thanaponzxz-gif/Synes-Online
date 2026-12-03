@@ -1,5 +1,6 @@
 // Synes Online client bootstrap: start screen → run loop → results. Lifecycle: app switch, offline, context loss.
 import './style.css';
+import { loadShakeStrength, saveShakeStrength, type ShakeStrength } from './seyrin/screenShake.ts';
 import { World, type SimEvent } from '../shared/sim/world.ts';
 import { InputLog } from '../shared/sim/input.ts';
 import { TICK } from '../shared/data/tuning.ts';
@@ -373,7 +374,7 @@ async function onVictory() {
 // ------------------------------------------------------------------ menus & lifecycle
 function pause(reason: 'menu' | 'hidden' | 'auto') {
   if (state !== 'playing') return;
-  state = 'paused'; input.releaseAll(); sfx.suspend();
+  state = 'paused'; input.releaseAll(); sfx.suspend(); dispatchEvent(new Event('synes-pause'));
   $(reason === 'menu' ? '#paused' : reason === 'auto' ? '#auto-panel' : '#resume-tap').classList.add('show');
 }
 function resume() {
@@ -382,6 +383,10 @@ function resume() {
 }
 $('#btn-pause').addEventListener('click', () => { sfx.tap(); pause('menu'); });
 $('#btn-resume').addEventListener('click', resume);
+{ // DES-030: shake strength off / light / full, remembered
+  const sel = $('#sel-shake') as HTMLSelectElement; sel.value = loadShakeStrength();
+  sel.addEventListener('change', () => { const v = sel.value as ShakeStrength; saveShakeStrength(v); dispatchEvent(new CustomEvent('synes-shake', { detail: v })); });
+}
 $('#btn-resume2').addEventListener('click', () => { sfx.unlock(); resume(); });
 $('#btn-restart').addEventListener('click', () => { resume(); newRun(); });
 $('#btn-howto').addEventListener('click', () => $('#howto').classList.add('show'));

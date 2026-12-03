@@ -15,7 +15,7 @@ import type { SeyrinHero } from './ninjaHero.ts';
 import { NinjaFxCore, type V3 } from './ninjaFxCore.ts';
 import { lookOf, grandLook } from '../exp/kaykitFx.ts';
 import type { NinjaWorld } from '../../shared/sim/ninjaWorld.ts';
-import { CamImpulse, impulseOf } from './camImpulse.ts';
+import { ScreenShake, shakeOf, SHAKE, loadShakeStrength, type ShakeStrength, type ShakeAsk } from './screenShake.ts';
 import { liveScreenS } from './screenFactor.ts';
 import { ninjaTones, playTones } from './ninjaSfx.ts';
 
@@ -36,7 +36,20 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
   const shownBox = new Box3(), boxOut: [number, number, number, number] = [0, 0, 0, 0];
   let world: World | null = null, t = 0, on = true;
   view.fxOwner = 'ninja'; // DES-007 §8.4.4 / answers F8: this module owns the hit / perfect / dodge feedback and the camera impulse
-  const imp = new CamImpulse(), steps = new Map<number, number>(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // DES-030: one screen shake for every class (replaces the 1-1.5 px impulse); strength from the pause menu, 0 on Low / reduced motion
+  const imp = new ScreenShake(), steps = new Map<number, number>(), dirs = new Map<number, [number, number]>(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const asks: (ShakeAsk | null)[] = [], shakeOut = { x: 0, y: 0 }, dA = { x: 0, y: 0, vis: false }, dB = { x: 0, y: 0, vis: false };
+  let strength: ShakeStrength = loadShakeStrength();
+  const still = () => { imp.reset(); view.impulsePx = 0; view.impulsePy = 0; };
+  addEventListener('synes-shake', (e) => { strength = (e as CustomEvent<ShakeStrength>).detail; still(); });
+  addEventListener('synes-pause', still);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) still(); });
+  /** an action's direction in the screen plane (unit, y down), from where it started */
+  const noteDir = (id: number, x: number, z: number, fx: number, fz: number) => {
+    view.project(x, 0.9, z, dA); view.project(x + fx, 0.9, z + fz, dB);
+    dirs.set(id, [dB.x - dA.x, dB.y - dA.y]); if (dirs.size > 12) dirs.delete(dirs.keys().next().value!);
+  };
+  const shakeCtx = { playerId: -1, bossId: null as number | null, stepOf: (id: number) => steps.get(id) };
   const pt = { x: 0, y: 0, vis: false }, pt2 = { x: 0, y: 0, vis: false };
   /** the screen factor S of DES-008, from the safe area (answers round 2, item 5): one value for the VFX and the camera impulse */
   const S = liveScreenS();
@@ -82,7 +95,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
     buf.end(); noteBuf.end();
   };
   (window as unknown as Record<string, unknown>).__ninjaFx = {
-    snapshot: () => ({ tris: buf.n, noteTris: noteBuf.n, S: S(), visible: buf.mesh.visible, low: core.low, blade: !!hero?.blade?.(), last: core.last, impulsePx: view.impulsePx, reduced: reduced.matches }),
+    snapshot: () => ({ tris: buf.n, noteTris: noteBuf.n, S: S(), visible: buf.mesh.visible, low: core.low, blade: !!hero?.blade?.(), last: core.last, impulsePx: view.impulsePx, impulsePy: view.impulsePy, shake: strength, reduced: reduced.matches }),
     /** QA: draw calls of this very frame with and without the batch */
     calls: () => {
       const r = view.renderer, was = on, n = () => { r.render(view.scene, view.camera); return r.info.render.calls; };
@@ -93,22 +106,26 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
   return {
     blade: () => hero?.blade?.() ?? null,
     look: () => hero?.look?.() ?? null,
-    onRun(w) { world = w; core.reset(); imp.reset(); steps.clear(); view.impulsePx = 0; hero?.onRun(w); },
+    onRun(w) { world = w; core.reset(); still(); steps.clear(); dirs.clear(); hero?.onRun(w); },
     afterStep(w, events: readonly SimEvent[]) {
       hero?.afterStep(w, events);
       const tick = w.tick - 1, nw = w as unknown as NinjaWorld;
       core.tick(tick); core.player(tick, w.player.x, w.player.z, nw.ns.action?.kind === 'dodge'); core.observe(events);
       for (const e of events) {
         if (e.t === 'action-start' && e.kind === 'attack') { steps.set(e.id, e.step); if (steps.size > 8) steps.delete(steps.keys().next().value!); }
-        if (e.t === 'respawn') imp.reset();
-        imp.event(tick, impulseOf(e, w.player.id, (id) => steps.get(id)));
+        if (e.t === 'action-start') noteDir(e.id, e.x, e.z, e.fx, e.fz);
+        if (e.t === 'respawn' || e.t === 'player-down') { still(); asks.length = 0; continue; }
+        asks.push(shakeOf(e, shakeCtx));
       }
+      shakeCtx.playerId = w.player.id; shakeCtx.bossId = w.actors.find((a) => a.kind === 'prismback')?.id ?? null;
+      imp.tick(tick, asks, (id) => (id === undefined ? null : dirs.get(id) ?? null)); asks.length = 0;
       playTones(sfx, ninjaTones(events));
     },
     beforeRender(w, alpha, dt) {
       world = w; t = w.tick - 2 + alpha;
       // Medium only; Low and reduced motion get no camera impulse at all (§8.4.4)
-      view.impulsePx = imp.offset(t, view.q.tier !== 'low' && !reduced.matches) * S();
+      imp.offset(t, view.q.tier !== 'low' && !reduced.matches ? SHAKE.strength[strength] * S() : 0, shakeOut);
+      view.impulsePx = shakeOut.x; view.impulsePy = shakeOut.y;
       hero?.beforeRender(w, alpha, dt);
     },
   };

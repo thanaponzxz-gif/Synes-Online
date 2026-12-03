@@ -13,6 +13,7 @@ import type { Texture, Scene } from 'three';
 import { NINJA } from '../../shared/data/tuning.ts';
 import type { World, SimEvent, NinjaActionKind } from '../../shared/sim/world.ts';
 import type { View } from '../render/view.ts';
+import { groundDark, setGroundDark, type DarkArea } from '../render/groundDark.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 
 export interface MageGrandTex { step: Texture; band: Texture; glow: Texture; chip: Texture; pillar: Texture; dispose(): void }
@@ -512,7 +513,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
   const reducedQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let world: World | null = null, t = 0;
   const camR = { x: 1, y: 0, z: 0 }, camU = { x: 0, y: 1, z: 0 };
-  const discs: { x: number; z: number; R: number; a: number }[] = [];
+  const discs: DarkArea[] = [];
 
   const isMage = () => inner.look?.() === 'mage';
 
@@ -530,8 +531,10 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     const step = TAU / (o.low ? DES.segs.low : DES.segs.medium);
     // D: overlapping dark grounds keep the strongest one (max, not a sum): a weaker disc whose centre lies in a stronger one is skipped
     discs.length = 0;
-    for (const p of pieces) if (p.shape.s === 'disc') discs.push({ x: p.shape.x, z: p.shape.z, R: p.shape.R, a: p.alpha });
+    for (const p of pieces) if (p.shape.s === 'disc') { const s = p.shape, cone = s.a1 - s.a0 < TAU - 1e-3; discs.push({ x: s.x, z: s.z, R: s.R, a: p.alpha, th: cone ? (s.a0 + s.a1) / 2 : undefined, half: cone ? (s.a1 - s.a0) / 2 : undefined }); }
     discs.sort((p, q) => q.a - p.a);
+    const tint = groundDark.patched; // DES-029 par.2: the scene's ground + grass carry the dark, so no plate is drawn
+    if (tint) setGroundDark(discs);
 
     for (const p of pieces) {
       const B = batches[p.layer], c0 = RGB[p.hue], s = p.shape;
@@ -553,6 +556,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           break;
         }
         case 'disc': {
+          if (tint) break;
           const me = discs.find((d) => d.x === s.x && d.z === s.z && d.R === s.R && d.a === p.alpha);
           if (discs.some((d) => d !== me && d.a > p.alpha + 1e-6 && Math.hypot(d.x - s.x, d.z - s.z) < d.R)) break;
           const n = Math.max(1, Math.ceil((s.a1 - s.a0) / step - 1e-6)), da = (s.a1 - s.a0) / n, r7 = 0.7 * s.R;
@@ -641,7 +645,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
       const reduced = !!reducedQ?.matches, o: PlanOpts = { low: view.q.tier === 'low' || reduced, reduced };
       plan.collect(t, o, pieces, world.player);
       drawPieces(world, o);
-    }
+    } else if (groundDark.patched) setGroundDark([]);
     let calls = 0, quads = 0;
     for (const b of all) { b.end(); if (b.n > 0) calls++; quads += b.n; }
     lastStats = { calls, tris: quads * 2, pieces: pieces.length };

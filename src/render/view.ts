@@ -27,6 +27,7 @@ import { makeArenaFloor, makeArenaRuins, type ArenaFloor } from './arena.ts';
 import { makeArenaDeco, glowPillars, type ArenaDeco } from './arenaDeco.ts';
 import { ARENA_ATMOS, BASE_SUN_OFFSET, arenaWeight, makeGlowHalos, makeLightShafts } from './atmosphere.ts';
 import { openingFromQuery, openingTone, openingPathFill, nearGuide, patchGate, patchHeroRim, addOpeningProps } from './opening.ts';
+import { patchGroundDark } from './groundDark.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
 import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS } from './look.ts';
 import { PostChain } from './post.ts';
@@ -373,6 +374,7 @@ export class View {
     const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4; tex.minFilter = LinearMipmapLinearFilter;
     const groundMat = new MeshLambertMaterial({ map: tex });
     if (env && this.q.tier !== 'low' && this.flags.get('envdetail') !== '0') patchGroundDetail(groundMat, [BOUNDS.x1 - BOUNDS.x0, BOUNDS.z1 - BOUNDS.z0]);
+    if (this.q.tier !== 'low' && this.flags.get('gdark') !== '0') patchGroundDark(groundMat); // DES-029 par.2
     const ground = new Mesh(new PlaneGeometry(BOUNDS.x1 - BOUNDS.x0, BOUNDS.z1 - BOUNDS.z0), groundMat);
     ground.rotation.x = -Math.PI / 2; ground.position.set((BOUNDS.x0 + BOUNDS.x1) / 2, 0, (BOUNDS.z0 + BOUNDS.z1) / 2);
     ground.receiveShadow = true; this.env.add(ground);
@@ -525,7 +527,7 @@ export class View {
       this.env.add(im);
     }
     if (fset) {
-      this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
+      this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.forestB.group); this.envProf.forestItems = this.forestB.items;
     }
     if (env && gctx) {
@@ -654,7 +656,9 @@ export class View {
   fxOwner: 'ninja' | null = null;
   /** the owner's camera impulse this frame, CSS px, horizontal; applied to the projection so numbers and warnings use the same camera */
   impulsePx = 0;
-  private impulseShown = 0;
+  /** the same, vertical (DES-030: the shake has a direction in the screen plane; + = picture moves down) */
+  impulsePy = 0;
+  private impulseShown = 0; private impulseShownY = 0;
   /** the height (m) of the top of an actor that another module draws, as shown */
   actorTopM = new Map<number, number>();
   /** CSS px added on every side of a rect that comes from `actorBox` (anti-aliasing: 2 S, DES-010 §11.2 item 3) */
@@ -998,9 +1002,9 @@ export class View {
     this.camPos.copy(this.camBase).sub(this.camTarget).multiplyScalar(1 + this.camPull).add(this.camTarget);
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const s = this.fxOwner ? 0 : this.shake * this.shake * 0.6; // (the owner's impulse replaces the random shake)
-    if (this.impulsePx !== this.impulseShown) {
-      this.impulseShown = this.impulsePx;
-      if (this.impulsePx) this.camera.setViewOffset(window.innerWidth, window.innerHeight, -this.impulsePx, 0, window.innerWidth, window.innerHeight); else this.camera.clearViewOffset();
+    if (this.impulsePx !== this.impulseShown || this.impulsePy !== this.impulseShownY) {
+      this.impulseShown = this.impulsePx; this.impulseShownY = this.impulsePy;
+      if (this.impulsePx || this.impulsePy) this.camera.setViewOffset(window.innerWidth, window.innerHeight, -this.impulsePx, -this.impulsePy, window.innerWidth, window.innerHeight); else this.camera.clearViewOffset();
     }
     // a paused / frozen frame (dt 0) keeps the last shake offset: the shake does not decay then, and re-rolling it made the paused picture tremble
     if (dt > 0 || s === 0) { this.shakeX = (Math.random() - 0.5) * s; this.shakeY = (Math.random() - 0.5) * s; }
