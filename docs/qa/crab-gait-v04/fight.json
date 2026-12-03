@@ -1,0 +1,42 @@
+{
+ "A": {
+  "finished": true,
+  "victory": true,
+  "tick": 1395,
+  "playerHp": 120,
+  "bossHp": 0,
+  "phase": 2,
+  "warnings": 23,
+  "warningDigest": "527f6ce3",
+  "stats": {
+   "damageTaken": 0,
+   "perfect": 0,
+   "deaths": 0,
+   "dodges": 17,
+   "potionsUsed": 0,
+   "hitsLanded": 92
+  },
+  "crab": "8ed6f5e570027f261714e44c332a8e6c07fc4633ec014d4b45fa2b7c3acdaae4",
+  "errors": []
+ },
+ "B": {
+  "finished": true,
+  "victory": true,
+  "tick": 1395,
+  "playerHp": 120,
+  "bossHp": 0,
+  "phase": 2,
+  "warnings": 23,
+  "warningDigest": "527f6ce3",
+  "stats": {
+   "damageTaken": 0,
+   "perfect": 0,
+   "deaths": 0,
+   "dodges": 17,
+   "potionsUsed": 0,
+   "hitsLanded": 92
+  },
+  "crab": "09175f5d47baa14db8e6f8abcb112d7d6cdb66bed7ab6b59da1bbc867193c01b",
+  "errors": []
+ }
+}
