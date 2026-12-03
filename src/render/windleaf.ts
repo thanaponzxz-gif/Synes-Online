@@ -1,22 +1,24 @@
-// "ป่าใบลมผลึก" windleaf forest (ruleset ninja-stage2-1 on the DES-017 layout, opened with `?stage=windleaf`; the owner's stage 3 since
-// 2026-12-04, when the frost lake became stage 2), DES-017 step 3 "ฉากและแสง" (owner 2026-12-04 "ให้ทีมใส่ asset เข้าไปด้วย").
-// Gated by the level id only: the frost lake (same layout, own id) never gets any of this.
+// "ป่าใบลมผลึก" windleaf forest, the owner's stage 3: ruleset `ninja-windleaf-1` on its own layout (shared/data/ninjaWindleaf.ts,
+// ADR-022 "ร่างผังใหม่"), opened with `?stage=windleaf`. DES-017 step 3 "ฉากและแสง" (owner 2026-12-04 "ให้ทีมใส่ asset เข้าไปด้วย").
+// Gated by the level id only (view.ts): no other stage gets any of this.
 // Team B designs in team A's place (ADR-016) under the lean proof mode (ADR-020): every value below is a team B pick, written down for
-// team A's review afterwards (DES-017 §7.2). Render only: the sim never reads any of this and no collision is added or moved
-// (the obstacle trees / rocks keep their sim circles; their picture is a forest_v1 model on the same spot).
-//   - assets: the forest_v1 set already in the repo (CC0, docs/ASSETS.md) incl. 7 pieces stage 1 does not use; crystal shards in the
-//     shape language of the kit crystals (lumen + violet only); nothing downloaded or generated
-//   - taller, cooler woods (mostly tall pines; the set's birches have yellow leaves and are left out) placed from the stage's own shapes; a tree is only as tall as the ground north of it
-//     allows (the camera looks toward -z from behind and above: a crown south of a path would cover it), and any crown / rock that
-//     still lands between the camera and the player is dithered away (the player stays visible, ADR-005)
-//   - two lumen creeks along the creek trail (through the existing ponds) and a brook under a small root bridge after the spring
-//   - crystal clusters on the creek banks, around the crystal hollow and the arena rim; glinting crystal leaves in the crowns
-//   - drifting crystal-leaf particles and soft light shafts (both off on Low)
+// team A's review afterwards (DES-017 §2.1, §7.2). Render only: the sim never reads any of this and no collision is added or moved
+// (the obstacle trees / rocks / crystals keep their sim circles; their picture is drawn on the same spot).
+//   - assets: the forest_v1 set already in the repo (CC0, docs/ASSETS.md) incl. 3 pieces stage 1 does not use; crystal shards in the
+//     shape language of the kit crystals (lumen + violet only); Kenney Particle Pack `star_06` for crystal glints; nothing downloaded
+//   - taller, cooler woods (mostly tall pines; the set's birches have yellow leaves and are left out) placed from the stage's own
+//     shapes; a tree is only as tall as the ground north of it allows (the camera looks toward -z from behind and above: a crown south
+//     of a path would cover it), and any crown / rock / crystal that still lands between the camera and the player is dithered away
+//     (the player stays visible, ADR-005)
+//   - the lumen creek through two pools with a shallow stone ford on the trail, and a brook under the root bridge before the spring
+//   - the crystal ridge between the twin lanes, the crystal-grown stump in the ring grove, crystals on the creek banks, round the
+//     grotto and the arena rim; glinting crystal leaves in the crowns
+//   - drifting crystal-leaf particles, Kenney star glints over the crystals and soft light shafts (all off on Low)
 // Low tier: cheaper models, fewer of everything. Every instanced mesh goes through InstanceCuller (view.ts), like the stage-1 forest.
-// `?forest=0` = the forest's picture before (graybox dressing).
+// `?forest=0` = the graybox picture.
 import {
   Group, InstancedMesh, Matrix4, Quaternion, Euler, Vector3, Color, Box3, Mesh, DoubleSide, MeshLambertMaterial, OctahedronGeometry,
-  BufferGeometry, BufferAttribute, ShaderMaterial, AdditiveBlending, Points, type Material, type Object3D,
+  BufferGeometry, BufferAttribute, ShaderMaterial, AdditiveBlending, Points, type Material, type Object3D, type Texture,
 } from 'three';
 import { loadAsset } from './models.ts';
 import { patchGroundDark } from './groundDark.ts';
@@ -29,22 +31,28 @@ type P2 = [number, number];
 export const WINDLEAF = {
   /** painted trail half width (m) and the side trail to the hollow */
   trailR: 1.45, branchR: 1.05,
-  /** creeks (Catmull-Rom points). East and west run beside the creek trail through the stage's ponds (the water obstacles); the brook
-   *  crosses the boss road after the spring under the root bridge */
+  /** creeks (Catmull-Rom points, half width r). The lumen creek comes down from the north-east hills into pool 1, crosses the trail at
+   *  the ford, runs through pool 2 and away to the south-west (split at the pools: the water obstacles draw the pools); the brook
+   *  crosses the approach under the root bridge, between gate A and the spring */
   creeks: [
-    [[34, -33], [26, -27.5], [19.5, -22], [15, -17.2], [13.4, -15.2]],
-    [[10.9, -7.6], [12, -4.5], [13.6, -0.5], [14.6, 5], [15, 16]],
-    [[-34, -29], [-26, -28.6], [-19, -27.8], [-14, -26.4], [-10.8, -25]],
-    [[-7.6, -17.7], [-8.2, -13.5], [-10.2, -8.5], [-12.8, -3], [-14, 4], [-14.6, 16]],
-    [[-34, -66.5], [-22, -68.2], [-10, -66.8], [2, -67.4], [13, -68.6], [24, -66.6], [34, -68]],
-  ] as P2[][],
-  creekR: 0.75, brookR: 0.6,
-  /** root bridge over the brook: centre, deck length along the road (m), deck width (m) */
-  bridge: [2, -67.4] as P2, bridgeLen: 3.4, bridgeW: 2.7,
-  /** lantern posts (moved off the stage-1 spots, which stand inside stage 2's paths) */
-  lanterns: [[-3.3, -9.6], [9.3, -20.2], [-6.9, -37.4], [10.9, -37.6], [-2.9, -64.6], [6.9, -64.6]] as P2[],
+    { r: 0.75, pts: [[34, -21], [24, -17.6], [16, -15.4], [12.4, -14.4]] },
+    { r: 0.75, pts: [[7.5, -13.2], [4, -12.5], [-2, -11.4], [-6, -10.6], [-10.5, -8.9], [-13.2, -7.4]] },
+    { r: 0.75, pts: [[-16.8, -5.6], [-24, 0], [-30, 7], [-34, 12]] },
+    { r: 0.6, pts: [[-34, -50], [-18, -54], [-4.7, -56.4], [1, -60], [8, -63], [16, -64], [22, -69], [30, -74], [34, -76]] },
+  ] as { r: number; pts: P2[] }[],
+  /** the shallow stone ford where the creek crosses the trail: x, z, radius (the water turns shallow and light around it) */
+  ford: [-6, -10.6, 2.6] as [number, number, number],
+  /** root bridge over the brook on the approach: centre, deck length along the road (m), deck width (m); its heading is the approach's */
+  bridge: [-4.8, -56.3] as P2, bridgeLen: 3.4, bridgeW: 2.7,
+  /** lantern posts by the trail (the stage-1 spots would stand on this stage's paths) */
+  lanterns: [[2.2, -8.6], [-18, -19.2], [-6.4, -41.2], [14.8, -42.5], [-11.2, -59], [-4.2, -63.5]] as P2[],
   /** fallen logs with mushrooms [x, z, rot] */
-  logs: [[-5.2, -12.4, 0.6], [9.6, -24.6, 2.1], [-8.8, -33.5, 1.2], [15.6, -41, 0.3], [-12.5, -55.5, 2.6], [9.5, -60, 1.7]] as [number, number, number][],
+  logs: [[6.8, -7.5, 0.4], [-17.5, -24.5, 1.2], [-12, -34, 2.0], [13.8, -38.5, 0.7], [-6, -46.5, 2.6], [13.5, -57.5, 1.5]] as [number, number, number][],
+  /** the opening's guide crystal (view.ts): by the far end of the ford, where the trail leads (the stage-1 spot is in this creek) */
+  guides: [{ x: -6.2, z: -17.2, s: 1.45, rot: 3.3 }] as { x: number; z: number; s: number; rot: number }[],
+  /** Kenney Particle Pack (ADR-022: the stage's designer picks): `star_06`, a soft four-point star = a crystal's glint; one or two per
+   *  crystal cluster, twinkling now and then (Medium/High). The pack has no leaf sprite, so the drifting leaves stay procedural. */
+  glintSprite: './assets/fx/kenney/fx_kenney_star_06.png', glintsMax: 90,
   /** water (linear rgb multipliers / sRGB): creek deep, shallow, lumen glow */
   water: { deep: 0x0f5a6e, shallow: 0x2fa7b0, glow: 0x5cf2e6 },
   /** crystals (sRGB): the palette lumen and violet only (blossom is kept for small flowers, DES-017 §5) */
@@ -61,11 +69,11 @@ export const WINDLEAF = {
   fleck: 0xe6fff8, shaft: 0xd2fff4,
   /** crystal-leaf particles per tier (Low: off) */
   leaves: { low: 0, medium: 170, high: 240 },
-  /** light shafts [x, z] (Medium/High) */
-  shafts: [[9.5, -37.5], [-13.5, -45], [17, -46.5], [-27, -33.5], [9.5, -12.5], [-6.5, -27.5], [-6, -5]] as P2[],
+  /** light shafts [x, z] at the walkable edges, never over a fight's centre (Medium/High) */
+  shafts: [[-16.8, -16.5], [-13, -31], [-4.5, -45.5], [15.3, -44.5], [26.5, -57.5], [8.5, -5.5], [-13.5, -63]] as P2[],
 } as const;
 
-/** grass clumps (envArt buildGrass `mult`) per tier on stage 2; stage 1's forest uses 3 */
+/** grass clumps (envArt buildGrass `mult`) per tier on this stage; stage 1's forest uses 3 */
 export const WINDLEAF_GRASS = { low: 1.4, medium: 1.8, high: 2.4 } as const;
 
 /** forest_v1 pieces stage 1 does not load (already in the repo and registered, docs/ASSETS.md) */
@@ -73,10 +81,10 @@ const EXTRA: Record<string, string> = {
   pine_b: 'env_pine_tall_b_v01.glb', bush_l: 'env_bush_long_v01.glb',
   fl_teal: 'env_flower_teal_clump_v01.glb',
 };
-/** Add stage 2's extra pieces to the forest set (stage 1 never reads these keys). False when any file is missing. */
+/** Add this stage's extra pieces to the forest set (stage 1 never reads these keys). False when any file is missing. */
 export async function addWindleafPieces(set: ForestSet, base = './assets/models/forest_v1/'): Promise<boolean> {
   const roots = await Promise.all(Object.entries(EXTRA).map(async ([k, f]) => [k, await loadAsset(base + f)] as const));
-  if (roots.some(([, r]) => !r)) { console.warn('[synes] stage-2 forest pieces incomplete'); return false; }
+  if (roots.some(([, r]) => !r)) { console.warn('[synes] windleaf forest pieces incomplete'); return false; }
   const box = new Box3();
   for (const [k, root] of roots) {
     root!.updateMatrixWorld(true);
@@ -95,7 +103,7 @@ export async function addWindleafPieces(set: ForestSet, base = './assets/models/
 
 // ------------------------------------------------------------------ painted paths + creeks (render only)
 type Cap = Extract<Shape, { type: 'capsule' }>;
-const creekCaps = (): Cap[] => WINDLEAF.creeks.flatMap((c, i) => trail(`creek${i}_`, c, i === 4 ? WINDLEAF.brookR : WINDLEAF.creekR, 4) as Cap[]);
+const creekCaps = (): Cap[] => WINDLEAF.creeks.flatMap((c, i) => trail(`creek${i}_`, c.pts, c.r, 4) as Cap[]);
 /** distance to the nearest creek's edge (negative = in the water) */
 export function creekSdf(): (x: number, z: number) => number {
   const caps = creekCaps();
@@ -108,15 +116,28 @@ export function creekSdf(): (x: number, z: number) => number {
     return best;
   };
 }
-/** Stage 2: a narrow winding trail along the creek path instead of the wide sand capsules, a worn spot in the clearing, a side trail
- *  to the hollow; the arena keeps its circle. Paint and decoration placement only: the sim's walkable shapes are not touched. */
+/** The approach (gate A -> root bridge -> spring): its axis start and unit heading (x, z) and yaw (rad) */
+export function approachAxis(L: LevelDef) {
+  const a = L.walkable.find((s) => s.id === 'approach');
+  if (!a || a.type !== 'capsule') return { ax: 0, az: 0, dx: 0, dz: -1, yaw: Math.PI };
+  const l = Math.hypot(a.bx - a.ax, a.bz - a.az) || 1, dx = (a.bx - a.ax) / l, dz = (a.bz - a.az) / l;
+  return { ax: a.ax, az: a.az, dx, dz, yaw: Math.atan2(dx, dz) };
+}
+/** A narrow winding trail instead of the wide graybox capsules: camp -> ford -> glade, one trail down each of the twin lanes, a ring
+ *  round the stump, the exit over the bridge to the arena, a side trail to the grotto; the arena keeps its circle. Paint and decoration
+ *  placement only: the sim's walkable shapes are not touched. */
 export function windleafPaths(L: LevelDef): Shape[] {
+  const ring: P2[] = [];
+  for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI * 2 + 0.6; ring.push([5 + Math.cos(a) * 4.2, -46 + Math.sin(a) * 4.2]); }
   return [
     { id: 'plaza', type: 'circle', x: 0.4, z: 0.6, r: 3.4 }, { id: 'plaza2', type: 'circle', x: -0.6, z: -1.6, r: 2.3 },
-    ...trail('trail', [[0.3, -2.6], [1.0, -6.5], [2.9, -10.5], [5.0, -14.5], [5.0, -17.6], [2.4, -20.6], [-0.8, -23.6], [-2.6, -27.0], [-1.4, -30.8], [0.8, -34.2], [2.0, -38.0],
-      [2.6, -42.0], [1.6, -46.5], [2.1, -51.5], [2.0, -56.5], [2.0, -62], [2.0, -68], [2.0, -75]], WINDLEAF.trailR),
-    ...trail('hollowT', [[-3.5, -43.5], [-8.5, -44.2], [-13.5, -42.6], [-17.6, -39.4], [-20.5, -37]], WINDLEAF.branchR),
-    { id: 'glade', type: 'circle', x: 2.2, z: -42.4, r: 2.8 }, { id: 'hollowFloor', type: 'circle', x: -22, z: -36, r: 3 },
+    ...trail('trail', [[0.2, -2.6], [-1.6, -6.4], [-4.5, -9.6], [-7.5, -13.2], [-10.2, -16.8], [-11.6, -20.2], [-10.4, -23.2]], WINDLEAF.trailR),
+    ...trail('laneW', [[-10.4, -23.2], [-11, -25.8], [-10.85, -28.2], [-8.7, -31.5], [-6.5, -34.9], [-4.4, -37.6], [-1.5, -39.8], [0.4, -42]], WINDLEAF.branchR),
+    ...trail('laneE', [[-10.4, -23.2], [-8.2, -24.6], [-6.8, -25.8], [-4.6, -28.9], [-2.5, -32.3], [-0.8, -34.8], [0, -38.5], [0.4, -42]], WINDLEAF.branchR),
+    ...trail('ring', ring, WINDLEAF.branchR),
+    ...trail('exit', [[0.4, -42], [-0.4, -47.5], [-2.2, -52.2], [-4.8, -56.3], [-7.7, -60.4], [-9.6, -64.8], [-11, -69.5], [-12.3, -74.5]], WINDLEAF.trailR),
+    ...trail('grottoT', [[9, -49.4], [13.3, -51.2], [17.5, -54.4], [21, -57.4], [23.4, -59.4]], WINDLEAF.branchR),
+    { id: 'hollowFloor', type: 'circle', x: 24, z: -60, r: 3 },
     ...L.paths.filter((s) => s.id === 'arena'),
   ];
 }
@@ -124,7 +145,7 @@ export function windleafPaths(L: LevelDef): Shape[] {
 // ------------------------------------------------------------------ placement
 type Sdf = (x: number, z: number) => number;
 interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number; m?: Matrix4 }
-interface Shard { x: number; z: number; h: number; w: number; tx: number; tz: number; ry: number; violet: boolean }
+interface Shard { x: number; z: number; h: number; w: number; tx: number; tz: number; ry: number; violet: boolean; y?: number }
 /** every tier: one model per role (fewer kinds = fewer draw calls; the heavy grass tuft and rock 3 are left out) */
 const SWAP: Record<string, string> = { grass_t: 'fern_b', fern_a: 'fern_b', rock_c: 'rock_a', bush_low: 'bush_r', fl_white: 'fl_teal', fl_blue: 'fl_purple' };
 /** Low tier: lighter models for the same role (pine 5 = 838 triangles) */
@@ -139,6 +160,8 @@ export interface WindleafBuild extends ForestBuild {
 export function buildWindleaf(o: {
   set: ForestSet; L: LevelDef; field: Sdf; path: Sdf; seed: number; low: boolean; tier: 'low' | 'medium' | 'high';
   fade: (m: Material) => Material; gdark?: boolean;
+  /** Kenney `star_06` (WINDLEAF.glintSprite), loaded by the view; null / absent = no glints (tests, Low) */
+  glintTex?: Texture | null;
 }): WindleafBuild {
   const { set, L, field, path, low } = o, rnd = prng(o.seed * 6007 + 23);
   const items: Item[] = [], shards: Shard[] = [], glows: [number, number, number][] = [];
@@ -167,7 +190,8 @@ export function buildWindleaf(o: {
     if (!b.model) continue;
     // (these stand inside the fight areas as cover: moderate height, so their crowns hide little of the fight; stage 1 uses ~4.8 m)
     if (b.kind === 'tree') add(b.model === 'tree_pine' ? 'pine_b' : b.model === 'tree_round_b' ? 'pine' : 'tree_s', b.x, b.z, 5.0 + (b.s ?? 1) * 0.8, b.rot);
-    else if (b.kind === 'rock') { const k = b.r > 0.8 ? 'rock_k' : 'rock_b', d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
+    // (crystal obstacles: step 5)
+    else if (b.kind === 'rock' && b.model !== 'crystal_cluster') { const k = b.r > 0.8 ? 'rock_k' : 'rock_b', d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
   }
 
   // 2. woods: rows by distance d outside the walkable edge (front row smaller, tall pines behind), height capped by the camera line
@@ -253,16 +277,34 @@ export function buildWindleaf(o: {
   }
 
   // 5. crystals: clusters on the creek banks, around the hollow and the arena rim, a few in the woods, tiny walk-through shards
-  const cluster = (x: number, z: number, size: number, n = 3 + Math.floor(rnd() * 3)) => {
-    const hm = hMax(x, z); size = Math.min(size, Math.max(0.35, hm + 0.8)); // (taller than a tree may be here: crystals also clear around the player)
+  /** `solid`: a sim obstacle's own crystal (it has collision, like a pillar): its size is not capped by the camera line, the dithered
+   *  hole round the player keeps the player visible; `y`: base height (crystals growing out of the stump) */
+  const cluster = (x: number, z: number, size: number, n = 3 + Math.floor(rnd() * 3), solid = false, y = 0, spread = 1) => {
+    if (!solid) { const hm = hMax(x, z); size = Math.min(size, Math.max(0.35, hm + 0.8)); } // (taller than a tree may be here: crystals also clear around the player)
     const violet = rnd() < WINDLEAF.crystal.violetShare; glows.push([x, z, size]);
     for (let i = 0; i < n; i++) {
-      const h = i ? size * (0.4 + rnd() * 0.42) : size, a = rnd() * 6.283, off = i ? size * (0.18 + rnd() * 0.22) : 0;
-      shards.push({ x: x + Math.cos(a) * off, z: z + Math.sin(a) * off, h, w: h * (0.28 + rnd() * 0.08), tx: Math.cos(a) * (i ? 0.35 : 0.08), tz: Math.sin(a) * (i ? 0.35 : 0.08), ry: rnd() * 6.283, violet: i === n - 1 ? !violet : violet });
+      const h = i ? size * (0.4 + rnd() * 0.42) : size, a = rnd() * 6.283, off = i ? size * (0.18 + rnd() * 0.22) * spread : 0;
+      shards.push({ x: x + Math.cos(a) * off, z: z + Math.sin(a) * off, h, w: h * (0.28 + rnd() * 0.08), tx: Math.cos(a) * (i ? 0.35 : 0.08), tz: Math.sin(a) * (i ? 0.35 : 0.08), ry: rnd() * 6.283, violet: i === n - 1 ? !violet : violet, y });
     }
   };
+  // the level's crystal obstacles: the ridge between the twin lanes, the grotto's rim, and the crystal-grown stump in the ring grove
+  for (const b of L.obstacles) {
+    if (b.model !== 'crystal_cluster') continue;
+    if (b.r >= 1.2) { // the stump: a wide low trunk (2.2 x the collision radius across, 0.75 m tall) with a crystal crown
+      const sd = set.dims.get('p_stump')!, sw = (b.r * 1.1) / sd.r, sh = 0.75 / sd.h;
+      items.push({ k: 'p_stump', x: b.x, z: b.z, s: sw, rot: b.rot ?? 0, m: new Matrix4().compose(new Vector3(b.x, 0, b.z), new Quaternion().setFromEuler(new Euler(0, b.rot ?? 0, 0)), new Vector3(sw, sh, sw)) });
+      cluster(b.x, b.z, 1.15 * (b.s ?? 2), 6, true, 0.55, 0.55);
+    } else cluster(b.x, b.z, 1.15 * (b.s ?? 1.4), 4 + Math.floor(rnd() * 2), true, 0, Math.min(1, b.r * 0.9));
+  }
+  { // the ford: flat stepping stones across the shallow water, along the trail (every tier)
+    const sd0 = set.dims.get('stones')!, [fx, fz] = WINDLEAF.ford, f = L.walkable.find((w) => w.id === 'ford');
+    if (f?.type === 'capsule') {
+      const l = Math.hypot(f.bx - f.ax, f.bz - f.az), dx = (f.bx - f.ax) / l, dz = (f.bz - f.az) / l;
+      for (let i = -2; i <= 2; i++) { const j = (rnd() - 0.5) * 0.5; items.push({ k: 'stones', x: fx + dx * i * 0.8 - dz * j, z: fz + dz * i * 0.8 + dx * j, s: (0.5 + rnd() * 0.12) / sd0.r, rot: rnd() * 6.283 }); }
+    }
+  }
   for (const cr of WINDLEAF.creeks) { // along each creek, every ~4 m, alternating banks
-    const caps = trail('c', cr, 1, 4) as Cap[];
+    const caps = trail('c', cr.pts, 1, 4) as Cap[];
     caps.forEach((c, i) => {
       if (i % 3) return;
       const tx = c.bx - c.ax, tz = c.bz - c.az, tl = Math.hypot(tx, tz) || 1, side = (i % 2 ? 1 : -1) * (1.25 + rnd() * 0.5);
@@ -301,7 +343,9 @@ export function buildWindleaf(o: {
   {
     const bd = set.dims.get('bridge')!, [bx, bz] = WINDLEAF.bridge, longX = bd.lx > bd.lz, s = WINDLEAF.bridgeLen / Math.max(bd.lx, bd.lz);
     const sy = s * Math.min(1, 0.7 / (bd.h * s)), wide = WINDLEAF.bridgeW / Math.min(bd.lx, bd.lz);
-    items.push({ k: 'bridge', x: bx, z: bz, s, rot: 0, m: new Matrix4().compose(new Vector3(bx, 0, bz), new Quaternion().setFromEuler(new Euler(0, longX ? Math.PI / 2 : 0, 0)), longX ? new Vector3(s, sy, wide) : new Vector3(wide, sy, s)) });
+    const ap = approachAxis(L), yaw = ap.yaw, ux = Math.cos(yaw), uz = -Math.sin(yaw), vx = ap.dx, vz = ap.dz; // u = across the road, v = along it
+    const at = (u: number, v: number): P2 => [bx + ux * u + vx * v, bz + uz * u + vz * v];
+    items.push({ k: 'bridge', x: bx, z: bz, s, rot: yaw, m: new Matrix4().compose(new Vector3(bx, 0, bz), new Quaternion().setFromEuler(new Euler(0, yaw + (longX ? Math.PI / 2 : 0), 0)), longX ? new Vector3(s, sy, wide) : new Vector3(wide, sy, s)) });
     // root logs: two along the bridge sides, two ends sunk into the banks
     const logX = ld.lx > ld.lz; // the log's long axis (the kit lays it along x or z): turned to run along the rotated z
     const rl = (x: number, z: number, len: number, rotY: number, tilt: number, diam: number) => {
@@ -309,11 +353,11 @@ export function buildWindleaf(o: {
       items.push({ k: 'log_l', x, z, s: sc, rot: rotY, m: new Matrix4().compose(new Vector3(x, -0.15, z), q, logX ? new Vector3(sc, sc * thick, sc * thick) : new Vector3(sc * thick, sc * thick, sc)) });
     };
     const hw = WINDLEAF.bridgeW / 2 + 0.35;
-    rl(bx - hw, bz, 4.6, 0, 0, 0.5); rl(bx + hw, bz, 4.6, 0, 0, 0.5);
-    rl(bx - hw - 0.8, bz + 2.8, 2.4, 0.5, 0.25, 0.42); rl(bx + hw + 0.8, bz - 2.9, 2.4, 0.5, -0.25, 0.42);
-    // the approach (DES-017 (4)): root logs lining both sides of the road between the gate and the spring
-    for (const sx of [-1, 1]) rl(2 + sx * 3.45, -60.6, 3.8, sx * 0.05, 0, 0.55);
-    add('mush_g', 2 - 3.2, -62.7, 0.34); add('mush_g', 2 + 3.3, -58.9, 0.4);
+    for (const u of [-hw, hw]) rl(...at(u, 0), 4.6, yaw, 0, 0.5);
+    rl(...at(-hw - 0.8, -2.8), 2.4, yaw + 0.5, 0.25, 0.42); rl(...at(hw + 0.8, 2.9), 2.4, yaw + 0.5, -0.25, 0.42);
+    // the approach (DES-017 (4) "สะพานราก"): root logs lining both sides of the road, gate A -> bridge and bridge -> spring
+    for (const u of [-3.45, 3.45]) { rl(...at(u, -3.2), 2.6, yaw + u * 0.01, 0, 0.55); rl(...at(u, 3.1), 2.2, yaw - u * 0.01, 0, 0.5); }
+    add('mush_g', ...at(-3.2, -2.1), 0.34); add('mush_g', ...at(3.3, 3.9), 0.4);
   }
   // camp (same spots and pieces as stage 1's camp: the collision props sit on the same spots)
   const prop = (k: string, x: number, z: number, h: number, rot: number) => items.push({ k, x, z, s: h / H(k), rot });
@@ -378,7 +422,7 @@ export function buildWindleaf(o: {
   // creeks: one ribbon mesh for all of them (unlit; deep teal with moving lumen bands, sparkles and a glowing shore)
   const cp: number[] = [], cuv: number[] = [], ci: number[] = [];
   WINDLEAF.creeks.forEach((cr, ci0) => {
-    const caps = trail('r', cr, 1, 4) as Cap[], R = (ci0 === 4 ? WINDLEAF.brookR : WINDLEAF.creekR) + 0.12;
+    const caps = trail('r', cr.pts, 1, 4) as Cap[], R = cr.r + 0.12; void ci0;
     const pts = [[caps[0].ax, caps[0].az], ...caps.map((c) => [c.bx, c.bz])], base = cp.length / 3; let run = 0;
     pts.forEach(([x, z], i) => {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / tl, nzz = (b[0] - a[0]) / tl;
@@ -389,18 +433,19 @@ export function buildWindleaf(o: {
   });
   const rg = new BufferGeometry(); rg.setAttribute('position', new BufferAttribute(new Float32Array(cp), 3)); rg.setAttribute('uv', new BufferAttribute(new Float32Array(cuv), 2)); rg.setIndex(ci);
   const rm = new ShaderMaterial({
-    uniforms: { uT, uDeep: { value: new Color(WINDLEAF.water.deep) }, uShal: { value: new Color(WINDLEAF.water.shallow) }, uGlow: { value: new Color(WINDLEAF.water.glow) } },
+    uniforms: { uT, uDeep: { value: new Color(WINDLEAF.water.deep) }, uShal: { value: new Color(WINDLEAF.water.shallow) }, uGlow: { value: new Color(WINDLEAF.water.glow) }, uFord: { value: new Vector3(...WINDLEAF.ford) } },
     transparent: true, depthWrite: false, side: DoubleSide, fog: false,
     vertexShader: `varying vec2 vUv; varying vec2 vXZ; void main() { vUv = uv; vXZ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
-    fragmentShader: `uniform float uT; uniform vec3 uDeep; uniform vec3 uShal; uniform vec3 uGlow; varying vec2 vUv; varying vec2 vXZ;
-      void main() { float e = abs( vUv.x ); float shore = smoothstep( 0.35, 1.0, e ); vec3 c = mix( uDeep, uShal, shore );
+    fragmentShader: `uniform float uT; uniform vec3 uDeep; uniform vec3 uShal; uniform vec3 uGlow; uniform vec3 uFord; varying vec2 vUv; varying vec2 vXZ;
+      void main() { float e = abs( vUv.x ); float ford = 1.0 - smoothstep( uFord.z * 0.45, uFord.z, distance( vXZ, uFord.xy ) );
+        float shore = max( smoothstep( 0.35, 1.0, e ), ford * 0.85 ); vec3 c = mix( uDeep, uShal, shore );
         float fl = vUv.y * 1.6 - uT * 1.1;
         float band = sin( fl + sin( vUv.x * 3.0 + vUv.y * 0.6 ) * 1.4 ) * sin( fl * 0.57 + vUv.x * 2.3 + 1.1 );
         c += uGlow * smoothstep( 0.45, 0.95, band ) * 0.42;
         float sk = sin( vXZ.x * 17.0 + uT * 2.3 ) * sin( vXZ.y * 19.0 - uT * 1.9 ) * sin( ( vXZ.x + vXZ.y ) * 11.0 + uT * 3.1 );
         c += vec3( 0.85, 1.0, 1.0 ) * smoothstep( 0.82, 0.97, sk ) * 0.5;
         c = mix( c, uGlow, smoothstep( 0.72, 0.95, e ) * 0.55 );
-        gl_FragColor = vec4( c, ( 1.0 - smoothstep( 0.84, 1.0, e ) ) * mix( 0.86, 0.6, shore ) );
+        gl_FragColor = vec4( c, ( 1.0 - smoothstep( 0.84, 1.0, e ) ) * mix( 0.86, 0.6, shore ) * ( 1.0 - ford * 0.35 ) ); // the ford: shallow, the bed shows
         #include <colorspace_fragment>
       }`,
   });
@@ -433,6 +478,29 @@ export function buildWindleaf(o: {
     leaves = new Points(g, m); leaves.name = 'windleaf_leaves'; leaves.frustumCulled = false; leaves.renderOrder = 2;
     group.add(leaves);
   }
+  // Kenney star glints over the crystal clusters (Medium/High): one per cluster (two on big ones), each flaring now and then; one call
+  let glints: Points | null = null;
+  if (o.glintTex && o.tier !== 'low' && glows.length) {
+    const gp: number[] = [], ga: number[] = [];
+    for (const [x, z, h] of glows) {
+      if (gp.length / 3 >= WINDLEAF.glintsMax) break;
+      for (let j = 0; j < (h > 1.2 ? 2 : 1); j++) { gp.push(x + (rnd() - 0.5) * h * 0.5, h * (0.55 + rnd() * 0.5), z + (rnd() - 0.5) * h * 0.5); ga.push(rnd() * 6.283, 0.6 + h * 0.5, rnd() < WINDLEAF.crystal.violetShare ? 1 : 0); }
+    }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(gp), 3)); g.setAttribute('aG', new BufferAttribute(new Float32Array(ga), 3));
+    const m = new ShaderMaterial({
+      uniforms: { uT, uI, uMap: { value: o.glintTex }, uL: { value: new Color(WINDLEAF.crystal.lumen) }, uV: { value: new Color(WINDLEAF.crystal.violet) } },
+      transparent: true, depthWrite: false, blending: AdditiveBlending,
+      vertexShader: `attribute vec3 aG; uniform float uT; varying float vA; varying float vK;
+        void main() { vec4 mv = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * mv;
+          float f = sin( uT * ( 0.9 + fract( aG.x ) * 0.8 ) + aG.x ); vA = pow( max( f, 0.0 ), 8.0 ); vK = aG.z;
+          gl_PointSize = 210.0 * aG.y * ( 0.55 + 0.45 * vA ) / -mv.z; }`,
+      fragmentShader: `uniform sampler2D uMap; uniform vec3 uL; uniform vec3 uV; uniform float uI; varying float vA; varying float vK;
+        void main() { float a = texture2D( uMap, gl_PointCoord ).r; vec3 c = mix( uL, uV, vK ) * 0.6 + 0.4;
+          gl_FragColor = vec4( c * a * vA * uI * 1.1, 1.0 ); }`,
+    });
+    glints = new Points(g, m); glints.name = 'windleaf_glints'; glints.frustumCulled = false; glints.renderOrder = 2;
+    group.add(glints);
+  }
   // light shafts through the canopy (Medium/High): two crossed soft additive planes each, leaning away from the sun; one draw call
   let shafts: Mesh | null = null; const uS = { value: 1 };
   if (o.tier !== 'low') {
@@ -455,7 +523,7 @@ export function buildWindleaf(o: {
     shafts = new Mesh(g, m); shafts.name = 'windleaf_shafts'; shafts.frustumCulled = false; shafts.renderOrder = 2;
     group.add(shafts);
   }
-  const extra = [cg, cBase, cMat, rg, rm, leaves?.geometry, leaves?.material as Material | undefined, shafts?.geometry, shafts?.material as Material | undefined];
+  const extra = [cg, cBase, cMat, rg, rm, leaves?.geometry, leaves?.material as Material | undefined, shafts?.geometry, shafts?.material as Material | undefined, glints?.geometry, glints?.material as Material | undefined];
   return {
     group, casters, glows, items: items.length + shards.length,
     update(time: number) { uT.value = time; },
@@ -538,10 +606,15 @@ export function paintWindleafGround(c: Paint, casters: Caster[], L: LevelDef, fi
   // creek beds (wet earth rim, deep teal) under the ribbon
   g.lineCap = 'round'; g.lineJoin = 'round';
   WINDLEAF.creeks.forEach((cr, i) => {
-    const caps = trail('b', cr, 1, 4) as Cap[], R = i === 4 ? WINDLEAF.brookR : WINDLEAF.creekR;
+    const caps = trail('b', cr.pts, 1, 4) as Cap[], R = cr.r; void i;
     const stroke = (w: number, style: string) => { g.strokeStyle = style; g.lineWidth = w * sx; g.beginPath(); caps.forEach((cp, j) => { if (!j) g.moveTo(U(cp.ax), V(cp.az)); g.lineTo(U(cp.bx), V(cp.bz)); }); g.stroke(); };
     stroke((R + 0.45) * 2, 'rgba(74,72,58,0.78)'); stroke((R + 0.1) * 2, '#1d6f7c'); stroke(R, '#0f4652');
   });
+  { // the ford: a light sandy bed with pebbles showing through the shallow water
+    const [fx, fz, fr] = WINDLEAF.ford, gr = g.createRadialGradient(U(fx), V(fz), 0, U(fx), V(fz), fr * sx);
+    gr.addColorStop(0, 'rgba(176,190,160,0.85)'); gr.addColorStop(0.6, 'rgba(150,168,140,0.55)'); gr.addColorStop(1, 'rgba(150,168,140,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(U(fx), V(fz), fr * sx, 0, 6.283); g.fill();
+  }
   // pond beds (the ponds are the stage's water obstacles; the water surface is the forest water patch)
   const ws = L.obstacles.filter((b) => b.kind === 'water');
   g.fillStyle = 'rgba(74,72,58,0.8)';

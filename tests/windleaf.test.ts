@@ -1,10 +1,11 @@
-// Stage 2 asset pass (DES-017 step 3, src/render/windleaf.ts): the dressing is placed from the stage's own shapes and never in the way.
-//   - lanterns, creeks and the painted trail sit where they should (outside / inside the walkable ground)
+// Windleaf forest asset pass (the owner's stage 3, ruleset ninja-windleaf-1; DES-017 step 3, src/render/windleaf.ts): the dressing is
+// placed from the stage's own shapes and never in the way.
+//   - lanterns, creeks, the ford, the bridge, the guide crystal and the painted trail sit where they should
 //   - nothing tall stands south of walkable ground closer than its height allows (the camera looks toward -z from behind and above)
 //   - every tier keeps to its budget of model kinds; Low places fewer, lighter things; no reserved colour on the crystals
 import { describe, it, expect } from 'vitest';
 import { BoxGeometry, MeshLambertMaterial, InstancedMesh, Matrix4, Vector3, Quaternion, Color, type Material } from 'three';
-import { NINJA_STAGE2_LEVEL as L } from '../shared/data/ninjaStage2.ts';
+import { NINJA_WINDLEAF_LEVEL as L } from '../shared/data/ninjaWindleaf.ts';
 import type { Shape } from '../shared/data/level.ts';
 import { WINDLEAF, buildWindleaf, creekSdf, windleafPaths } from '../src/render/windleaf.ts';
 import type { ForestSet } from '../src/render/forest.ts';
@@ -41,25 +42,34 @@ function instances(im: InstancedMesh) {
 }
 const meshes = (b: ReturnType<typeof build>) => b.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh);
 
-describe('stage 2 dressing: fixed pieces', () => {
+describe('windleaf dressing: fixed pieces', () => {
   it('lanterns stand outside the walkable ground and out of the creeks', () => {
     const cd = creekSdf();
     for (const [x, z] of WINDLEAF.lanterns) { expect(field(x, z), `lantern ${x},${z}`).toBeGreaterThan(0.3); expect(cd(x, z)).toBeGreaterThan(0.3); }
   });
-  it('the creeks run outside the walkable ground, except the brook under the root bridge', () => {
-    WINDLEAF.creeks.forEach((c, i) => {
+  it('the creeks run outside the walkable ground, except at the ford and under the root bridge', () => {
+    WINDLEAF.creeks.forEach(({ pts: c }, i) => {
       for (let j = 0; j < c.length - 1; j++) for (let t = 0; t <= 1; t += 0.1) {
         const x = c[j][0] + (c[j + 1][0] - c[j][0]) * t, z = c[j][1] + (c[j + 1][1] - c[j][1]) * t;
-        if (i === 4 && Math.abs(x - WINDLEAF.bridge[0]) < 3.6) continue; // the road crossing: under the bridge
+        if (Math.hypot(x - WINDLEAF.bridge[0], z - WINDLEAF.bridge[1]) < 4.2 || Math.hypot(x - WINDLEAF.ford[0], z - WINDLEAF.ford[1]) < 4.6) continue; // the two crossings
         if (L.obstacles.some((o) => o.kind === 'water' && Math.hypot(x - o.x, z - o.z) < o.r + 0.2)) continue; // into a pond
         expect(field(x, z), `creek ${i} at ${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(0.1);
       }
     });
   });
-  it('the bridge sits on the boss road over the brook', () => {
-    const [x, z] = WINDLEAF.bridge;
-    expect(field(x, z)).toBeLessThan(-2);
+  it('the bridge sits on the approach over the brook, between gate A and the spring; the ford is on the trail in the creek', () => {
+    const [x, z] = WINDLEAF.bridge, ap = L.walkable.find((s) => s.id === 'approach')!, gA = L.gates.find((g) => g.id === 'clearingExit')!;
+    expect(sdf(ap, x, z)).toBeLessThan(-2.5);
     expect(creekSdf()(x, z)).toBeLessThan(0);
+    const along = (px: number, pz: number) => { if (ap.type !== 'capsule') throw new Error('capsule'); const dx = ap.bx - ap.ax, dz = ap.bz - ap.az; return ((px - ap.ax) * dx + (pz - ap.az) * dz) / Math.hypot(dx, dz); };
+    expect(along(x, z) - WINDLEAF.bridgeLen / 2).toBeGreaterThan(along(gA.x, gA.z) + 1);
+    expect(along(x, z) + WINDLEAF.bridgeLen / 2).toBeLessThan(along(L.spring.x, L.spring.z) - L.spring.r + 0.5);
+    const [fx, fz] = WINDLEAF.ford, ford = L.walkable.find((s) => s.id === 'ford')!;
+    expect(sdf(ford, fx, fz)).toBeLessThan(-2.5);
+    expect(creekSdf()(fx, fz)).toBeLessThan(0);
+  });
+  it('the opening guide crystal stands off the paths, out of the water, where the trail leads (north-west of the camp)', () => {
+    for (const g of WINDLEAF.guides) { expect(field(g.x, g.z)).toBeGreaterThan(0.5); expect(creekSdf()(g.x, g.z)).toBeGreaterThan(1); expect(g.x).toBeLessThan(0); }
   });
   it('the painted trail runs on walkable ground', () => {
     for (const s of paths) {
@@ -69,7 +79,7 @@ describe('stage 2 dressing: fixed pieces', () => {
   });
 });
 
-describe('stage 2 dressing: placement', () => {
+describe('windleaf dressing: placement', () => {
   const med = build('medium'), low = build('low');
   it('trees grow outside the walkable ground (except the sim obstacle trees on their collision circles)', () => {
     const obst = L.obstacles.filter((o) => o.kind === 'tree');

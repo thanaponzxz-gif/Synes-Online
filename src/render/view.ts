@@ -1,7 +1,7 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { SceneFire } from './sceneFire.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
-import { NINJA_STAGE2_LEVEL } from '../../shared/data/ninjaStage2.ts';
+import { NINJA_WINDLEAF_LEVEL } from '../../shared/data/ninjaWindleaf.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
 import { NINJA_STAGE5_LEVEL } from '../../shared/data/ninjaStage5.ts';
@@ -11,7 +11,7 @@ import { makeCityBackdrop } from './cityBackdrop.ts';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, CanvasTexture,
   Group, Object3D, Vector3, Box3, Fog, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Euler, SRGBColorSpace, MeshLambertMaterial,
-  MeshBasicMaterial, LinearMipmapLinearFilter, type Material, PCFShadowMap, NeutralToneMapping, Shape as TShape, ShapeGeometry, RingGeometry, ShaderMaterial,
+  MeshBasicMaterial, LinearMipmapLinearFilter, TextureLoader, type Texture, type Material, PCFShadowMap, NeutralToneMapping, Shape as TShape, ShapeGeometry, RingGeometry, ShaderMaterial,
 } from 'three';
 import type { World, Actor, Telegraph, SimEvent } from '../../shared/sim/world.ts';
 import { LEVEL, type LevelDef, type Shape } from '../../shared/data/level.ts';
@@ -161,7 +161,10 @@ export class View {
   /** windleaf forest asset pass (DES-017 step 3, windleaf.ts; `?stage=windleaf`, the owner's stage 3): its own woods from the same forest_v1
    *  set, gated by the level id (the frost lake shares the layout, not the id); `?forest=0` = the graybox picture */
   private windB: WindleafBuild | null = null;
-  private get windleafHere() { return this.forestOn && this.L.id === NINJA_STAGE2_LEVEL.id; }
+  private get windleafHere() { return this.forestOn && this.L.id === NINJA_WINDLEAF_LEVEL.id; }
+  /** Kenney star_06 for the forest's crystal glints (ADR-022: the stage's designer picks the particles), loaded once on first use */
+  private windGlint: Texture | null = null;
+  private windGlintTex() { return (this.windGlint ??= new TextureLoader().load(WINDLEAF.glintSprite)); }
   /** z of the level's arena centre (stage 1's arena = -76, the value arenaWeight was tuned on) */
   private arenaZ() { const a = this.L.walkable.find((s) => s.id === 'arena'); return a?.type === 'circle' ? a.z : -76; }
   private water: RoamWater | null = null;
@@ -574,7 +577,7 @@ export class View {
       if (this.cullOn) this.forestCull = new InstanceCuller(this.forestB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
     }
     if (wset) {
-      this.windB = buildWindleaf({ set: wset, L, field: this.fieldSDF, path: this.pathSDF, seed, low: this.q.tier === 'low', tier: this.q.tier, gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
+      this.windB = buildWindleaf({ set: wset, L, field: this.fieldSDF, path: this.pathSDF, seed, low: this.q.tier === 'low', tier: this.q.tier, glintTex: this.q.tier === 'low' ? null : this.windGlintTex(), gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.windB.group); this.envProf.forestItems = this.windB.items;
       this.windB.group.updateMatrixWorld(true);
       if (this.cullOn) this.forestCull = new InstanceCuller(this.windB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
@@ -647,7 +650,7 @@ export class View {
       else if (this.v2) for (const m of this.occluders[this.occluders.length - 1].mats) patchCrystal(m, this.v2Cr!); // P-D: gate crystals glow like the field crystals
     }
     if (!wl) { lantern(-6, -63.5); lantern(2, -63.5); }
-    if (this.opening) this.openingFx = addOpeningProps(this.env, this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
+    if (this.opening) this.openingFx = addOpeningProps(this.env, wl ? { ...this.opening, guides: WINDLEAF.guides } : this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
     // actors
     // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
     for (const v of this.actors.values()) { this.scene.remove(v.root); disposeSkeletons(v.root); v.shadow.geometry.dispose(); (v.shadow.material as Material).dispose(); }
