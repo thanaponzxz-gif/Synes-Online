@@ -281,7 +281,22 @@ describe('DES-037 slice 1 through the server', () => {
   });
 });
 
-describe('DES-037 loot service from the environment (I1 not answered: no persistent store by default)', () => {
+describe('DES-037 loot service from the environment (ADR-021: the persistent store is a deliberate switch, the owner PC only)', () => {
+  it('a lock left by a power cut is taken over; a live lock of this boot still stops a second writer', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'synes-lock-'));
+    try {
+      const lock = path.join(dir, 'journal.lock');
+      fs.writeFileSync(lock, `${process.ppid} ${Date.now()}`); // a living process, written in this boot
+      expect(() => new FileJournal(dir)).toThrow('journal-locked');
+      fs.writeFileSync(lock, `${process.ppid} 1000`); // the same living pid, but written long before this computer started (pid reused)
+      const j = new FileJournal(dir);
+      expect(fs.readFileSync(lock, 'utf8').split(' ')[0]).toBe(String(process.pid));
+      j.close();
+      expect(fs.existsSync(lock)).toBe(false);
+      fs.writeFileSync(lock, '999999'); // the old one-number format of a process that is gone
+      new FileJournal(dir).close();
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
   it('off by default; memory on request; the file journal needs the owner flag and a folder outside the game', () => {
     expect(lootFromEnv({})).toBeNull();
     const m = lootFromEnv({ SYNES_LOOT: 'memory' })!; expect(m.journal.kind).toBe('memory'); m.close();

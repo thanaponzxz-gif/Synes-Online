@@ -144,5 +144,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
   const loot = lootFromEnv(); // DES-037: SYNES_LOOT=memory for the private trial build; the persistent journal waits for the owner (I1)
   // with a loot service the server answers this PC only (127.0.0.1): nobody else reaches the vaults until the owner decides where they live
   const host = loot ? '127.0.0.1' : process.env.HOST || undefined;
+  // DES-037 / ADR-021: closing the server window (SIGHUP on Windows), Ctrl+C or a stop flushes nothing new and frees the journal lock
+  if (loot) for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'] as const) process.on(sig, () => { loot.close(); process.exit(0); });
   makeServer({ loot }).listen(PORT, host, () => console.log(`Synes server on ${host ?? '*'}:${PORT} (static: ${ROOT})${loot ? ` · loot: ${loot.journal.kind}${loot.journal.kind === 'memory' ? ' (gone when this window closes)' : ''}` : ''}`));
 }

@@ -24,7 +24,7 @@ export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | null = n
     items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
     items.length ? `เข้ากระเป๋า ${count(res.bag)} รายการ${count(res.mailed) ? ` · <b>กระเป๋าเต็ม ส่งจดหมาย ${count(res.mailed)} รายการ</b>` : ''} · เปิดดูที่ปุ่มกระเป๋ามุมขวาบน` : '',
     w ? `<small>รันนี้ใช้ ${WEAPON_TH[w.classId].nameTh} ${RARITY[w.rarity].nameTh}${w.plus ? ` +${w.plus}` : ''} · ดาเมจ +${pct}%${pct > 0 ? ' · รันอาวุธอัปเกรด (แยกจากหลักฐาน baseline)' : ''}</small>` : '',
-    store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : '',
+    store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : store === 'file' ? '<small>บันทึกในเครื่องนี้แล้ว (ปิดเครื่องของยังอยู่) · ใช้เบราว์เซอร์เดิมจึงเจอกระเป๋าเดิม</small>' : '',
   ].filter(Boolean).join('<br>');
 }
 

@@ -10,6 +10,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { replayRun } from '../../shared/rules/validate.ts';
 import { rewardFor, type Rank } from '../../shared/rules/reward.ts';
 import { dropRights, lootFor, tableTotal, LOOT_TABLES, UPGRADE_ROLL_TOTAL, isClassId, type ClassId, type DropRight, type LootItem } from '../../shared/rules/loot.ts';
@@ -70,20 +71,23 @@ export class FileJournal implements Journal {
     this.key = fs.readFileSync(kf, 'utf8').trim();
     if (!/^[0-9a-f]{64}$/.test(this.key)) { this.releaseLock(); throw new Error('journal-bad-secret'); }
   }
+  /** the lock holds "<pid> <ms written>". It is stale when its process is gone, or when it was written before this computer last
+   *  started (a power cut leaves the lock behind and Windows may give the same pid to another program after the restart). */
   private takeLock() {
     for (let i = 0; i < 2; i++) {
-      try { const fd = fs.openSync(this.lock, 'wx'); fs.writeSync(fd, String(process.pid)); fs.closeSync(fd); return; }
+      try { const fd = fs.openSync(this.lock, 'wx'); fs.writeSync(fd, `${process.pid} ${Date.now()}`); fs.closeSync(fd); return; }
       catch (e) {
         if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
-        const pid = Number(fs.readFileSync(this.lock, 'utf8'));
-        if (pid > 0 && pid !== process.pid && alive(pid)) throw new Error('journal-locked');
+        const [pid, at] = lockOf(this.lock);
         if (pid === process.pid) throw new Error('journal-locked'); // a second writer in this very process
-        fs.rmSync(this.lock, { force: true }); // a stale lock of a process that is gone
+        const beforeBoot = at > 0 && at < Date.now() - os.uptime() * 1000 - 60_000;
+        if (pid > 0 && !beforeBoot && alive(pid)) throw new Error('journal-locked');
+        fs.rmSync(this.lock, { force: true }); // a stale lock: its process is gone or it is older than this boot
       }
     }
     throw new Error('journal-locked');
   }
-  private releaseLock() { try { if (Number(fs.readFileSync(this.lock, 'utf8')) === process.pid) fs.rmSync(this.lock, { force: true }); } catch { /* already gone */ } }
+  private releaseLock() { try { if (lockOf(this.lock)[0] === process.pid) fs.rmSync(this.lock, { force: true }); } catch { /* already gone */ } }
   get file() { return path.join(this.dir, 'journal.jsonl'); }
   secret() { return this.key; }
   load(): Rec[] {
@@ -103,6 +107,8 @@ export class FileJournal implements Journal {
   freeBytes() { try { const s = fs.statfsSync(this.dir); return s.bavail * s.bsize; } catch { return 0; } }
   close() { if (this.fd !== null) { fs.closeSync(this.fd); this.fd = null; } this.releaseLock(); }
 }
+/** [pid, ms written] of a lock file ("<pid> <ms>", or the older "<pid>" = [pid, NaN]) */
+function lockOf(file: string): number[] { return fs.readFileSync(file, 'utf8').trim().split(/\s+/).map(Number); }
 function alive(pid: number): boolean { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } }
 
 export class LootError extends Error {
@@ -266,14 +272,15 @@ function runOp(v: Vault, op: VaultOp, roll: number): unknown {
 
 /** The service the server runs with, from the environment:
  *  SYNES_LOOT unset/off = no loot (the old review answer); memory = records in memory only (the private trial build);
- *  file = the persistent journal in SYNES_LOOT_DIR, which also needs SYNES_LOOT_PERSIST_OK=1 (only after the owner answers DES-037 I1)
- *  and must be outside the game's folder (player data never goes into the public repo). */
+ *  file = the persistent journal in SYNES_LOOT_DIR, which also needs SYNES_LOOT_PERSIST_OK=1 (a deliberate switch: the owner answered
+ *  DES-037 I1 on 2026-12-03 "ใช้เครื่องผมก่อน" = his PC, ADR-021) and must be outside the game's folder (player data never goes into the
+ *  public repo). With either store the server answers 127.0.0.1 only: other machines / people need the owner's separate approval. */
 export function lootFromEnv(env: NodeJS.ProcessEnv = process.env, repoRoot = process.cwd()): LootService | null {
   const mode = env.SYNES_LOOT ?? 'off';
   if (mode === 'off' || mode === '') return null;
   if (mode === 'memory') return new LootService(new MemoryJournal());
   if (mode === 'file') {
-    if (env.SYNES_LOOT_PERSIST_OK !== '1') throw new Error('SYNES_LOOT=file waits for the owner (DES-037 I1): set SYNES_LOOT_PERSIST_OK=1 only after he answers');
+    if (env.SYNES_LOOT_PERSIST_OK !== '1') throw new Error('SYNES_LOOT=file needs SYNES_LOOT_PERSIST_OK=1 (owner DES-037 I1 / ADR-021: his PC only)');
     const dir = env.SYNES_LOOT_DIR;
     if (!dir) throw new Error('SYNES_LOOT=file needs SYNES_LOOT_DIR');
     const abs = path.resolve(dir), root = path.resolve(repoRoot);

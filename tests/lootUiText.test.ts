@@ -37,6 +37,8 @@ describe('DES-037 result card text', () => {
     expect(s).toContain('ดาบกังวาน ธรรมดา +1 · ดาเมจ +2% · รันอาวุธอัปเกรด');
     expect(s).toContain('ปิดเซิร์ฟเวอร์แล้วหาย');
     expect(s).not.toMatch(/#FF7A1A|#FF3355/i);
+    expect(rewardHtml(res, 'file')).toContain('บันทึกในเครื่องนี้แล้ว (ปิดเครื่องของยังอยู่)'); // ADR-021: the owner PC keeps the items
+    expect(rewardHtml(res, 'file')).not.toContain('ปิดเซิร์ฟเวอร์แล้วหาย');
   });
   it('the same run sent again says it is the earlier result; a refused log gives nothing', () => {
     expect(rewardHtml({ ...res, repeat: true })).toContain('(ผลเดิม)');

@@ -157,7 +157,7 @@ export class LootUi {
     r.dataset.tab = this.tab;
     r.querySelectorAll<HTMLButtonElement>('.v-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
     const mn = v?.mail.length ?? 0; this.$('.v-mailn').textContent = mn ? String(mn) : '';
-    this.$('.v-purse').innerHTML = v ? `<span>ทอง <b>${v.gold}</b></span><span>EXP <b>${v.exp}</b></span>${this.view?.store === 'memory' ? '<small>คลังทดลอง · ปิดเซิร์ฟเวอร์แล้วของหาย</small>' : ''}` : '';
+    this.$('.v-purse').innerHTML = v ? `<span>ทอง <b>${v.gold}</b></span><span>EXP <b>${v.exp}</b></span>${this.view?.store === 'memory' ? '<small>คลังทดลอง · ปิดเซิร์ฟเวอร์แล้วของหาย</small>' : this.view?.store === 'file' ? '<small>เก็บในเครื่องนี้ · เปิดจากเบราว์เซอร์เดิมจึงเจอของเดิม</small>' : ''}` : '';
     this.$('.v-note').textContent = this.note;
     const a1 = this.$('.v-a1') as HTMLButtonElement, a2 = this.$('.v-a2') as HTMLButtonElement;
     if (!v) { this.$('.v-list').innerHTML = ''; this.$('.v-detail').innerHTML = this.note ? '' : 'โหลดคลังไม่ได้'; a1.hidden = a2.hidden = true; return; }
