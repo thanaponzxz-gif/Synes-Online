@@ -390,7 +390,12 @@ export class NinjaWorld extends World {
         sourceActionId: actionId, sourceActionKind: kind, pulseIndex: idx, counterApplied: counter, targetStunnedAtHit: h.stunned, markConsumed: h.markHit });
       if (e.hp <= 0) this.kill(e);
     }
-    // +1 once per action for hurting a stunned target (combo, skills 1-3; never the ult; never after the owner fell)
+    // DES-028 par.4: one meter gain per (action, pulse) that took HP off at least one enemy; never the ult, never after the owner fell
+    if (!ns.down && plan.some((h) => h.amount > 0)) {
+      const M = N.meter;
+      this.meterGain += kind === 'attack' ? M.attack[(gain as { step?: number } | null)?.step ?? 0] ?? 0 : kind === 'spin_slash' ? M.spin : kind === 'resonant_knot' ? M.knot : kind === 'chime_storm' ? M.storm : 0;
+    }
+    // + stunnedHit once per action for hurting a stunned target (combo, skills 1-3; never the ult; never after the owner fell)
     if (gain && !gain.stunGain && kind !== 'lumen_loom' && !ns.down && plan.some((h) => h.stunned)) { gain.stunGain = true; this.meterGain += N.meter.stunnedHit; }
   }
 

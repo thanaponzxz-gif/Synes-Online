@@ -153,12 +153,12 @@ describe('dodge', () => {
       expect(taken(r).length, `k=${k}`).toBe(hurt ? 1 : 0);
     }
   });
-  it('perfect only on ticks 0-2: one counter charge and +1 meter, once per dodge, no cooldown refund', () => {
+  it('perfect only on ticks 0-2: one counter charge, no meter (DES-028), once per dodge, no cooldown refund', () => {
     const w = lab(); enemyHit(w, 2, 7); enemyHit(w, 2, 7); enemyHit(w, 4, 7);
     const r = [...step(w, D), ...until(w, 10)];
     expect(of(r, 'perfect').map((x) => x.tick)).toEqual([2]);
     expect(w.stats.perfect).toBe(1);
-    expect(w.ns.meter).toBe(1);
+    expect(w.ns.meter).toBe(0);
     expect(w.ns.counterUntil).toBe(2 + 90);
     until(w, 23);
     expect(of(step(w, D), 'dodge')).toEqual([]); // still on the full 24-tick cooldown
@@ -254,11 +254,11 @@ describe('skill 1, spin slash (DES-025: replaced the echo needle)', () => {
     const w = lab(), t = dummy(w, 'puffcap', 0, -2, { active: false }); w.ns.counterUntil = 90;
     expect(dealt([...step(w, S1), ...until(w, 18)])).toEqual([[6, t.id, 21], [12, t.id, 14]]);
   });
-  it('gives 1 meter per spin on a stunned target, never 2, and leaves no mark', () => {
+  it('gives 6 meter per pulse that hits (12 a spin), no stunned bonus, and leaves no mark', () => {
     const w = lab(); stunnedBoss(w, 0, -3);
     const r = [...step(w, S1), ...until(w, 18)];
     expect(dealt(r).length).toBe(2);
-    expect([w.ns.meter, w.ns.mark]).toEqual([1, null]);
+    expect([w.ns.meter, w.ns.mark]).toEqual([12, null]);
   });
 });
 
@@ -355,7 +355,7 @@ describe('skill 3, chime storm (DES-025: moved from slot 2, pressed by hand only
 });
 
 describe('ult, lumen loom', () => {
-  const full = () => { const w = lab(); w.ns.meter = 4; return w; };
+  const full = () => { const w = lab(); w.ns.meter = 100; return w; };
   it('needs 4 on the meter, spends it at once, hits 18 / 18 / 36 on ticks 9 / 15 / 21 and ends at 33', () => {
     const w = full(), t = dummy(w, 'puffcap', 0, -2);
     const r = step(w, ULT);
@@ -364,8 +364,8 @@ describe('ult, lumen loom', () => {
     expect(dealt(until(w, 33))).toEqual([[9, t.id, 18], [15, t.id, 18], [21, t.id, 36]]);
     expect(w.ns.action?.kind).toBe('lumen_loom');
     step(w); expect(w.ns.action).toBeNull();
-    const no = lab(); no.ns.meter = 3; step(no, ULT);
-    expect([no.ns.action, no.ns.meter]).toEqual([null, 3]);
+    const no = lab(); no.ns.meter = 99; step(no, ULT);
+    expect([no.ns.action, no.ns.meter]).toEqual([null, 99]);
   });
   it('counter boosts only the first pulse that hits, and its own hits add no meter', () => {
     const w = full(), b = stunnedBoss(w, 0, -3); w.ns.counterUntil = 90;
@@ -385,28 +385,41 @@ describe('ult, lumen loom', () => {
 });
 
 describe('the meter', () => {
-  it('gains 1 once per action that damages a stunned target, even across ticks and targets', () => {
-    const w = lab(); stunnedBoss(w, 0, -3);
-    step(w, A); until(w, 12);
-    expect(w.ns.meter).toBe(1);
-    const s2 = lab(); stunnedBoss(s2, 0, -2.4);
-    step(s2, S2); until(s2, 60); // two pulses on the stunned boss: still +1 once
-    expect(s2.ns.meter).toBe(1);
-    const plain = lab(); dummy(plain, 'puffcap', 0, -2);
-    step(plain, A); until(plain, 12);
-    expect(plain.ns.meter).toBe(0);
+  // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting
+  it('starts at 0; a combo that hits gives 4 / 5 / 8 = 17, a miss gives 0, a stunned target gives no bonus', () => {
+    const w = lab(); stunnedBoss(w, 0, -2);
+    expect(w.ns.meter).toBe(0);
+    step(w, A); until(w, 11); expect(w.ns.meter).toBe(4);
+    step(w, A); until(w, 23); expect(w.ns.meter).toBe(9);
+    step(w, A); until(w, 42); expect(w.ns.meter).toBe(17);
+    const miss = lab(); dummy(miss, 'puffcap', 0, -9);
+    step(miss, A); until(miss, 12); step(miss, S1); until(miss, 40);
+    expect(miss.ns.meter).toBe(0);
   });
-  it('gains 2 when the boss charges into a pillar, capped at 4', () => {
-    const w = lab(); w.ns.meter = 3;
+  it('one gain per pulse however many enemies it hits: spin 6 + 6, knot 12, storm 2 x 7', () => {
+    const w = lab(); for (const [x, z] of [[0, -1.5], [1.5, 0], [-1.5, 0], [0, 1.5], [1, 1]]) Object.assign(dummy(w, 'puffcap', x, z, { active: false }), { hp: 500, maxHp: 500 });
+    step(w, S1); until(w, 18); expect(w.ns.meter).toBe(12);
+    const k = lab(); stunnedBoss(k, 0, -2);
+    step(k, S2); until(k, 24); expect(k.ns.meter).toBe(12);
+    const s = lab(); stunnedBoss(s, 0, -2);
+    step(s, S3); until(s, 110); expect(s.ns.meter).toBe(14);
+  });
+  it('is capped at 100; at 99 the ult is refused and nothing is spent; the ult itself gives nothing', () => {
+    const w = lab(); w.ns.meter = 96; stunnedBoss(w, 0, -2);
+    step(w, S2); until(w, 24); expect(w.ns.meter).toBe(100);
+    step(w, ULT); expect(w.ns.meter).toBe(0); until(w, 60); expect(w.ns.meter).toBe(0);
+  });
+  it('gains nothing when the boss charges into a pillar (DES-028: the old bonuses are 0)', () => {
+    const w = lab(); w.ns.meter = 99;
     const b = dummy(w, 'prismback', 0, 0);
     Object.assign(b, { x: -8.2, z: -73.2, state: 'charge', st: 0, dx: 0, dz: 1, travel: 0, hitDone: true });
     const r = step(w);
     expect(of(r, 'pillar-break').length).toBe(1);
-    expect(w.ns.meter).toBe(4);
-    expect(of(r, 'meter-change').map((x) => x.e.value)).toEqual([4]);
+    expect(w.ns.meter).toBe(99);
+    expect(of(r, 'meter-change')).toEqual([]);
   });
   it('is lost on death, with the mark and the counter', () => {
-    const w = lab(); w.ns.meter = 4; w.ns.counterUntil = 90;
+    const w = lab(); w.ns.meter = 100; w.ns.counterUntil = 90;
     const t = dummy(w, 'puffcap', 5, 0, { active: false }); w.ns.mark = { target: t.id, at: 0 };
     w.player.hp = 1; enemyHit(w, 0, 50);
     const r = step(w);
@@ -432,21 +445,21 @@ describe('input priority and cancels', () => {
   it('accepts one action per tick: dodge > potion > ult > skill 3 > skill 2 > skill 1 > attack (storm, knot, spin)', () => {
     const order = [D, P, ULT, S3, S2, S1, A], kinds = ['dodge', 'potion', 'lumen_loom', 'chime_storm', 'resonant_knot', 'spin_slash', 'attack'];
     for (let i = 0; i < order.length; i++) {
-      const w = lab(); w.ns.meter = 4; w.player.hp = 60;
+      const w = lab(); w.ns.meter = 100; w.player.hp = 60;
       const b = order.slice(i).reduce((x, y) => x | y, 0);
       expect(of(step(w, b), 'action-start').map((x) => x.e.kind), kinds[i]).toEqual([kinds[i]]);
     }
   });
   it('a command that is not ready spends nothing and lets the next one in', () => {
-    const w = lab(); w.ns.meter = 2; // ult not ready, potion at full HP not allowed
+    const w = lab(); w.ns.meter = 50; // ult not ready, potion at full HP not allowed
     expect(of(step(w, P | ULT | S2 | A), 'action-start').map((x) => x.e.kind)).toEqual(['resonant_knot']);
-    expect([w.ns.meter, w.ns.potions]).toEqual([2, 2]);
+    expect([w.ns.meter, w.ns.potions]).toEqual([50, 2]);
   });
   it('during an action only a ready dodge gets in (skills and potion do not interrupt)', () => {
-    const w = lab(); w.player.hp = 60; w.ns.meter = 4;
+    const w = lab(); w.player.hp = 60; w.ns.meter = 100;
     step(w, A); step(w); step(w, P | ULT | S1 | S2 | S3);
     expect(w.ns.action?.kind).toBe('attack');
-    expect([w.ns.potions, w.ns.meter, w.skillCooldown(1).remaining]).toEqual([2, 4, expect.any(Number)]);
+    expect([w.ns.potions, w.ns.meter, w.skillCooldown(1).remaining]).toEqual([2, 100, expect.any(Number)]);
     expect(w.skillCooldown(1).remaining).toBeLessThanOrEqual(0);
     step(w);
     const r = step(w, D);
@@ -455,7 +468,7 @@ describe('input priority and cancels', () => {
   });
   it.each([['attack 1', A, 5], ['knot', S2, 14], ['loom pulse 1', ULT, 9]] as const)('dodging on the hit tick of %s removes that hit; one tick later it stays', (_n, b, hit) => {
     for (const [at, count] of [[hit, 0], [hit + 1, 1]] as const) {
-      const w = lab(); w.ns.meter = 4; dummy(w, 'puffcap', 0, -2);
+      const w = lab(); w.ns.meter = 100; dummy(w, 'puffcap', 0, -2);
       const r = [...step(w, b), ...until(w, at), ...step(w, D, 1, 0), ...until(w, 45)];
       expect(dealt(r).length, `dodge at ${at}`).toBe(count);
     }

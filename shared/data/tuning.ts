@@ -111,12 +111,13 @@ export const NINJA = {
   /** the old skill 2 (a dash); no button runs it since 2026-11-30, kept for the renderer's old clips */
   shadow: { id: 'shadow_thread', slot: 2, firstDashTick: 3, lastDashTick: 8, stepM: 0.5, end: 18, cdTicks: 150, halfWidth: 0.6, dmg: 18 }, // owner 2026-11-30: wider (was 0.45)
   knot: { id: 'resonant_knot', slot: 2, hit: 14, end: 24, cdTicks: 210, dmg: 32, stunnedBonus: 12, range: 3.2, cosHalf: 0.70710678 }, // owner 2026-11-30: wider (was 2.5)
-  loom: { id: 'lumen_loom', meterCost: 4, end: 33, hits: [9, 15, 21], dmg: [18, 18, 36], range: 3.6, cosHalf: 0.5 }, // owner 2026-11-30: wider (was 2.8)
+  loom: { id: 'lumen_loom', meterCost: 100, end: 33, hits: [9, 15, 21], dmg: [18, 18, 36], range: 3.6, cosHalf: 0.5 }, // owner 2026-11-30: wider (was 2.8)
   mark: { ticks: 90, bonus: 8 },
   /** Auto (DES-025 §4): grid step, link distance from the player to the grid, straight-walk sample step, waypoints looked ahead (team B),
    *  replan period, standing distance from the target's edge, waypoint / centre arrival, search margin past the radius, stuck rule */
   auto: { cell: 0.5, linkM: 1, sampleM: 0.25, look: 8, replanTicks: 15, standM: 1.6, arriveM: 0.1, waitM: 0.3, margin: 4, stuckTicks: 30, banTicks: 90, progressM: 0.02 },
-  meter: { max: 4, perfect: 1, stunnedHit: 1, pillar: 2 },
+  // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting. One gain per (action, pulse) that takes HP off at least one enemy.
+  meter: { max: 100, perfect: 0, stunnedHit: 0, pillar: 0, attack: [4, 5, 8], spin: 6, knot: 12, storm: 2 },
   bossStunMul: 1.5,
   /** exact boss stun windows in ticks (the Wayfarer seconds timer gives 78 / 28) */
   bossStunTicks: { pillar: 78, miss: 27 },
