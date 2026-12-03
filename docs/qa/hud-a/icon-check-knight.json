@@ -1,0 +1,93 @@
+{
+  "class": "knight",
+  "view": "844x390 CSS @ DPR 3 (Edge + SwiftShader)",
+  "errors": [],
+  "art": [
+    {
+      "slot": "atk",
+      "design": {
+        "sat": 0.42,
+        "val": 0.42,
+        "hue": 195,
+        "bright": 0.24
+      },
+      "ours": {
+        "sat": 0.73,
+        "val": 0.62,
+        "hue": 195,
+        "bright": 0.46
+      }
+    },
+    {
+      "slot": "s1",
+      "design": {
+        "sat": 0.66,
+        "val": 0.54,
+        "hue": 285,
+        "bright": 0.33
+      },
+      "ours": {
+        "sat": 0.57,
+        "val": 0.67,
+        "hue": 195,
+        "bright": 0.52
+      }
+    },
+    {
+      "slot": "s2",
+      "design": {
+        "sat": 0.76,
+        "val": 0.68,
+        "hue": 195,
+        "bright": 0.56
+      },
+      "ours": {
+        "sat": 0.56,
+        "val": 0.68,
+        "hue": 195,
+        "bright": 0.59
+      }
+    },
+    {
+      "slot": "s3",
+      "design": {
+        "sat": 0.65,
+        "val": 0.56,
+        "hue": 15,
+        "bright": 0.39
+      },
+      "ours": {
+        "sat": 0.54,
+        "val": 0.77,
+        "hue": 195,
+        "bright": 0.8
+      }
+    },
+    {
+      "slot": "ult",
+      "design": {
+        "sat": 0.68,
+        "val": 0.67,
+        "hue": 315,
+        "bright": 0.53
+      },
+      "ours": {
+        "sat": 0.61,
+        "val": 0.77,
+        "hue": 195,
+        "bright": 0.77
+      }
+    }
+  ],
+  "hueSpreadMinDeg": {
+    "design": 30,
+    "ours": 0
+  },
+  "ourFiles": [
+    "ui_skill_knight_atk_v02.webp",
+    "ui_skill_knight_s1_v02.webp",
+    "ui_skill_knight_s2_v02.webp",
+    "ui_skill_knight_s3_v02.webp",
+    "ui_skill_knight_ult_v02.webp"
+  ]
+}
