@@ -29,6 +29,7 @@ import { openingFromQuery, openingTone, openingPathFill, nearGuide, patchGate, p
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
 import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS } from './look.ts';
 import { PostChain } from './post.ts';
+import { forestFromQuery, forestPaths, buildForest, paintForestGround, patchForestWater, FOREST, type ForestSet, type ForestBuild } from './forest.ts';
 import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
@@ -134,7 +135,15 @@ export class View {
   private L: LevelDef = LEVEL;
   /** distance to the walkable area (where actors stand) / to the painted dirt trail. Same shapes in the path-only level. */
   private fieldSDF = (x: number, z: number) => walkSDF(x, z, this.L.walkable);
-  private pathSDF = (x: number, z: number) => walkSDF(x, z, this.L.paths);
+  private pathSDF = (x: number, z: number) => walkSDF(x, z, this.paths);
+  /** painted trails (render only): the level's paths, or the proof-week forest trail on stage 1 (forest.ts) */
+  private paths: Shape[] = LEVEL.paths;
+  /** proof week day 2-5: forest_v1 set (main.ts loads it), `?forest=0` = the old stage-1 picture */
+  forest: ForestSet | null = null;
+  readonly forestOn = forestFromQuery(this.flags);
+  private forestB: ForestBuild | null = null;
+  private forestWater: { update(time: number): void } | null = null;
+  private get forestHere() { return this.forestOn && this.L.id === NINJA_LEVEL.id; }
   private water: RoamWater | null = null;
   private camTarget = new Vector3(); private camPos = new Vector3(); private shake = 0;
   /** DES-006 §1 pull-back: smoothed base pose (camBase), current pull amount (0 = low angle), hold timer, scratch camera for the visibility test */
@@ -222,7 +231,7 @@ export class View {
   /** DES-018 stage 3 canyon look (owner 2026-11-30 "ด่านใหม่ทำไมรู้สึกเหมือนเดิม"): dry ground paint, rock walls, warm rock tint */
   private get canyon() { return this.L === NINJA_STAGE3_LEVEL; }
   private get worn() { return this.L === NINJA_LEVEL && !!this.envArt && this.flags.get('worn') !== '0'; }
-  private groundKey(seed: number) { return `${seed}|${this.q.groundRes}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}`; }
+  private groundKey(seed: number) { return `${seed}|${this.q.groundRes}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}|${this.forestHere ? 'forest' : ''}`; }
   /** The painted ground canvas (cached; the caller must not draw on it). */
   private paintedGround(seed: number): HTMLCanvasElement {
     const key = this.groundKey(seed);
@@ -242,7 +251,7 @@ export class View {
     const sx = W / (BOUNDS.x1 - BOUNDS.x0), sz = H / (BOUNDS.z1 - BOUNDS.z0), t = this.tone;
     const V = (z: number) => (z - BOUNDS.z0) * sz, arena = this.L.walkable.find((shape) => shape.id === 'arena' && shape.type === 'circle');
     return {
-      g, W, H, sx, sz, U: (x: number) => (x - BOUNDS.x0) * sx, V, bounds: BOUNDS, tone: t, walkable: this.L.paths, sdf: this.pathSDF, seed,
+      g, W, H, sx, sz, U: (x: number) => (x - BOUNDS.x0) * sx, V, bounds: BOUNDS, tone: t, walkable: this.paths, sdf: this.pathSDF, seed,
       pathFill: this.opening ? openingPathFill(g, this.opening, V) : hex(t.path), arena: arena?.type === 'circle' ? arena : null, worn: this.worn, arid: this.canyon,
     };
   }
@@ -291,6 +300,8 @@ export class View {
     const buildT0 = performance.now();
     const stale = this.envResources(); // D3-B: what the old level drew; whatever the new one does not reuse is disposed at the end
     this.L = world.level;
+    this.paths = this.forestHere ? forestPaths(this.L) : this.L.paths;
+    this.forestB?.dispose(); this.forestB = null; this.forestWater = null;
     const L = this.L, roam = L.roam;
     this.water?.dispose(); this.water = null;
     this.arenaFloor?.material.map?.dispose();
@@ -342,7 +353,7 @@ export class View {
     for (let i = 0; i < W * H / 60; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,40,0,0.06)'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 2 + rnd() * 3); }
     const drawShapes = (pad: number, style: string | CanvasGradient) => {
       g.fillStyle = style;
-      for (const s of L.paths) {
+      for (const s of this.paths) {
         g.beginPath();
         if (s.type === 'circle') { g.arc(U(s.x), V(s.z), (s.r + pad) * sx, 0, Math.PI * 2); g.fill(); }
         else { g.lineCap = 'round'; g.strokeStyle = style; g.lineWidth = (s.r + pad) * 2 * sx; g.moveTo(U(s.ax), V(s.az)); g.lineTo(U(s.bx), V(s.bz)); g.stroke(); }
@@ -464,6 +475,15 @@ export class View {
       }
       this.envProf.hudMs = performance.now() - hudT0;
     }
+    // proof week forest (forest.ts): the old trees / bushes / rocks / flower patches inside the forest area give way to the forest_v1
+    // set (the obstacle ones are redrawn on their collision circles); crystals and glow mushrooms stay
+    const fset = this.forestHere ? this.forest : null;
+    if (fset) for (const name of Object.keys(place)) {
+      if (!(name.startsWith('tree') || name === 'bush' || name === 'rock_a' || name === 'rock_b' || name === 'flower_patch')) continue;
+      const base = baseN.get(name) ?? 0; let cut = 0;
+      place[name] = place[name].filter((m, i) => { const keep = m.elements[14] <= FOREST.zCut; if (!keep && i < base) cut++; return keep; });
+      baseN.set(name, base - cut);
+    }
     // Opaque batches are drawn in material.id order, which decides the winner where two surfaces tie in depth. Before batching,
     // each source material had one near-fade clone, created in order of first use; keep that order: one clone per batch, created
     // in the order of the first source material the batch contains.
@@ -498,8 +518,12 @@ export class View {
       im.castShadow = name.startsWith('tree') || (this.look && (name.startsWith('rock') || name === 'bush' || name.startsWith('crystal'))); im.computeBoundingSphere();
       this.env.add(im);
     }
+    if (fset) {
+      this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
+      this.env.add(this.forestB.group); this.envProf.forestItems = this.forestB.items;
+    }
     if (env && gctx) {
-      const casters: Caster[] = [];
+      const casters: Caster[] = [...(this.forestB?.casters ?? [])];
       for (const [name, mats] of Object.entries(place)) {
         const kind = name.startsWith('tree') ? 'tree' : name === 'rock_a' ? 'rock' : name === 'bush' ? 'bush' : name === 'crystal_cluster' || name === 'mushroom_glow' ? 'small' : null;
         if (!kind) continue;
@@ -525,7 +549,11 @@ export class View {
     const spring = put('lumen_spring', L.spring.x, L.spring.z);
     this.springGem = spring.getObjectByName('gem') ?? null;
     if (roam) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
-    if (this.v2 && this.water && V2_TIERS[this.q.tier].water) this.v2Water = patchWater(this.water.mesh.material as Material); // P-D
+    if (this.v2 && this.water && V2_TIERS[this.q.tier].water && !this.forestHere) this.v2Water = patchWater(this.water.mesh.material as Material); // P-D
+    if (this.forestHere) { // proof week: clear blue pond, sun flecks under the canopy edge (after the old pond paint)
+      paintForestGround(gctx ?? { g, U, V, sx }, this.forestB?.casters ?? [], L, this.fieldSDF, seed);
+      if (this.water) this.forestWater = patchForestWater(this.water.mesh, L);
+    }
     for (const pl of L.pillars) { const o = put('crystal_pillar', pl.x, pl.z, pl.x * 0.3); this.pillars.push(o); this.addOccluder(o, pl.r + 0.2, 4.5); }
     glowPillars(this.pillars); // DES-006 §3, ?arena=B only
     for (const gd of L.gates) {
@@ -704,6 +732,7 @@ export class View {
     for (const f of this.flames) { f.scale.y = 0.85 + Math.sin(this.time * 17 + f.id) * 0.15; f.rotation.y += dt * 2; }
     this.openingFx?.update(this.time);
     this.grass?.update(this.time);
+    this.forestB?.update(this.time); this.forestWater?.update(this.time);
     if (this.springGem) { this.springGem.position.y = 1.3 + Math.sin(this.time * 2) * 0.12; this.springGem.rotation.y += dt; }
     this.particles.update(dt); this.rings.update(dt);
     this.skillFx?.update(world.tick, alpha, world.ps.cast);

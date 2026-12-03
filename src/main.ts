@@ -6,6 +6,7 @@ import { TICK } from '../shared/data/tuning.ts';
 import { rankFor } from '../shared/rules/reward.ts';
 import { View } from './render/view.ts';
 import { loadKit, kitLoaded, loadKitExtra, loadEnvLib } from './render/models.ts';
+import { loadForest } from './render/forest.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE } from './render/tones.ts';
@@ -131,6 +132,8 @@ const qaLog: { t: number; e: string }[] = [];
       .then(async (ok) => { if (ok && spireLook() === 'B') await loadKitExtra('./assets/models/spire_shrine_B.glb'); return (perf.kit = ok); })
       // ?envlib=1: optional environment library (exp/env-sample-a hook; no-op when the GLB is missing)
       .then(async (ok) => { if (ok && Q.get('envlib') === '1' && Q.get('env') !== '0') await loadEnvLib('./assets/models/env_library_v01.glb'); return ok; }),
+    // proof week (forest.ts): the forest_v1 set for stage 1's camp and first meadows; ?forest=0 = the old picture
+    view.forestOn && !Q.has('nokit') ? loadForest().then((f) => { view.forest = f; }) : null,
   ]);
   bar.style.width = '100%';
   $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : 'ออฟไลน์: ผลไม่ถูกบันทึก';
