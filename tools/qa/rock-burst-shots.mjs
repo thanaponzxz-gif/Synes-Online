@@ -156,6 +156,13 @@ for (const tier of tiersArg.split(',')) {
   if (want('s3-windleaf-knot')) await impact(tier, '&stage=windleaf&start=boss&player=knight', 's3-windleaf-knot', skillPrep(), skillGoFixed('Digit2', 15));
   if (want('s3-windleaf-slam')) await impact(tier, '&stage=windleaf&start=boss&player=knight', 's3-windleaf-slam', bossPrep('slam', 6.5), bossGo(['slam']));
 }
-fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
+// --only: merge into the existing report (same name + tier replaced), so a partial re-run keeps the other scenes
+const file = path.join(out, 'report.json');
+if (only && fs.existsSync(file)) {
+  const old = JSON.parse(fs.readFileSync(file, 'utf8')), key = (s) => `${s.name}|${s.tier}`, fresh = new Set(report.strips.map(key));
+  report.strips = [...old.strips.filter((s) => !fresh.has(key(s))), ...report.strips];
+  report.errors = [...(old.errors ?? []), ...report.errors];
+}
+fs.writeFileSync(file, JSON.stringify(report, null, 1) + '\n');
 console.log('errors', report.errors.length, report.errors.slice(0, 8));
 await browser.close(); srv.close();
