@@ -103,6 +103,8 @@ export const NINJA = {
   // DES-025 (2026-12-03, owner): slot 1 = spin slash (two pulses all around, no walking), slot 2 = knot, slot 3 = chime storm (manual only).
   spin: { id: 'spin_slash', slot: 1, hits: [6, 12], end: 18, cdTicks: 120, dmg: 14, radius: 2.4 },
   /** the old skill 1 (thrown needles + mark); no button runs it since DES-025, kept for the renderer's old clips and the needle code */
+  /** DES-031: the mage's basic attack is a flying bolt (the needle's stepping). One bolt per combo step, released on the step's hit tick. */
+  mageBolt: { stepM: 0.5, moves: 12, radius: 0.12, aimRange: 6, standM: 4.5 },
   needle: { id: 'echo_needle', slot: 0, releaseTick: 5, end: 18, cdTicks: 90, charges: 3, dmg: 16, radius: 0.12, stepM: 0.5, moves: 12 },
   // skill 2 since owner 2026-11-30 ("ปรับจากสกิล2 เป็นเวทวง"; team B placeholder numbers, ADR-016): a magic circle under the caster.
   // Cast `end` ticks (no walking); the field appears on cast tick `spawnTick` where the player stood, then rains `pulses` pulses,

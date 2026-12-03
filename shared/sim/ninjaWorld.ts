@@ -33,7 +33,7 @@ export interface NinjaAction {
 }
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
 export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
-export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; }
+export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; /** DES-031 mage bolt: its combo step (undefined = the old needle) */ step?: number; }
 interface Hurt { src: number; dmg: number; enemyTh: string; atk: AttackDef; token: number | null; }
 
 export class NinjaWorld extends World {
@@ -161,7 +161,7 @@ export class NinjaWorld extends World {
       this.face(aim); this.begin('spin_slash', 0, N.spin.end, aim[0], aim[1], now);
     } else if (now - ns.bufAttack < N.combo.bufferTicks) {
       const step = ns.lastStep >= 0 && ns.lastStep < 2 && now < ns.chainUntil ? ns.lastStep + 1 : 0, S = N.combo.steps[step];
-      const tgt = this.comboTarget();
+      const tgt = this.mage ? this.boltTarget() : this.comboTarget();
       const dir: [number, number] = tgt ? norm(tgt.x - p.x, tgt.z - p.z) : aim;
       ns.bufAttack = -1e9; ns.lastStep = step; ns.chainUntil = now + S.end + N.combo.resetTicks;
       this.face(dir); this.begin('attack', step, S.end, dir[0], dir[1], now);
@@ -178,6 +178,23 @@ export class NinjaWorld extends World {
       if (e.kind === 'player' || !e.alive || !e.active) continue;
       const d = dist(e.x, e.z, p.x, p.z) - e.r;
       if (d <= N.combo.aimRange && (d < bd || (d === bd && best !== null && e.id < best.id))) { bd = d; best = e; } // id compared, not array order (team A Q5)
+    }
+    return best;
+  }
+
+  /** DES-031: this run's basic attack is the flying bolt */
+  get mage(): boolean { return this.variant.combatClass === 'mage'; }
+  /** where a bolt is aimed when the attack is accepted: Auto's own target while Auto drives; else the nearest active enemy whose
+   *  edge is within aimRange with a clear line (centre distance, then the lowest id) */
+  protected boltTarget(): Actor | null {
+    const p = this.player, R = N.mageBolt.aimRange;
+    const ok = (e: Actor) => this.hittable(e) && e.active && dist(e.x, e.z, p.x, p.z) - e.r <= R && !this.lineBlocked(p.x, p.z, e.x, e.z, 0);
+    if (this.auto.s.enabled && !this.auto.paused && this.auto.target) { const t = this.actors.find((e) => e.id === this.auto.target); if (t && ok(t)) return t; }
+    let best: Actor | null = null, bd = Infinity;
+    for (const e of this.actors) {
+      if (!ok(e)) continue;
+      const d = dist2(e.x, e.z, p.x, p.z);
+      if (d < bd || (d === bd && best !== null && e.id < best.id)) { bd = d; best = e; }
     }
     return best;
   }
@@ -284,7 +301,12 @@ export class NinjaWorld extends World {
     switch (a.kind) {
       case 'attack': {
         const S = N.combo.steps[a.step];
-        if (k === S.hit) this.areaPulse(a, 0, p.x, p.z, S.range, N.combo.cosHalf, S.dmg, now);
+        if (k !== S.hit) break;
+        if (this.mage) { // one bolt along the direction fixed at the start; no melee pulse
+          const n: Needle = { id: this.ns.seq++, actionId: a.id, x: p.x, z: p.z, dx: a.fx, dz: a.fz, moves: 0, stunGain: false, step: a.step };
+          this.ns.needles.push(n);
+          this.events.push({ t: 'needle-spawn', id: n.id, actionId: a.id, tick: now, x: n.x, z: n.z, dx: n.dx, dz: n.dz, bolt: true, step: a.step });
+        } else this.areaPulse(a, 0, p.x, p.z, S.range, N.combo.cosHalf, S.dmg, now);
         break;
       }
       case 'spin_slash': { // all around the player where she stands on the hit tick; cos -2 = no angle check
@@ -411,7 +433,8 @@ export class NinjaWorld extends World {
     for (const pl of this.pillars) if (pl.alive) scenery.push(rayCircle(n.x, n.z, n.dx, n.dz, pl.x, pl.z, pl.r + R));
     const w = this.walkLimit(n.x, n.z, n.dx, n.dz, reach, R);
     if (w < reach) scenery.push(w);
-    for (const e of this.actors) if (this.hittable(e)) foes.push({ s: rayCircle(n.x, n.z, n.dx, n.dz, e.x, e.z, e.r + R), e });
+    // a bolt born inside an enemy's circle (the enemy stands on the mage) touches it at once: the ray test only sees circles ahead (team B fix, DES-031)
+    for (const e of this.actors) if (this.hittable(e)) foes.push({ s: n.step !== undefined && dist2(n.x, n.z, e.x, e.z) <= (e.r + R) * (e.r + R) ? 0 : rayCircle(n.x, n.z, n.dx, n.dz, e.x, e.z, e.r + R), e });
     let first = Infinity;
     for (const s of scenery) if (s <= reach && s < first) first = s;
     for (const f of foes) if (f.s <= reach && f.s < first) first = f.s;
@@ -426,8 +449,11 @@ export class NinjaWorld extends World {
       this.events.push({ t: 'needle-hit', id: n.id, target: hit.id, x: n.x, z: n.z });
       this.removeNeedle(n, 'hit');
       const owner = !this.ns.down; // after the owner fell a needle still hurts, but leaves no mark and no meter
-      this.deal(n.actionId, 'echo_needle', 0, [hit], N.needle.dmg, false, owner ? n : null, now);
-      if (owner && hit.alive) this.setMark(hit.id, now);
+      if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], N.combo.steps[n.step].dmg, false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
+      else {
+        this.deal(n.actionId, 'echo_needle', 0, [hit], N.needle.dmg, false, owner ? n : null, now);
+        if (owner && hit.alive) this.setMark(hit.id, now);
+      }
     } else if (scene) this.removeNeedle(n, 'scene');
     else if (n.moves >= N.needle.moves) this.removeNeedle(n, 'range');
   }

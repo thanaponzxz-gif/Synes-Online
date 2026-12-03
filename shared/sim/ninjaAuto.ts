@@ -90,15 +90,17 @@ export class NinjaAuto extends AutoState {
     out.reverse(); // pushed as z,x so the reversed list reads x,z from the start
     return out;
   }
+  /** how far from the target's edge Auto stands: 1.6 m, or 4.5 m with the mage's bolt (DES-031) */
+  private standM(w: World): number { return (w as NinjaWorld).mage ? N.mageBolt.standM : A.standM; }
   /** Auto may attack `e` from (x,z): within `standM` of its edge with nothing solid on the line to its centre */
   private canHitFrom(w: World, x: number, z: number, e: Actor): boolean {
-    return dist(x, z, e.x, e.z) - e.r <= A.standM && !(w as NinjaWorld).lineBlocked(x, z, e.x, e.z, 0);
+    return dist(x, z, e.x, e.z) - e.r <= this.standM(w) && !(w as NinjaWorld).lineBlocked(x, z, e.x, e.z, 0);
   }
   /** route to the first-found (= shortest, ties by queue order) standing point for `e`; [] = already there; null = none */
   private routeTo(w: World, s: Search, e: Actor): number[] | null {
     const p = w.player;
     if (this.canHitFrom(w, p.x, p.z, e)) return [];
-    const R = A.standM + e.r, i0 = Math.ceil((e.x - R) / A.cell), i1 = Math.floor((e.x + R) / A.cell), j0 = Math.ceil((e.z - R) / A.cell), j1 = Math.floor((e.z + R) / A.cell);
+    const R = this.standM(w) + e.r, i0 = Math.ceil((e.x - R) / A.cell), i1 = Math.floor((e.x + R) / A.cell), j0 = Math.ceil((e.z - R) / A.cell), j1 = Math.floor((e.z + R) / A.cell);
     let best = -1, bo = 1e18;
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const o = s.order.get(KEY(i, j));
@@ -194,13 +196,13 @@ export class NinjaAuto extends AutoState {
     let want = 0, aim: [number, number] = [0, 0];
     if (sk[1] && nw.ready(2) && e.state === 'stunned' && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
     else if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL;
-    else if (sight && edge <= N.combo.steps[0].range) want = BTN.ATTACK; // the combo aims itself; a centred stick = no drift
+    else if (sight && edge <= (nw.mage ? (this.hold ? N.mageBolt.aimRange : N.mageBolt.standM) : N.combo.steps[0].range)) want = BTN.ATTACK; // mage: shoots from the standing range, or from up to 6 m while a telegraph stops the walk // the combo aims itself; a centred stick = no drift
     if (want) {
       const q = quantize(aim[0], aim[1], 0);
       q.b = want & ~this.lastB; this.lastB = q.b;
       return q;
     }
-    if (sight && edge <= A.standM) return this.idle();
+    if (sight && edge <= this.standM(w)) return this.idle();
     // walking: no progress along the route and no damage for `stuckTicks` -> the target rests
     const rem = this.remaining(w);
     if (rem < this.remainRef - A.progressM || e.hp < this.hpRef) this.stuckN = 0; else this.stuckN++;

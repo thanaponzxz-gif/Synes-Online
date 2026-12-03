@@ -6,7 +6,10 @@ import { TICK } from '../data/tuning.ts';
 export const DODGE_CD_TICKS_VALUES = [17, 26] as const;
 export type DodgeCdTicks = (typeof DODGE_CD_TICKS_VALUES)[number];
 export const START_VALUES = ['normal', 'boss'] as const;
-export interface RunVariant { dodgeCdTicks: DodgeCdTicks; start: (typeof START_VALUES)[number]; }
+/** DES-031: the fighting style the sim uses for the basic attack ('mage' = a flying bolt). Fixed for the whole run. */
+export const COMBAT_CLASS_VALUES = ['melee', 'mage'] as const;
+export type CombatClass = (typeof COMBAT_CLASS_VALUES)[number];
+export interface RunVariant { dodgeCdTicks: DodgeCdTicks; start: (typeof START_VALUES)[number]; combatClass?: CombatClass; }
 export const DEFAULT_VARIANT: Readonly<RunVariant> = Object.freeze({ dodgeCdTicks: 17, start: 'normal' });
 
 /** Timer value set on dodge (also the HUD ring's full-scale value). The timer drops by TICK each tick and a dodge is
@@ -27,15 +30,16 @@ export function parseVariant(v: unknown): RunVariant | null {
   if (v === undefined || v === null) return { ...DEFAULT_VARIANT };
   if (typeof v !== 'object' || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (k !== 'dodgeCd' && k !== 'dodgeCdTicks' && k !== 'start') return null;
+  for (const k of Object.keys(o)) if (k !== 'dodgeCd' && k !== 'dodgeCdTicks' && k !== 'start' && k !== 'combatClass') return null;
   if (o.dodgeCd !== undefined && o.dodgeCdTicks !== undefined) return null;
   let dodgeCdTicks: DodgeCdTicks | null = DEFAULT_VARIANT.dodgeCdTicks;
   if (o.dodgeCdTicks !== undefined) dodgeCdTicks = o.dodgeCdTicks === 17 || o.dodgeCdTicks === 26 ? o.dodgeCdTicks : null; // tick form: ticks only
   else if (o.dodgeCd !== undefined) dodgeCdTicks = o.dodgeCd === 0.55 ? 17 : o.dodgeCd === 0.87 ? 26 : null; // legacy form: seconds only
   const start = o.start === undefined ? DEFAULT_VARIANT.start : o.start;
   if (dodgeCdTicks === null) return null;
+  if (o.combatClass !== undefined && !(COMBAT_CLASS_VALUES as readonly unknown[]).includes(o.combatClass)) return null;
   if (!(START_VALUES as readonly unknown[]).includes(start)) return null;
-  return { dodgeCdTicks, start: start as RunVariant['start'] };
+  return o.combatClass === 'mage' ? { dodgeCdTicks, start: start as RunVariant['start'], combatClass: 'mage' } : { dodgeCdTicks, start: start as RunVariant['start'] }; // melee = the field left out (old logs replay the same)
 }
 
 /** Lenient parse for URL params (client): ?dodgecd=0.55|0.87|17|26; invalid -> default for that field. */
