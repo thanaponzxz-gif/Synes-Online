@@ -45,6 +45,7 @@ let heroReady: (() => Promise<void>) | null = null; // the title-card character 
 let ninjaFx = false;
 let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-G `?bossfx=v2` boss presentation (visual only, Prismback only)
 let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
+let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
@@ -206,6 +207,15 @@ const qaLog: { t: number; e: string }[] = [];
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
     if (!hudSkin2 && Q.get('hud') === '2') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=2 = the bronze DES-013 skin, ?hud=1 = the DES-002 buttons (before/after)
     else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await import('./ui/hudSkin3.ts')).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
+    if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
+      const [{ HudPrismatic }, sk] = await Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts')]);
+      hudP = new HudPrismatic();
+      const cur = sk.loadHudSkin(Q); sk.applyHudSkin(cur);
+      const sel = $<HTMLSelectElement>('#sel-hudskin');
+      sel.replaceChildren(...sk.HUD_SKINS.map((d) => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.th; return o; }));
+      sel.value = cur.id; $('#row-hudskin').hidden = false;
+      sel.addEventListener('change', () => { const d = sk.hudSkinOf(sel.value); sk.applyHudSkin(d); sk.saveHudSkin(d.id); });
+    }
     { // owner 2026-12-01: pick the character on the title card (Seyrin or a KayKit CC0 adventurer; ?player= presets it) + 2 KayKit
       // companions (off since 2026-12-03; ?party=2 = on). The wrappers below hold one slot; the picker swaps the body inside it before the first round.
       const kk = await import('./exp/kaykit.ts');
@@ -239,7 +249,7 @@ const qaLog: { t: number; e: string }[] = [];
         info.replaceChildren(b, ` · ${p.weapon} · สกิล ${p.skills[0]} / ${p.skills[1]} / ${p.skills[2]} · อัลติ ${p.skills[3]}`);
         const how = $('#howto-skills'), slot = ['สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'], keys = ['1 / L', '2', '3', '4'];
         how.replaceChildren(...p.skills.flatMap((n, i) => { const t = document.createElement('b'); t.textContent = `${slot[i]} · ${n}`; return [...(i ? [document.createElement('br')] : []), '✧ ', t, `: ${kk.SLOT_TEXT[i]} (${keys[i]})`]; }));
-        autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills); dpsMeter?.setNames(p.skills);
+        autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills); dpsMeter?.setNames(p.skills); hudP?.setClass(p.id); // look A: this class's painted skill art
         runClassTh = p.th; runNames = ['ตีธรรมดา', ...p.skills];
       };
       row.innerHTML = kk.PLAYER_PICKS.map((p) => `<button type="button" role="radio" data-id="${p.id}">${p.th}</button>`).join('');
@@ -369,7 +379,7 @@ function frame(now: number) {
     numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
-  hudSkin2?.update(world, view);
+  hudSkin2?.update(world, view); hudP?.update(world);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (Q.has('debug')) {

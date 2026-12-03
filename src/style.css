@@ -592,3 +592,103 @@ body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
 .rar[data-shape="hexagon"] { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: none; }
 .v-slot .rar { position: absolute; left: 30%; top: 16%; width: 40%; height: 40%; }
 .rar-name { color: var(--rc); font-weight: 900; margin-left: 4px; text-shadow: 0 0 2px #101C28, 0 0 2px #101C28; }
+
+/* ---------- HUD look A "Prismatic" (owner reference 2026-12-03, body.hud3.skinP; look B = the Bold Toon rules above). Gold-rimmed
+   dark glass, painted art per class (tools/art/skill-icons, CC0), the owner-approved DES-013 frames, a skill row under the field.
+   Same buttons, ids, hit boxes (>= 44 px) and data as look B. Gold #C9A04F / #F3D98E, glass #0A121E..#24384F, lumen arcs; never the
+   reserved warning orange / red. */
+.act .pico, .act .pframe, .act .marc, #stick-base .pgems, #top-left .pgem { display: none; }
+body.hud3.skinP { --gd: #C9A04F; --gl: #F3D98E; --gk: #2A1A08; --gs: rgba(10, 18, 30, 0.84); --gt: #F4ECD6; }
+body.hud3.skinP #hud { color: var(--gt); }
+/* buttons: painted disc (z 0) -> cooldown shade (1) -> frame with its centre cut out (2) -> numbers and badges (3) */
+body.hud3.skinP .act .plate, body.hud3.skinP .act > svg.ico { display: none; }
+body.hud3.skinP .act .pico { display: block; position: absolute; left: 12%; top: 12%; width: 76%; height: 76%; border-radius: 50%; z-index: 0; pointer-events: none; transition: opacity 0.1s, filter 0.1s; -webkit-user-drag: none; user-select: none; }
+body.hud3.skinP .act .pframe { display: block; position: absolute; left: 50%; top: 50%; width: 110.3%; height: 110.3%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+  background: url('/assets/ui/ui_btn_frame_v02.png') center / 100% 100% no-repeat; filter: hue-rotate(12deg) saturate(0.95) brightness(1.22) drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5)); /* the DES-013 bronze, pulled toward the attack frame's gold */
+  -webkit-mask: radial-gradient(circle closest-side, transparent 63%, #000 65.5%); mask: radial-gradient(circle closest-side, transparent 63%, #000 65.5%); transition: opacity 0.1s; }
+body.hud3.skinP #btn-attack .pframe { width: 114.04%; height: 114.04%; background-image: url('/assets/ui/ui_btn_attack_frame_v01.png'); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
+  -webkit-mask: radial-gradient(circle closest-side, transparent 61%, #000 63.5%); mask: radial-gradient(circle closest-side, transparent 61%, #000 63.5%); }
+body.hud3.skinP .act.cooling::after { inset: 12%; z-index: 1; background: conic-gradient(rgba(6, 12, 22, 0.7) calc(var(--cd) * 1turn), transparent 0); }
+body.hud3.skinP .act.cooling .pico { filter: saturate(0.45) brightness(0.75); }
+body.hud3.skinP .act .cdnum { z-index: 3; color: #fff; -webkit-text-stroke: 0; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 2px 0 #000; }
+body.hud3.skinP .act.down { transform: translateY(2px) scale(0.97); }
+body.hud3.skinP .act.empowered .pframe { filter: hue-rotate(12deg) brightness(1.3) drop-shadow(0 0 6px #5CF2E6) drop-shadow(0 0 2px #5CF2E6); }
+body.hud3.skinP .act.skill .slot { z-index: 3; left: 50%; right: auto; bottom: calc(-8 * var(--u)); transform: translateX(-50%); min-width: calc(24 * var(--u)); height: calc(20 * var(--u)); padding: 0 calc(5 * var(--u));
+  display: flex; align-items: center; justify-content: center; background: linear-gradient(#1A2A40, #0A121E); color: var(--gt); border: 1.5px solid var(--gd); border-radius: 99px;
+  box-shadow: 0 0 0 1px var(--gk), 0 2px 3px rgba(0, 0, 0, 0.5); font-size: max(12px, calc(14 * var(--u))); font-weight: 900; line-height: 1; box-sizing: border-box; }
+body.hud3.skinP #btn-potion .count { z-index: 3; right: calc(-6 * var(--u)); bottom: calc(-4 * var(--u)); min-width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 50%; background: linear-gradient(#1A2A40, #0A121E); color: var(--gt); border: 1.5px solid var(--gd); box-shadow: 0 0 0 1px var(--gk); }
+body.hud3.skinP #hud #btn-potion.empty .pico { filter: saturate(0.2) brightness(0.6); }
+/* ult: the sim's meter as a lumen arc around the rim; the badge under it says how full it is */
+body.hud3.skinP .act.ult .meter { display: none; }
+body.hud3.skinP .act.ult .marc { display: block; position: absolute; inset: -9%; border-radius: 50%; z-index: 1; pointer-events: none;
+  background: conic-gradient(#5CF2E6 calc(var(--m, 0) * 1turn), rgba(10, 18, 30, 0.6) 0);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 88%, #000 99%, transparent 100%); mask: radial-gradient(circle closest-side, transparent 86%, #000 88%, #000 99%, transparent 100%); }
+body.hud3.skinP .act.ult .mnum { z-index: 3; left: 50%; right: auto; bottom: calc(-9 * var(--u)); transform: translateX(-50%); width: auto; min-width: calc(40 * var(--u)); height: calc(20 * var(--u)); padding: 0 calc(6 * var(--u));
+  display: flex; align-items: center; justify-content: center; background: linear-gradient(#3A1E52, #160A24); color: var(--gt); border: 1.5px solid var(--gd); border-radius: 99px; box-shadow: 0 0 0 1px var(--gk); box-sizing: border-box; line-height: 1; }
+body.hud3.skinP .act.ult.notready .pico { filter: saturate(0.35) brightness(0.65); }
+body.hud3.skinP .act.ult.ready .pframe { filter: hue-rotate(12deg) brightness(1.35) drop-shadow(0 0 7px #FFC857); }
+body.hud3.skinP .act.ult.ready .mnum { color: #1A1206; background: linear-gradient(#F3D98E, #C9A04F); }
+/* see-through over the player / enemies / warnings: the picture layers drop, never the hit box */
+body.hud3.skinP .act.seethru .pico { opacity: 0.18; }
+body.hud3.skinP .act.seethru .pframe, body.hud3.skinP .act.seethru .marc { opacity: 0.14; }
+/* the skill row under the field (reference layout; landscape only, portrait keeps the look-B columns) */
+@media (orientation: landscape) {
+  body.hud3.skinP #btn-attack { --d: 104; --r: 14; --b: 22; }
+  body.hud3.skinP #btn-dodge { --d: 62; --r: 106; --b: 104; }
+  body.hud3.skinP #btn-potion { --d: 58; --r: 26; --b: 142; }
+  body.hud3.skinP #btn-skill { --d: 64; --r: 392; --b: 26; }
+  body.hud3.skinP #btn-skill2 { --d: 64; --r: 316; --b: 26; }
+  body.hud3.skinP #btn-skill3 { --d: 64; --r: 240; --b: 26; }
+  body.hud3.skinP #btn-ult { --d: 66; --r: 160; --b: 25; }
+}
+/* top left: framed portrait with a gem, name, gold-rimmed HP */
+body.hud3.skinP #top-left { background: none; border: 0; box-shadow: none; }
+body.hud3.skinP #top-left .face { box-shadow: 0 0 0 2px var(--gl), 0 0 0 4px var(--gd), 0 0 0 5.5px var(--gk), 0 0 10px rgba(255, 200, 87, 0.45); }
+body.hud3.skinP #top-left .pgem { display: block; position: absolute; z-index: 3; left: calc(21 * var(--u)); top: calc(-7 * var(--u)); width: calc(14 * var(--u)); height: calc(14 * var(--u)); transform: rotate(45deg); pointer-events: none;
+  background: linear-gradient(135deg, #E9FFFC, #5CF2E6 45%, #1E8F84); border: 1.5px solid var(--gd); box-shadow: 0 0 0 1px var(--gk), 0 0 6px rgba(92, 242, 230, 0.7); }
+body.hud3.skinP .who { color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.8); }
+body.hud3.skinP .bar.hp { background: #0A121E; border: 2px solid var(--gd); border-radius: 99px; box-shadow: 0 0 0 1px var(--gk), inset 0 0 0 1px rgba(255, 241, 196, 0.25), 0 2px 3px rgba(0, 0, 0, 0.45); }
+body.hud3.skinP #hp-fill { background: linear-gradient(180deg, #9FF7EC, #3FCFC0 45%, #1E8F84); }
+body.hud3.skinP #hp-text { color: #fff; -webkit-text-stroke: 0; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+/* panels: hint (quest), banner, objective, boss, kill note */
+body.hud3.skinP #hint, body.hud3.skinP #banner, body.hud3.skinP #objective, body.hud3.skinP #boss {
+  background: linear-gradient(180deg, rgba(24, 38, 58, 0.9), rgba(10, 18, 30, 0.9)); color: var(--gt); border: 1.5px solid var(--gd); border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 241, 196, 0.22), 0 3px 6px rgba(0, 0, 0, 0.35); }
+body.hud3.skinP #hint b { width: calc(24 * var(--u)); height: calc(24 * var(--u)); align-self: center;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 23 12 12 23 1 12Z' fill='%23E9C678' stroke='%232A1A08' stroke-width='1.6'/%3E%3Cpath d='M12 6v8' stroke='%231A1206' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='17.6' r='1.7' fill='%231A1206'/%3E%3C/svg%3E") center / contain no-repeat; }
+body.hud3.skinP #banner.big { color: #1A1206; background: linear-gradient(#F3D98E, #C9A04F); }
+body.hud3.skinP #boss-fill { background: linear-gradient(180deg, #CDBBFF, #A78BFA 50%, #6E54C8); }
+/* top right: one online + time pill, gold-ringed gear */
+body.hud3.skinP #top-right { gap: 0; }
+body.hud3.skinP #net-chip, body.hud3.skinP #timer { height: calc(30 * var(--u)); background: var(--gs); color: var(--gt); border: 1.5px solid var(--gd); box-sizing: border-box; }
+body.hud3.skinP #net-chip { border-right: 0; border-radius: 99px 0 0 99px; padding: 0 calc(8 * var(--u)) 0 calc(10 * var(--u)); gap: calc(6 * var(--u)); }
+body.hud3.skinP #net-chip::before { content: ''; width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; background: #4ADE80; box-shadow: 0 0 5px #4ADE80; flex: none; }
+body.hud3.skinP #timer { border-left: 1px solid rgba(201, 160, 79, 0.55); border-radius: 0 99px 99px 0; padding: 0 calc(10 * var(--u)); margin-right: calc(8 * var(--u)); }
+body.hud3.skinP #btn-pause, body.hud3.skinP #btn-auto-set, body.skinP #btn-bag { background: radial-gradient(circle at 50% 38%, #2A425E, #0A121E 75%); border: 3px solid var(--gd, #C9A04F); box-shadow: 0 0 0 1.5px #2A1A08, inset 0 0 0 1px rgba(255, 241, 196, 0.3), 0 3px 4px rgba(0, 0, 0, 0.5); }
+/* glass joystick with four lumen gems */
+body.hud3.skinP #stick-base::before { background: radial-gradient(circle at 50% 42%, rgba(210, 246, 255, 0.2), rgba(40, 72, 100, 0.22) 68%, rgba(10, 20, 32, 0.3)); border: 2px solid rgba(225, 246, 255, 0.6); opacity: 1;
+  box-shadow: inset 0 0 18px rgba(150, 230, 255, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.3); }
+body.hud3.skinP #stick-base.on::before { opacity: 1; border-color: rgba(225, 246, 255, 0.9); }
+body.hud3.skinP #stick-base .dirs { display: none; }
+body.hud3.skinP #stick-base .pgems { display: block; position: absolute; inset: 0; pointer-events: none; }
+body.hud3.skinP #stick-base .pgems i { position: absolute; width: 9%; height: 9%; transform: translate(-50%, -50%) rotate(45deg); background: linear-gradient(135deg, #E9FFFC, #5CF2E6 50%, #1E8F84); border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 0 5px rgba(92, 242, 230, 0.8); }
+body.hud3.skinP #stick-base .pgems .n { left: 50%; top: 0; } body.hud3.skinP #stick-base .pgems .e { left: 100%; top: 50%; }
+body.hud3.skinP #stick-base .pgems .s { left: 50%; top: 100%; } body.hud3.skinP #stick-base .pgems .w { left: 0; top: 50%; }
+body.hud3.skinP #stick-knob { background: radial-gradient(circle at 40% 34%, rgba(255, 255, 255, 0.6), rgba(160, 232, 255, 0.3) 45%, rgba(40, 90, 120, 0.45)); border: 1.5px solid rgba(230, 250, 255, 0.75); opacity: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+/* AUTO pill */
+body.hud3.skinP #btn-auto { background: var(--gs); color: var(--gt); border: 1.5px solid var(--gd); border-radius: 99px; box-shadow: 0 0 0 1px var(--gk), 0 3px 4px rgba(0, 0, 0, 0.45); }
+body.hud3.skinP #btn-auto.on { background: linear-gradient(#1D4C55, #0D2630); border-color: #5CF2E6; box-shadow: 0 0 0 1px var(--gk), 0 0 8px rgba(92, 242, 230, 0.6); color: #fff; }
+body.hud3.skinP #btn-auto .au-sw { background: #0A121E; box-shadow: 0 0 0 1.5px rgba(244, 236, 214, 0.7); }
+body.hud3.skinP #btn-auto.on .au-sw { background: #3FCFC0; }
+/* bag, kill note and vault page in look A */
+body.skinP #btn-bag .bag-ico { background: var(--gl, #F3D98E); border-color: #2A1A08; }
+body.skinP #loot-toast { background: linear-gradient(180deg, rgba(24, 38, 58, 0.92), rgba(10, 18, 30, 0.92)); border: 1.5px solid #C9A04F; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+body.skinP #vault { background: radial-gradient(ellipse at 50% 20%, #20344E, #0A121E 75%); --vy: #E9C678; }
+body.skinP #vault button { border: 2px solid #C9A04F; box-shadow: 0 0 0 1px #2A1A08, 0 2px 3px rgba(0, 0, 0, 0.5); }
+body.skinP #vault .v-tabs button, body.skinP #vault .v-slot, body.skinP #vault .v-row { background: linear-gradient(180deg, #1C2E46, #0E1828); color: #F4ECD6; }
+body.skinP #vault .v-tabs button[aria-selected="true"], body.skinP #vault .v-slot.on, body.skinP #vault .v-row.on { background: linear-gradient(#F3D98E, #C9A04F); color: #1A1206; }
+body.skinP #vault .v-slot.empty { background: rgba(10, 18, 30, 0.6); box-shadow: none; border-color: rgba(201, 160, 79, 0.4); }
+body.skinP #vault .v-detail { background: linear-gradient(180deg, rgba(28, 46, 70, 0.92), rgba(12, 22, 36, 0.92)); border: 2px solid #C9A04F; box-shadow: 0 0 0 1px #2A1A08, inset 0 1px 0 rgba(255, 241, 196, 0.2); }
+body.skinP #vault .v-a { background: linear-gradient(#F3D98E, #C9A04F); color: #1A1206; }
+body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A425E, #0A121E 75%); color: #F4ECD6; }
+@media (max-width: 759px) { body.hud3.skinP #timer { border-left: 1.5px solid var(--gd); border-radius: 99px; } } /* look B hides the online chip there: the time pill stands alone */
