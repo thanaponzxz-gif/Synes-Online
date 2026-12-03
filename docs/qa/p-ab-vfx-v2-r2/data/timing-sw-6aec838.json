@@ -1,0 +1,26 @@
+{
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "profile": "sw",
+ "tier": "medium",
+ "rows": 280,
+ "compare": {
+  "off2": {
+   "identicalTo": "off",
+   "rows": 280,
+   "firstDifference": -1,
+   "simOnlyFirstDifference": -1
+  },
+  "v2": {
+   "identicalTo": "off",
+   "rows": 280,
+   "firstDifference": -1,
+   "simOnlyFirstDifference": -1
+  },
+  "v2all": {
+   "identicalTo": "off",
+   "rows": 280,
+   "firstDifference": -1,
+   "simOnlyFirstDifference": -1
+  }
+ }
+}

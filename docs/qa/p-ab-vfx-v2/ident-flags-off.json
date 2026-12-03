@@ -1,0 +1,333 @@
+{
+ "what": "default game (no flag), ?ruleset=ninja-roam-1&offline&autostart&seed=7&placeholder&qafreeze, Math.random seeded, sim stepped by __synesQA.stepTicks; branch = lane/vfx-prismatic-v2 working tree, main = e8322d8 (git archive). SwiftShader, PC only.",
+ "runs": {
+  "branch": [
+   {
+    "tick": 1,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "ac8c65dc4b5905a5"
+   },
+   {
+    "tick": 31,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "64fd8a58cf73d28a"
+   },
+   {
+    "tick": 32,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "f6cc00bc32e5a136"
+   },
+   {
+    "tick": 38,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "9dd7960703c6163d"
+   },
+   {
+    "tick": 39,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "69ca6202e0f684b0"
+   },
+   {
+    "tick": 49,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "1ab02d12f251e207"
+   },
+   {
+    "tick": 50,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "45dafb28f0397c0b"
+   },
+   {
+    "tick": 66,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "a90117d410d8ce43"
+   },
+   {
+    "tick": 67,
+    "calls": 108,
+    "tris": 182819,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "c543fd67d5351698"
+   },
+   {
+    "tick": 97,
+    "calls": 108,
+    "tris": 183655,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "703bcc2be256a38f"
+   }
+  ],
+  "branch2": [
+   {
+    "tick": 1,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "ac8c65dc4b5905a5"
+   },
+   {
+    "tick": 31,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "64fd8a58cf73d28a"
+   },
+   {
+    "tick": 32,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "f6cc00bc32e5a136"
+   },
+   {
+    "tick": 38,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "8873ff588d0c2040"
+   },
+   {
+    "tick": 39,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "b38d32d780c715f4"
+   },
+   {
+    "tick": 49,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "4905a2734d2e04f9"
+   },
+   {
+    "tick": 50,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "1612c1f388bb57d2"
+   },
+   {
+    "tick": 66,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "744db82945c7c28c"
+   },
+   {
+    "tick": 67,
+    "calls": 108,
+    "tris": 182819,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "2dd6b917069d12bf"
+   },
+   {
+    "tick": 97,
+    "calls": 108,
+    "tris": 183655,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "fb709bd0dc9c45bd"
+   }
+  ],
+  "main": [
+   {
+    "tick": 1,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "ac8c65dc4b5905a5"
+   },
+   {
+    "tick": 31,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "64fd8a58cf73d28a"
+   },
+   {
+    "tick": 32,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "f6cc00bc32e5a136"
+   },
+   {
+    "tick": 38,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "b015efc0e4590e78"
+   },
+   {
+    "tick": 39,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "c910dfd282e598a8"
+   },
+   {
+    "tick": 49,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "f6b0783cf9de583b"
+   },
+   {
+    "tick": 50,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "a192d6f5f166536e"
+   },
+   {
+    "tick": 66,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "be74988d19d5f0de"
+   },
+   {
+    "tick": 67,
+    "calls": 108,
+    "tris": 182819,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "8d170577bb2588ab"
+   },
+   {
+    "tick": 97,
+    "calls": 108,
+    "tris": 183655,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "9978b5841001ebd4"
+   }
+  ],
+  "main2": [
+   {
+    "tick": 1,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "ac8c65dc4b5905a5"
+   },
+   {
+    "tick": 31,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "64fd8a58cf73d28a"
+   },
+   {
+    "tick": 32,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "f6cc00bc32e5a136"
+   },
+   {
+    "tick": 38,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "171dbfb71067035a"
+   },
+   {
+    "tick": 39,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "9e701c58155c8bf4"
+   },
+   {
+    "tick": 49,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "33fd22deb581388f"
+   },
+   {
+    "tick": 50,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "0d5e8f78266c5769"
+   },
+   {
+    "tick": 66,
+    "calls": 107,
+    "tris": 182429,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "8dfb17ee5ab2a701"
+   },
+   {
+    "tick": 67,
+    "calls": 108,
+    "tris": 182819,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "27aa6e96c4808d54"
+   },
+   {
+    "tick": 97,
+    "calls": 108,
+    "tris": 183655,
+    "programs": 22,
+    "textures": 62,
+    "sha256": "a318c1c2638b9019"
+   }
+  ]
+ }
+}

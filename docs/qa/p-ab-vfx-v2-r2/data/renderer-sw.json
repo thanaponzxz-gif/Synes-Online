@@ -1,0 +1,12 @@
+{
+ "profile": "sw",
+ "args": [
+  "--use-gl=angle",
+  "--use-angle=swiftshader",
+  "--enable-unsafe-swiftshader",
+  "--enable-precise-memory-info",
+  "--ignore-gpu-blocklist"
+ ],
+ "UNMASKED_RENDERER_WEBGL": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "isReal": false
+}

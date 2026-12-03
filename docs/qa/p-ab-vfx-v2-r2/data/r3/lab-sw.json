@@ -1,0 +1,350 @@
+{
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "profile": "sw",
+ "httpErrors": [],
+ "console": [
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "warning: [.WebGL-0x433c00d9e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x433c00d9e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x433c00d9e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x433c00d9e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "nums": {
+  "combo/low": {
+   "busiestTick": 32,
+   "fxTris": 278,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "combo/medium": {
+   "busiestTick": 33,
+   "fxTris": 596,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "combo/high": {
+   "busiestTick": 33,
+   "fxTris": 768,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "finisher/low": {
+   "busiestTick": 9,
+   "fxTris": 278,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "finisher/medium": {
+   "busiestTick": 10,
+   "fxTris": 596,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "finisher/high": {
+   "busiestTick": 10,
+   "fxTris": 768,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "dodge/low": {
+   "busiestTick": 5,
+   "fxTris": 8,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "dodge/medium": {
+   "busiestTick": 8,
+   "fxTris": 56,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "dodge/high": {
+   "busiestTick": 8,
+   "fxTris": 70,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "skill1/low": {
+   "busiestTick": 6,
+   "fxTris": 18,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "skill1/medium": {
+   "busiestTick": 7,
+   "fxTris": 22,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "skill1/high": {
+   "busiestTick": 7,
+   "fxTris": 24,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "skill2/low": {
+   "busiestTick": 64,
+   "fxTris": 838,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "skill2/medium": {
+   "busiestTick": 55,
+   "fxTris": 1936,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "skill2/high": {
+   "busiestTick": 55,
+   "fxTris": 2516,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "skill3/low": {
+   "busiestTick": 15,
+   "fxTris": 516,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "skill3/medium": {
+   "busiestTick": 15,
+   "fxTris": 702,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "skill3/high": {
+   "busiestTick": 15,
+   "fxTris": 824,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "ult/low": {
+   "busiestTick": 9,
+   "fxTris": 940,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "ult/medium": {
+   "busiestTick": 23,
+   "fxTris": 1466,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "ult/high": {
+   "busiestTick": 23,
+   "fxTris": 1892,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "prismatic-slash/low": {
+   "busiestTick": 27,
+   "fxTris": 236,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "prismatic-slash/medium": {
+   "busiestTick": 28,
+   "fxTris": 356,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "prismatic-slash/high": {
+   "busiestTick": 28,
+   "fxTris": 434,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "crystal-burst/low": {
+   "busiestTick": 11,
+   "fxTris": 182,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "crystal-burst/medium": {
+   "busiestTick": 11,
+   "fxTris": 514,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "crystal-burst/high": {
+   "busiestTick": 11,
+   "fxTris": 742,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "arcane-storm/low": {
+   "busiestTick": 11,
+   "fxTris": 584,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "arcane-storm/medium": {
+   "busiestTick": 65,
+   "fxTris": 966,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "arcane-storm/high": {
+   "busiestTick": 66,
+   "fxTris": 1278,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "meteor-rain/low": {
+   "busiestTick": 73,
+   "fxTris": 824,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "meteor-rain/medium": {
+   "busiestTick": 46,
+   "fxTris": 1906,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "meteor-rain/high": {
+   "busiestTick": 64,
+   "fxTris": 2486,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "crystal-starfall/low": {
+   "busiestTick": 11,
+   "fxTris": 706,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "crystal-starfall/medium": {
+   "busiestTick": 39,
+   "fxTris": 1870,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "crystal-starfall/high": {
+   "busiestTick": 39,
+   "fxTris": 3106,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "lumen-vortex/low": {
+   "busiestTick": 39,
+   "fxTris": 432,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "lumen-vortex/medium": {
+   "busiestTick": 39,
+   "fxTris": 784,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "lumen-vortex/high": {
+   "busiestTick": 39,
+   "fxTris": 1036,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  },
+  "signature-burst/low": {
+   "busiestTick": 8,
+   "fxTris": 698,
+   "cap": 1400,
+   "refused": 0,
+   "calls": 60,
+   "callsWithout": 59
+  },
+  "signature-burst/medium": {
+   "busiestTick": 24,
+   "fxTris": 1068,
+   "cap": 2800,
+   "refused": 0,
+   "calls": 61,
+   "callsWithout": 60
+  },
+  "signature-burst/high": {
+   "busiestTick": 26,
+   "fxTris": 1424,
+   "cap": 3600,
+   "refused": 0,
+   "calls": 78,
+   "callsWithout": 77
+  }
+ }
+}

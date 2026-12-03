@@ -1,0 +1,201 @@
+{
+ "atlas": "public/assets/exp/fx/vfx_prismatic_atlas_v01.png",
+ "sha256": "6be5eadeca6305ab2971c147f187e6802ffdd2607f5a2f91ac85ed37ce4f4ce9",
+ "bytes": 128170,
+ "px": 512,
+ "cell": 128,
+ "grid": 4,
+ "status": "experimental, flag-only (?fx=v2 / ?vfxlab=1), NOT APPROVED",
+ "whitePatch": {
+  "cell": 0,
+  "px": [
+   1,
+   6
+  ]
+ },
+ "source": "Kenney Particle Pack 1.1, \"PNG (Black background)\" variant, downscaled 512->256->128, luminance only",
+ "pack": {
+  "name": "Kenney Particle Pack 1.1",
+  "zipSha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",
+  "license": "CC0 1.0 (License.txt in the zip)",
+  "url": "https://kenney.nl/assets/particle-pack"
+ },
+ "frames": [
+  {
+   "index": 0,
+   "frame": "slash_02",
+   "cell": [
+    0,
+    0
+   ],
+   "source": "PNG (Black background)/slash_02.png",
+   "sha256": "4c226fe5bcc428ad8859f49832c1a933e31450dc0bafca8ab33610d15d3ea876",
+   "bytes": 28122
+  },
+  {
+   "index": 1,
+   "frame": "slash_04",
+   "cell": [
+    1,
+    0
+   ],
+   "source": "PNG (Black background)/slash_04.png",
+   "sha256": "74a2c6f8c91a237287ceca611d6710c88f226ed1a6784bae7aaa34eddcee721b",
+   "bytes": 13373
+  },
+  {
+   "index": 2,
+   "frame": "scratch_01",
+   "cell": [
+    2,
+    0
+   ],
+   "source": "PNG (Black background)/scratch_01.png",
+   "sha256": "967678017abda8e0e55e320a268e166e293efa231f71ff774b523b282556caa0",
+   "bytes": 48136
+  },
+  {
+   "index": 3,
+   "frame": "trace_06",
+   "cell": [
+    3,
+    0
+   ],
+   "source": "PNG (Black background)/trace_06.png",
+   "sha256": "b65687a581ee9f8f653378da7c98b97647fc5186661f6be69e6b1eee130e1705",
+   "bytes": 21552
+  },
+  {
+   "index": 4,
+   "frame": "circle_02",
+   "cell": [
+    0,
+    1
+   ],
+   "source": "PNG (Black background)/circle_02.png",
+   "sha256": "697e6fa5948cc35cc779ae0b22995f5b17f0e02746406d05ec8548921e82ad1b",
+   "bytes": 30403
+  },
+  {
+   "index": 5,
+   "frame": "circle_05",
+   "cell": [
+    1,
+    1
+   ],
+   "source": "PNG (Black background)/circle_05.png",
+   "sha256": "05e87b80ad4e65ddc0904f91f8520bb22059ca05c053ec7f5c780118e1294012",
+   "bytes": 27583
+  },
+  {
+   "index": 6,
+   "frame": "flare_01",
+   "cell": [
+    2,
+    1
+   ],
+   "source": "PNG (Black background)/flare_01.png",
+   "sha256": "439a58c4e3486031996af880a841067961218cb7f7cc513ded25dc480f50f840",
+   "bytes": 17953
+  },
+  {
+   "index": 7,
+   "frame": "star_07",
+   "cell": [
+    3,
+    1
+   ],
+   "source": "PNG (Black background)/star_07.png",
+   "sha256": "ae3e59099231a3daf031a56b5e0c841aad60ec2fb7549df79412da4c75bb3bcf",
+   "bytes": 25846
+  },
+  {
+   "index": 8,
+   "frame": "star_09",
+   "cell": [
+    0,
+    2
+   ],
+   "source": "PNG (Black background)/star_09.png",
+   "sha256": "e7536e5457e7b45f6c8e45201c0de4c9109fbc747a9666e99db11e975383c580",
+   "bytes": 32629
+  },
+  {
+   "index": 9,
+   "frame": "magic_03",
+   "cell": [
+    1,
+    2
+   ],
+   "source": "PNG (Black background)/magic_03.png",
+   "sha256": "d6d41342a586c223c057d0f4000725e639787d31d8ec9ec72c58948b58177c75",
+   "bytes": 43622
+  },
+  {
+   "index": 10,
+   "frame": "magic_02",
+   "cell": [
+    2,
+    2
+   ],
+   "source": "PNG (Black background)/magic_02.png",
+   "sha256": "5aa9465da6c2ca15620e4f1f8f94cf141feb02b8274689d6ae36796484339ae5",
+   "bytes": 68717
+  },
+  {
+   "index": 11,
+   "frame": "twirl_02",
+   "cell": [
+    3,
+    2
+   ],
+   "source": "PNG (Black background)/twirl_02.png",
+   "sha256": "e74be64a75891e88188f4f8e3726835d796837972ab0571d7de88086d7df8ac0",
+   "bytes": 45770
+  },
+  {
+   "index": 12,
+   "frame": "smoke_07",
+   "cell": [
+    0,
+    3
+   ],
+   "source": "PNG (Black background)/smoke_07.png",
+   "sha256": "86016557bd1de779f1b31871fbcdb82630b913956ad8ac10fbe053a9a5ca5872",
+   "bytes": 64564
+  },
+  {
+   "index": 13,
+   "frame": "spark_05",
+   "cell": [
+    1,
+    3
+   ],
+   "source": "PNG (Black background)/spark_05.png",
+   "sha256": "173bcf3e75969a08d8db3e64ec4f5e78ffe11fee156186e30076baea649f673d",
+   "bytes": 44785
+  },
+  {
+   "index": 14,
+   "frame": "dirt_01",
+   "cell": [
+    2,
+    3
+   ],
+   "source": "PNG (Black background)/dirt_01.png",
+   "sha256": "2bfbb14d4f99982db4712d224bcef3157e7035d09d3b76cb09b64e19946be6d7",
+   "bytes": 46644
+  },
+  {
+   "index": 15,
+   "frame": "light_01",
+   "cell": [
+    3,
+    3
+   ],
+   "source": "PNG (Black background)/light_01.png",
+   "sha256": "c9e0e947892b87cb71e110e60d85798810142b11aed154542c50b17dc93033b0",
+   "bytes": 60764
+  }
+ ]
+}

@@ -156,6 +156,14 @@ const qaLog: { t: number; e: string }[] = [];
     return;
   }
   if (isNinja(ruleset)) { autoManual3 = true; autoSet = { ...autoSet, skills: [true, true, false] }; autoPanel.setManual([2]); }
+  if (import.meta.env.DEV && Q.get('seyrin') === 'preview') { // DES-009 P1: pose viewer, dev server on this machine only
+    const { startSeyrinPreview } = await import('./seyrin/previewMode.ts');
+    if (await startSeyrinPreview(view, location.hostname, Q)) return;
+  }
+  if (NINJA_OK && Q.get('vfxlab') === '1') { // P-AB: VFX v2 preview scene, no combat, no run (dev server / the Seyrin test build only)
+    await (await import('./exp/vfxLab.ts')).startVfxLab(view, Q);
+    return;
+  }
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
     btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
@@ -204,7 +212,8 @@ const qaLog: { t: number; e: string }[] = [];
       if (partyN > 0) seyrin = kk.withKayKitParty(view, seyrin, () => kk.playerChoice(pickId), partyN);
     }
     if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
-    if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
+    if (seyrin && Q.get('fx') === 'v2') { const v2 = await import('./exp/fxV2.ts'); seyrin = await v2.withFxV2(view, seyrin, v2.optionsFrom(Q)); } // P-AB prototype (flag only, NOT APPROVED): replaces the REQ-016 batch below
+    else if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
     btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
   }
