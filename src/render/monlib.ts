@@ -25,28 +25,26 @@ const FADE = 0.12;
 
 export interface Species { name: string; cat: keyof typeof CLIPS; scene: Object3D; clips: Record<Slot, AnimationClip | null>; unit: number; lift: number }
 const species: Species[] = [];
+/** stage-only species (FROST_FILES): never in the shared pool, so the other stages keep their exact picks */
+const extra: Species[] = [];
 let loaded = false;
+const extraLoaded = new Set<string>();
 
-/** Loads whatever files are present, once. Never throws. Returns how many species are usable. */
-export async function loadMonlib(base = './assets/models/monlib/', skeletons = true): Promise<number> {
-  if (loaded) return species.length;
-  loaded = true;
+/** Loads whatever files are present, once. Never throws. Returns how many species are usable. `more` = stage-only files
+ *  (FROST_FILES) loaded into their own list: only a makeMonlib() call whose `only` names them draws them. */
+export async function loadMonlib(base = './assets/models/monlib/', skeletons = true, more: readonly string[] = []): Promise<number> {
+  const add = more.filter((f) => !extraLoaded.has(f));
+  for (const f of add) extraLoaded.add(f);
   const loader = new GLTFLoader();
-  await Promise.all(FILES.map(async (f) => {
-    try {
-      const gltf = await loader.loadAsync(base + f + '.gltf');
-      const cat = f.slice(0, f.indexOf('_')) as keyof typeof CLIPS;
-      const clips = {} as Record<Slot, AnimationClip | null>;
-      for (const s of SLOTS) clips[s] = AnimationClip.findByName(gltf.animations, CLIPS[cat][s]) ?? null;
-      if (!clips.idle) throw new Error('no idle clip');
-      gltf.scene.updateMatrixWorld(true);
-      const size = new Box3().setFromObject(gltf.scene).getSize(new Vector3());
-      const ext = cat === 'Big' ? size.y : Math.max(size.x, size.y, size.z);
-      if (!(ext > 0)) throw new Error('empty model');
-      gltf.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
-      species.push({ name: f, cat, scene: gltf.scene, clips, unit: SIZE[cat] / ext, lift: cat === 'Flying' ? 0.55 : 0 });
-    } catch { /* file not on this machine: that species is skipped */ }
-  }));
+  if (add.length) {
+    const got: Species[] = [];
+    await Promise.all(add.map(async (f) => { const s = await loadOne(loader, base, f); if (s) got.push(s); }));
+    got.sort((a, b) => more.indexOf(a.name) - more.indexOf(b.name));
+    extra.push(...got);
+  }
+  if (loaded) return species.length + extra.length;
+  loaded = true;
+  await Promise.all(FILES.map(async (f) => { const s = await loadOne(loader, base, f); if (s) species.push(s); }));
   if (skeletons) { // owner 2026-12-01: the KayKit skeletons join the pool (?kkmon=0 = without them)
     const clips = await kayKitClips();
     await Promise.all(SKELETONS.map(async (f) => {
@@ -59,7 +57,23 @@ export async function loadMonlib(base = './assets/models/monlib/', skeletons = t
   }
   const order = [...FILES, ...SKELETONS] as string[];
   species.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)); // same pick for the same enemy id on every run
-  return species.length;
+  return species.length + extra.length;
+}
+/** one Quaternius file as a species, or null (not on this machine, no idle clip, empty) */
+async function loadOne(loader: GLTFLoader, base: string, f: string): Promise<Species | null> {
+  try {
+    const gltf = await loader.loadAsync(base + f + '.gltf');
+    const cat = f.slice(0, f.indexOf('_')) as keyof typeof CLIPS;
+    const clips = {} as Record<Slot, AnimationClip | null>;
+    for (const s of SLOTS) clips[s] = AnimationClip.findByName(gltf.animations, CLIPS[cat][s]) ?? null;
+    if (!clips.idle) throw new Error('no idle clip');
+    gltf.scene.updateMatrixWorld(true);
+    const size = new Box3().setFromObject(gltf.scene).getSize(new Vector3());
+    const ext = cat === 'Big' ? size.y : Math.max(size.x, size.y, size.z);
+    if (!(ext > 0)) throw new Error('empty model');
+    gltf.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
+    return { name: f, cat, scene: gltf.scene, clips, unit: SIZE[cat] / ext, lift: cat === 'Flying' ? 0.55 : 0 };
+  } catch { return null; } // file not on this machine: that species is skipped
 }
 export const monlibSpecies = () => species.map((s) => s.name);
 
@@ -151,15 +165,18 @@ const looks = new GroupLooks(), onlyLooks = new Map<string, GroupLooks>();
 
 /** DES-023 §2 (team B pick, placeholder for team A): the library monsters drawn on the stage 2 frost lake: the violet and the dark
  *  violet flyers (one draw call each, dark shapes read well on snow); no red, no green. The white KayKit skeletons were tried and
- *  dropped for draw calls: 3-6 meshes each (+14 to +40 calls on this stage, docs/qa/stage2-frost). */
-export const FROST_SPECIES: readonly string[] = ['Flying_Hywirl', 'Flying_Ghost'];
+ *  dropped for draw calls: 3-6 meshes each (+14 to +40 calls on this stage, docs/qa/stage2-frost).
+ *  2026-12-04 (owner ADR-022 "มอนเพิ่มได้"): + the two Yetis of the same Quaternius pack (white fur, ice-blue face: one mesh, one
+ *  material each, used as shipped). They are stage-only files (FROST_FILES), loaded on this stage only. */
+export const FROST_FILES: readonly string[] = ['Blob_Yeti', 'Big_Yeti'];
+export const FROST_SPECIES: readonly string[] = ['Flying_Hywirl', 'Flying_Ghost', ...FROST_FILES];
 
 /** a library picture for this enemy, or null when no file is available (the current model is used). `only` = draw only these
  *  species (falls back to the whole pool when none of them is on this machine) */
 export function makeMonlib(id: number, radius: number, group?: string, kind?: string, only?: readonly string[]): MonlibPuppet | null {
-  if (!species.length) return null;
-  const pool = only ? species.filter((s) => only.includes(s.name)) : species;
-  if (!pool.length || pool === species) return new MonlibPuppet(species[looks.pick(species.length, id, group, kind)], radius);
+  if (!species.length && !extra.length) return null;
+  const pool = only ? [...species, ...extra].filter((s) => only.includes(s.name)) : species;
+  if (!pool.length || pool === species) return species.length ? new MonlibPuppet(species[looks.pick(species.length, id, group, kind)], radius) : null;
   const key = only!.join(','), gl = onlyLooks.get(key) ?? onlyLooks.set(key, new GroupLooks()).get(key)!;
   return new MonlibPuppet(pool[gl.pick(pool.length, id, group, kind)], radius);
 }
