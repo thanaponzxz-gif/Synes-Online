@@ -12,7 +12,7 @@
 //   S5 ice_starfall  phase 2: meteors one after another on (or near) the player's spot; where = a hash of the tick (no random)
 //   ult (25%, once)  "หัวใจหิมะถล่ม": rises to the middle, warns the whole platform except a safe disc behind each pillar (dodge
 //                    i-frames do not help), then every pillar breaks and the boss falls stunned long.
-//   S6 ice_prison    phase 2, only at range (2026-12-04, owner "ทำ"): ice walls rise at once in a ring round the player's spot with
+//   S6 ice_prison    phase 2, any range (close: it leaps back first) (2026-12-04, owner "ทำ"): ice walls rise at once round the player with
 //                    1-2 exit gaps (where = a hash of the tick), the inside is warned red and a cold wave bursts there; the walls stop
 //                    the player only. At the burst they break into chunks that stand 4 s: solid for the player, and an S2 lance flying
 //                    at someone behind one is stopped by it. The boss always throws S2 next. The sim had no obstacle that appears during
@@ -283,6 +283,7 @@ export class FrostWorld extends NinjaWorld {
   }
   protected ultStart(a: Actor) {
     this.hy.ultDone = true; this.hy.fromX = a.x; this.hy.fromZ = a.z;
+    this.hy.shards = []; // S6's chunks never stand in the way to the safe discs
     a.state = 'ult_rise'; a.st = H.ult.rise; a.atk = 'heart_avalanche'; a.lastAtk = 'heart_avalanche';
     this.tele = this.tele.filter((t) => t.owner !== a.id);
     // the 4 pillars stand again: they are the only cover

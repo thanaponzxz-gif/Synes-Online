@@ -485,6 +485,16 @@ describe('S6 ice prison (phase 2, owner 2026-12-04)', () => {
     const ev = run(w, 70);
     expect(hurtBy(w, ev).map((h) => h.amount)).toEqual([A.ice_lances.dmg]);
   });
+  it('the chunks are gone when the ult starts (they never stand in the way to a safe disc)', () => {
+    const w = prison();
+    const go = escape(w);
+    for (let i = 0; i < 80 && w.hy.prison; i++) w.step(go());
+    expect(w.hy.shards.length).toBeGreaterThan(0);
+    w.boss.hp = Math.floor(w.boss.maxHp * 0.24);
+    for (let i = 0; i < 60 && !w.boss.state.startsWith('ult'); i++) { w.step(NONE); w.player.hp = w.player.maxHp; }
+    expect(w.boss.state.startsWith('ult')).toBe(true);
+    expect(w.hy.shards).toEqual([]);
+  });
   it('a fall or a respawn takes the walls and chunks away', () => {
     const w = prison();
     w.player.hp = 1;
