@@ -32,17 +32,17 @@ describe('stage 2 frost look', () => {
 });
 
 describe('frost lake monsters (owner 2026-12-04 "มอนเพิ่มได้")', () => {
-  it('the Yetis are frost-only species, each one mesh and one material (one draw call), with the clips the puppet plays', async () => {
+  it('the Yetis and Glub are frost-only species, each one mesh and one material (one draw call), with the clips the puppet plays', async () => {
     const fs = await import('node:fs');
     const { FROST_FILES, FROST_SPECIES } = await import('../src/render/monlib.ts');
-    expect(FROST_SPECIES.length).toBeGreaterThanOrEqual(4);
+    expect(FROST_SPECIES.length).toBeGreaterThanOrEqual(5); // the stage has 5 group + kind looks: one species each
     for (const f of FROST_FILES) {
       expect(FROST_SPECIES).toContain(f);
       const g = JSON.parse(fs.readFileSync(`public/assets/models/monlib/${f}.gltf`, 'utf8'));
       expect(g.meshes.reduce((n: number, m: { primitives: unknown[] }) => n + m.primitives.length, 0), f).toBe(1);
       expect(g.materials.length, f).toBe(1);
       const clips = g.animations.map((a: { name: string }) => a.name);
-      for (const c of f.startsWith('Big') ? ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] : ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death']) expect(clips, `${f} ${c}`).toContain(c);
+      for (const c of f.startsWith('Big') ? ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] : f.startsWith('Flying') ? ['Flying_Idle', 'Fast_Flying', 'Headbutt', 'HitReact', 'Death'] : ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death']) expect(clips, `${f} ${c}`).toContain(c);
     }
     // the shared pool (every other stage) does not get them: monlib.ts loads them only when asked (main.ts: the frost ruleset)
     const src = fs.readFileSync('src/render/monlib.ts', 'utf8'), files = src.slice(src.indexOf('const FILES'), src.indexOf('];', src.indexOf('const FILES')));

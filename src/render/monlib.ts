@@ -166,9 +166,10 @@ const looks = new GroupLooks(), onlyLooks = new Map<string, GroupLooks>();
 /** DES-023 §2 (team B pick, placeholder for team A): the library monsters drawn on the stage 2 frost lake: the violet and the dark
  *  violet flyers (one draw call each, dark shapes read well on snow); no red, no green. The white KayKit skeletons were tried and
  *  dropped for draw calls: 3-6 meshes each (+14 to +40 calls on this stage, docs/qa/stage2-frost).
- *  2026-12-04 (owner ADR-022 "มอนเพิ่มได้"): + the two Yetis of the same Quaternius pack (white fur, ice-blue face: one mesh, one
- *  material each, used as shipped). They are stage-only files (FROST_FILES), loaded on this stage only. */
-export const FROST_FILES: readonly string[] = ['Blob_Yeti', 'Big_Yeti'];
+ *  2026-12-04 (owner ADR-022 "มอนเพิ่มได้"): + the two Yetis (white fur, ice-blue face) and the dark-navy round flyer Glub of the
+ *  same Quaternius pack (one mesh, one material each, used as shipped): 5 species for the stage's 5 group + kind looks, so no two
+ *  groups share one. They are stage-only files (FROST_FILES), loaded on this stage only. */
+export const FROST_FILES: readonly string[] = ['Blob_Yeti', 'Big_Yeti', 'Flying_Glub'];
 export const FROST_SPECIES: readonly string[] = ['Flying_Hywirl', 'Flying_Ghost', ...FROST_FILES];
 
 /** a library picture for this enemy, or null when no file is available (the current model is used). `only` = draw only these
