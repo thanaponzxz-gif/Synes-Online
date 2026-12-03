@@ -205,6 +205,149 @@ describe('S4 shard storm', () => {
   });
 });
 
+describe('phase 2 at 50%', () => {
+  it('every phase-2 warning is still at least 0.65 s, and the follow-up slide warns longer', () => {
+    for (const a of ALL) if (a.id !== 'heart_avalanche') expect(a.windup * HYMAR.windupMulP2, a.id).toBeGreaterThanOrEqual(0.65);
+    expect(HYMAR.followSlideWindup).toBeGreaterThan(A.glacier_slide.windup);
+    expect(HYMAR.roar).toBeGreaterThanOrEqual(2); expect(HYMAR.roar).toBeLessThanOrEqual(3); // DES-023: a short 2-3 s scene
+  });
+  it('the change is a short roar: no boss warning, no damage to a player standing right by it; pillars regrow; smaller', () => {
+    const { w } = fight('glacier_slam', 2, -88, 2, -84);
+    w.pillars[0].alive = false;
+    w.boss.hp = Math.floor(w.boss.maxHp * 0.49);
+    const ev: SimEvent[] = [];
+    for (let i = 0; i < 120 && w.phase === 1; i++) ev.push(...w.step(NONE));
+    expect(w.phase).toBe(2);
+    expect(ev.some((e) => e.t === 'boss-phase')).toBe(true);
+    expect(ev.some((e) => e.t === 'pillars-regrow')).toBe(true);
+    expect(w.pillars.every((p) => p.alive)).toBe(true);
+    expect(w.boss.state).toBe('roar'); expect(w.boss.r).toBe(HYMAR.radiusP2);
+    expect(w.tele.filter((t) => t.owner === w.boss.id)).toEqual([]);
+    w.player.x = w.boss.x; w.player.z = w.boss.z + w.boss.r + NINJA.radius + 0.05; // right against it
+    const hp = w.player.hp; let roarTicks = 0;
+    while (w.boss.state === 'roar') { const e = w.step(NONE); roarTicks++; expect(hurtBy(w, e)).toEqual([]); expect(w.tele.filter((t) => t.owner === w.boss.id)).toEqual([]); }
+    expect(w.player.hp).toBe(hp);
+    expect(roarTicks).toBeGreaterThanOrEqual(Math.floor(HYMAR.roar / TICK) - 2);
+  });
+});
+
+describe('S5 ice starfall', () => {
+  const starfall = (seed = 1) => { const r = fight('ice_starfall', 2, -90, 2, -84, seed); r.w.phase = 2; return r.w; };
+  it('meteors are warned one by one, every 15 ticks, the first on the player; where comes from the tick, not the rng', () => {
+    const w = starfall(), rng0 = JSON.stringify(w.rng);
+    const seen: { tick: number; x: number; z: number }[] = w.tele.filter((t) => t.atk.id === 'ice_starfall').map((t) => ({ tick: w.tick, x: t.x, z: t.z }));
+    expect(seen.length).toBe(1);
+    expect([seen[0].x, seen[0].z]).toEqual([w.player.x, w.player.z]); // the first one is on the player
+    for (let i = 0; i < 120; i++) { w.step(NONE); for (const t of w.tele) if (t.atk.id === 'ice_starfall' && !seen.some((q) => q.x === t.x && q.z === t.z && Math.abs(q.tick - w.tick) < 40)) seen.push({ tick: w.tick, x: t.x, z: t.z }); w.player.hp = w.player.maxHp; }
+    expect(seen.length).toBe(HYMAR.starfall.count);
+    for (let k = 1; k < seen.length; k++) expect(seen[k].tick - seen[k - 1].tick).toBe(HYMAR.starfall.everyTicks);
+    expect(JSON.stringify(w.rng)).toBe(rng0); // S5 draws nothing from the rng
+    // the same tick and the same player spot give the same meteors: two worlds, other seeds
+    const a = starfall(3), b = starfall(4);
+    a.tick = b.tick; a.hy.starAt = b.hy.starAt = 0; a.hy.starK = b.hy.starK = 1; a.player.x = b.player.x; a.player.z = b.player.z;
+    a.tele = []; b.tele = [];
+    a.step(NONE); b.step(NONE);
+    expect(a.tele.map((t) => [t.x, t.z])).toEqual(b.tele.map((t) => [t.x, t.z]));
+  });
+  it('a player who steps out of each warning (0.25 s reaction, no dodge) takes no meteor, and the boss pants after the last', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const w = starfall(seed); let delay = 0;
+      const ev = run(w, 150, () => {
+        const near = w.tele.filter((t) => t.atk.id === 'ice_starfall' && t.total - t.t >= REACT && w.insideTele(t, w.player.x, w.player.z, 0.35));
+        delay++; if (!near.length) return NONE;
+        let mx = 0, mz = 0; for (const t of near) { const d = Math.hypot(w.player.x - t.x, w.player.z - t.z) || 1; mx += (w.player.x - t.x) / d; mz += (w.player.z - t.z) / d; }
+        return Math.hypot(mx, mz) > 1e-6 ? stick(mx, mz) : stick(1, 0);
+      });
+      expect(ev.filter((e) => e.t === 'hit' && !e.byPlayer && w.ps.cause?.attackId === 'ice_starfall'), `seed ${seed}`).toEqual([]);
+      void delay;
+    }
+    const w = starfall(); let panted = false;
+    for (let i = 0; i < 200 && !panted; i++) { w.step(NONE); w.player.hp = w.player.maxHp; if (w.boss.state === 'recover' && w.boss.atk === 'ice_starfall') panted = true; }
+    expect(panted).toBe(true);
+    expect(w.boss.st).toBeGreaterThan(HYMAR.recover.ice_starfall - 0.1); // the 1 s window
+  });
+});
+
+describe('the ult "หัวใจหิมะถล่ม" at 25%', () => {
+  /** phase 2, HP under 25%, the boss ends a move now: the ult starts; returns the world when its warning is up */
+  const ult = (bx = 6, bz = -84, seed = 1) => {
+    const { w } = fight('glacier_slam', bx, bz, 2, -78, seed);
+    w.phase = 2; w.boss.hp = Math.floor(w.boss.maxHp * 0.24); w.boss.r = HYMAR.radiusP2;
+    w.pillars[2].alive = false; // a broken pillar stands again for the ult
+    const ev: SimEvent[] = [];
+    for (let i = 0; i < 200 && !w.tele.some((t) => t.atk.id === 'heart_avalanche'); i++) { ev.push(...w.step(NONE)); w.player.hp = w.player.maxHp; }
+    return { w, ev, t: w.tele.find((t) => t.atk.id === 'heart_avalanche')! };
+  };
+  it('the boss rises to the middle; the whole platform is warned (heavy, i-frames do not help) except a safe disc behind each of the 4 pillars', () => {
+    const { w, ev, t } = ult();
+    const c = w.level.walkable.find((s) => s.id === 'arena')! as { x: number; z: number; r: number };
+    expect(t).toBeTruthy();
+    expect([w.boss.x, w.boss.z]).toEqual([c.x, c.z]);
+    expect(ev.some((e) => e.t === 'pillars-regrow')).toBe(true);
+    expect(w.pillars.every((p) => p.alive)).toBe(true);
+    expect(t.shape).toBe('arena'); expect(t.atk.heavy).toBe(true); expect(t.atk.pierce).toBe(true);
+    expect(t.r).toBeGreaterThanOrEqual(c.r);
+    expect(t.safe!.length).toBe(4);
+    for (let i = 0; i < 4; i++) { // each safe disc is right behind its pillar (seen from the boss) and a player can stand in it
+      const pl = w.level.pillars[i], s = t.safe![i];
+      expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(Math.hypot(pl.x - c.x, pl.z - c.z));
+      expect(Math.hypot(s.x - pl.x, s.z - pl.z)).toBeCloseTo(HYMAR.ult.safeBehind, 6);
+      expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeLessThan(c.r - NINJA.radius);
+      expect(w.insideTele(t, s.x, s.z, PAD)).toBe(false);
+    }
+    expect(w.insideTele(t, c.x + 4, c.z, PAD)).toBe(true);
+    expect(w.insideTele(t, c.x, c.z + c.r - 0.5, PAD)).toBe(true);
+    expect(A.heart_avalanche.windup).toBeGreaterThanOrEqual(2.5);
+  });
+  it('a dodge at the last moment outside the safe discs does not help', () => {
+    const { w } = ult();
+    w.player.x = 2; w.player.z = -78; const hp = w.player.hp;
+    const ev = run(w, Math.ceil(A.heart_avalanche.windup / TICK) + 4, () => (w.tele.some((t) => t.atk.id === 'heart_avalanche' && t.t < 0.2 && t.t > 0.1) ? quantize(1, 0, BTN.DODGE) : NONE));
+    expect(hurtBy(w, ev).map((h) => h.amount)).toEqual([A.heart_avalanche.dmg]);
+    expect(w.player.hp).toBe(hp - A.heart_avalanche.dmg);
+  });
+  it('from every spot of the platform a player who runs (0.25 s reaction, no dodge) to the nearest safe disc is not hit', () => {
+    let tried = 0;
+    for (let gx = -9; gx <= 9; gx += 1.5) for (let gz = -9; gz <= 9; gz += 1.5) {
+      const { w, t } = ult();
+      const c = w.level.walkable.find((s) => s.id === 'arena')! as { x: number; z: number; r: number };
+      const x = c.x + gx, z = c.z + gz;
+      if (Math.hypot(gx, gz) > c.r - NINJA.radius || Math.hypot(gx, gz) < w.boss.r + NINJA.radius + 0.1) continue;
+      if (w.pillars.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + NINJA.radius)) continue;
+      tried++;
+      w.player.x = x; w.player.z = z;
+      let waited = 0;
+      const ev = run(w, Math.ceil(A.heart_avalanche.windup / TICK) + 3, () => {
+        if (waited++ < REACT / TICK) return NONE;
+        let best = t.safe![0], bd = Infinity;
+        for (const s of t.safe!) { const d = Math.hypot(s.x - w.player.x, s.z - w.player.z); if (d < bd) { bd = d; best = s; } }
+        if (bd < 0.5) return NONE;
+        let ux = (best.x - w.player.x) / bd, uz = (best.z - w.player.z) / bd;
+        for (const p of w.pillars) { // round the pillar in the way
+          const px = p.x - w.player.x, pz = p.z - w.player.z, al = px * ux + pz * uz, pe = px * -uz + pz * ux;
+          if (al > 0 && al < bd && Math.abs(pe) < p.r + 0.9) { const sd = pe > 0 ? -1 : 1, wx = p.x - uz * sd * (p.r + 1.3), wz = p.z + ux * sd * (p.r + 1.3), l = Math.hypot(wx - w.player.x, wz - w.player.z); ux = (wx - w.player.x) / l; uz = (wz - w.player.z) / l; }
+        }
+        return quantize(ux, uz, 0);
+      });
+      expect(hurtBy(w, ev), `from ${gx},${gz}`).toEqual([]);
+    }
+    expect(tried).toBeGreaterThan(80);
+  });
+  it('after it every pillar breaks, the boss is stunned 150 ticks, and it never comes again', () => {
+    const { w } = ult();
+    const s = w.tele.find((t) => t.atk.id === 'heart_avalanche')!.safe![1];
+    w.player.x = s.x; w.player.z = s.z;
+    const ev: SimEvent[] = []; let stun = 0, seen = false;
+    for (let i = 0; i < 400; i++) { const e = w.step(NONE); ev.push(...e); w.player.hp = w.player.maxHp; if (w.boss.state === 'stunned') { stun++; seen = true; } else if (seen) break; }
+    expect(ev.filter((e) => e.t === 'pillar-break').length).toBe(4);
+    expect(w.pillars.every((p) => !p.alive)).toBe(true);
+    expect(stun).toBe(HYMAR.ult.stunTicks);
+    expect(w.hy.ultDone).toBe(true);
+    for (let i = 0; i < 30 * 40; i++) { w.step(NONE); w.player.hp = w.player.maxHp; expect(w.boss.state.startsWith('ult')).toBe(false); }
+    expect(w.pillars.every((p) => !p.alive)).toBe(true); // no pillar to lure into for the rest of the fight
+  });
+});
+
 describe('the fight as a whole', () => {
   it('a player who stands still loses and gets the move and a tip', () => {
     const w = createWorld(7, { dodgeCdTicks: 17, start: 'boss' }, NINJA_STAGE2_FROST_RULESET) as FrostWorld;

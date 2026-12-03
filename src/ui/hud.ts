@@ -142,12 +142,13 @@ export class Hud {
       else if (e.t === 'hit') {
         if (!e.byPlayer) { this.vignette.classList.remove('flash'); void this.vignette.offsetWidth; this.vignette.classList.add('flash'); try { navigator.vibrate?.(35); } catch { /* not allowed */ } }
       }
-      else if (e.t === 'stun' && e.long) this.showBanner('💥 บอสชนเสา! มึนงง — โจมตีเลย!', 2.2); // the "เสียหลัก" word comes from the floaters (DES-008 §2)
+      else if (e.t === 'stun' && e.long) this.showBanner(w.bossStunTh(), 2.2); // the "เสียหลัก" word comes from the floaters (DES-008 §2)
       else if (e.t === 'gate' && e.open && e.id === 'clearingExit') this.showBanner('ประตูคริสตัลเปิดแล้ว เดินต่อตามทางข้างหน้า', 2.5);
       else if (e.t === 'auto-off') this.showBanner(e.reason === 'boss' ? 'เข้าลานบอส · ปิดตีอัตโนมัติแล้ว' : 'ปิดตีอัตโนมัติแล้ว', 2.2);
       else if (e.t === 'checkpoint') this.showBanner('💧 บันทึกจุดเกิดใหม่แล้ว', 1.8);
       else if (e.t === 'boss-start') { this.bossName.textContent = w.bossNameTh(); this.showBanner(`⚔ ${w.bossNameTh()}`, 2.4, true); } // DES-023: stage 2 has its own boss
       else if (e.t === 'boss-phase') this.showBanner(w.bossPhaseTh(), 2, true);
+      else if (e.t === 'boss-roar') { const u = w.bossUltTh(); if (u) this.showBanner(u, 2.6, true); } // DES-023 ult
     }
   }
 

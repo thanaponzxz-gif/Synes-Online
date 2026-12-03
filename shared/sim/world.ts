@@ -777,6 +777,10 @@ export class World {
   bossNameTh(): string { return this.E.prismback.nameTh; }
   /** the banner when the boss enters its phase 2 */
   bossPhaseTh(): string { return '⚠ ปริซึมแบ็กเกรี้ยวกราด!'; }
+  /** the banner of a long stun (the boss hit a pillar) */
+  bossStunTh(): string { return '💥 บอสชนเสา! มึนงง — โจมตีเลย!'; }
+  /** the banner when the boss starts its ultimate (null = it has none; DES-023 Hymar has one) */
+  bossUltTh(): string | null { return null; }
 
   /** Summary used by server (authoritative) and client (display). */
   summary() {

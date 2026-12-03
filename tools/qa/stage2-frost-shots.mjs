@@ -94,17 +94,24 @@ async function bossFight(tier) {
   const moves = frost
     ? [['b1-s1-slam', ['glacier_slam'], 'glacier_slam', 0, 0.55], ['b1b-s1-ring', ['glacier_spikes'], 'glacier_slam', 0, 0.45], ['b2-s2-lances', ['ice_lances'], 'ice_lances', 0, 0.55],
       ['b3-s3-slide', ['glacier_slide'], 'glacier_slide', 0, 0.55], ['b4-s4-storm', ['shard_storm'], 'shard_storm', 0, 0.35],
-      ['b5-s5-starfall', ['ice_starfall'], 'ice_starfall', 2, 0.5], ['b6-ult', ['heart_avalanche'], 'heart_avalanche', 3, 0.6]]
+      ['b5-s5-starfall', ['ice_starfall'], 'ice_starfall', 2, 0.5], ['b6-ult', ['heart_avalanche'], null, 3, 0.6]]
     : [['b1-sweep', ['sweep'], 'sweep', 0, 0.55], ['b2-slam', ['slam'], 'slam', 0, 0.55], ['b3-charge', ['charge'], 'charge', 0, 0.55], ['b4-shard', ['shard'], 'shard', 2, 0.5]];
   for (const [scene, ids, force, phase, fill] of moves) {
     if (!want(scene) && !want('boss')) continue;
     await page.evaluate(([force, phase]) => {
       const w = window.__synes.world, b = w.boss;
       w.player.hp = w.player.maxHp;
-      if (phase >= 2 && w.phase < 2) { b.hp = Math.floor(b.maxHp * 0.45); }
+      if (phase >= 2 && w.phase < 2) { // let the phase change happen first (its roar), so a phase-2 move is shown in phase 2
+        b.hp = Math.floor(b.maxHp * 0.45);
+        for (let n = 0; n < 900 && !(w.phase === 2 && b.state === 'approach'); n++) { w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); }
+      }
       if (phase >= 3) { b.hp = Math.floor(b.maxHp * 0.24); }
       w.bossNext = force;
     }, [force, phase]);
+    if (scene === 'b6-ult') { // the ult starts by itself under 25%; the QA player waits in the safe disc behind a pillar
+      await until(page, ids, 0.05, 30 * 25);
+      await page.evaluate(() => { const w = window.__synes.world, t = w.tele.find((x) => x.atk.id === 'heart_avalanche'); if (t) { w.player.x = t.safe[1].x; w.player.z = t.safe[1].z; } });
+    }
     // (phase 2 / the ult start from the boss's own checks at the end of a move: step until the warning shows)
     const got = await until(page, ids, fill, 30 * 25);
     if (!got.ok) report.notes.push(`${scene} ${tier}: warning ${ids} not reached`);
@@ -112,10 +119,47 @@ async function bossFight(tier) {
     // let the move play out so the next one starts clean
     await page.evaluate(() => { const w = window.__synes.world; for (let n = 0; n < 150 && (w.tele.length || w.boss.state !== 'approach'); n++) { w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); } });
   }
+  if (frost && (want('fx') || want('boss'))) { // the effects right after the warnings run out (DES-023 §3.4)
+    const after = async (scene, force, ids, ticksAfter, prep) => {
+      await page.evaluate(([force]) => { const w = window.__synes.world; w.player.hp = w.player.maxHp; w.bossNext = force; }, [force]);
+      const got = await until(page, ids, 0.05, 30 * 25);
+      if (prep) await page.evaluate(prep);
+      // until every warning of the move has run out, then the effect's own ticks
+      await page.evaluate(([ids, n]) => { const w = window.__synes.world; for (let i = 0; i < 300 && w.tele.some((t) => ids.includes(t.atk.id)); i++) { w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); } for (let i = 0; i < n; i++) { w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); } window.__synesQA.stepTicks(0); }, [ids, ticksAfter]);
+      if (!got.ok) report.notes.push(`${scene} ${tier}: not reached`);
+      await shoot(page, scene, tier, {});
+      await page.evaluate(() => { const w = window.__synes.world; for (let n = 0; n < 150 && (w.tele.length || w.boss.state !== 'approach'); n++) { w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); } });
+    };
+    await after('fx1-spikes', 'glacier_slam', ['glacier_spikes'], 4, null);
+    await after('fx2-lances', 'ice_lances', ['ice_lances'], 4, null);
+    await after('fx3-storm', 'shard_storm', ['shard_storm'], 4, null);
+  }
   await ctx.close();
 }
 
-for (const tier of tiers) { await areas(tier); await bossFight(tier); }
+/** DES-023 phase 2 and the ult's landing (frost only): the change of phase (armour burst, the storm starts) and the avalanche */
+async function bossBig(tier) {
+  const { ctx, page } = await open(tier, '&start=boss');
+  if (!(await page.evaluate(() => window.__synes.world.ruleset === 'ninja-stage2-2'))) { await ctx.close(); return; }
+  await tp(page, 2, -79); await step(page, 2);
+  await page.evaluate(() => { const w = window.__synes.world; for (let n = 0; n < 75; n++) window.__synesQA.stepTicks(1, false); w.boss.hp = Math.floor(w.boss.maxHp * 0.49); });
+  if (want('b0-phase2') || want('boss')) {
+    const n = await page.evaluate(() => { const w = window.__synes.world; let n = 0; for (; n < 600 && w.phase < 2; n++) { w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); } for (let i = 0; i < 12; i++) window.__synesQA.stepTicks(1, false); window.__synesQA.stepTicks(0); return n; });
+    await page.evaluate(() => { for (let i = 0; i < 40; i++) window.__synesQA.stepTicks(1, false); window.__synesQA.stepTicks(0); }); // the storm builds up (picture: 1.3 s)
+    await shoot(page, 'b0-phase2', tier, { stepped: n });
+  }
+  if (want('fx4-avalanche') || want('boss')) {
+    await page.evaluate(() => { const w = window.__synes.world; w.boss.hp = Math.floor(w.boss.maxHp * 0.24); });
+    await until(page, ['heart_avalanche'], 0.05, 30 * 25);
+    await page.evaluate(() => { const w = window.__synes.world, t = w.tele.find((x) => x.atk.id === 'heart_avalanche'); if (t) { w.player.x = t.safe[1].x; w.player.z = t.safe[1].z; } });
+    await until(page, ['heart_avalanche'], 0.99, 30 * 6);
+    await page.evaluate(() => { for (let i = 0; i < 6; i++) window.__synesQA.stepTicks(1, false); window.__synesQA.stepTicks(0); });
+    await shoot(page, 'fx4-avalanche', tier, {});
+  }
+  await ctx.close();
+}
+
+for (const tier of tiers) { await areas(tier); await bossFight(tier); await bossBig(tier); }
 fs.writeFileSync(path.join(outDir, `report-${tag}.json`), JSON.stringify(report, null, 1));
 console.log('errors', report.errors.length, report.errors.slice(0, 6));
 await browser.close();

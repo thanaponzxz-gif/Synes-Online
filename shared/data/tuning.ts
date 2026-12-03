@@ -130,7 +130,7 @@ export const NINJA = {
 export const HYMAR = {
   nameTh: 'ไฮมาร์ ยักษ์หัวใจเยือกแข็ง', radius: 1.9, maxHp: 1200, speed: 2.0,
   /** after S1 / S2 / S4 / S5 the boss stands still this long (the counter windows of DES-023 §3.2) */
-  recover: { glacier_slam: 1.4, ice_lances: 1.0, shard_storm: 0.6, ice_starfall: 1.0 },
+  recover: { glacier_slam: 1.4, ice_lances: 1.0, shard_storm: 0.6, ice_starfall: 1.0 }, // ice_starfall: the boss pants 1 s (S5's window)
   /** S3: slide speed (m/s) and exact stun windows in ticks (same as the crab: pillar 78, wall / end of the slide 27) */
   slideSpeed: 15, stunPillarTicks: 78, stunMissTicks: 27,
   /** S4: damage multiplier on the boss while the storm is out (the crystal heart is open) */
@@ -140,6 +140,16 @@ export const HYMAR = {
   /** S4: 4 rings out from the boss, `band` m wide from `r0`, each `stagger` s after the one before; a safe gap of half-angle
    *  acos(gapCos) = 30 degrees turns by 45 degrees (cos / sin below) from ring to ring, so the gaps make a spiral */
   storm: { rings: 4, r0: 3.4, band: 2.0, stagger: 0.45, gapCos: 0.866025, turnCos: 0.707107, turnSin: 0.707107 },
+  /** phase 2 at 50% HP (DES-023 §3.2): a short roar (no attack, every boss warning taken away, pillars regrow), then smaller, faster,
+   *  warnings x0.85; every 3rd move is S5, and after S5 a slide with a longer warning while a pillar stands (the lure stays the core) */
+  phase2At: 0.5, roar: 2.4, radiusP2: 1.7, speedP2: 2.5, windupMulP2: 0.85, p2StarEvery: 3, followSlideWindup: 1.35,
+  /** S5: `count` meteors, one new warning every `everyTicks`, each on the player's spot at that tick or up to 2.4 m off it; where
+   *  is a hash of the tick (no random: DES-023 §3.3, ADR-002). The boss pants (recover.ice_starfall) after the last one lands. */
+  starfall: { count: 6, everyTicks: 15, offsets: [0, 1.4, 2.4] },
+  /** the ult "หัวใจหิมะถล่ม" once at 25% HP (phase 2): the boss rises and glides to the middle (`rise` s), then the whole platform is
+   *  warned (heavy, `heart_avalanche`) except a safe disc behind each of the 4 pillars (they regrow first); dodge i-frames do not
+   *  help. After it: every pillar breaks (none for the rest of the fight) and the boss falls stunned `stunTicks`. */
+  ultAt: 0.25, ult: { rise: 1.2, stunTicks: 150, safeR: 1.7, safeBehind: 1.9 },
   attacks: {
     glacier_slam: { id: 'glacier_slam', nameTh: 'ทุบธารน้ำแข็ง', shape: 'circle', windup: 1.1, dmg: 20, r: 2.4,
       tipTh: 'วงส้มหน้าบอสคือจุดที่หมัดทุบ ให้ถอยออกนอกวงก่อน แล้วกลับเข้ากลางวงก่อนหนามน้ำแข็งพุ่งเป็นวงแหวน' } as AttackDef,
@@ -151,6 +161,10 @@ export const HYMAR = {
       tipTh: 'แถบแดงคือแนวไถล ให้หลบด้านข้าง ยืนหน้าเสาผลึกแล้วหลบ บอสจะชนเสาและเสียหลักนาน' } as AttackDef,
     shard_storm: { id: 'shard_storm', nameTh: 'พายุเศษผลึก', shape: 'ring', windup: 1.0, dmg: 14, r: 5.4, ri: 3.4,
       tipTh: 'วงแหวนส้มขยายออกทีละวง ให้เดินผ่านช่องว่างของวง หรือเข้าใกล้บอส หัวใจผลึกเปิดอยู่ ตีได้แรงขึ้น' } as AttackDef,
+    ice_starfall: { id: 'ice_starfall', nameTh: 'ฝนดาวน้ำแข็ง', shape: 'circle', windup: 1.0, dmg: 14, r: 1.8,
+      tipTh: 'วงส้มขึ้นทีละวงตรงที่คุณยืน ให้เดินต่อเนื่องตามจังหวะ ออกจากวงก่อนดาวน้ำแข็งตก' } as AttackDef,
+    heart_avalanche: { id: 'heart_avalanche', nameTh: 'หัวใจหิมะถล่ม', shape: 'arena', windup: 3.2, dmg: 60, r: 13, heavy: true, pierce: true,
+      tipTh: 'ทั้งลานจะถูกหิมะถล่ม ให้วิ่งไปยืนในวงสีฟ้าหลังเสาผลึก การพุ่งหลบช่วยไม่ได้ หลังจากนั้นบอสจะล้มนาน' } as AttackDef,
   },
 };
 export type HymarMove = keyof typeof HYMAR.attacks;

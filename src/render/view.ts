@@ -14,7 +14,7 @@ import {
 import type { World, Actor, Telegraph, SimEvent } from '../../shared/sim/world.ts';
 import { LEVEL, type LevelDef, type Shape } from '../../shared/data/level.ts';
 import { makeRoamWater, roamScatter, frostScatter, type RoamWater } from './roam.ts';
-import { PLAYER, CONE_INNER_R } from '../../shared/data/tuning.ts';
+import { PLAYER, CONE_INNER_R, HYMAR } from '../../shared/data/tuning.ts';
 import { makeHero, makePuffcap, makeThornling, makePrismback, makeProp, flattenPropMerged, PAL } from './models.ts';
 import { disposeSkeletons } from './disposeSkins.ts';
 import { Particles, Rings, telegraphMaterial, blobShadow } from './fx.ts';
@@ -842,19 +842,28 @@ export class View {
         else { b.rotation.x += dt * 4; v.model.position.y = Math.abs(Math.sin(T * 9)) * 0.06; }
       }
     } else {
+      // DES-023 (Hymar, frost only): it rises during the ult and is smaller in phase 2 (its body follows the sim's radius); the crab
+      // picture hangs under the same root, so both stand-ins do it
+      if (this.frost) {
+        const up = a.state === 'ult_rise' ? Math.min(1, Math.max(0, 1 - a.st / HYMAR.ult.rise)) : a.state === 'ult_cast' ? 1 : 0;
+        v.root.position.y = up * up * (3 - 2 * up) * 2.2 + (a.state === 'ult_cast' ? Math.sin(T * 2.2) * 0.12 : 0);
+        v.root.scale.setScalar(1.05 * a.r / HYMAR.radius);
+      }
       // drawn by its own module (DES-010 crab profile): none of the old bob / lean / horn / dust / shell glow, only the stun stars
       const own = this.starsAt.get(a.id);
       if (own) { if (a.state === 'stunned') { v.stars.visible = true; this.spinStars(v, own[0], own[1]); } return; }
       const body = P.prismback_body, shell = P.prismback_shell, horn = P.prismback_horn, legs = P.prismback_legs;
       const tele = world.tele.find((t) => t.owner === a.id);
       const prog = tele ? 1 - Math.max(0, tele.t) / tele.total : 0;
+      const atk = this.frost ? HYMAR_POSE[a.atk] ?? a.atk : a.atk; // DES-023: Hymar's moves on the stand-in's nearest poses
       if (legs) legs.position.y = a.state === 'approach' ? Math.abs(Math.sin(T * 8)) * 0.08 : 0;
-      if (a.state === 'windup' && a.atk === 'slam') { v.model.position.y = prog * 0.9; v.model.rotation.x = -prog * 0.15; }
-      if (a.state === 'windup' && a.atk === 'charge') { v.model.position.z = -prog * 0.4; v.model.rotation.x = 0.12; }
-      if (a.state === 'windup' && a.atk === 'sweep' && horn) horn.rotation.y = -prog * 0.8;
+      if (a.state === 'windup' && atk === 'slam') { v.model.position.y = prog * 0.9; v.model.rotation.x = -prog * 0.15; }
+      if (a.state === 'windup' && atk === 'charge') { v.model.position.z = -prog * 0.4; v.model.rotation.x = 0.12; }
+      if (a.state === 'windup' && atk === 'sweep' && horn) horn.rotation.y = -prog * 0.8;
       else if (horn) horn.rotation.y *= 0.8;
-      if (a.state === 'charge') { v.model.rotation.x = 0.18; if (Math.random() < 0.5) this.particles.burst(a.x, 0.2, a.z, 0xd9c7a5, 2, 1.5, 1, 0.4, 1.4, 3); }
-      if (a.state === 'recover' && a.atk === 'slam') v.model.position.y = Math.max(0, 0.15 - a.st * 0.1);
+      if (a.state === 'charge') { v.model.rotation.x = 0.18; if (!this.frost && Math.random() < 0.5) this.particles.burst(a.x, 0.2, a.z, 0xd9c7a5, 2, 1.5, 1, 0.4, 1.4, 3); } // (frost: Hymar's frost trail)
+      if (a.state === 'recover' && atk === 'slam') v.model.position.y = Math.max(0, 0.15 - a.st * 0.1);
+      if (this.frost && (a.state === 'cast' || a.state === 'ult_cast')) { v.model.rotation.y += dt * (a.state === 'ult_cast' ? 2.5 : 1.2); } // the storm / the ult: it turns as the ice whirls
       const stunned = a.state === 'stunned';
       if (stunned) { v.model.rotation.z = Math.sin(T * 4) * 0.08; v.stars.visible = true; this.spinStars(v, 4.2, 1.2); }
       if (a.state === 'roar' || a.state === 'intro') { const s = 1 + Math.sin(T * 30) * 0.02; v.model.scale.set(s, s, s); if (body) body.rotation.x = -0.1; }
@@ -1092,6 +1101,8 @@ const TMP_C2 = new Vector3();
 const CANYON_ROCK = new Color(0xf2d6b2); // DES-018: warm sandstone over the grey-lilac rock
 /** DES-023 frost (team B placeholders): ice pillars / gates, icy stone of the arena ruins, the icy-blue stand-in boss */
 const ICE_MATS = new Map<Material, Material>();
+/** DES-023: the stand-in boss shows Hymar's moves with the stage 1 boss's nearest poses */
+const HYMAR_POSE: Record<string, string> = { glacier_slam: 'slam', glacier_slide: 'charge', ice_lances: 'sweep' };
 function iceBossMat(m: MeshLambertMaterial, shared: boolean): MeshLambertMaterial {
   if (m.color) m.color.multiply(ICE_BOSS);
   if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.01) m.emissive.lerp(new Color(FROST.lumen), 0.65);
