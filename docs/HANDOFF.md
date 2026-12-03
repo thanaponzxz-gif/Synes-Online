@@ -935,3 +935,9 @@ npm install && npm test && npm run build && npm run server
 - เจ้าของสั่ง: Auto ใช้ช่อง 1–3 อัลติกดมือ (แทนมติ 1–2) · อัลติอ่อน · เพลย์สไตล์อาชีพ + นักดาบดึง · DPS meter → REQ-032 → DES-035
 - ลงแล้ว: DES-034 ทั้ง sim + ภาพ/เสียงท่าไม่มีวง · อัลติ 120 dmg · counter ไม่ใช้กับ storm/ult · นักดาบดึง (`combatClass 'knight'`) · DPS meter เล่นคนเดียว · test 974/974 · ยังไม่ push
 - ค้าง: override 5 อาชีพที่เหลือ (ตาราง DES-035 §B), HP 72 + hit-stun (DES-032 ขั้น 2), ภาพแรงดึง, ท่าอัลติ Seyrin, schema DPS ฝั่ง server, คลิป, มือถือ, คำตอบ 5 ข้อของ DES-033
+
+## 2026-12-03 รอบ 13 (PM): 5 อาชีพ + DES-036 ทำด่าน 1 ให้จบ (ส่วนทีม B)
+- เจ้าของสั่ง: ทำเพลย์สไตล์อาชีพ, ปรับบีบอัดเป็น Auto, ทำด่าน 1 ให้จบ → REQ-033 → DES-036 (ทีม A)
+- ลงแล้ว: ตัวเลข 5 อาชีพ (`ad2e3d0`) · HP 72 + hit-stun 6 · token ท่าธรรมดา · Auto เลี่ยงแนว rush · dense=0 · เป้าหมายด่าน + กล่อง HUD + เมนูหยุด · หน้าสรุปทั้งรัน + DPS ทั้งรัน + ปุ่ม 2 ปุ่ม · ภาพแรงดึงอัศวิน · test 986/986 · บิลด์ `daily-2026-12-03` ใหม่ · ยังไม่ push
+- รายงานเต็ม + ผลบอท 6 อาชีพ: `docs/design/DES-036-finish-stage-1.md` ส่วนท้าย · ภาพ `docs/qa/des036/`
+- ค้าง: 18 รันเล่นมือ + มือถือ + perf Low (DES-036 D2), ทีม A ตรวจย้อนหลัง, คำตอบ DES-033 §E 5 ข้อ, การตั้งบีบอัด Auto ใน `.claude/settings.json` ของ checkout หลัก (branch `lane/prismatic-graphics`) ยังไม่ commit
