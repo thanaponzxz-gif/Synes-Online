@@ -122,3 +122,22 @@ describe('DES-036 hit-stun', () => {
     for (const a of w.actors) if (a.kind === 'puffcap' || a.kind === 'thornling') expect(a.maxHp).toBe(72);
   });
 });
+
+describe('DES-034 basic threat token', () => {
+  it('a dodge started during the tell that ends before the hit reports dodge-early; no telegraph is ever made for it', () => {
+    const { w, mobs } = crowd(3, 99, 1.2), a = mobs.find((m) => m.kind === 'puffcap')!;
+    for (const m of mobs) if (m !== a) { m.alive = false; m.state = 'dead'; }
+    const px = w.player.x, pz = w.player.z, ev: { t: string }[] = [];
+    let t0 = -1;
+    for (let i = 0; i < 120; i++) {
+      const q = quantize(0, 0, 0); if (t0 >= 0 && w.tick - 1 === t0 + 2) q.b = BTN.DODGE;
+      for (const e of w.step(q)) { ev.push(e); if (e.t === 'mob-tell' && e.id === a.id && t0 < 0) t0 = w.tick - 1; }
+      w.player.x = px; w.player.z = pz; w.player.hp = w.player.maxHp; // stand still in the cone
+      if (ev.some((e) => e.t === 'mob-strike')) break;
+    }
+    expect(ev.some((e) => e.t === 'telegraph')).toBe(false);
+    expect(ev.some((e) => e.t === 'hit' && !(e as { byPlayer?: boolean }).byPlayer)).toBe(true);
+    expect(ev.some((e) => e.t === 'dodge-early')).toBe(true);
+    expect(ev.some((e) => e.t === 'perfect')).toBe(false);
+  });
+});

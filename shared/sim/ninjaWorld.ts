@@ -264,6 +264,7 @@ export class NinjaWorld extends World {
     this.seenAtk.clear();
     for (const t of this.tele) this.seenAtk.add(t.id);
     for (const e of this.actors) if (e.alive && (e.state === 'rush' || e.state === 'charge')) { const k = this.atkToken.get(e.id); if (k !== undefined) this.seenAtk.add(k); }
+    for (const [id, k] of this.basicTok) { const e = this.actors.find((x) => x.id === id); if (e?.alive && e.atk === 'basic' && e.state === 'windup') this.seenAtk.add(k); }
     this.stats.dodges++;
     this.events.push({ t: 'dodge', id: a.id, preFx: p.fx, preFz: p.fz, dashX: dash[0], dashZ: dash[1] });
   }
@@ -302,6 +303,9 @@ export class NinjaWorld extends World {
   protected mobT0 = new Map<number, number>();
   /** DES-036 par.B: the extra rest ticks this attack round already got from a hit-stun (one per round) */
   protected mobStun = new Map<number, number>();
+  /** DES-034 par.B: the threat token of each running basic attack, unique for the run (negative: never a telegraph id); it is no ring,
+   *  so neither Auto nor the renderer sees it. A dodge started while it is up and still hit by it reports 'dodge-early'. */
+  protected basicTok = new Map<number, number>(); protected basicSeq = 0;
   /** DES-034: walk in to `startR`, then one attack round: the ringed skill by chance (while fewer than `ringCap` common rings
    *  are up), else the ring-less basic attack. The skill itself (tell, hop / rush, rest) is World's own code. */
   protected common(a: Actor, kind: 'puffcap' | 'thornling', now: number) {
@@ -317,7 +321,8 @@ export class NinjaWorld extends World {
         if (k >= B.hit) { // one check, at the hit tick: the player's centre inside the cone locked at the start, nothing solid between
           const dx = p.x - a.x, dz = p.z - a.z, d = Math.sqrt(dx * dx + dz * dz);
           if (d <= B.r && (d < 1e-6 || (dx * a.fx + dz * a.fz) / d >= B.cosHalf) && !this.lineBlocked(a.x, a.z, p.x, p.z, 0))
-            this.hurtPlayer(B.dmg, D.nameTh, { id: B.id, nameTh: B.nameTh, shape: 'cone', windup: B.hit * TICK, dmg: B.dmg, r: B.r, w: B.cosHalf, tipTh: B.tipTh }, null);
+            this.hurtPlayer(B.dmg, D.nameTh, { id: B.id, nameTh: B.nameTh, shape: 'cone', windup: B.hit * TICK, dmg: B.dmg, r: B.r, w: B.cosHalf, tipTh: B.tipTh }, this.basicTok.get(a.id) ?? null);
+          this.basicTok.delete(a.id);
           this.events.push({ t: 'mob-strike', id: a.id });
           a.state = 'recover'; a.st = (B.end - k) * TICK; this.hint('counter');
         }
@@ -333,7 +338,7 @@ export class NinjaWorld extends World {
     const skill = this.rng.int(100) < M.skillPct && rings < N.mob.ringCap; // one roll per round; a roll lost to the cap is not kept
     if (!skill) {
       const [fx, fz] = d > 1e-6 ? norm(p.x - a.x, p.z - a.z) : [a.fx, a.fz];
-      a.fx = fx; a.fz = fz; a.atk = 'basic'; a.state = 'windup'; a.st = B.hit * TICK; this.mobT0.set(a.id, now);
+      a.fx = fx; a.fz = fz; a.atk = 'basic'; a.state = 'windup'; a.st = B.hit * TICK; this.mobT0.set(a.id, now); this.basicTok.set(a.id, -++this.basicSeq);
       this.events.push({ t: 'mob-tell', id: a.id, tick: now, hit: B.hit, dx: fx, dz: fz });
       this.hint('dodge');
     } else if (kind === 'puffcap') {
@@ -621,7 +626,7 @@ export class NinjaWorld extends World {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
     for (const f of this.ns.fields.slice()) this.removeField(f, 'respawn', this.tick);
     super.respawn();
-    this.mobNext = 0; this.mobT0.clear(); this.mobStun.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
+    this.mobNext = 0; this.mobT0.clear(); this.mobStun.clear(); this.basicTok.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
     Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], needleAt: freshNeedles(), lastStep: -1, chainUntil: 0, bufAttack: -1e9 });
     this.setMeter(0);
   }
