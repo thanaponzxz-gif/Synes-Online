@@ -42,6 +42,9 @@ interface Hurt { src: number; dmg: number; enemyTh: string; atk: AttackDef; toke
 
 export class NinjaWorld extends World {
   override auto: NinjaAuto = new NinjaAuto();
+  /** DES-036 par.C: whole-run numbers for the result screen. Kept through retries; nothing outside the sim resets them.
+   *  start = the first tick with a walk / fight command (or Auto on), end = the victory tick; dmg = HP really taken off (no overkill) by kind */
+  run = { start: -1, end: -1, ults: 0, dmg: {} as Record<string, number> };
   /** the ninja's own state (the `ps` fields are a mirror of it for the old readers) */
   ns = {
     action: null as NinjaAction | null,
@@ -85,6 +88,7 @@ export class NinjaWorld extends World {
     if (this.finished) return this.events;
     if (inp.auto) this.auto.apply(this, inp.auto);
     const ns = this.ns, now = this.tick;
+    if (this.run.start < 0 && (inp.mx !== 0 || inp.mz !== 0 || inp.b !== 0 || (this.auto.s.enabled && !this.auto.paused))) this.run.start = now;
     // ends and expiries first, so Auto chooses from this tick's state (team A, DES-009 §10.5)
     if (!ns.down) { this.expire(now); inp = this.auto.resolve(this, inp); }
     const edges = inp.b & ~this.prevB;
@@ -153,7 +157,7 @@ export class NinjaWorld extends World {
       ns.potions--; this.stats.potionsUsed++; this.events.push({ t: 'potion' });
       this.begin('potion', 0, N.potion.end, p.fx, p.fz, now);
     } else if (edges & BTN.ULT && ns.meter >= N.loom.meterCost) {
-      this.setMeter(ns.meter - N.loom.meterCost);
+      this.setMeter(ns.meter - N.loom.meterCost); this.run.ults++;
       this.face(aim); this.begin('lumen_loom', 0, N.loom.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) { // DES-025: slot 3 = the magic circle (manual only: Auto never sends it)
       ns.readyAt[2] = now + this.C.storm.cdTicks;
@@ -367,6 +371,7 @@ export class NinjaWorld extends World {
 
   protected override kill(e: Actor) {
     super.kill(e);
+    if (this.victory && this.run.end < 0) this.run.end = this.tick;
     if (this.ns.mark?.target === e.id) this.dropMark('target-death', this.tick);
   }
 
@@ -494,6 +499,7 @@ export class NinjaWorld extends World {
     if (eaten) { ns.mark = null; this.events.push({ t: 'mark-consume', target: eaten.e.id, tick: now, actionId }); }
     for (const h of plan) {
       const e = h.e;
+      if (h.amount > 0 && e.hp > 0) this.run.dmg[kind] = (this.run.dmg[kind] ?? 0) + Math.min(h.amount, e.hp); // DES-036 par.C: effective damage
       e.hp -= h.amount; e.flinch = 0.15;
       this.stats.hitsLanded++;
       if (stunner && e.hp > 0 && e.kind !== 'prismback' && e.state === 'recover' && !this.mobStun.has(e.id)) {

@@ -28,6 +28,7 @@
   <div id="top-right"><span id="net-chip" class="chip">…</span><span id="timer">0:00</span><button id="btn-pause" aria-label="เปิดเมนูหยุดชั่วคราว"></button></div>
   <div id="hint"></div>
   <div id="banner"></div>
+  <div id="objective" aria-live="polite"></div>
   <div id="floaters"></div>
   <button id="btn-attack" class="act" aria-label="โจมตี"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M27 25 37 7l6-3-1 7-12 20-6 2-6 10-4 1-2-4 7-10-2-4 3-3z" fill="#81eaf9" stroke="#fff0bc" stroke-width="2.4" stroke-linejoin="round"/><path d="m18 25 12 8M24 28 39 8" fill="none" stroke="#ffcc79" stroke-width="2" stroke-linecap="round"/></svg></button>
   <button id="btn-dodge" class="act" aria-label="หลบ"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M22 10h17l-4 18-8 8H10l2-7 11-5z" fill="#988cc8" stroke="#f4eeff" stroke-width="2" stroke-linejoin="round"/><path d="M21 15h17M8 38h30M4 23h13M36 22h8M31 31h14" fill="none" stroke="#7ef5fa" stroke-width="2.5" stroke-linecap="round"/></svg></button>
@@ -63,6 +64,7 @@
 <div id="rotate" class="overlay"><div class="card"><div class="big">⤾</div><p>หมุนจอเป็น<b>แนวนอน</b>เพื่อเล่นได้สบายที่สุด</p><button id="btn-portrait">เล่นแนวตั้งต่อ</button></div></div>
 <div id="paused" class="overlay"><div class="card">
   <h2>หยุดชั่วคราว</h2>
+  <p id="pause-objective" class="objective-line"></p>
   <button id="btn-resume" class="primary">เล่นต่อ</button>
   <label>กราฟิก <select id="sel-quality"><option value="auto">อัตโนมัติ</option><option value="low">ต่ำ (ประหยัดแบต)</option><option value="medium">กลาง</option><option value="high">สูง</option></select></label>
   <label><input type="checkbox" id="chk-sound" role="switch" checked> เสียงเกม</label>
@@ -120,13 +122,15 @@
   <button class="primary">ลองใหม่</button>
 </div></div>
 <div id="victory" class="overlay result"><div class="card">
-  <h2>พิชิตทุ่งน้ำค้างแสง!</h2>
-  <div class="rank">S</div>
-  <div class="stats"></div>
-  <div class="rankinfo"></div>
-  <div class="reward"></div>
-  <p class="next">พื้นที่ถัดไป: <b>ซากหุบหมอก</b> (กำลังพัฒนา)</p>
-  <button class="primary replay">เล่นอีกครั้ง</button>
+  <div class="vhead"><h2>พิชิตทุ่งน้ำค้างแสง!</h2><div class="rank">S</div></div>
+  <div class="vbody">
+    <div class="stats"></div>
+    <div class="slots"></div>
+    <div class="reward"></div>
+    <div class="rankinfo"></div>
+    <p class="next">พื้นที่ถัดไป: <b>ซากหุบหมอก</b> (กำลังพัฒนา)</p>
+  </div>
+  <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button></div>
 </div></div>
 
 <script type="module" src="/src/main.ts"></script>

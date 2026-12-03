@@ -207,20 +207,37 @@ export class Hud {
     btn.onclick = () => { el.classList.remove('show'); onRetry(); };
   }
 
-  showVictory(w: World, onReplay: () => void) {
+  /** DES-036 par.C: the result card. `run` = the ninja sim's whole-run numbers (absent on the old ruleset); `names` = attack, 1, 2, 3, ult */
+  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; names?: readonly string[]; offline?: boolean } = {}) {
     const s = w.summary();
+    const run = (w as unknown as { run?: { start: number; end: number; ults: number; dmg: Record<string, number> } }).run;
     const rank = rankFor({ victory: true, seconds: s.seconds, damageTaken: s.damageTaken, deaths: s.deaths, perfect: s.perfect });
     const el = $('#victory');
     el.querySelector('.rank')!.textContent = rank;
     el.querySelector('.rank')!.className = `rank r${rank}`;
-    el.querySelector('.stats')!.innerHTML = [
+    const t0 = run && run.start >= 0 ? run.start : 0, t1 = run && run.end >= 0 ? run.end : w.tick, runSec = (t1 - t0 + 1) * TICK;
+    if (run) {
+      const kinds = ['attack', 'spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom'], names = more.names ?? ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
+      let total = 0; for (const k in run.dmg) total += run.dmg[k];
+      const other = total - kinds.reduce((n, k) => n + (run.dmg[k] ?? 0), 0);
+      const rows = kinds.map((k, i) => [names[i] ?? k, run.dmg[k] ?? 0] as const).concat(other > 0 ? [['อื่น ๆ', other] as const] : []);
+      const dps = (total * 30) / (t1 - t0 + 1);
+      el.querySelector('.stats')!.innerHTML = [
+        ['อาชีพ', more.classTh ?? '—'], ['เวลา', fmt(runSec)], ['พ่ายแพ้', `${s.deaths} ครั้ง`], ['ดาเมจที่ได้รับ', String(s.damageTaken)], ['อัลติที่ใช้', `${run.ults} ครั้ง`], ['หลบเพอร์เฟกต์', String(s.perfect)],
+      ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+      el.querySelector('.slots')!.innerHTML = `<table><thead><tr><th>ท่า</th><th>ดาเมจทั้งรัน</th><th>สัดส่วน</th></tr></thead><tbody>${rows.map(([n, v]) => `<tr><td>${n}</td><td>${Math.round(v)}</td><td>${total > 0 ? Math.round((v / total) * 100) : 0}%</td></tr>`).join('')}</tbody></table>`
+        + `<div class="rundps">ดาเมจรวม ${Math.round(total)} · DPS ทั้งรัน ${dps.toFixed(1)}</div>`;
+    } else el.querySelector('.stats')!.innerHTML = [
       ['เวลา', fmt(s.seconds)], ['ดาเมจที่ได้รับ', String(s.damageTaken)], ['หลบเพอร์เฟกต์', String(s.perfect)], ['พ่ายแพ้', `${s.deaths} ครั้ง`],
     ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
     el.querySelector('.rankinfo')!.innerHTML = rankInfo(rank, s);
-    el.querySelector('.reward')!.innerHTML = '<span class="pending">กำลังบันทึกผล…</span>';
+    if (!run) el.querySelector('.slots')!.innerHTML = '';
+    el.querySelector('.reward')!.innerHTML = more.offline ? `<b>ผลฝึก · ไม่บันทึกอันดับหรือรางวัล</b><br><small>อันดับ ${rank} คำนวณตามสูตรเดิม แสดงให้ดูเท่านั้น</small>` : '<span class="pending">กำลังบันทึกผล…</span>';
     this.floaters.resultScreen(w); // DES-008 §14.7: no number of the run is painted over (or beside) its result screen
     el.classList.add('show');
     (el.querySelector('.replay') as HTMLButtonElement).onclick = () => { el.classList.remove('show'); onReplay(); };
+    const camp = el.querySelector('.camp') as HTMLButtonElement | null;
+    if (camp) { camp.hidden = !more.onCamp; camp.onclick = () => { el.classList.remove('show'); more.onCamp?.(); }; }
   }
   setReward(html: string) { $('#victory .reward').innerHTML = html; }
 }

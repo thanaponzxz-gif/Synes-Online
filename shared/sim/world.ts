@@ -764,6 +764,21 @@ export class World {
     }
   }
 
+  /** DES-036 par.C: where the stage stands, read from the state only (no clock, no camera): camp -> clearing (n of `of` guards down)
+   *  -> gate (the clearing exit is open) -> arena (the spring was reached) -> boss -> victory */
+  objective(): { id: 'camp' | 'clearing' | 'gate' | 'arena' | 'boss' | 'victory'; n: number; of: number } {
+    if (this.victory) return { id: 'victory', n: 0, of: 0 };
+    if (this.bossStarted) return { id: 'boss', n: 0, of: 0 };
+    if (this.checkpoint.id === 'spring') return { id: 'arena', n: 0, of: 0 };
+    if (this.gates.clearingExit) return { id: 'gate', n: 0, of: 0 };
+    if (this.clearingTriggered) {
+      let n = 0, of = 0;
+      for (const e of this.actors) if (e.group === 'clearing') { of++; if (!e.alive) n++; }
+      return { id: 'clearing', n, of };
+    }
+    return { id: 'camp', n: 0, of: 0 };
+  }
+
   /** Summary used by server (authoritative) and client (display). */
   summary() {
     return { victory: this.victory, ticks: this.tick, seconds: this.tick * TICK, ...this.stats, bossHpLeft: this.boss.hp, phase: this.phase };

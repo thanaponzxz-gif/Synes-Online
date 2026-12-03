@@ -1,0 +1,62 @@
+// DES-036 par.C: the stage objective. The text comes from World.objective() (sim state only); the box sits at (242, 96, 360, 40)
+// design px (844x390), takes no touch, and hides for a frame whenever the screen box of the player, an enemy or a warning (+8 px)
+// would fall under it. The same text is shown in the pause menu.
+import type { World, Telegraph } from '../../shared/sim/world.ts';
+
+type Out = { x: number; y: number; vis: boolean };
+type Project = (x: number, y: number, z: number, out: Out) => unknown;
+const PAD = 8;
+
+export function objectiveText(o: ReturnType<World['objective']>): string {
+  switch (o.id) {
+    case 'camp': return 'ตามทางไปลานโล่ง';
+    case 'clearing': return `กำจัดผู้เฝ้าลาน ${o.n}/${o.of}`;
+    case 'gate': return 'ผ่านประตู · เติมยาที่น้ำพุ';
+    case 'arena': return 'เข้าลานปริซึมแบ็ก';
+    case 'boss': return 'หลบพุ่งให้ชนเสา แล้วสวน';
+    default: return '';
+  }
+}
+
+export class ObjectiveBox {
+  private text = ''; private shown = false;
+  private out: Out = { x: 0, y: 0, vis: false };
+  private r = { l: 0, t: 0, r: 0, b: 0 };
+  private hit = false;
+  private el: HTMLElement; private project: Project; private busy: () => boolean;
+  constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false) { this.el = el; this.project = project; this.busy = busy; }
+  current(w: World) { return objectiveText(w.objective()); }
+
+  private pt(x: number, y: number, z: number) {
+    if (this.hit) return;
+    this.project(x, y, z, this.out);
+    const o = this.out, q = this.r;
+    if (o.vis && o.x >= q.l && o.x <= q.r && o.y >= q.t && o.y <= q.b) this.hit = true;
+  }
+  /** an upright body: its screen box from feet to head and side to side, sampled on a 3x3 grid */
+  private body(x: number, z: number, rad: number, h: number) {
+    for (const y of [0, h * 0.5, h]) for (const dx of [-rad, 0, rad]) this.pt(x + dx, y, z);
+  }
+  private tele(t: Telegraph) {
+    if (t.shape === 'circle') { this.pt(t.x, 0.1, t.z); for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) this.pt(t.x + sx * t.r, 0.1, t.z + sz * t.r); return; }
+    const px = -t.dz, pz = t.dx, hw = t.shape === 'line' ? t.w / 2 : t.r * 0.7;
+    for (let k = 0; k <= 4; k++) { const a = (t.r * k) / 4, cx = t.x + t.dx * a, cz = t.z + t.dz * a; this.pt(cx, 0.1, cz); this.pt(cx + px * hw * (k / 4 || 0.2), 0.1, cz + pz * hw * (k / 4 || 0.2)); this.pt(cx - px * hw * (k / 4 || 0.2), 0.1, cz - pz * hw * (k / 4 || 0.2)); }
+  }
+
+  update(w: World) {
+    const text = this.current(w);
+    if (text !== this.text) { this.text = text; this.el.textContent = text; }
+    let show = text !== '' && !this.busy();
+    if (show) {
+      const b = this.el.getBoundingClientRect();
+      Object.assign(this.r, { l: b.left - PAD, t: b.top - PAD, r: b.right + PAD, b: b.bottom + PAD });
+      this.hit = false;
+      const p = w.player; this.body(p.x, p.z, p.r, 1.7);
+      for (const e of w.actors) if (e.kind !== 'player' && e.alive && (e.active || e.kind === 'prismback' && w.bossStarted)) this.body(e.x, e.z, e.r, e.kind === 'prismback' ? 3 : 1.2);
+      for (const t of w.tele) this.tele(t);
+      show = !this.hit;
+    }
+    if (show !== this.shown) { this.shown = show; this.el.classList.toggle('show', show); }
+  }
+  hide() { this.shown = false; this.el.classList.remove('show'); }
+}

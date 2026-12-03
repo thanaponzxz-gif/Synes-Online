@@ -17,6 +17,7 @@ import { Hud } from './ui/hud.ts';
 import { DpsMeter, loadDps, saveDps } from './ui/dpsMeter.ts';
 import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
+import { ObjectiveBox } from './ui/objective.ts';
 import { Sfx } from './audio.ts';
 import { Net } from './net.ts';
 import { rewardHtml } from './rewardText.ts';
@@ -65,6 +66,9 @@ const net = new Net();
 const view = new View(canvas);
 const hud = new Hud();
 const btnFade = new ButtonFade((x, y, z, out) => view.project(x, y, z, out));
+const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(x, y, z, out), () => $('#banner').classList.contains('show')); // DES-036 par.C
+/** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */
+let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
 attachCamGestures(canvas, view, () => input.press('attack')); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
 input.bindButton($('#btn-attack'), 'attack', true);
@@ -218,6 +222,7 @@ const qaLog: { t: number; e: string }[] = [];
         const how = $('#howto-skills'), slot = ['สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'], keys = ['1 / L', '2', '3', '4'];
         how.replaceChildren(...p.skills.flatMap((n, i) => { const t = document.createElement('b'); t.textContent = `${slot[i]} · ${n}`; return [...(i ? [document.createElement('br')] : []), '✧ ', t, `: ${kk.SLOT_TEXT[i]} (${keys[i]})`]; }));
         autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills); dpsMeter?.setNames(p.skills);
+        runClassTh = p.th; runNames = ['ตีธรรมดา', ...p.skills];
       };
       row.innerHTML = kk.PLAYER_PICKS.map((p) => `<button type="button" role="radio" data-id="${p.id}">${p.th}</button>`).join('');
       row.addEventListener('click', (e) => {
@@ -335,7 +340,7 @@ function frame(now: number) {
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),
     numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
-  if (state === 'playing') btnFade.update(world);
+  if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   hudSkin2?.update(world, view);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
@@ -383,13 +388,10 @@ async function onVictory() {
   state = 'done';
   sfx.victory();
   const w = world!;
-  setTimeout(() => hud.showVictory(w, () => newRun()), 1400);
-  if (!ticket) {
-    const s = w.summary();
-    const rank = rankFor({ victory: true, seconds: s.seconds, damageTaken: s.damageTaken, deaths: s.deaths, perfect: s.perfect });
-    setTimeout(() => hud.setReward(`<b>โหมดออฟไลน์:</b> รอบนี้ไม่ถูกบันทึกและไม่ได้รับรางวัล<br><small>อันดับ ${rank} แสดงให้ดูเท่านั้น</small>`), 1500);
-    return;
-  }
+  objBox.hide();
+  // DES-036 par.C: the result card at once (no wait for a fall clip); "กลับแคมป์" = back to the title card, where the character is picked
+  hud.showVictory(w, () => newRun(), { onCamp: () => location.reload(), classTh: runClassTh, names: runNames, offline: !ticket });
+  if (!ticket) return;
   const res = await net.finish(ticket.runId, log.data);
   setTimeout(() => hud.setReward(rewardHtml(res)), 1500);
 }
@@ -398,6 +400,7 @@ async function onVictory() {
 function pause(reason: 'menu' | 'hidden' | 'auto') {
   if (state !== 'playing') return;
   state = 'paused'; input.releaseAll(); sfx.suspend(); dispatchEvent(new Event('synes-pause'));
+  if (world) $('#pause-objective').textContent = objBox.current(world) ? `เป้าหมาย: ${objBox.current(world)}` : ''; // DES-036 par.C: readable in the menu too
   $(reason === 'menu' ? '#paused' : reason === 'auto' ? '#auto-panel' : '#resume-tap').classList.add('show');
 }
 function resume() {
