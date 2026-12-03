@@ -40,7 +40,7 @@ let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a publi
 let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
 let ninjaFx = false;
 let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-G `?bossfx=v2` boss presentation (visual only, Prismback only)
-let hudSkin2: { update(w: World): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
+let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
@@ -311,7 +311,7 @@ function frame(now: number) {
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),
     numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') btnFade.update(world);
-  hudSkin2?.update(world);
+  hudSkin2?.update(world, view);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (Q.has('debug')) {

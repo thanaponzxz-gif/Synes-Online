@@ -1,30 +1,36 @@
-// DES-027 (team A, owner request 2026-12-03): bold ink outline + flat cream HUD for ninja-roam-1 (body.hud3).
-// Skin only: same 7 buttons, same ids, hit boxes, input and cooldown data as before. Every picture here is an original inline SVG
-// (viewBox 0 0 48 48, circles / lines / quadratic curves / arcs); no image file is loaded. Never the reserved warning orange / red.
-// The ult meter and its "รอ" label come from the sim (ninja state), never from an animation.
+// DES-027 + DES-028 par.1 (team A, owner 2026-12-03): heavy ink outline, navy plates, solid bright icons, big buttons (body.hud3).
+// Skin only: same 7 buttons, same ids, input and cooldown data. Every picture is an original inline SVG; no image file is loaded and
+// the reserved warning orange / red is never used. The ult bar shows the sim's meter (0-100, earned by fighting), never an animation.
+// The portrait is one 128 px render of the picked character's head, taken from the live scene at the start of a run.
+import { PerspectiveCamera, WebGLRenderTarget, type Scene, type WebGLRenderer } from 'three';
 import type { World } from '../../shared/sim/world.ts';
 import { NINJA as N } from '../../shared/data/tuning.ts';
 
-const INK = '#192526', CREAM = '#FFF4D6', TEAL = '#62DDCF', YEL = '#F2DD54', VIO = '#BAA5EA';
+const INK = '#101C28', NAVY = '#172C42', CREAM = '#FFF4D6', TEAL = '#62DDCF', YEL = '#F2DD54';
 const svg = (body: string, cls = 'ico') =>
-  `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+/** the hand-drawn button outline of DES-028 par.1 (viewBox 0 0 100 100) */
+const BLOB = 'M50 3 C78 1 98 23 97 51 C100 79 76 98 48 96 C20 99 1 76 4 48 C1 21 25 2 50 3 Z';
+const PLATE = `<svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><path class="pf" d="${BLOB}" stroke="${INK}" stroke-width="5.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` +
+  `<path class="pi" d="${BLOB}" transform="translate(50 50) scale(.86) translate(-50 -50)" fill="none" stroke="${CREAM}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+const thick = (d: string, c: string) => `<path d="${d}" stroke="${INK}" stroke-width="8.5"/><path d="${d}" stroke="${c}" stroke-width="4.6"/>`;
 
-const BLADE = `<path d="M37 8 33 21 19 33 15 29 27 15Z" fill="${CREAM}"/><path d="M12 26 22 36M16 32 9 39"/>`;
-const RUN = `<circle cx="28" cy="11" r="4" fill="${TEAL}"/><path d="M26 17 21 26 27 32M24 20 32 23M24 20 17 17M27 32 26 41M21 26 13 31M4 20H11M3 27H9"/>`;
-const SPIN_HALF = `<path d="M25 7A17 17 0 0 0 18 40L20 33A10 10 0 0 1 25 7Z" fill="${CREAM}"/>`;
-const SPIN = `${SPIN_HALF}<g transform="rotate(180 24 24)">${SPIN_HALF}</g>`;
-const KNOT = `<ellipse cx="17" cy="17" rx="11" ry="6" transform="rotate(45 17 17)" fill="${CREAM}"/><ellipse cx="31" cy="31" rx="11" ry="6" transform="rotate(45 31 31)" fill="${CREAM}"/>` +
-  `<rect x="21" y="21" width="6" height="6" fill="${INK}" stroke-width="2"/><path d="M31 17 39 9M17 31 9 39"/>`;
-const bell = (x: number, y: number) => `<path d="M${x - 2} ${y}H${x + 2}L${x + 4} ${y + 7}H${x - 4}Z" fill="${CREAM}" stroke-width="2.4"/>`;
-const STORM = `<ellipse cx="24" cy="32" rx="16" ry="8" fill="${CREAM}"/><ellipse cx="24" cy="32" rx="11" ry="5" stroke-width="2.4"/>${bell(13, 12)}${bell(24, 7)}${bell(35, 12)}`;
-const LOOM = `<path d="M6 9Q17 13 24 24M42 9Q31 13 24 24M24 45Q22 35 24 24"/><path class="gem" d="M24 14 32 24 24 34 16 24Z" fill="${CREAM}"/>` +
-  `<g class="lock"><rect x="17" y="23" width="14" height="12" rx="1.5" fill="${YEL}"/><path d="M20 23V20A4 4 0 0 1 28 20V23"/></g>`;
-const POTION = `<rect x="20" y="9" width="8" height="8" fill="${CREAM}"/><ellipse cx="24" cy="30" rx="11" ry="12" fill="${TEAL}"/><rect x="18" y="5" width="12" height="5" fill="${CREAM}"/><path d="M15 28H33" stroke-width="2.4"/>`;
-const GEAR = `<path d="M37 24H42M33.2 33.2 36.7 36.7M24 37V42M14.8 33.2 11.3 36.7M11 24H6M14.8 14.8 11.3 11.3M24 11V6M33.2 14.8 36.7 11.3"/>` +
+const BLADE = `<path d="M41 4 37 23 20 38 11 29 27 12Z" fill="${CREAM}"/>${thick('M9 26 23 40', CREAM)}${thick('M14 35 7 42', CREAM)}`;
+const RUN = `${thick('M27 18 21 27 28 33M24 21 34 24M24 21 16 18M28 33 26 43M21 27 12 32', CREAM)}<circle cx="29" cy="10" r="5.2" fill="${CREAM}"/>${thick('M3 19H10M2 27H8', YEL)}`;
+const SPIN_HALF = `<path d="M27 3A21 21 0 0 0 13 43L19 32A11 11 0 0 1 27 3Z" fill="${YEL}"/>`;
+const SPIN = `${SPIN_HALF}<g transform="rotate(180 24 24)">${SPIN_HALF}</g><circle cx="24" cy="24" r="3" fill="${CREAM}" stroke-width="2.4"/>`;
+const KNOT = `${thick('M33 15 42 6M15 33 6 42', YEL)}<ellipse cx="16.5" cy="16.5" rx="14" ry="8.5" transform="rotate(45 16.5 16.5)" fill="${YEL}"/><ellipse cx="31.5" cy="31.5" rx="14" ry="8.5" transform="rotate(45 31.5 31.5)" fill="${YEL}"/>` +
+  `<rect x="20" y="20" width="8" height="8" fill="${CREAM}" stroke-width="2.6"/>`;
+const bell = (x: number, y: number, k: number) => `<path d="M${x - 2.5 * k} ${y}H${x + 2.5 * k}L${x + 5 * k} ${y + 9 * k}H${x - 5 * k}Z" fill="${CREAM}" stroke-width="2.6"/>`;
+const STORM = `<ellipse cx="24" cy="33" rx="21" ry="11" fill="${TEAL}"/><ellipse cx="24" cy="33" rx="11" ry="5" fill="${CREAM}" stroke-width="2.6"/>${bell(11, 12, 1)}${bell(24, 3, 1.25)}${bell(37, 12, 1)}`;
+const LOOM = `${thick('M5 7Q17 12 24 24M43 7Q31 12 24 24M24 46Q21 36 24 24', TEAL)}<path class="gem" d="M24 9 36 24 24 39 12 24Z" fill="${CREAM}"/><path d="M24 17 29.5 24 24 31 18.5 24Z" fill="${YEL}" stroke-width="2.2"/>` +
+  `<g class="lock"><rect x="16" y="22" width="16" height="14" rx="2" fill="${YEL}"/><path d="M19.5 22V19A4.5 4.5 0 0 1 28.5 19V22"/></g>`;
+const POTION = `<rect x="19" y="8" width="10" height="9" fill="${CREAM}"/><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="${TEAL}"/><rect x="16.5" y="3" width="15" height="6" rx="1" fill="${CREAM}"/><path d="M13 27Q24 31 35 27" stroke-width="2.6"/>`;
+const GEAR = `${thick('M37 24H43M33.2 33.2 37.4 37.4M24 37V43M14.8 33.2 10.6 37.4M11 24H5M14.8 14.8 10.6 10.6M24 11V5M33.2 14.8 37.4 10.6', CREAM)}` +
   `<path d="M36 29 29 36H19L12 29V19L19 12H29L36 19Z" fill="${CREAM}"/>`;
-const GEAR_PAUSE = `${GEAR}<circle cx="24" cy="24" r="5" fill="#34464A"/>`;
-const GEAR_AUTO = `${GEAR}<circle cx="24" cy="24" r="7" fill="#FFFDF4" stroke-width="2.4"/><path d="M20.5 24H20.6M24 24H24.1M27.5 24H27.6" stroke-width="2.6"/>`;
-const FACE = `<path d="M24 5Q38 19 38 28A14 14 0 0 1 10 28Q10 19 24 5Z" fill="${TEAL}"/><path d="M11 25H37M11 31H37" stroke-width="2.6"/>`;
+const GEAR_PAUSE = `${GEAR}<circle cx="24" cy="24" r="5" fill="${NAVY}"/>`;
+const GEAR_AUTO = `${GEAR}<circle cx="24" cy="24" r="7" fill="${NAVY}" stroke-width="2.4"/><path d="M20.5 24H20.6M24 24H24.1M27.5 24H27.6" stroke="${CREAM}" stroke-width="2.6"/>`;
+const HEAD = `<circle cx="24" cy="18" r="10" fill="${CREAM}"/><path d="M6 46Q8 30 24 30Q40 30 42 46Z" fill="${CREAM}"/>`; // while the portrait is not taken yet
 const ARROWS = `<path d="M24 5 28 11H20ZM24 43 28 37H20ZM5 24 11 20V28ZM43 24 37 20V28Z" fill="${INK}" stroke-width="1.5"/>`;
 
 const ICONS: [sel: string, body: string, label: string][] = [
@@ -32,44 +38,68 @@ const ICONS: [sel: string, body: string, label: string][] = [
   ['#btn-skill', SPIN, 'สกิล 1 หมุนฟันรอบตัว'], ['#btn-skill2', KNOT, 'สกิล 2 ปมคมสะท้อน'], ['#btn-skill3', STORM, 'สกิล 3 วงเวทพายุระฆัง'],
   ['#btn-ult', LOOM, 'อัลติ ร้อยเงารวมคม'], ['#btn-potion', POTION, 'ดื่มยา'],
 ];
+interface Stage { renderer: WebGLRenderer; scene: Scene }
 
 export class HudSkin3 {
-  private ult: HTMLElement; private lbl: HTMLElement | null; private pips: HTMLElement[] = []; private last = -1; private ultName = 'ร้อยเงารวมคม';
+  private ult: HTMLElement; private fill: HTMLElement; private num: HTMLElement; private face: HTMLElement | null = null;
+  private last = -1; private lastLocked: boolean | null = null; private ultName = 'ร้อยเงารวมคม'; private shotOf: World | null = null;
 
   /** screen-reader names of the three skills and the ult (the picked character's, DES-021 option A) */
   names(skills: readonly [string, string, string, string]) {
     ['#btn-skill', '#btn-skill2', '#btn-skill3'].forEach((sel, i) => document.querySelector(sel)?.setAttribute('aria-label', `สกิล ${i + 1} ${skills[i]}`));
-    this.ultName = skills[3]; this.last = -1;
+    this.ultName = skills[3]; this.last = -1; this.shotOf = null;
   }
 
   constructor() {
-    const html = (s: string) => { const t = document.createElement('template'); t.innerHTML = s; return t.content.firstElementChild as Element; };
+    const html = (s: string) => { const t = document.createElement('template'); t.innerHTML = s; return t.content.firstElementChild as HTMLElement; };
     for (const [sel, body, label] of ICONS) {
       const btn = document.querySelector(sel) as HTMLElement, old = btn.querySelector('.ico'), ico = html(svg(body));
       if (old) old.replaceWith(ico); else btn.prepend(ico);
+      btn.prepend(html(PLATE));
       btn.setAttribute('aria-label', label);
     }
     document.querySelector('#btn-pause')?.replaceChildren(html(svg(GEAR_PAUSE)));
     document.querySelector('#btn-auto-set')?.replaceChildren(html(svg(GEAR_AUTO)));
     document.querySelector('#stick-base')?.prepend(html(svg(ARROWS, 'dirs')));
     const tl = document.querySelector('#top-left');
-    tl?.prepend(html(svg(FACE, 'face'))); // the REVIEW tag is the one of seyrin/reviewLabel.ts (restyled in CSS)
+    if (tl) { this.face = html(`<span class="face">${svg(HEAD, 'ph')}<canvas width="128" height="128"></canvas></span>`); tl.prepend(this.face); }
     this.ult = document.querySelector('#btn-ult') as HTMLElement;
-    this.lbl = this.ult.querySelector('.lbl');
-    const meter = document.createElement('span');
-    meter.className = 'meter'; meter.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < N.meter.max; i++) { const p = document.createElement('i'); meter.appendChild(p); this.pips.push(p); }
-    this.ult.appendChild(meter);
+    this.ult.querySelector('.lbl')?.remove();
+    const meter = html('<span class="meter" aria-hidden="true"><i></i></span>');
+    this.fill = meter.firstElementChild as HTMLElement; this.num = html('<span class="mnum" aria-hidden="true"></span>');
+    this.ult.append(this.num, meter);
   }
 
-  update(w: World) {
-    const m = (w as unknown as { ns?: { meter: number } }).ns?.meter;
-    if (m === undefined || m === this.last) return;
-    this.last = m;
-    for (let i = 0; i < this.pips.length; i++) this.pips[i].classList.toggle('full', i < m);
-    const ready = m >= N.loom.meterCost, locked = this.ult.classList.contains('locked');
-    this.ult.classList.toggle('notready', !ready);
-    if (this.lbl) this.lbl.textContent = locked ? 'ล็อก' : ready ? '' : 'รอ';
-    this.ult.setAttribute('aria-label', `อัลติ ${this.ultName} (มิเตอร์ ${m}/${N.meter.max}${ready ? ' พร้อม' : ''})`);
+  /** `stage` (the live renderer + scene) lets the skin take the portrait once per run */
+  update(w: World, stage?: Stage) {
+    if (stage && this.shotOf !== w && w.tick > 12 && w.player.alive) { this.shotOf = w; try { this.portrait(w, stage); } catch { /* keeps the silhouette */ } }
+    const m = (w as unknown as { ns?: { meter: number } }).ns?.meter, locked = this.ult.classList.contains('locked');
+    if (m === undefined || (m === this.last && locked === this.lastLocked)) return;
+    const max = N.meter.max, ready = m >= N.loom.meterCost, was = this.last >= 0 && this.last < N.loom.meterCost;
+    this.last = m; this.lastLocked = locked;
+    this.fill.style.width = `${(100 * m) / max}%`;
+    this.num.textContent = locked ? 'ล็อก' : ready ? 'พร้อม' : `${m}/${max}`;
+    this.ult.classList.toggle('notready', !ready && !locked);
+    this.ult.classList.toggle('ready', ready && !locked);
+    if (ready && was && !locked) { this.ult.classList.remove('pop'); void this.ult.offsetWidth; this.ult.classList.add('pop'); }
+    this.ult.setAttribute('aria-label', `อัลติ ${this.ultName} หลอด ${m} จาก ${max} ${locked ? 'ล็อก' : ready ? 'พร้อม' : 'กำลังสะสม'}`);
+  }
+
+  /** head-and-shoulders of the body that is on the field, from the front, into the 128 px canvas of the name panel */
+  private portrait(w: World, { renderer, scene }: Stage) {
+    const cv = this.face?.querySelector('canvas'), g = cv?.getContext('2d');
+    if (!cv || !g) return;
+    const p = w.player as unknown as { x: number; z: number; fx?: number; fz?: number }, fx = p.fx ?? 0, fz = p.fz ?? 1, S = 128;
+    const cam = new PerspectiveCamera(24, 1, 0.1, 40);
+    cam.position.set(p.x + fx * 2.3 + fz * 0.5, 1.55, p.z + fz * 2.3 - fx * 0.5); cam.lookAt(p.x, 1.22, p.z);
+    const rt = new WebGLRenderTarget(S, S), buf = new Uint8Array(S * S * 4), prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, S, S, buf); renderer.setRenderTarget(prev); rt.dispose();
+    const img = g.createImageData(S, S), lut = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) lut[i] = Math.round(255 * Math.pow(i / 255, 1 / 2.2)); // the target holds linear colour
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const s = ((S - 1 - y) * S + x) * 4, d = (y * S + x) * 4;
+      img.data[d] = lut[buf[s]]; img.data[d + 1] = lut[buf[s + 1]]; img.data[d + 2] = lut[buf[s + 2]]; img.data[d + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); this.face?.classList.add('shot');
   }
 }
