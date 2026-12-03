@@ -178,7 +178,7 @@ export class MageGrandPlan {
       const cf = a.cancel === Infinity || t < a.cancel ? 1 : Math.max(0, 1 - (t - a.cancel) / 3);
       if (cf <= 0 || t < a.start) continue;
       const c: Ctx = { t, o, out, deb, tag: a.kind === 'attack' ? `combo${a.step}` : a.kind === 'spin_slash' ? 'spin' : a.kind === 'resonant_knot' ? 'knot' : a.kind === 'chime_storm' ? 'storm' : 'loom', ox: a.x, oz: a.z, cf };
-      if (a.kind === 'attack') this.combo(a, c);
+      if (a.kind === 'attack') { if (!this.bolt) this.combo(a, c); } // DES-031: the bolt has its own picture, no melee arcs
       else if (a.kind === 'spin_slash') this.spin(a, c);
       else if (a.kind === 'resonant_knot') this.knot(a, c);
       else if (a.kind === 'chime_storm') this.cast(a, c);
@@ -216,6 +216,8 @@ export class MageGrandPlan {
     const p: Piece = { layer, hue, alpha: al, shape, tag: c.tag, reach: reachOf(shape, c.ox, c.oz), ...extra };
     (p.debris ? c.deb : c.out).push(p);
   }
+  /** DES-031: this run's basic attack is the flying bolt (set by the layer each frame) */
+  bolt = false;
   /** D: the dark ground, in the hit circle / cone only */
   private dark(c: Ctx, x: number, z: number, R: number, a: number, cone?: { th: number; half: number }) {
     if (a <= 0) return;
@@ -644,6 +646,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     pieces.length = 0;
     if (world && isMage()) {
       const reduced = !!reducedQ?.matches, o: PlanOpts = { low: view.q.tier === 'low' || reduced, reduced };
+      plan.bolt = (world as unknown as { variant?: { combatClass?: string } }).variant?.combatClass === 'mage';
       plan.collect(t, o, pieces, world.player);
       drawPieces(world, o);
     } else if (hadDark) { setGroundDark([]); hadDark = false; } // (another class's layer may own the tint now)

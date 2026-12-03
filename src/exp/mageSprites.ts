@@ -48,7 +48,7 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
     // a sheet texture is shared: each mesh points it at its own frame right before it is drawn
     m.onBeforeRender = () => { const fr = m.userData.frame as number, map = (m.material as MeshBasicMaterial).map; if (fr >= 0 && map) map.offset.set((fr % 8) / 8, fr < 8 ? 0.5 : 0); };
   }
-  let live: Spr[] = [], t = 0;
+  let live: Spr[] = [], t = 0, boltRun = false;
   const fields = new Map<number, { x: number; z: number; end: number; action: number }>();
   const acts = new Map<number, { x: number; z: number; fx: number; fz: number }>();
   const isMage = () => inner.look?.() === 'mage';
@@ -121,7 +121,7 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
             fan.forEach((o, i) => bolt(cx + px * o, cz + pz * o, hs[i], T + (i % 2), i % 2 ? V : L, fin ? 2.1 : 1.6));
             add({ tex: 'star_09', mode: 'face', col: W, t0: T, life: fin ? 10 : 7, x: cx, z: cz, y: 1.6, s0: 3, s1: fin ? 9 : 6, a: 1, fadeIn: 1, fadeOut: fin ? 8 : 5 });
             add({ tex: 'zap', mode: 'flat', col: ONE, t0: T, life: 9, x: cx, z: cz, y: 0.22, s0: fin ? 9.5 : 7, a: 1.6, fadeIn: 1, fadeOut: 2 });
-          } else if (e.kind === 'attack') {
+          } else if (e.kind === 'attack' && !boltRun) {
             add({ tex: 'star_06', mode: 'face', col: L, t0: T, life: 5, x: e.x + fx * 1.5, z: e.z + fz * 1.5, y: 1.1, s0: 1.4, s1: 3, a: 0.8, fadeIn: 1, fadeOut: 3 });
           }
           break;
@@ -168,7 +168,7 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
     blade: () => inner.blade?.() ?? null,
     look: () => inner.look?.() ?? null,
     onRun(w: World) { clear(); inner.onRun(w); },
-    afterStep(w: World, events: readonly SimEvent[]) { inner.afterStep(w, events); if (isMage()) observe(events); },
+    afterStep(w: World, events: readonly SimEvent[]) { inner.afterStep(w, events); boltRun = (w as unknown as { variant?: { combatClass?: string } }).variant?.combatClass === 'mage'; if (isMage()) observe(events); },
     beforeRender(w: World, alpha: number, dt: number) { t = w.tick - 2 + alpha; inner.beforeRender(w, alpha, dt); if (isMage()) draw(); else if (live.length) clear(); },
   };
 }
