@@ -138,10 +138,19 @@ export class GroupLooks {
     return i;
   }
 }
-const looks = new GroupLooks();
+const looks = new GroupLooks(), onlyLooks = new Map<string, GroupLooks>();
 
-/** a library picture for this enemy, or null when no file is available (the current model is used) */
-export function makeMonlib(id: number, radius: number, group?: string, kind?: string): MonlibPuppet | null {
+/** DES-023 §2 (team B pick, placeholder for team A): the library monsters drawn on the stage 2 frost lake: the violet and the dark
+ *  violet flyers (one draw call each, dark shapes read well on snow); no red, no green. The white KayKit skeletons were tried and
+ *  dropped for draw calls: 3-6 meshes each (+14 to +40 calls on this stage, docs/qa/stage2-frost). */
+export const FROST_SPECIES: readonly string[] = ['Flying_Hywirl', 'Flying_Ghost'];
+
+/** a library picture for this enemy, or null when no file is available (the current model is used). `only` = draw only these
+ *  species (falls back to the whole pool when none of them is on this machine) */
+export function makeMonlib(id: number, radius: number, group?: string, kind?: string, only?: readonly string[]): MonlibPuppet | null {
   if (!species.length) return null;
-  return new MonlibPuppet(species[looks.pick(species.length, id, group, kind)], radius);
+  const pool = only ? species.filter((s) => only.includes(s.name)) : species;
+  if (!pool.length || pool === species) return new MonlibPuppet(species[looks.pick(species.length, id, group, kind)], radius);
+  const key = only!.join(','), gl = onlyLooks.get(key) ?? onlyLooks.set(key, new GroupLooks()).get(key)!;
+  return new MonlibPuppet(pool[gl.pick(pool.length, id, group, kind)], radius);
 }

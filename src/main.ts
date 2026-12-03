@@ -8,7 +8,7 @@ import { View } from './render/view.ts';
 import { loadKit, kitLoaded, loadKitExtra, loadEnvLib } from './render/models.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
-import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE } from './render/tones.ts';
+import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
 import { Hud } from './ui/hud.ts';
@@ -18,7 +18,7 @@ import { Sfx } from './audio.ts';
 import { Net } from './net.ts';
 import { rewardHtml } from './rewardText.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed, heroChoiceFor } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -39,7 +39,7 @@ let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a publi
 let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
 let ninjaFx = false;
 let hudSkin2: { update(w: World): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
-const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-017 stage 2 graybox
+const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : NINJA_RULESET) : rulesetFromQuery(Q); // ?stage=2 = DES-023 stage 2 frost lake (ninja-stage2-2; the DES-017 graybox ninja-stage2-1 stays in the sim for its old logs)
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') !== '0';
 const NINJA_METER_MAX = 4; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q); // ?dodgecd=0.87 &start=boss ; invalid -> default
@@ -78,7 +78,7 @@ let pref: QualityPref = loadPref();
 let tierName = pref === 'auto' ? guessTier() : pref;
 let adaptive = new AdaptiveResolution(TIERS[tierName].maxPixelRatio);
 view.setQuality(TIERS[tierName]);
-view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone
+view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : ruleset === NINJA_STAGE2_FROST_RULESET ? FROST_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone; DES-023: stage 2 frost
 hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out) }, tierName); // DES-008
 
 let world: World | null = null;
@@ -232,7 +232,12 @@ async function newRun() {
   const dense = Q.has('dense') ? +Q.get('dense')! : NINJA_OK && ruleset === NINJA_RULESET ? 2 : 0;
   if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(w, dense);
   if (!ticket && (dense > 0 || (NINJA_OK && isNinja(ruleset)))) {
-    if (Q.get('monlib') !== '0') { const lib = await import('./render/monlib.ts'); view.monlibPick = (await lib.loadMonlib(undefined, Q.get('kkmon') !== '0')) ? lib.makeMonlib : null; } // ?monlib=0 = the current models
+    if (Q.get('monlib') !== '0') { // ?monlib=0 = the current models
+      const lib = await import('./render/monlib.ts'), ok = await lib.loadMonlib(undefined, Q.get('kkmon') !== '0');
+      // DES-023 §2: on the frost lake only the library monsters that suit it (white / blue / violet; no red)
+      const only = ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
+      view.monlibPick = ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
+    }
   } // EXPERIMENT REQ-015: offline only, off by default
   world = w; // no await from here to the end of the run's setup
   log = new InputLog();

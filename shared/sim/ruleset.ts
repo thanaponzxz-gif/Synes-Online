@@ -5,7 +5,7 @@ import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, t
 import { LEVEL, type LevelDef } from '../data/level.ts';
 import { ROAM_LEVEL } from '../data/roam.ts';
 import { NINJA_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
-import { NINJA_STAGE2_LEVEL } from '../data/ninjaStage2.ts';
+import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL } from '../data/ninjaStage2.ts';
 import { NINJA_STAGE3_LEVEL } from '../data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../data/ninjaStage4.ts';
 import { NINJA_STAGE5_LEVEL } from '../data/ninjaStage5.ts';
@@ -24,7 +24,10 @@ export const NINJA_STAGE3_RULESET = 'ninja-stage3-1' as const;
 export const NINJA_STAGE4_RULESET = 'ninja-stage4-1' as const;
 /** `ninja-stage5-1` (DES-020, ADR-016): stage 5 graybox "ป่าตะวันระฆังดอก", same sim and enemy numbers on its own level. In review. */
 export const NINJA_STAGE5_RULESET = 'ninja-stage5-1' as const;
-export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET] as const;
+/** `ninja-stage2-2` (DES-023, owner 2026-12-03 "สั่งให้ทำด่าน2"): stage 2 re-themed as the frost lake on the same graybox layout. A new
+ *  version instead of editing `ninja-stage2-1`, so the old graybox and its logs replay exactly as before. In review like the others. */
+export const NINJA_STAGE2_FROST_RULESET = 'ninja-stage2-2' as const;
+export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_STAGE2_FROST_RULESET] as const;
 export type NinjaRuleset = (typeof NINJA_RULESETS)[number];
 export const ALL_RULESETS = [...RULESETS, ...NINJA_RULESETS] as const;
 export type Ruleset = (typeof ALL_RULESETS)[number];
@@ -49,7 +52,7 @@ export function rulesetFromQuery(q: URLSearchParams): Ruleset {
   return q.get('roam') === '0' ? CLIENT_DEFAULT_RULESET : CLIENT_DEFAULT_ROAM;
 }
 /** The level a ruleset plays on. */
-export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : r === NINJA_STAGE2_RULESET ? NINJA_STAGE2_LEVEL : r === NINJA_STAGE3_RULESET ? NINJA_STAGE3_LEVEL : r === NINJA_STAGE4_RULESET ? NINJA_STAGE4_LEVEL : r === NINJA_STAGE5_RULESET ? NINJA_STAGE5_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
+export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : r === NINJA_STAGE2_RULESET ? NINJA_STAGE2_LEVEL : r === NINJA_STAGE2_FROST_RULESET ? NINJA_STAGE2_FROST_LEVEL : r === NINJA_STAGE3_RULESET ? NINJA_STAGE3_LEVEL : r === NINJA_STAGE4_RULESET ? NINJA_STAGE4_LEVEL : r === NINJA_STAGE5_RULESET ? NINJA_STAGE5_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
 /** The enemy numbers a ruleset plays with. */
 export const enemiesFor = (r: Ruleset): EnemyTable => (isNinja(r) ? NINJA_ENEMIES : ENEMIES);
 

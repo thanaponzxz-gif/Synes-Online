@@ -92,3 +92,21 @@ export const NINJA_STAGE2_LEVEL: LevelDef = {
 
 /** the scripted test player's route through this stage (tests/bot.ts) */
 export const STAGE2_ROUTE: [number, number][] = [[0, -4], [3, -12], [6, -17], [1.5, -22], [-3, -27], [0, -31], [2, -38], [2, -46], [2, -52], [2, -60], [2, -68], [2, -78]];
+
+/** Ruleset `ninja-stage2-2`: stage 2 re-themed as "ทะเลสาบผลึกเยือกแข็ง" (DES-023; owner 2026-12-03 "สั่งให้ทำด่าน2"). The DES-017
+ *  graybox layout is kept as it is: same walkable ground, gates, spawns, triggers, spring, boss arena and pillars, and every
+ *  collision circle at the same x, z, r. Only what the renderer reads changes: the id / name, the snow pines (every tree is a pine),
+ *  the grove cover on the ice lake (ice crystal outcrops instead of trees) and the ice pillars of the crystal cave. `ninja-stage2-1`
+ *  keeps the forest graybox unchanged (its old logs still replay). Every number is a team B placeholder. */
+const ICE_COVER = new Set(['-4,-42', '7,-44', '-10,-47', '13,-47', '16,-40', '-14,-54']);
+export const NINJA_STAGE2_FROST_LEVEL: LevelDef = {
+  ...NINJA_STAGE2_LEVEL,
+  id: 'frostglass-lake-graybox',
+  nameTh: 'ทะเลสาบผลึกเยือกแข็ง',
+  obstacles: NINJA_STAGE2_LEVEL.obstacles.map((o) => {
+    if (o.kind === 'tree' && ICE_COVER.has(`${o.x},${o.z}`)) return { ...o, kind: 'rock' as const, model: 'crystal_cluster', s: 1.05 }; // (3) ice lake cover
+    if (o.kind === 'tree') return { ...o, model: 'tree_pine' }; // (2) snow pines
+    if (o.kind === 'ruin') return { ...o, kind: 'rock' as const, model: 'crystal_cluster', s: o.r * 1.7 }; // (3ข) ice pillars of the cave
+    return { ...o };
+  }),
+};

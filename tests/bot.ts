@@ -8,7 +8,7 @@ import { STAGE3_ROUTE } from '../shared/data/ninjaStage3.ts';
 import { STAGE4_ROUTE } from '../shared/data/ninjaStage4.ts';
 import { STAGE5_ROUTE } from '../shared/data/ninjaStage5.ts';
 
-const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE, 'chimewind-canyon-graybox': STAGE3_ROUTE, 'goldbell-outskirts-graybox': STAGE4_ROUTE, 'sunbloom-woods-graybox': STAGE5_ROUTE };
+const ROUTES: Record<string, [number, number][]> = { 'windleaf-forest-graybox': STAGE2_ROUTE, 'frostglass-lake-graybox': STAGE2_ROUTE, 'chimewind-canyon-graybox': STAGE3_ROUTE, 'goldbell-outskirts-graybox': STAGE4_ROUTE, 'sunbloom-woods-graybox': STAGE5_ROUTE };
 const ROUTE1: [number, number][] = [[0, -4], [1.5, -15], [3, -28], [3, -37], [3, -44], [-0.4, -52], [-2, -60], [-2, -70]];
 
 export class Bot {

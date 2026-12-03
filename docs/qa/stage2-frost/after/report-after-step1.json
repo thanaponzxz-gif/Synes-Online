@@ -1,0 +1,246 @@
+{
+ "tag": "after-step1",
+ "base": "http://localhost:5191",
+ "size": "844x390",
+ "seed": 1,
+ "generatedAt": "2026-12-03T13:52:54.312Z",
+ "note": "Chromium headless + SwiftShader on a PC container, not a real device",
+ "shots": [
+  {
+   "name": "a1-camp-medium",
+   "scene": "a1-camp",
+   "tier": "medium",
+   "calls": 64,
+   "tris": 96809,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    0,
+    1.5
+   ]
+  },
+  {
+   "name": "a2-creek-medium",
+   "scene": "a2-creek",
+   "tier": "medium",
+   "calls": 66,
+   "tris": 98995,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08",
+    "hop:circle:0.08"
+   ],
+   "player": [
+    3.5,
+    -13
+   ]
+  },
+  {
+   "name": "a3-lake-medium",
+   "scene": "a3-lake",
+   "tier": "medium",
+   "calls": 64,
+   "tris": 102767,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08"
+   ],
+   "player": [
+    2,
+    -35.5
+   ]
+  },
+  {
+   "name": "a3b-cave-medium",
+   "scene": "a3b-cave",
+   "tier": "medium",
+   "calls": 45,
+   "tris": 97325,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    -14,
+    -42
+   ]
+  },
+  {
+   "name": "a4-bridge-medium",
+   "scene": "a4-bridge",
+   "tier": "medium",
+   "calls": 53,
+   "tris": 104569,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -53
+   ]
+  },
+  {
+   "name": "a4b-spring-medium",
+   "scene": "a4b-spring",
+   "tier": "medium",
+   "calls": 52,
+   "tris": 104553,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -59.5
+   ]
+  },
+  {
+   "name": "a5-arena-medium",
+   "scene": "a5-arena",
+   "tier": "medium",
+   "calls": 69,
+   "tris": 104881,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -74.2
+   ]
+  },
+  {
+   "name": "a1-camp-low",
+   "scene": "a1-camp",
+   "tier": "low",
+   "calls": 62,
+   "tris": 92450,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    0,
+    1.5
+   ]
+  },
+  {
+   "name": "a2-creek-low",
+   "scene": "a2-creek",
+   "tier": "low",
+   "calls": 64,
+   "tris": 94636,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08",
+    "hop:circle:0.08"
+   ],
+   "player": [
+    3.5,
+    -13
+   ]
+  },
+  {
+   "name": "a3-lake-low",
+   "scene": "a3-lake",
+   "tier": "low",
+   "calls": 62,
+   "tris": 97544,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08"
+   ],
+   "player": [
+    2,
+    -35.5
+   ]
+  },
+  {
+   "name": "a3b-cave-low",
+   "scene": "a3b-cave",
+   "tier": "low",
+   "calls": 43,
+   "tris": 92966,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    -14,
+    -42
+   ]
+  },
+  {
+   "name": "a4-bridge-low",
+   "scene": "a4-bridge",
+   "tier": "low",
+   "calls": 52,
+   "tris": 99346,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -53
+   ]
+  },
+  {
+   "name": "a4b-spring-low",
+   "scene": "a4b-spring",
+   "tier": "low",
+   "calls": 51,
+   "tris": 99330,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -59.5
+   ]
+  },
+  {
+   "name": "a5-arena-low",
+   "scene": "a5-arena",
+   "tier": "low",
+   "calls": 67,
+   "tris": 99585,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -74.2
+   ]
+  }
+ ],
+ "notes": [],
+ "errors": []
+}

@@ -22,7 +22,7 @@ const A = BTN.ATTACK, D = BTN.DODGE, S1 = BTN.SKILL, S2 = BTN.SKILL2, S3 = BTN.S
 describe('the ruleset', () => {
   it('is a separate world: createWorld gives it, the plain World refuses it', () => {
     expect(NINJA_RULESET).toBe('ninja-roam-1');
-    expect(ALL_RULESETS).toEqual([...RULESETS, 'ninja-roam-1', 'ninja-stage2-1', 'ninja-stage3-1', 'ninja-stage4-1', 'ninja-stage5-1']);
+    expect(ALL_RULESETS).toEqual([...RULESETS, 'ninja-roam-1', 'ninja-stage2-1', 'ninja-stage3-1', 'ninja-stage4-1', 'ninja-stage5-1', 'ninja-stage2-2']);
     expect(parseRuleset('ninja-roam-1')).toBe('ninja-roam-1');
     expect(() => new World(1, { ...DEFAULT_VARIANT }, NINJA_RULESET)).toThrow(/createWorld/);
     const w = createWorld(1, { ...DEFAULT_VARIANT }, NINJA_RULESET);

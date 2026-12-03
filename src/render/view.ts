@@ -3,6 +3,8 @@ import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
 import { NINJA_STAGE5_LEVEL } from '../../shared/data/ninjaStage5.ts';
+import { NINJA_STAGE2_FROST_LEVEL } from '../../shared/data/ninjaStage2.ts';
+import { FROST_ARENA_ATMOS, RIVER, paintFrostGround, snowCover, frostTint, makeIceSheet, makeAurora, makeSnowfall, makeSteam, makeHalos, iceArenaFloor, FROST } from './frost.ts';
 import { makeCityBackdrop } from './cityBackdrop.ts';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, CanvasTexture,
@@ -11,7 +13,7 @@ import {
 } from 'three';
 import type { World, Actor, Telegraph, SimEvent } from '../../shared/sim/world.ts';
 import { LEVEL, type LevelDef, type Shape } from '../../shared/data/level.ts';
-import { makeRoamWater, roamScatter, type RoamWater } from './roam.ts';
+import { makeRoamWater, roamScatter, frostScatter, type RoamWater } from './roam.ts';
 import { PLAYER, CONE_INNER_R } from '../../shared/data/tuning.ts';
 import { makeHero, makePuffcap, makeThornling, makePrismback, makeProp, flattenPropMerged, PAL } from './models.ts';
 import { disposeSkeletons } from './disposeSkins.ts';
@@ -115,6 +117,10 @@ export class View {
   private fieldSDF = (x: number, z: number) => walkSDF(x, z, this.L.walkable);
   private pathSDF = (x: number, z: number) => walkSDF(x, z, this.L.paths);
   private water: RoamWater | null = null;
+  /** DES-023 stage 2 frost lake (render only, frost.ts): ice surfaces, sky with aurora, snowfall, hot-spring steam, cave glow */
+  private frostFx: { ice: ReturnType<typeof makeIceSheet>; sky: ReturnType<typeof makeAurora>; snow: ReturnType<typeof makeSnowfall>; steam: ReturnType<typeof makeSteam>; halos: ReturnType<typeof makeHalos> | null } | null = null;
+  /** 0..1: the boss's phase 2 storm (darker sky, brighter aurora, heavier snow; picture only) */
+  private frostStorm = 0;
   private camTarget = new Vector3(); private camPos = new Vector3(); private shake = 0;
   /** DES-006 §1 pull-back: smoothed base pose (camBase), current pull amount (0 = low angle), hold timer, scratch camera for the visibility test */
   /** owner 2026-11-30: the player turns (camYaw, radians, about the player) and zooms (camZoom, 1 = the designed framing) the camera
@@ -189,6 +195,8 @@ export class View {
   /** REQ-017 (owner 2026-11-30): stage 1 (ninja-roam-1) only: worn-earth trails + rock ledges outside the meadow; `?worn=0` = before */
   /** DES-018 stage 3 canyon look (owner 2026-11-30 "ด่านใหม่ทำไมรู้สึกเหมือนเดิม"): dry ground paint, rock walls, warm rock tint */
   private get canyon() { return this.L === NINJA_STAGE3_LEVEL; }
+  /** DES-023 stage 2 frost lake (ruleset ninja-stage2-2) */
+  private get frost() { return this.L === NINJA_STAGE2_FROST_LEVEL; }
   private get worn() { return this.L === NINJA_LEVEL && !!this.envArt && this.flags.get('worn') !== '0'; }
   private groundKey(seed: number) { return `${seed}|${this.q.groundRes}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}`; }
   /** The painted ground canvas (cached; the caller must not draw on it). */
@@ -197,7 +205,9 @@ export class View {
     if (this.groundCache?.key === key) { this.envProf.paintInBuild = 0; return this.groundCache.canvas; }
     const t0 = performance.now(), W = this.q.groundRes / 2, H = this.q.groundRes;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
-    paintGround(this.groundCtx(c.getContext('2d')!, W, H, seed));
+    const gc = this.groundCtx(c.getContext('2d')!, W, H, seed);
+    paintGround(gc);
+    if (this.frost) paintFrostGround(gc, this.L);
     this.groundCache = { key, canvas: c };
     this.envProf.paint = performance.now() - t0; Object.assign(this.envProf, paintProf);
     this.envProf.paintInBuild = this.envGen > 0 || this.building ? this.envProf.paint : 0;
@@ -209,7 +219,7 @@ export class View {
     const V = (z: number) => (z - BOUNDS.z0) * sz, arena = this.L.walkable.find((shape) => shape.id === 'arena' && shape.type === 'circle');
     return {
       g, W, H, sx, sz, U: (x: number) => (x - BOUNDS.x0) * sx, V, bounds: BOUNDS, tone: t, walkable: this.L.paths, sdf: this.pathSDF, seed,
-      pathFill: this.opening ? openingPathFill(g, this.opening, V) : hex(t.path), arena: arena?.type === 'circle' ? arena : null, worn: this.worn, arid: this.canyon,
+      pathFill: this.opening && !this.frost ? openingPathFill(g, this.opening, V) : hex(t.path), arena: arena?.type === 'circle' ? arena : null, worn: this.worn, arid: this.canyon, frost: this.frost, // (frost: packed snow, not the opening's warm trail)
     };
   }
 
@@ -218,7 +228,7 @@ export class View {
     if (!this.atmosOn) w = 0;
     if (Math.abs(w - this.atmosW) < 0.002) return;
     this.atmosW = w;
-    const t = this.tone, A = ARENA_ATMOS, fog = this.scene.fog as Fog;
+    const t = this.tone, A = this.frost ? FROST_ARENA_ATMOS : ARENA_ATMOS, fog = this.scene.fog as Fog;
     fog.color.set(t.fog).lerp(TMP_C.set(A.fog), w);
     (this.scene.background as Color).copy(fog.color);
     fog.near = t.fogNear + (A.fogNear - t.fogNear) * w; fog.far = t.fogFar + (A.fogFar - t.fogFar) * w;
@@ -258,6 +268,7 @@ export class View {
     this.L = world.level;
     const L = this.L, roam = L.roam;
     this.water?.dispose(); this.water = null;
+    this.frostFx = null; // its meshes live in `env`: the stale-resource pass at the end of this build disposes them
     this.arenaFloor?.material.map?.dispose();
     this.arenaFloor?.material.dispose();
     this.arenaFloor?.geometry.dispose();
@@ -329,7 +340,8 @@ export class View {
       this.env.add(this.arenaFloor, this.arenaRuins);
       this.arenaDeco = makeArenaDeco(arena, this.q, seed); if (this.arenaDeco) this.env.add(this.arenaDeco.group);
       if (this.atmosOn && this.q.glow && this.flags.get('glow') !== '0') { this.glow = makeGlowHalos(arena); this.env.add(this.glow.mesh); }
-      if (this.atmosOn && this.q.rays && this.flags.get('rays') !== '0') { this.shafts = makeLightShafts(arena); this.env.add(this.shafts.mesh); }
+      if (this.atmosOn && this.q.rays && this.flags.get('rays') !== '0' && !this.frost) { this.shafts = makeLightShafts(arena); this.env.add(this.shafts.mesh); } // (frost: no warm shafts)
+      if (this.frost) { iceArenaFloor(this.arenaFloor.material.map!, arena.r, seed); this.iceRuins(this.arenaRuins); }
     }
     const outer = new Mesh(new PlaneGeometry(400, 400), new MeshLambertMaterial({ color: t.grassA }));
     outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; this.env.add(outer);
@@ -345,7 +357,12 @@ export class View {
     // free roam: obstacle models at the sim's collision circles + forest/cliff edge + walk-through small props (roam.ts)
     // DES-019 stage 4: nothing scattered on the city side (east of x 8.5, behind the arena), where the bell city backdrop stands
     const city = this.L === NINJA_STAGE4_LEVEL;
-    if (roam) roamScatter({ L, bounds: BOUNDS, dens, rnd, add: city ? (nm: string, x: number, z: number, sc: number, r: number) => { if (x < 8.5 && z > -91.5) add(nm, x, z, sc, r); } : add, field: this.fieldSDF, path: this.pathSDF, treeMix: t.treeMix, canyon: this.canyon, lush: this.L === NINJA_STAGE5_LEVEL });
+    if (roam) roamScatter({ L, bounds: BOUNDS, dens, rnd, add: city ? (nm: string, x: number, z: number, sc: number, r: number) => { if (x < 8.5 && z > -91.5) add(nm, x, z, sc, r); } : add, field: this.fieldSDF, path: this.pathSDF, treeMix: t.treeMix, canyon: this.canyon, lush: this.L === NINJA_STAGE5_LEVEL, frost: this.frost ? { river: RIVER } : undefined });
+    const caveIce: [number, number][] = [], hollow = L.walkable.find((w) => w.id === 'hollow');
+    if (this.frost) frostScatter({ L, rnd: prng(seed * 733 + 1), field: this.fieldSDF, river: RIVER, add: (nm, x, z, sc, r) => {
+      if (nm === 'crystal_cluster' && sc > 1.1 && hollow?.type === 'circle' && Math.hypot(x - hollow.x, z - hollow.z) < hollow.r + 3.5) caveIce.push([x, z]); // the cave's glow sits on these
+      add(nm, x, z, sc, r);
+    } });
     if (city) this.env.add(makeCityBackdrop((m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null)));
     for (let i = 0; i < (roam ? 0 : tries); i++) {
       const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (BOUNDS.z1 - BOUNDS.z0);
@@ -444,10 +461,11 @@ export class View {
       const im = new InstancedMesh(part.geometry, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, new Matrix4().multiplyMatrices(m, part.matrix)));
       if (env) { // every batch gets an instance colour (white = unchanged) so all of them share one shader program
-        const tk = tintKind(name); mats.forEach((_, i) => { const c = tk ? instanceTint(tk, i, TMP_C) : TMP_C.setRGB(1, 1, 1); if (tk === 'rock' && this.canyon) c.multiply(CANYON_ROCK); im.setColorAt(i, c); });
+        const tk = tintKind(name); mats.forEach((_, i) => { const c = tk ? instanceTint(tk, i, TMP_C) : TMP_C.setRGB(1, 1, 1); if (tk === 'rock' && this.canyon) c.multiply(CANYON_ROCK); if (this.frost) frostTint(name, c); im.setColorAt(i, c); });
         const sa = solidOf.get(name); if (sa) part.geometry.setAttribute('aSolid', sa);
         const base = baseN.get(name) ?? 0; if (base < mats.length) this.extraBatches.push({ im, base });
       }
+      if (this.frost) snowCover(mat, name.startsWith('tree') ? 0.85 : name === 'rock_a' || name === 'rock_b' ? 0.9 : name === 'bush' ? 0.8 : name.startsWith('crystal') ? 0.3 : 0.7);
       im.castShadow = name.startsWith('tree'); im.computeBoundingSphere();
       this.env.add(im);
     }
@@ -462,9 +480,9 @@ export class View {
       // r3 (R4, no pop-in): contact shadows + grass are built here again, before the first frame, onto the canvas before its one upload
       const t0 = performance.now();
       if (!this.q.shadows) bakeContactShadows(gctx, casters, env.sun);
-      paintUnderTrees(gctx, casters);
+      if (!this.frost) paintUnderTrees(gctx, casters); // (frost: no fallen leaves on the snow)
       this.envProf.bake = performance.now() - t0;
-      if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid }); this.env.add(this.grass.mesh); }
+      if (this.flags.get('envgrass') !== '0' && !this.frost) { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid }); this.env.add(this.grass.mesh); }
       this.envProf.grass = performance.now() - t0 - this.envProf.bake; this.envProf.tufts = this.grass?.tufts ?? 0; this.envProf.flowers = this.grass?.flowers ?? 0;
     }
     this.envGen++;
@@ -477,8 +495,17 @@ export class View {
     put('lantern_post', 6.5, -44); put('lantern_post', -0.4, -46);
     const spring = put('lumen_spring', L.spring.x, L.spring.z);
     this.springGem = spring.getObjectByName('gem') ?? null;
-    if (roam) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
-    for (const pl of L.pillars) { const o = put('crystal_pillar', pl.x, pl.z, pl.x * 0.3); this.pillars.push(o); this.addOccluder(o, pl.r + 0.2, 4.5); }
+    if (roam && !this.frost) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
+    if (this.frost) { // DES-023: ice instead of water, the sky with the aurora, snowfall, the hot spring's steam, the crystal cave's glow
+      const cave = L.walkable.find((w) => w.id === 'hollow');
+      const halos = cave?.type === 'circle' && caveIce.length ? makeHalos(caveIce.slice(0, 10).map(([x, z], i) => ({ x, y: 1.1, z, w: 2.4, h: 3.2, color: i % 3 === 2 ? FROST.violet : FROST.lumen }))) : null;
+      this.frostFx = { ice: makeIceSheet(L), sky: makeAurora(), snow: makeSnowfall(this.q), steam: makeSteam(L.spring.x, L.spring.z, L.spring.r, this.q), halos };
+      this.env.add(this.frostFx.ice.mesh, this.frostFx.sky.mesh, this.frostFx.steam.mesh);
+      if (this.frostFx.snow) this.env.add(this.frostFx.snow.mesh);
+      if (halos) this.env.add(halos.mesh);
+      this.frostStorm = 0;
+    }
+    for (const pl of L.pillars) { const o = put('crystal_pillar', pl.x, pl.z, pl.x * 0.3); this.pillars.push(o); this.addOccluder(o, pl.r + 0.2, 4.5); if (this.frost) this.icify(this.occluders[this.occluders.length - 1].mats, ICE_PILLAR, 0.45); }
     glowPillars(this.pillars); // DES-006 §3, ?arena=B only
     for (const gd of L.gates) {
       const gate = put('crystal_gate', gd.x, gd.z, Math.atan2(-gd.dirz, gd.dirx));
@@ -487,6 +514,7 @@ export class View {
       this.gates.set(gd.id, { g: gate, open, y: gate.position.y });
       this.addOccluder(gate, 3.2, 3.0);
       if (this.opening) patchGate(this.occluders[this.occluders.length - 1].mats, this.opening);
+      if (this.frost) this.icify(this.occluders[this.occluders.length - 1].mats, ICE_PILLAR, 0.5);
     }
     put('lantern_post', -6, -63.5); put('lantern_post', 2, -63.5);
     if (this.opening) this.openingFx = addOpeningProps(this.env, this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
@@ -529,7 +557,17 @@ export class View {
     const parts: Record<string, Object3D> = {};
     model.traverse((o) => { if (o.name) parts[o.name] = o; });
     if (a.kind === 'prismback') { // private materials so stun glow doesn't leak to scenery
-      parts.prismback_shell?.traverse((o) => { const m = o as Mesh; if (m.isMesh) m.material = (m.material as Material).clone(); });
+      const shell = new Set<Object3D>();
+      parts.prismback_shell?.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.material = (m.material as Material).clone(); shell.add(m); } });
+      // DES-023 stage 2: the stand-in boss (until the owner's Hymar model) is the stage 1 boss turned icy blue; shared ice copies of
+      // the kit materials (cached), the shell's private copies are tinted in place
+      if (this.frost) model.traverse((o) => {
+        const m = o as Mesh; if (!m.isMesh) return;
+        if (shell.has(m)) { iceBossMat(m.material as MeshLambertMaterial, false); return; }
+        const src = m.material as Material; let ice = ICE_MATS.get(src);
+        if (!ice) ICE_MATS.set(src, (ice = iceBossMat(src.clone() as MeshLambertMaterial, true)));
+        m.material = ice;
+      });
     }
     if (a.kind === 'prismback') this.addOccluder(root, a.r, 3.6, a);
     if (a.kind === 'player') { // transparent pass after telegraphs (opacity 1): the player is never tinted/hidden by a warning area
@@ -664,6 +702,13 @@ export class View {
     if (this.shafts) { this.shafts.mesh.visible = w > 0.01; this.shafts.mat.uniforms.uI.value = 0.16 * w; }
     this.arenaDeco?.update(this.time);
     this.updateCamera(world, dt);
+    if (this.frostFx) { // DES-023: phase 2 = a storm (picture only): darker sky, stronger aurora, heavier snow
+      const f = this.frostFx, target = world.bossStarted && world.boss.alive && world.phase >= 2 ? 1 : 0;
+      this.frostStorm += (target - this.frostStorm) * Math.min(1, dt * 0.9);
+      f.sky.update(this.time, this.camera.position, (this.scene.fog as Fog).color, 1 + this.frostStorm * 0.9, this.frostStorm * 0.6, this.camera.far);
+      f.snow?.update(this.time, this.viewTarget, this.frostStorm);
+      f.steam.update(this.time); f.halos?.update(this.time); f.ice.update(this.time, 1 + this.frostStorm * 0.9);
+    }
     // after the camera: the stage VFX read this frame's camera and target (they were one frame behind while this ran before updateCamera)
     if (this.stageVfx) this.stageVfx.update(world.tick, alpha, this.time, this.camera, this.viewTarget, this.actors.get(world.player.id)?.root.position.z ?? 0, this.renderer);
     if (this.envArt) this.updateEnvArt(world);
@@ -929,6 +974,19 @@ export class View {
     return PULL_MAX;
   }
 
+  /** DES-023 frost: a pillar / gate's own material copies turn to ice (colour multiplied, snow on top faces) */
+  private icify(mats: Material[], tint: Color, snow: number) {
+    for (const m of mats) { const c = (m as MeshLambertMaterial).color; if (c) c.multiply(tint); snowCover(m, snow); }
+  }
+  /** DES-023 frost: the arena ruins (stone cliffs, columns, crystals: instanced, coloured per instance) turn icy blue-grey with snow on top */
+  private iceRuins(g: Group | null) {
+    g?.traverse((o) => {
+      const im = o as InstancedMesh; if (!im.isInstancedMesh) return;
+      if (im.instanceColor) { for (let i = 0; i < im.count; i++) { im.getColorAt(i, TMP_C); im.setColorAt(i, TMP_C.multiply(ICE_STONE)); } im.instanceColor.needsUpdate = true; }
+      snowCover(im.material as Material, 0.75);
+    });
+  }
+
   private addOccluder(obj: Object3D, r: number, h: number, actor?: Actor) {
     const mats: Material[] = [], twins: Mesh[] = [], parts: Mesh[] = [];
     obj.traverse((o) => {
@@ -1029,6 +1087,15 @@ const TMP_C = new Color();
 const TMP_M = new Matrix4();
 const TMP_C2 = new Vector3();
 const CANYON_ROCK = new Color(0xf2d6b2); // DES-018: warm sandstone over the grey-lilac rock
+/** DES-023 frost (team B placeholders): ice pillars / gates, icy stone of the arena ruins, the icy-blue stand-in boss */
+const ICE_MATS = new Map<Material, Material>();
+function iceBossMat(m: MeshLambertMaterial, shared: boolean): MeshLambertMaterial {
+  if (m.color) m.color.multiply(ICE_BOSS);
+  if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.01) m.emissive.lerp(new Color(FROST.lumen), 0.65);
+  if (shared) m.name = (m.name || 'mat') + '_ice';
+  return m;
+}
+const ICE_PILLAR = new Color(0.82, 1.08, 1.25), ICE_STONE = new Color(0.86, 0.98, 1.16), ICE_BOSS = new Color(0.62, 0.9, 1.25);
 const CAM_P = new Vector3(), PULL_P = new Vector3(), PULL_T = new Vector3();
 /** DES-006 §1 camera pull-back: max extra scale of the camera offset, and the viewport safe area in NDC (bottom margin leaves room for the HUD buttons / joystick) */
 const PULL_MAX = 1.2, PULL_SAFE_X = 0.94, PULL_SAFE_TOP = 0.94, PULL_SAFE_BOTTOM = -0.86;
