@@ -25,6 +25,13 @@ export const LOOK_TIERS: Readonly<Record<Tier, LookTier>> = {
   high: { shadows: true, shadowMap: 2048, shadowRadius: 4, post: true, msaa: 4 },
 };
 
+/** Portrait play (owner 2026-12-04, portrait mockup; team B numbers for team A's review): the landscape pitch, a taller view.
+ *  At 390x844 the player's feet sit about 60% down the screen (above the bottom controls), about 9 m of ground shows across the
+ *  player and a boss 9 m ahead stands about a third of the way down (under the top HUD). `aspect` = the screen these were solved
+ *  for: a narrower screen moves the eye back so the ground width holds. Boss fight: the look point leans toward the boss sideways
+ *  (`leanX`), follows a boss behind the player (`leanBack`) and the whole view backs off `bossPerM` per metre past `bossFrom` m. */
+export const PORTRAIT_CAM = { pitch: 47, fov: 66, dist: 16.6, ahead: 2.34, aspect: 390 / 844, leanX: 0.45, leanBack: 0.6, bossFrom: 6, bossPerM: 0.05, bossMax: 0.45, nearFade: 0.55 } as const;
+
 /** picked values (team B, ADR-020 item 3; review by team A) */
 export const LOOK = {
   /** camera: pitch (deg below the horizon), eye distance from the look point (m), look point ahead of the player (m) */
