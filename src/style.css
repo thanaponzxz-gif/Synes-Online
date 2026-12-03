@@ -604,14 +604,14 @@ body.hud3.skinP #hud { color: var(--gt); }
    a cyan gem on the ring top (3), round number badges + the ULT pill (4); the attack button keeps the painted DES-013 gold frame */
 .act .pgm, .act .parc, .act .ulab { display: none; }
 body.hud3.skinP .act .plate, body.hud3.skinP .act > svg.ico { display: none; }
-body.hud3.skinP .act .pico { display: block; position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; border-radius: 50%; z-index: 1; pointer-events: none; transition: opacity 0.1s, filter 0.1s; -webkit-user-drag: none; user-select: none; }
-body.hud3.skinP .act .pframe { display: block; position: absolute; left: 50%; top: 50%; width: 106%; height: 106%; transform: translate(-50%, -50%); z-index: 0; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle closest-side, #0A1320 0 80%, #2A1A08 80.8% 82.6%, rgba(255, 246, 214, 0.9) 83.4%, transparent 85.5%, transparent 95.5%, rgba(42, 26, 8, 0.85) 98%),
+body.hud3.skinP .act .pico { display: block; position: absolute; left: 7%; top: 7%; width: 86%; height: 86%; border-radius: 50%; z-index: 1; pointer-events: none; transition: opacity 0.1s, filter 0.1s; -webkit-user-drag: none; user-select: none; }
+body.hud3.skinP .act .pframe { display: block; position: absolute; left: 50%; top: 50%; width: 102%; height: 102%; transform: translate(-50%, -50%); z-index: 0; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #0A1320 0 87.5%, #2A1A08 88% 89.2%, rgba(255, 246, 214, 0.9) 89.8%, transparent 91.5%, transparent 96.5%, rgba(42, 26, 8, 0.85) 98.6%), /* a thin ring, as the design (team A review 2026-12-03) */
     conic-gradient(from 200deg, #FFF4CC, #E8BE5A 14%, #A06E22 30%, #F6D98A 46%, #C28A2E 62%, #FFF1BE 78%, #D7A548 90%, #FFF4CC);
   box-shadow: 0 0 0 1.5px #2A1A08, 0 3px 4px rgba(0, 0, 0, 0.55); transition: opacity 0.1s; }
 body.hud3.skinP #btn-attack .pframe { width: 114.04%; height: 114.04%; border-radius: 0; box-shadow: none; background: url('/assets/ui/ui_btn_attack_frame_v01.png') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
 body.hud3.skinP #btn-attack .pico { left: 13%; top: 13%; width: 74%; height: 74%; }
-body.hud3.skinP .act .pgm { display: block; position: absolute; z-index: 3; left: 50%; top: -3%; width: 17%; height: 17%; transform: translate(-50%, -50%) rotate(45deg); pointer-events: none;
+body.hud3.skinP .act .pgm { display: block; position: absolute; z-index: 3; left: 50%; top: -1%; width: 12%; height: 12%; transform: translate(-50%, -50%) rotate(45deg); pointer-events: none;
   background: linear-gradient(135deg, #F0FFFD, #5CF2E6 45%, #138076); border: 1.5px solid #FFF1BE; box-shadow: 0 0 0 1px #2A1A08, 0 0 6px rgba(92, 242, 230, 0.85); transition: opacity 0.1s; }
 body.hud3.skinP .act.cooling::after { inset: 8%; z-index: 2; background: conic-gradient(rgba(6, 12, 22, 0.72) calc(var(--cd) * 1turn), transparent 0); }
 body.hud3.skinP .act.cooling .pico { filter: saturate(0.45) brightness(0.72); }
@@ -626,11 +626,11 @@ body.hud3.skinP .act .parc { background: conic-gradient(from -14deg, #8FF8EE, #5
 body.hud3.skinP .act.cooling .parc { opacity: 0; }
 body.hud3.skinP .act.ult .meter, body.hud3.skinP .act.ult .mnum { display: none; }
 body.hud3.skinP .act.ult .marc { background: conic-gradient(#5CF2E6 calc(var(--m, 0) * 1turn), rgba(10, 18, 30, 0.55) 0); filter: drop-shadow(0 0 3px rgba(92, 242, 230, 0.8)); }
-body.hud3.skinP .act.skill .slot, body.hud3.skinP .act.ult .ulab { display: flex; position: absolute; z-index: 4; left: 50%; right: auto; bottom: calc(-9 * var(--u)); transform: translateX(-50%); height: calc(22 * var(--u)); min-width: calc(22 * var(--u)); padding: 0;
-  align-items: center; justify-content: center; background: radial-gradient(circle at 50% 35%, #233A57, #0A121E 80%); color: #fff; border: 1.5px solid #D9AE55; border-radius: 99px;
-  box-shadow: 0 0 0 1px #2A1A08, 0 2px 3px rgba(0, 0, 0, 0.55); font-size: max(12px, calc(14 * var(--u))); font-weight: 900; line-height: 1; box-sizing: border-box; pointer-events: none; }
+body.hud3.skinP .act.skill .slot, body.hud3.skinP .act.ult .ulab { display: flex; position: absolute; z-index: 4; left: 50%; right: auto; bottom: calc(-7 * var(--u)); transform: translateX(-50%); height: calc(19 * var(--u)); min-width: calc(26 * var(--u)); padding: 0 calc(4 * var(--u));
+  align-items: center; justify-content: center; background: rgba(12, 20, 32, 0.82); color: #fff; border: 1px solid #D9AE55; border-radius: 99px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); font-size: max(11px, calc(13 * var(--u))); font-weight: 800; line-height: 1; box-sizing: border-box; pointer-events: none; }
 body.hud3.skinP .act.ult .ulab { padding: 0 calc(8 * var(--u)); letter-spacing: 0.04em; }
-body.hud3.skinP .act.ult.ready .ulab { color: #1A1206; background: linear-gradient(#FFF1BE, #D9AE55); }
+body.hud3.skinP .act.ult.ready .ulab { color: #FFE9A8; border-color: #FFE29A; box-shadow: 0 0 6px rgba(255, 200, 87, 0.7); }
 body.hud3.skinP #btn-potion .count { z-index: 4; right: calc(-6 * var(--u)); bottom: calc(-4 * var(--u)); min-width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #233A57, #0A121E 80%); color: #fff; border: 1.5px solid #D9AE55; box-shadow: 0 0 0 1px #2A1A08; }
 body.hud3.skinP #hud #btn-potion.empty .pico { filter: saturate(0.2) brightness(0.6); }
 body.hud3.skinP .act.ult.notready .pico { filter: saturate(0.4) brightness(0.7); }
@@ -643,9 +643,9 @@ body.hud3.skinP .act.seethru .pframe, body.hud3.skinP .act.seethru .pgm, body.hu
   body.hud3.skinP #btn-attack { --d: 104; --r: 14; --b: 22; }
   body.hud3.skinP #btn-dodge { --d: 62; --r: 106; --b: 104; }
   body.hud3.skinP #btn-potion { --d: 58; --r: 26; --b: 142; }
-  body.hud3.skinP #btn-skill { --d: 64; --r: 392; --b: 26; }
-  body.hud3.skinP #btn-skill2 { --d: 64; --r: 316; --b: 26; }
-  body.hud3.skinP #btn-skill3 { --d: 64; --r: 240; --b: 26; }
+  body.hud3.skinP #btn-skill { --d: 60; --r: 394; --b: 28; } /* ~60 CSS px like the design's skill circles */
+  body.hud3.skinP #btn-skill2 { --d: 60; --r: 318; --b: 28; }
+  body.hud3.skinP #btn-skill3 { --d: 60; --r: 242; --b: 28; }
   body.hud3.skinP #btn-ult { --d: 66; --r: 160; --b: 25; }
 }
 /* top left: framed portrait with a gem, name, gold-rimmed HP */

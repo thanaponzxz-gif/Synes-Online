@@ -12,10 +12,10 @@
         "bright": 0.24
       },
       "ours": {
-        "sat": 0.73,
-        "val": 0.62,
+        "sat": 0.87,
+        "val": 0.28,
         "hue": 195,
-        "bright": 0.46
+        "bright": 0.17
       }
     },
     {
@@ -27,10 +27,10 @@
         "bright": 0.33
       },
       "ours": {
-        "sat": 0.57,
-        "val": 0.67,
-        "hue": 195,
-        "bright": 0.52
+        "sat": 0.76,
+        "val": 0.35,
+        "hue": 285,
+        "bright": 0.22
       }
     },
     {
@@ -42,10 +42,10 @@
         "bright": 0.56
       },
       "ours": {
-        "sat": 0.56,
-        "val": 0.68,
+        "sat": 0.8,
+        "val": 0.49,
         "hue": 195,
-        "bright": 0.59
+        "bright": 0.37
       }
     },
     {
@@ -57,10 +57,10 @@
         "bright": 0.39
       },
       "ours": {
-        "sat": 0.54,
-        "val": 0.77,
-        "hue": 195,
-        "bright": 0.8
+        "sat": 0.66,
+        "val": 0.3,
+        "hue": 45,
+        "bright": 0.15
       }
     },
     {
@@ -72,22 +72,22 @@
         "bright": 0.53
       },
       "ours": {
-        "sat": 0.61,
-        "val": 0.77,
-        "hue": 195,
-        "bright": 0.77
+        "sat": 0.74,
+        "val": 0.43,
+        "hue": 315,
+        "bright": 0.32
       }
     }
   ],
   "hueSpreadMinDeg": {
     "design": 30,
-    "ours": 0
+    "ours": 30
   },
   "ourFiles": [
-    "ui_skill_knight_atk_v02.webp",
-    "ui_skill_knight_s1_v02.webp",
-    "ui_skill_knight_s2_v02.webp",
-    "ui_skill_knight_s3_v02.webp",
-    "ui_skill_knight_ult_v02.webp"
+    "ui_skill_knight_atk_v03.webp",
+    "ui_skill_knight_s1_v03.webp",
+    "ui_skill_knight_s2_v03.webp",
+    "ui_skill_knight_s3_v03.webp",
+    "ui_skill_knight_ult_v03.webp"
   ]
 }
