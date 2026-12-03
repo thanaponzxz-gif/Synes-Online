@@ -324,7 +324,7 @@ async function newRun() {
   if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(w, dense);
   if ((!ticket && dense > 0) || (NINJA_OK && isNinja(ruleset))) { // the same monster pictures online (DES-037 farming runs) and offline
     if (Q.get('monlib') !== '0') { // ?monlib=0 = the current models
-      const lib = await import('./render/monlib.ts'), ok = await lib.loadMonlib(undefined, Q.get('kkmon') !== '0');
+      const lib = await import('./render/monlib.ts'), ok = await lib.loadMonlib(undefined, Q.get('kkmon') !== '0', ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_FILES : []); // (the frost lake's own species: its Yetis)
       // DES-023 §2: on the frost lake only the library monsters that suit it (white / blue / violet; no red)
       const only = ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
       view.monlibPick = ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;

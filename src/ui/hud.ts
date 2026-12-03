@@ -22,6 +22,8 @@ export const HINTS: Record<string, { icon: string; text: string; when?: (w: Worl
   pillar: { icon: '💎', text: 'ยืนหน้าเสาคริสตัลเพื่อล่อบอสพุ่งชน แล้วก้าวหลบด้านข้าง บอสจะมึนนาน', when: (w) => w.boss.state !== 'intro' },
   phase2: { icon: '⚠', text: 'บอสโกรธแล้ว! เสางอกใหม่ ท่าเร็วขึ้น และมีฝนผลึก ให้เดินตลอด', urgent: true },
   pillarP2: { icon: '💎', text: 'หลังฝนผลึก บอสจะพุ่งชนทุกครั้ง รีบไปยืนหน้าเสาแล้วหลบด้านข้าง!', urgent: true },
+  /** DES-023 S6 (Hymar, stage 2 frost): the ice prison */
+  prison: { icon: '🧊', text: 'คุกน้ำแข็ง! วิ่งออกทางช่องที่เรืองแสงฟ้าก่อนวงแดงข้างในระเบิด เศษกำแพงใช้บังหอกได้', when: (w) => w.tele.some((t) => t.atk.id === 'ice_prison'), urgent: true },
   /** DES-006 Q32: first time an action button fades over a warning (queued by Hud, shown while a button is still faded) */
   fadedButtons: { icon: '👆', text: 'ปุ่มจางลงเพื่อให้เห็นวงเตือนข้างใต้ แต่ยังกดได้ตามปกติ', when: () => !!document.querySelector('.act.seethru'), low: true },
 };

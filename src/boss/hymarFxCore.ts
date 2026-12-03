@@ -10,13 +10,17 @@ export interface HyLines { tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4): voi
 /** one instance of the shared shard shape: centre, size per axis (m), turn about Y, tilt about X, colour */
 export type HyPut = (x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw: number, tilt: number, color: V3) => void;
 
-export interface HyTele { id: number; atk: string; shape: string; x: number; z: number; dx: number; dz: number; r: number; ri?: number; t: number; total: number; safe?: { x: number; z: number; r: number }[] }
+export interface HyTele { id: number; atk: string; shape: string; x: number; z: number; dx: number; dz: number; r: number; ri?: number; t: number; total: number; safe?: { x: number; z: number; r: number }[]; exits?: { x: number; z: number }[] }
+/** S6: the ice prison standing now (walls: centre-line radius R, half-thickness wallT, exit gaps of half-angle acos(exitCos) round
+ *  the unit directions `exits`; it rose on tick `at`) and the chunks of the last burst one (up while tick < until) */
+export interface HyPrison { x: number; z: number; R: number; wallT: number; exitCos: number; exits: [number, number][]; at: number }
 export interface HySnap {
   tick: number; started: boolean; alive: boolean; down: boolean; phase: number;
   boss: { x: number; z: number; r: number; state: string; atk: string; st: number };
   teles: HyTele[]; pillars: { x: number; z: number; alive: boolean }[];
+  prison?: HyPrison | null; shards?: { x: number; z: number; r: number; from: number; until: number }[];
 }
-export type HyEvent = { t: string; i?: number; long?: boolean };
+export type HyEvent = { t: string; i?: number; long?: boolean; tele?: number; x?: number; z?: number };
 
 const rgb = (h: number): V3 => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 /** DES-023 §1.1 / §3.4 colours (never the warning colours) */
@@ -33,6 +37,10 @@ export const HYMAR_FX = {
   phase: { shards: 22, ticks: 34, up: 4, out: 6, size: 0.6 },
   meteor: { fallTicks: 11, fromY: 9, size: [0.7, 1.5, 0.7] as V3, impact: 8, impactTicks: 14 },
   ult: { whirl: 16, whirlR0: 2.2, whirlR1: 4.2, riseY: 2.6, wave: 40, waveTicks: 22, waveSize: 0.7, debris: 10, debrisTicks: 30 },
+  /** S6 (2026-12-04): wall slabs every `step` radians round the ring (they rise in `riseTicks`), a lumen crystal at each wall end of a
+   *  gap and `chevrons` lumen marks on the ground leading out; at the burst a cold wave, `puffs` snow puffs and `debris` wall chunks;
+   *  the standing chunks drop in `dropTicks` and sink in the last `sinkTicks` of their life; a lance a chunk stopped throws `block` bits */
+  prison: { step: 0.2244, riseTicks: 6, h: 2.1, w: 0.95, baseH: 1.0, endH: 2.8, chevrons: 3, wave: 12, puffs: 14, debris: 18, debrisTicks: 24, dropTicks: 6, sinkTicks: 15, block: 8 },
 } as const;
 
 /** fixed pseudo-random in [0, 1) from two integers: the same picture on every run */
@@ -45,7 +53,7 @@ const TAU = Math.PI * 2, G = 9.81;
 const arc = (up: number, age: number) => Math.max(0, up * age - 0.5 * G * age * age);
 const shrink = (u: number) => { const v = Math.min(1, Math.max(0, u)); return 1 - v * v * (3 - 2 * v); };
 
-interface Fx { kind: string; tick: number; id: number; x: number; z: number; dx: number; dz: number; r: number; ri: number; safe?: HyTele['safe'] }
+interface Fx { kind: string; tick: number; id: number; x: number; z: number; dx: number; dz: number; r: number; ri: number; safe?: HyTele['safe']; exits?: HyTele['exits']; stop?: number }
 interface Inst { pri: number; x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number; tilt: number; c: V3 }
 
 export class HymarFxCore {
@@ -69,12 +77,17 @@ export class HymarFxCore {
     const cur = new Map(s.teles.map((t) => [t.id, t] as const));
     if (!cleared) for (const [id, t] of this.prev) {
       if (cur.has(id) || t.t > 0.05) continue; // still up, or taken away early (not resolved): no impact
-      this.fx.push({ kind: t.atk, tick: now, id, x: t.x, z: t.z, dx: t.dx, dz: t.dz, r: t.r, ri: t.ri ?? 0, safe: t.safe });
+      this.fx.push({ kind: t.atk, tick: now, id, x: t.x, z: t.z, dx: t.dx, dz: t.dz, r: t.r, ri: t.ri ?? 0, safe: t.safe, exits: t.exits });
     }
     for (const e of events) {
       if (e.t === 'pillar-break' && e.i !== undefined && s.pillars[e.i]) { const p = s.pillars[e.i]; this.fx.push({ kind: 'pillar', tick: now, id: e.i, x: p.x, z: p.z, dx: 0, dz: 1, r: 1, ri: 0 }); }
       if (e.t === 'boss-phase') this.fx.push({ kind: 'phase', tick: now, id: 1, x: s.boss.x, z: s.boss.z, dx: 0, dz: 1, r: s.boss.r, ri: 0 });
       if (e.t === 'respawn') { this.fx = []; this.trail = []; }
+      if (e.t === 'lance-block' && e.x !== undefined && e.z !== undefined) { // S6: a wall chunk took a lance: it stops there and breaks bits off
+        const l = this.fx.find((f) => f.kind === 'ice_lances' && f.id === e.tele);
+        if (l) l.stop = Math.max(0.5, (e.x - l.x) * l.dx + (e.z - l.z) * l.dz);
+        this.fx.push({ kind: 'block', tick: now, id: e.tele ?? 0, x: e.x, z: e.z, dx: 0, dz: 1, r: 1, ri: 0 });
+      }
     }
     if (s.boss.state === 'charge') this.trail.push({ tick: now, x: s.boss.x, z: s.boss.z });
     this.trail = this.trail.filter((p) => now - p.tick < HYMAR_FX.slide.life);
@@ -127,8 +140,8 @@ export class HymarFxCore {
           if (k < 8) ring(f.x, f.z, mid, f.r - f.ri, 0.35 * (1 - k / 8), P.ice);
           break;
         }
-        case 'ice_lances': { // S2: a lance flies the length of each line, a frost streak stays on the ground
-          const D = F.lance, len = f.r;
+        case 'ice_lances': { // S2: a lance flies the length of each line (or up to the wall chunk that stopped it), a frost streak stays
+          const D = F.lance, len = f.stop ?? f.r;
           if (k < D.ticks) { const d = len * (k / D.ticks); add(1, f.x + f.dx * d, 1.1, f.z + f.dz * d, D.w, D.w, D.len, Math.atan2(f.dx, f.dz), 0, P.white); add(4, f.x + f.dx * d * 0.85, 1.0, f.z + f.dz * d * 0.85, D.w * 0.7, D.w * 0.7, D.len * 0.6, Math.atan2(f.dx, f.dz), 0, P.ice); }
           if (k < D.streakTicks) streak(f.x, f.z, f.dx, f.dz, len * Math.min(1, k / D.ticks), 0.5, 0.5 * (1 - k / D.streakTicks), P.white);
           break;
@@ -168,6 +181,32 @@ export class HymarFxCore {
           if (k < 10) ring(f.x, f.z, f.r * (0.5 + 0.6 * k / 10), 0.4, 0.55 * (1 - k / 10), P.white);
           break;
         }
+        case 'ice_prison': { // S6: the cold wave bursts inside, snow puffs up, the walls break into chunks thrown outward
+          const D = F.prison, u = k / D.wave;
+          if (u < 1) ring(f.x, f.z, 0.6 + (f.r - 0.6) * u, 0.9, 0.55 * (1 - u), P.white);
+          const np = low ? D.puffs / 2 : D.puffs;
+          if (k < D.debrisTicks) for (let i = 0; i < np; i++) {
+            const a = hash01(f.id, i) * TAU, rr = f.r * Math.sqrt(hash01(f.id, i + 20)), sz = 0.55 * shrink(k / D.debrisTicks);
+            add(2, f.x + Math.cos(a) * rr, 0.3 + arc(2.4 + 1.5 * hash01(f.id, i + 40), sec), f.z + Math.sin(a) * rr, sz * 1.3, sz, sz * 1.3, a, 0, i % 3 ? P.snow : P.white);
+          }
+          const nd = low ? D.debris / 2 : D.debris, gapCos = 0.906308, R = f.r + 0.35;
+          if (k < D.debrisTicks) for (let i = 0; i < nd; i++) {
+            const a = (i / nd) * TAU + hash01(f.id, i + 60) * 0.3, ca = Math.cos(a), sa = Math.sin(a);
+            if (f.exits?.some((e) => ((e.x - f.x) * ca + (e.z - f.z) * sa) / R >= gapCos)) continue; // no wall stood in a gap
+            const sp = 2.2 * (0.5 + 0.5 * hash01(f.id, i + 80)), sz = 0.5 * (0.6 + 0.6 * hash01(f.id, i + 90)) * shrink(k / D.debrisTicks);
+            add(1, f.x + ca * (R + sp * sec), 0.8 + arc(3.2 * (0.5 + 0.5 * hash01(f.id, i + 99)), sec), f.z + sa * (R + sp * sec), sz, sz * 1.5, sz, a, k * 0.2, i % 3 ? P.ice : P.white);
+          }
+          break;
+        }
+        case 'block': { // S6: a lance shatters on a wall chunk
+          const n = low ? F.prison.block / 2 : F.prison.block;
+          if (k < 14) for (let i = 0; i < n; i++) {
+            const a = hash01(f.id + 7, i) * TAU, sz = 0.28 * shrink(k / 14);
+            add(2, f.x + Math.cos(a) * 1.8 * sec, 1.0 + arc(2.5, sec), f.z + Math.sin(a) * 1.8 * sec, sz, sz * 1.3, sz, a, k * 0.3, i % 2 ? P.white : P.ice);
+          }
+          if (k < 8) ring(f.x, f.z, 0.5 + k * 0.12, 0.25, 0.5 * (1 - k / 8), P.white);
+          break;
+        }
         case 'heart_avalanche': { // the ult: the avalanche wave sweeps out over the platform (the safe spots behind the pillars stay clear)
           const D = F.ult, n = low ? D.wave / 2 : D.wave, u = k / D.waveTicks;
           if (u < 1) for (let i = 0; i < n; i++) {
@@ -200,6 +239,40 @@ export class HymarFxCore {
         const D = F.ult, n = low ? D.whirl / 2 : D.whirl, grow = b.state === 'ult_cast' ? 1 : 0.5;
         for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r * 0.35, rr = D.whirlR0 + (D.whirlR1 - D.whirlR0) * grow * hash01(9, i); add(2, b.x + Math.cos(a) * rr, 1 + D.riseY * hash01(9, i + 20) + 1.2 * grow, b.z + Math.sin(a) * rr, 0.55, 0.7, 0.55, a, r * 0.1, i % 3 ? P.ice : P.violet); }
         add(0, b.x, F.storm.heartY + 1, b.z, 0.6, 0.85, 0.6, r * 0.1, 0, P.lumen);
+      }
+      // S6: the prison's walls (gameplay: they stop the player, so they are drawn first and on Low too) and its glowing exits
+      const pr = s.prison;
+      if (s.started && pr) {
+        const D = F.prison, rise = Math.min(1, Math.max(0, (r - pr.at) / D.riseTicks)), up = rise * rise * (3 - 2 * rise);
+        const half = Math.acos(Math.min(1, pr.exitCos)), gaps = pr.exits.map(([gx, gz]) => Math.atan2(gz, gx));
+        const inGap = (a: number, pad: number) => gaps.some((g) => { let d = Math.abs(a - g) % TAU; if (d > Math.PI) d = TAU - d; return d < half + pad; });
+        const slab = (a: number, h: number, w: number, c: V3, seed: number) => {
+          const sy = h * up * (0.8 + 0.4 * hash01(seed, 3)), x = pr.x + Math.cos(a) * pr.R, z = pr.z + Math.sin(a) * pr.R;
+          add(0, x, sy * 0.32, z, w, sy, pr.wallT * 2, -a - Math.PI / 2, (hash01(seed, 5) - 0.5) * 0.25, c);
+        };
+        for (let i = 0, n = Math.round(TAU / D.step); i < n; i++) {
+          const a = (i / n) * TAU, b = a + Math.PI / n;
+          if (!inGap(a, D.step * 0.45)) slab(a, D.h, D.w, i % 3 ? P.ice : P.white, i + 1);
+          if (!inGap(b, D.step * 0.5)) add(0, pr.x + Math.cos(b) * pr.R, 0.3 * up, pr.z + Math.sin(b) * pr.R, D.w * 1.25, D.baseH * up, pr.wallT * 2.3, -b - Math.PI / 2, 0, P.deep); // a low solid base between the crystals
+        }
+        const pulse = 0.85 + 0.15 * Math.sin(r * 0.5);
+        for (const g of gaps) {
+          for (const sgn of [1, -1]) slab(g + sgn * half, D.endH * pulse, 0.7, P.lumen, 50 + Math.round(g * 10) + sgn); // the wall ends of a gap glow
+          const cx = Math.cos(g), cz = Math.sin(g);
+          for (let j = 0; j < D.chevrons; j++) { // lumen marks on the ground leading out, a wave running outward
+            const rr = pr.R - 0.9 + j * 0.8, beat = 0.75 + 0.25 * Math.sin(r * 0.45 - j * 1.4);
+            add(0, pr.x + cx * rr, 0.08, pr.z + cz * rr, 0.85 * beat * up, 0.08, 0.55 * beat * up, -g - Math.PI / 2, 0, P.lumen);
+          }
+        }
+      }
+      // S6: the standing wall chunks (solid, they stop S2 lances): dropped at the burst, sinking at the end of their life
+      for (const c of s.shards ?? []) {
+        const D = F.prison, left = c.until - r, age = r - c.from, drop = Math.min(1, Math.max(0, age / D.dropTicks)), sink = Math.min(1, Math.max(0, left / D.sinkTicks));
+        if (left <= 0) continue;
+        const seed = Math.round(c.x * 13 + c.z * 7), y = (1 - drop) * 1.4 - (1 - sink) * 0.6;
+        // as wide as the sim's solid circle (2 r), deep ice blue so it reads on the snow, a white chip on top
+        add(0, c.x, c.r * 2.6 * 0.35 * sink + y, c.z, c.r * 2 * sink, c.r * 2.6 * sink, c.r * 2 * sink, hash01(seed, 1) * TAU, 0.2, P.deep);
+        add(1, c.x + 0.2, c.r * 2.1 * sink + y, c.z - 0.1, c.r * 0.9 * sink, c.r * 1.1 * sink, c.r * 0.9 * sink, hash01(seed, 2) * TAU, -0.3, P.white);
       }
       // S5: each meteor falls onto its warning in the warning's last ticks
       for (const t of this.pending) {

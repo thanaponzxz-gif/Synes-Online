@@ -40,6 +40,15 @@ function safeSpot(w: World, t: Tele, x: number, z: number): [number, number] {
   return [ux, uz];
 }
 
+/** DES-023 S6 ice prison: the walls stop a straight run outward; head for a point just past the nearest exit gap */
+function prisonEscape(t: Tele, x: number, z: number): [number, number] {
+  let best: { x: number; z: number } | null = null, bd = Infinity;
+  for (const e of t.exits ?? []) { const d = len(e.x - x, e.z - z); if (d < bd) { bd = d; best = e; } }
+  if (!best) return norm(x - t.x, z - t.z);
+  const [gx, gz] = norm(best.x - t.x, best.z - t.z), R = len(best.x - t.x, best.z - t.z) + 1.2;
+  return norm(t.x + gx * R - x, t.z + gz * R - z);
+}
+
 export class Bot {
   wp = -1; t = 0; skill: number; useSkills: boolean; route?: [number, number][];
   /** skill<1 = slower reactions. useSkills (default off) also fires slots 2-3 when a target is inside their hit area (demo clips). */
@@ -65,6 +74,7 @@ export class Bot {
       if (t.shape === 'line') { const s = (p.x - t.x) * -t.dz + (p.z - t.z) * t.dx; [ax, az] = s >= 0 ? [-t.dz, t.dx] : [t.dz, -t.dx]; }
       else if (t.shape === 'ring') [ax, az] = ringEscape(t, p.x, p.z); // DES-023 (Hymar): rings and their gaps
       else if (t.shape === 'arena') [ax, az] = safeSpot(w, t, p.x, p.z); // DES-023 ult: run to the nearest safe disc behind a pillar
+      else if (t.exits) [ax, az] = prisonEscape(t, p.x, p.z); // DES-023 S6: out through an exit gap of the ice prison
       else [ax, az] = norm(p.x - t.x, p.z - t.z);
       mx += ax; mz += az;
       const react = 0.45 / this.skill;

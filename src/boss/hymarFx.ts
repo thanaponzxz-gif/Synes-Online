@@ -4,18 +4,24 @@
 // streaks (+1 while anything shows; none on Low). The picture of each effect is in hymarFxCore.ts (pure, tested).
 import { Color, DynamicDrawUsage, Euler, InstancedMesh, Matrix4, MeshLambertMaterial, OctahedronGeometry, Quaternion, Vector3 } from 'three';
 import type { World, SimEvent } from '../../shared/sim/world.ts';
+import type { FrostWorld } from '../../shared/sim/frostWorld.ts';
+import { HYMAR } from '../../shared/data/tuning.ts';
+import { DIRS16 } from '../../shared/sim/math.ts';
 import type { View } from '../render/view.ts';
 import { FxBuf } from '../render/vfxskill.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
-import { HymarFxCore, HYMAR_FX, type HySnap, type V3 } from './hymarFxCore.ts';
+import { HymarFxCore, HYMAR_FX, type HyEvent, type HySnap, type V3 } from './hymarFxCore.ts';
 
 export function hymarSnap(w: World): HySnap {
-  const b = w.boss;
+  const b = w.boss, hy = (w as unknown as Partial<FrostWorld>).hy, P = HYMAR.prison, pr = hy?.prison;
   return {
     tick: w.tick, started: w.bossStarted, alive: b.alive, down: w.ps.down, phase: w.phase,
     boss: { x: b.x, z: b.z, r: b.r, state: b.state, atk: b.atk, st: b.st },
-    teles: w.tele.filter((t) => t.owner === b.id).map((t) => ({ id: t.id, atk: t.atk.id, shape: t.shape, x: t.x, z: t.z, dx: t.dx, dz: t.dz, r: t.r, ri: t.ri, t: t.t, total: t.total, safe: t.safe })),
+    teles: w.tele.filter((t) => t.owner === b.id).map((t) => ({ id: t.id, atk: t.atk.id, shape: t.shape, x: t.x, z: t.z, dx: t.dx, dz: t.dz, r: t.r, ri: t.ri, t: t.t, total: t.total, safe: t.safe, exits: t.exits })),
     pillars: w.level.pillars.map((p, i) => ({ x: p.x, z: p.z, alive: w.pillars[i]?.alive ?? true })),
+    // S6 (DES-023): the prison's walls and the chunks of the burst one, as the sim has them (render only)
+    prison: pr ? { x: pr.x, z: pr.z, R: P.R, wallT: P.wallT, exitCos: P.exitCos, exits: pr.exits.map((k) => [DIRS16[k][0], DIRS16[k][1]] as [number, number]), at: pr.at } : null,
+    shards: (hy?.shards ?? []).map((c) => ({ x: c.x, z: c.z, r: c.r, from: c.until - P.shardTicks, until: c.until })),
   };
 }
 
@@ -46,7 +52,7 @@ export function withHymarFx(view: View, inner: SeyrinHero | null): SeyrinHero {
     blade: () => inner?.blade?.() ?? null,
     look: () => inner?.look?.() ?? null,
     onRun(w) { inner?.onRun(w); core.reset(); core.observe(hymarSnap(w), []); live = true; },
-    afterStep(w, events: readonly SimEvent[]) { inner?.afterStep(w, events); core.observe(hymarSnap(w), events as { t: string }[]); },
+    afterStep(w, events: readonly SimEvent[]) { inner?.afterStep(w, events); core.observe(hymarSnap(w), events as HyEvent[]); },
     beforeRender(w, alpha, dt) { inner?.beforeRender(w, alpha, dt); rt = w.tick - 1 + alpha; },
   };
   (window as unknown as Record<string, unknown>).__hymarFx = { last: () => ({ ...core.last }) };
