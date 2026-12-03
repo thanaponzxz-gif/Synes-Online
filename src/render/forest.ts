@@ -143,8 +143,9 @@ function streamSdf(): Sdf {
  *  the approach and the spring checkpoint to the boss arena's edge. Its own random streams, run after the camp -> clearing pass, so
  *  that part keeps every item, tint, tuft and paint stroke it had. Values are team B's picks (ADR-020 item 3) for team A's review. */
 export const FOREST_SOUTH = {
-  /** the forest's south end; past it, and round the arena ring, the old arena grove stays (DES-004 look; the forest hides in the fight) */
-  zEnd: -66,
+  /** the forest's south end; past it, and round the arena ring, the old arena grove stays (DES-004 look). The fight camera's eye is never
+   *  north of about z -60.5, so the ground it shows starts south of about -64.5: the fight draws the old grove only (the forest hides then) */
+  zEnd: -64,
   /** nothing of the forest closer than this to the arena ring (m): the ring's rocks / flowers / ruins and the arena floor stay as they were */
   arenaPad: 1.5,
   /** the painted trail: out of the clearing past the lantern, over the spring checkpoint, through the gate and down the approach
@@ -532,7 +533,8 @@ export function buildForest(o: {
         #include <colorspace_fragment>
       }`,
   });
-  const stream = new Mesh(sg, sm); stream.name = 'forest_stream'; stream.frustumCulled = false; stream.renderOrder = 1;
+  sg.computeBoundingSphere(); // (culled like any mesh: it was drawn from every spot of the stage; the picture where it shows is the same)
+  const stream = new Mesh(sg, sm); stream.name = 'forest_stream'; stream.renderOrder = 1;
   group.add(stream);
   // lumen veil in the arch (additive, the palette's cool blue; never orange/red)
   const vg = new PlaneGeometry(GLADE.archHalf * 2 - 0.5, 3.0); vg.translate(GLADE.arch[0], 1.55, GLADE.arch[1]);
@@ -570,7 +572,8 @@ export function buildForest(o: {
           a = ex * ey * ( 0.32 + 0.1 * sin( vUv.y * 9.0 - uT * 2.0 ) ); }
         gl_FragColor = vec4( uC * a * 1.7, 1.0 ); }`,
   });
-  const wells = new Mesh(lg, lm); wells.name = 'forest_wells'; wells.frustumCulled = false; wells.renderOrder = 2;
+  lg.computeBoundingSphere();
+  const wells = new Mesh(lg, lm); wells.name = 'forest_wells'; wells.renderOrder = 2;
   group.add(wells);
   return {
     group, casters, northCasters, items: items.length,
@@ -657,7 +660,7 @@ export function paintForestGround(c: Paint, casters: Caster[], L: LevelDef, fiel
   // half-metre lattice, so the camp -> clearing values are the same numbers as before)
   {
     const ar = south ? arenaOf(L) : undefined, ap = ar ? ar.r + FOREST_SOUTH.arenaPad : 0;
-    const x0 = -34, x1 = 34, z0 = (south ? FOREST_SOUTH.zEnd : FOREST.zCut) - 2, z1 = 16, res = 2; // 2 px per m, smoothed when drawn
+    const x0 = -34, x1 = 34, z0 = south ? FOREST_SOUTH.zEnd : FOREST.zCut - 2, z1 = 16, res = 2; // 2 px per m, smoothed when drawn (south: none past zEnd)
     const mw = (x1 - x0) * res, mh = (z1 - z0) * res, cv = document.createElement('canvas'); cv.width = mw; cv.height = mh;
     const mg = cv.getContext('2d')!, img = mg.createImageData(mw, mh), [sr, sg, sb] = FOREST.floor;
     for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {

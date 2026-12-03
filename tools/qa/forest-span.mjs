@@ -14,6 +14,8 @@ const pos = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]
 const [build, out, tiersArg = 'low,medium'] = pos;
 if (!build || !out || !fs.existsSync(build)) { console.error('usage: forest-span.mjs <build dir> <outDir> [tiers] [--ref dir] [--qs q] [--spots a,b]'); process.exit(2); }
 const ref = opt('ref', ''), QS = opt('qs', ''), only = opt('spots', '') ? opt('spots').split(',') : null;
+/** --nohint: hide the hint box (its timers run on real frame time, so two builds of different speed show different hints) */
+const noHint = args.includes('--nohint');
 fs.mkdirSync(out, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.gltf': 'model/gltf+json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(build, p); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
@@ -26,7 +28,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const SPOTS = [
   ['camp', 0, 1.5], ['meadow', 1.5, -15], ['clearing', 3, -33.5], ['clearingS', 3, -40.5], ['meadowSW', -12, -42], ['meadowEE', 14, -37],
   ['meadowN', -1, -46.5], ['spring', -0.4, -50.6], ['gate', -2, -53.6], ['approach', -2, -59.5, true], ['arenaEdge', -2, -64.6, true],
-  ['bossfight', -2, -69, true],
+  ['bossfight', -2, -69, true], ['bossN', -2, -65.2, true], ['bossW', -11.5, -73, true], ['bossE', 7.5, -73, true], ['bossS', -2, -85, true],
 ].filter((s) => !only || only.includes(s[0]));
 const report = { build: path.basename(build), qs: QS, note: 'Edge + SwiftShader 844x390 DPR1; diff = pixels with any channel off by more than 8', tiers: {} };
 
@@ -49,6 +51,7 @@ for (const tier of tiersArg.split(',')) {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}?offline&q=${tier}&autostart&qafreeze&seed=3${QS}`);
   await page.waitForFunction(() => window.__synes?.state === 'playing', null, { timeout: 180000 });
+  if (noHint) await page.addStyleTag({ content: '#hint{visibility:hidden!important}' });
   const t = { spots: {}, errors };
   for (const [name, x, z, open] of SPOTS) {
     await page.evaluate(([x, z, open]) => { const w = window.__synes.world; if (open) w.gates.clearingExit = true; w.player.x = x; w.player.z = z; w.player.fx = 0; w.player.fz = -1; window.__synesQA.stepTicks(20); window.__synesQA.stepTicks(20); }, [x, z, !!open]);
