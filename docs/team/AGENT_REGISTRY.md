@@ -17,6 +17,10 @@
 | Codex Sol | Codex | Blender MCP, asset, texture/material, QA ที่ต้องใช้ Playwright | ADR-011 |
 | Codex Astra | Codex | วางแผน Technical Art, review ข้ามผู้ผลิต, Engineering เสี่ยงสูง | ADR-011 |
 | Codex 6.1+ | Codex | rig, skin weight, animation clip, รายละเอียด texture | ADR-013 |
+| วิศวกร HUD/UI | agent `synes-ui-engineer` (Opus) · แต่งตั้ง 2026-12-04 ADR-023 | HUD, เมนู, รองรับจอ/แนวตั้ง ตามดีไซน์/mockup | `.claude/agents/synes-ui-engineer.md` |
+| ผู้ทำ VFX | agent `synes-vfx-artist` (Opus) · 2026-12-04 | เอฟเฟกต์สกิล/บอส/เศษหิน (asset ที่มีก่อน) | `.claude/agents/synes-vfx-artist.md` |
+| ผู้ดูแลริก/อนิเมชัน | agent `synes-rig-animator` (Opus) สั่ง Codex ผลิต · 2026-12-04 | ริก กระดูก ท่า แล้วนำเข้า + ตรวจ | `.claude/agents/synes-rig-animator.md` |
+| ผู้วัด perf/อุปกรณ์ | agent `synes-perf-device` (Sonnet) · 2026-12-04 | วัดภาระต่อเฟรม หน่วยความจำ ตาราง PC/Android/iPhone | `.claude/agents/synes-perf-device.md` |
 | ทีม A | ChatGPT | ออกแบบ/บรีฟทุกงาน, Art Direction, ตรวจผล | ADR-007, `AGENTS.md` |
 
 ชื่อรุ่น Codex ที่มีจริงตอนนี้: **ยังไม่ทราบ** (ให้เจ้าของยืนยันเมื่อเปิดงาน Codex ครั้งถัดไป)
@@ -38,6 +42,10 @@
 ## 3. งานที่มอบ (ใหม่สุดอยู่บน)
 | ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
 |---|---|---|---|---|---|---|
+| PORTRAIT-1 | รองรับจอแนวตั้งตาม mockup เจ้าของ 2026-12-04 | `synes-ui-engineer` · Opus | สาย 🔵 แนวตั้ง | `index.html`, `src/style.css`, `src/ui/*`, กล้องแนวตั้งใน `view.ts` | ทำอยู่ | – |
+| RIG-CRAB-1 | บอสปู: ริกขาแยก ท่าเดินขาไม่พร้อมกัน (Codex ผลิต) | `synes-rig-animator` + Codex · Opus | สาย 🔵 ริกบอสปู | `mon_boss_crab_v04.glb` (นอก repo), การนำเข้าใน `src/boss/*` | ทำอยู่ | – |
+| VFX-ROCK-1 | เอฟเฟกต์หินแตกกระจายบริเวณสกิล | `synes-vfx-artist` · Opus | สาย 🔵 หินแตก | โมดูล VFX ใหม่ + hook | ทำอยู่ | – |
+| FS-1 | ปุ่มเต็มจอ/กลับจอปกติ + เพิ่มไปหน้าโฮม iPhone | PM · Opus | `main` | `src/ui/fullscreen.ts`, `index.html`, `public/manifest.webmanifest` | เสร็จ `30948e6` | vitest 1116, lifecycle 20/20 |
 | ICON-K5 | วาดอัศวินสกิล 2 และ 3 ใหม่ (v05 จาก v04) ตาม Team A: ดาบฟันลงใหญ่ขึ้นโทนฟ้าน้ำแข็ง · วงทองใหญ่และสว่างขึ้น | Codex · gpt-6.1-sol · medium (image_gen, อิง v04) | codex exec · worktree `pm-main` → inbox | `ui_skill_knight_s2_v05.png`, `ui_skill_knight_s3_v05.png` + provenance | เสร็จ 2026-12-03 · นำเข้าแล้ว · รอ Owner/Team A ตรวจ | สีสงวน 0 px · สกิล 2 สี 195° ความสว่าง 0.66 (ดีไซน์ 195°/0.68) · สกิล 3 ส่วนสว่าง 0.13 → 0.31 (ดีไซน์ 0.39) · PC Edge ตรวจภาพแล้ว · Android/iPhone NOT TESTED · รอบแก้ 3 |
 | ICON-K4 | วาดอัศวิน v04 แก้เฉพาะจุดจาก v03 ตาม Team A (สกิล 1 หมุนรอบตัว · สกิล 2 ดาบฟันลงเป็นหลัก · อัลติ ระฆัง + ปราการ · พื้นย้อมสีช่อง · ทองแทนส้มยืนยันแล้ว) | Codex · gpt-6.1-sol · medium (image_gen, อิง v03) | codex exec · worktree `pm-main` → inbox | `ui_skill_knight_*_v04.png` + provenance | เสร็จ 2026-12-03 · นำเข้าแล้ว · รอ Owner/Team A ดู | สีสงวน 0 px · ข้อแก้ทั้ง 4 ทำครบ · สีพื้นตรงสีช่อง · ยังมืดกว่าดีไซน์ (พื้น 0.21–0.25 vs 0.27–0.34) · ตรวจที่ปุ่ม 60 px จริง (Edge) · มือถือจริง NOT TESTED · รอบแก้ 2 |
 | ICON-K3 | วาดรูปอัศวิน v03 ตามผลตรวจ (สีประจำช่องตามภาพดีไซน์, พื้นมืด, ตีธรรมดาไม่ซ้ำสกิล 1) · เจ้าของ "ทำอัศวิน v03 ก่อน" | Codex · gpt-6.1-sol · medium (image_gen) | codex exec · worktree `pm-main` → inbox | `ui_skill_knight_*_v03.png` + provenance | เสร็จ 2026-12-03 · นำเข้าแล้ว | สีสงวน 0 px · สีประจำช่องผ่าน (hue ห่าง 30° = ดีไซน์) · มืดกว่าดีไซน์ (ความสว่าง 0.28–0.49 vs 0.42–0.68) · รอบแก้ 1 (v02 → v03) |
