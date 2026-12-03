@@ -60,9 +60,14 @@ async function strip(name, frames) {
   const url = await pg.evaluate(async (fr) => {
     const w = 422, h = 195, pad = 22, c = document.createElement('canvas'); c.width = w * fr.length; c.height = h + pad; const x = c.getContext('2d');
     x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); x.font = '14px sans-serif'; x.fillStyle = '#fff';
-    for (let i = 0; i < fr.length; i++) { const img = new Image(); img.src = 'data:image/png;base64,' + fr[i].b64; await img.decode(); x.drawImage(img, i * w, pad, w, h); x.fillText(fr[i].label, i * w + 6, 16); }
+    // a frame with `crop` = the middle half of the screen at 2x (where the player and the impact are), so the pieces can be judged
+    for (let i = 0; i < fr.length; i++) {
+      const img = new Image(); img.src = 'data:image/png;base64,' + fr[i].b64; await img.decode();
+      if (fr[i].crop) x.drawImage(img, img.width / 4, img.height * 0.3, img.width / 2, img.height / 2, i * w, pad, w, h); else x.drawImage(img, i * w, pad, w, h);
+      x.fillText(fr[i].label, i * w + 6, 16);
+    }
     return c.toDataURL('image/jpeg', 0.88);
-  }, frames.map((f) => ({ label: f.label, b64: f.png.toString('base64') })));
+  }, frames.map((f) => ({ label: f.label, b64: f.png.toString('base64'), crop: !!f.crop })));
   await pg.close();
   fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
 }
@@ -87,6 +92,7 @@ async function impact(tier, q, name, prep, go) {
   await strip(`${name}-${tier}`, [
     { label: `before (t ${on.before.tick})`, png: on.before.png }, { label: `impact +0.07 s`, png: on.at.png },
     { label: `+0.3 s`, png: on.p3.png }, { label: `+0.8 s`, png: on.p8.png }, { label: `+0.3 s ?rock=0`, png: off.p3.png },
+    { label: `+0.3 s centre x2`, png: on.p3.png, crop: true }, { label: `+0.8 s centre x2`, png: on.p8.png, crop: true },
   ]);
   const r = { name, tier, ticksToImpact: on.n, sameTicks: on.at.tick === off.at.tick, calls: sum('calls'), callsOff: offSum('calls'), tris: sum('tris'), trisOff: offSum('tris'),
     warnPx: sum('warn'), warnPxOff: offSum('warn'), tele: { before: on.before.tele, p3: on.p3.tele }, rock: { at: on.at.rock, p3: on.p3.rock, p8: on.p8.rock } };
@@ -125,7 +131,8 @@ const chargePrep = async (page) => {
 };
 
 // ---- player skills: press the key, step until the rock burst counter moves
-const skillPrep = (back = 4.2) => async (page) => { await place(page, back); await step(page, 3); };
+/** the camera follows the teleported player for 30 ticks first, so the "before" frame already shows the place */
+const skillPrep = (back = 4.2) => async (page) => { await place(page, back); await step(page, 30); await place(page, back); await step(page, 2); };
 const skillGo = (key) => async (page, rock) => {
   await page.keyboard.press(key);
   return page.evaluate((rock) => {
