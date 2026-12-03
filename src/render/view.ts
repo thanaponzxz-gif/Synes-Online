@@ -27,8 +27,12 @@ import { makeArenaDeco, glowPillars, type ArenaDeco } from './arenaDeco.ts';
 import { ARENA_ATMOS, BASE_SUN_OFFSET, arenaWeight, makeGlowHalos, makeLightShafts } from './atmosphere.ts';
 import { openingFromQuery, openingTone, openingPathFill, nearGuide, patchGate, patchHeroRim, addOpeningProps } from './opening.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
+import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS } from './look.ts';
+import { PostChain } from './post.ts';
+import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
+const LOOK_SUN = new Vector3(...LOOK.sun);
 const HEAVY = new Set(['slam', 'charge']);
 const BOUNDS = { x0: -34, x1: 34, z0: -100, z1: 16 };
 
@@ -91,6 +95,21 @@ export class View {
   readonly envArt = envArtFromQuery(this.flags);
   /** QA: `?envfade=0` keeps the old 2x2 near-fade pattern inside the env look (finding 5 before/after) */
   private readonly envFade = this.flags.get('envfade') !== '0';
+  /** P-D · DES-022 §2 L1: `?look=v2` prototype (lookV2.ts), stage-1 meadow tone only. false = the current look; every v2 hook is skipped */
+  readonly lookV2 = lookFromQuery(this.flags); // proof week (ADR-020): the v2 look is the default, `?look=0` = the old look
+  /** proof week (look.ts): real sun shadows at Medium/High, bloom + grade, high 3/4 camera. `?look=0` = all off */
+  readonly look = lookFromQuery(this.flags);
+  private post: PostChain | null = null;
+  private get v2() { return this.lookV2 && isV2Tone(this.tone); }
+  private v2Sky: Backdrop | null = null;
+  private v2Shafts: Shafts | null = null;
+  private v2Water: { update(time: number): void } | null = null;
+  /** character rim: one uniform set for every patched material (kept across level builds: character assets outlive a level) */
+  private v2Rim: ReturnType<typeof rimUniforms> | null = null;
+  private v2RimOn = false;
+  private v2Patched: WeakSet<Material> | null = null;
+  private v2Cr: ReturnType<typeof crystalUniforms> | null = null;
+  private v2Fol: ReturnType<typeof foliageUniforms> | null = null;
   private grass: GrassField | null = null;
   /** env art r2 (E11): per prop type, a per-instance 'may stay solid at the screen side' flag (aSolid) + bounding spheres (x, y, z, r) */
   private fadeSets: { attr: InstancedBufferAttribute; pts: Float32Array }[] = [];
@@ -107,7 +126,9 @@ export class View {
   private shafts: { mesh: Mesh; mat: ShaderMaterial } | null = null;
   /** 0 meadow … 1 arena; exposed for QA */
   atmosW = 0;
-  private sunOffset = new Vector3().copy(this.envArt?.sun ?? BASE_SUN_OFFSET);
+  private sunOffset = new Vector3().copy(this.fieldSun());
+  /** look: a lower warm sun from the front right, so every caster drops a visible shadow up-left */
+  private fieldSun() { return this.look ? LOOK_SUN : this.envArt?.sun ?? BASE_SUN_OFFSET; }
   env = new Group();
   /** level being drawn (set by buildLevel from world.level; the path-only level until then) */
   private L: LevelDef = LEVEL;
@@ -124,7 +145,7 @@ export class View {
   /** ?cam=high (owner 2026-12-01 "ทำกล้องสูงไว้เทียบ", team B in team A's place, ADR-016): a high 3/4 view in landscape for a
    *  side-by-side look against the low over-the-shoulder camera the owner chose on 2026-11-21. Comparison only: the default is
    *  unchanged, render only (the sim and the controls never see it). */
-  readonly camHigh = /[?&]cam=high\b/.test(location.search); private pullCam = new PerspectiveCamera(48, 16 / 9, 0.5, 90); private pullPts: number[] = [];
+  readonly camHigh = /[?&]cam=high\b/.test(location.search) || highCamFromQuery(this.flags); private pullCam = new PerspectiveCamera(48, 16 / 9, 0.5, 90); private pullPts: number[] = [];
   time = 0;
   pixelRatio = 1;
   /** shared uniform: decoration closer than this (m) to the camera dithers out so it never hides the action */
@@ -141,7 +162,7 @@ export class View {
     this.hemi = new HemisphereLight(0xcfeaff, 0x7fae6a, 1.6);
     this.sun = new DirectionalLight(0xfff1d6, 2.2);
     this.sun.shadow.mapSize.set(1024, 1024);
-    { const e = this.camHigh ? 20 : 14; Object.assign(this.sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 50 }); } // ?cam=high sees more ground
+    { const e = this.look && this.camHigh ? LOOK.shadowExtent : this.camHigh ? 20 : 14; Object.assign(this.sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 50 }); } // ?cam=high sees more ground
     this.sun.shadow.bias = -0.0015;
     this.scene.add(this.hemi, this.sun, this.sun.target, this.env);
     this.resize();
@@ -151,15 +172,25 @@ export class View {
     this.q = q;
     this.pixelRatio = Math.min(ratio ?? q.maxPixelRatio, q.maxPixelRatio, window.devicePixelRatio || 1);
     this.renderer.setPixelRatio(this.pixelRatio);
-    this.renderer.shadowMap.enabled = q.shadows;
-    this.sun.castShadow = q.shadows;
+    const lt = LOOK_TIERS[q.tier], shadows = q.shadows || (this.look && lt.shadows);
+    this.renderer.shadowMap.enabled = shadows;
+    this.sun.castShadow = shadows;
+    if (this.look) {
+      const ms = lt.shadowMap;
+      if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+      this.sun.shadow.radius = lt.shadowRadius; this.sun.shadow.blurSamples = 8; this.sun.shadow.normalBias = 0.02;
+      this.post?.dispose(); this.post = lt.post && this.flags.get('post') !== '0' ? new PostChain(this.renderer, this.scene, this.camera, lt.msaa) : null;
+    }
     this.resize();
   }
   setPixelRatio(r: number) { this.pixelRatio = Math.min(r, this.q.maxPixelRatio); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); }
+  /** real sun shadows on (Medium/High in the proof-week look, High before) */
+  get realShadows() { return this.renderer.shadowMap.enabled; }
 
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
     this.renderer.setSize(w, h, false);
+    this.post?.setSize(w, h, this.pixelRatio);
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 1 ? 62 : 48; // portrait fallback: widen
     this.camera.updateProjectionMatrix();
@@ -169,12 +200,13 @@ export class View {
   applyTone(t: Tone) {
     if (this.opening) t = openingTone(t, this.opening);
     if (this.envArt) t = envTone(t);
+    if (this.lookV2) t = lookV2Tone(t);
     this.tone = t;
     this.scene.background = new Color(t.fog);
     this.scene.fog = new Fog(t.fog, t.fogNear, t.fogFar);
     this.hemi.color.set(t.hemiSky); this.hemi.groundColor.set(t.hemiGround); this.hemi.intensity = t.hemiI;
     this.sun.color.set(t.sun); this.sun.intensity = t.sunI;
-    this.renderer.toneMappingExposure = (t.exposure ?? 1.05) * 0.95;
+    this.renderer.toneMappingExposure = (t.exposure ?? 1.05) * 0.95 * (this.look ? LOOK.exposure : 1);
     this.atmosW = -1; // force the next applyAtmosphere() to rewrite every value
     this.queuePrepaint();
   }
@@ -197,7 +229,9 @@ export class View {
     if (this.groundCache?.key === key) { this.envProf.paintInBuild = 0; return this.groundCache.canvas; }
     const t0 = performance.now(), W = this.q.groundRes / 2, H = this.q.groundRes;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
-    paintGround(this.groundCtx(c.getContext('2d')!, W, H, seed));
+    const gc = this.groundCtx(c.getContext('2d')!, W, H, seed);
+    paintGround(gc);
+    if (this.v2) paintGroundV2(gc); // P-D: large soft colour patches, the paths left as painted (the tone is in the cache key)
     this.groundCache = { key, canvas: c };
     this.envProf.paint = performance.now() - t0; Object.assign(this.envProf, paintProf);
     this.envProf.paintInBuild = this.envGen > 0 || this.building ? this.envProf.paint : 0;
@@ -221,6 +255,7 @@ export class View {
     const t = this.tone, A = ARENA_ATMOS, fog = this.scene.fog as Fog;
     fog.color.set(t.fog).lerp(TMP_C.set(A.fog), w);
     (this.scene.background as Color).copy(fog.color);
+    this.v2Sky?.setFog(fog.color, 1 - w); // P-D: the backdrop ends at the fog colour below the horizon and fades to it in the arena
     fog.near = t.fogNear + (A.fogNear - t.fogNear) * w; fog.far = t.fogFar + (A.fogFar - t.fogFar) * w;
     // Perf only, no visible change: anything deeper than fog.far is drawn in pure fog colour (= background), so cull it.
     // +2 m keeps fog-free halos of crystals that sit right at the fog edge.
@@ -230,7 +265,7 @@ export class View {
     this.hemi.intensity = t.hemiI + (A.hemiI - t.hemiI) * w;
     this.sun.color.set(t.sun).lerp(TMP_C.set(A.sun), w);
     this.sun.intensity = t.sunI + (A.sunI - t.sunI) * w;
-    this.sunOffset.copy(this.envArt?.sun ?? BASE_SUN_OFFSET).lerp(A.sunOffset, w);
+    this.sunOffset.copy(this.fieldSun()).lerp(A.sunOffset, w);
   }
 
   // ------------------------------------------------------------------ environment
@@ -270,6 +305,7 @@ export class View {
     });
     for (const fx of [this.glow, this.shafts]) { fx?.mesh.geometry.dispose(); fx?.mat.dispose(); }
     this.glow = this.shafts = null;
+    if (this.lookV2) { this.v2Sky?.dispose(); this.v2Shafts?.dispose(); this.v2Sky = null; this.v2Shafts = null; this.v2Water = null; }
     this.arenaDeco?.dispose(); this.arenaDeco = null;
     this.openingFx?.dispose(); this.openingFx = null;
     this.grass?.dispose(); this.grass = null; this.fadeSets = []; this.extraBatches = []; this.bossHidden = false;
@@ -333,6 +369,13 @@ export class View {
     }
     const outer = new Mesh(new PlaneGeometry(400, 400), new MeshLambertMaterial({ color: t.grassA }));
     outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; this.env.add(outer);
+    if (this.v2) { // P-D: far backdrop (+1 call), field shafts (Medium/High, +1 call in the meadow), character rim (not Low)
+      const vt = V2_TIERS[this.q.tier];
+      this.v2Sky = makeBackdrop({ seed }); this.env.add(this.v2Sky.mesh);
+      this.v2Sky.setFog((this.scene.fog as Fog).color, 1 - Math.max(0, this.atmosW));
+      if (vt.shafts && this.flags.get('rays') !== '0' && L.id === NINJA_LEVEL.id) { this.v2Shafts = makeFieldShafts(); this.env.add(this.v2Shafts.mesh); }
+      this.v2Rim ??= rimUniforms(); this.v2Patched ??= new WeakSet(); this.v2RimOn = vt.rim; this.v2Cr ??= crystalUniforms(); this.v2Fol ??= foliageUniforms();
+    }
 
     // decoration scatter (client-only)
     const place: Record<string, Matrix4[]> = {};
@@ -441,6 +484,10 @@ export class View {
     }
     for (const { name, mats, part } of batches) {
       const mat = nearFade(part.material, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null);
+      if (this.v2) { // P-D: gradient shading on trees/bushes, glow + rim on crystals (each batch owns its near-fade clone)
+        if (name.startsWith('tree')) patchFoliage(mat, 0.2, 3.3, this.v2Fol!); else if (name === 'bush') patchFoliage(mat, -0.1, 1.0, this.v2Fol!);
+        else if (name === 'crystal_cluster' || name === 'mushroom_glow') patchCrystal(mat, this.v2Cr!);
+      }
       const im = new InstancedMesh(part.geometry, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, new Matrix4().multiplyMatrices(m, part.matrix)));
       if (env) { // every batch gets an instance colour (white = unchanged) so all of them share one shader program
@@ -448,7 +495,7 @@ export class View {
         const sa = solidOf.get(name); if (sa) part.geometry.setAttribute('aSolid', sa);
         const base = baseN.get(name) ?? 0; if (base < mats.length) this.extraBatches.push({ im, base });
       }
-      im.castShadow = name.startsWith('tree'); im.computeBoundingSphere();
+      im.castShadow = name.startsWith('tree') || (this.look && (name.startsWith('rock') || name === 'bush' || name.startsWith('crystal'))); im.computeBoundingSphere();
       this.env.add(im);
     }
     if (env && gctx) {
@@ -461,7 +508,7 @@ export class View {
       }
       // r3 (R4, no pop-in): contact shadows + grass are built here again, before the first frame, onto the canvas before its one upload
       const t0 = performance.now();
-      if (!this.q.shadows) bakeContactShadows(gctx, casters, env.sun);
+      if (!this.realShadows) bakeContactShadows(gctx, casters, env.sun);
       paintUnderTrees(gctx, casters);
       this.envProf.bake = performance.now() - t0;
       if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid }); this.env.add(this.grass.mesh); }
@@ -478,6 +525,7 @@ export class View {
     const spring = put('lumen_spring', L.spring.x, L.spring.z);
     this.springGem = spring.getObjectByName('gem') ?? null;
     if (roam) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
+    if (this.v2 && this.water && V2_TIERS[this.q.tier].water) this.v2Water = patchWater(this.water.mesh.material as Material); // P-D
     for (const pl of L.pillars) { const o = put('crystal_pillar', pl.x, pl.z, pl.x * 0.3); this.pillars.push(o); this.addOccluder(o, pl.r + 0.2, 4.5); }
     glowPillars(this.pillars); // DES-006 §3, ?arena=B only
     for (const gd of L.gates) {
@@ -487,6 +535,7 @@ export class View {
       this.gates.set(gd.id, { g: gate, open, y: gate.position.y });
       this.addOccluder(gate, 3.2, 3.0);
       if (this.opening) patchGate(this.occluders[this.occluders.length - 1].mats, this.opening);
+      if (this.v2) for (const m of this.occluders[this.occluders.length - 1].mats) patchCrystal(m, this.v2Cr!); // P-D: gate crystals glow like the field crystals
     }
     put('lantern_post', -6, -63.5); put('lantern_post', 2, -63.5);
     if (this.opening) this.openingFx = addOpeningProps(this.env, this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
@@ -537,6 +586,7 @@ export class View {
       if (this.opening) patchHeroRim(parts.hero_head, this.opening);
     }
     const shadow = blobShadow(a.r); root.add(shadow);
+    if (this.look && this.realShadows) (shadow.material as MeshBasicMaterial).opacity = LOOK.blobWithShadows; // the sun shadow does the rest
     const stars = new Group();
     for (let i = 0; i < 3; i++) { const s = new Mesh(starGeo(), new MeshBasicMaterial({ color: PAL.gold, transparent: true, depthWrite: false, depthTest: false })); s.renderOrder = 11; stars.add(s); }
     stars.visible = false; root.add(stars);
@@ -662,6 +712,7 @@ export class View {
     const w = this.atmosW;
     if (this.glow) { this.glow.mesh.visible = w > 0.01; this.glow.mat.uniforms.uI.value = 0.55 * w; this.glow.mat.uniforms.uTime.value = this.time; }
     if (this.shafts) { this.shafts.mesh.visible = w > 0.01; this.shafts.mat.uniforms.uI.value = 0.16 * w; }
+    if (this.lookV2) this.updateV2(w);
     this.arenaDeco?.update(this.time);
     this.updateCamera(world, dt);
     // after the camera: the stage VFX read this frame's camera and target (they were one frame behind while this ran before updateCamera)
@@ -669,8 +720,32 @@ export class View {
     if (this.envArt) this.updateEnvArt(world);
     this.updateOccluders(world, dt);
     const fr0 = this.firstRenderT0 < 0 ? performance.now() : 0;
-    this.renderer.render(this.scene, this.camera);
+    if (this.post) { // info counts the whole chain for the frame (the scene pass + the post passes), as the single render did
+      const info = this.renderer.info; info.autoReset = false; info.reset();
+      this.post.setBloom(1 - 0.4 * Math.max(0, w)); this.post.render(dt);
+      info.autoReset = true;
+    } else this.renderer.render(this.scene, this.camera);
     if (fr0) { this.envProf.firstRender = performance.now() - fr0; this.firstRenderT0 = 0; } // QA: first frame after a build (shader compile + uploads)
+  }
+
+  /** P-D `?look=v2`: per frame, everything v2 fades out with the arena weight w (the arena keeps the DES-004 look); the character rim
+   *  is put on every lit, fogged material drawn outside the level group (actors, the hero / companion / boss models that modules attach) */
+  private updateV2(w: number) {
+    if (this.v2Shafts) { this.v2Shafts.mesh.visible = w < 0.99; this.v2Shafts.mat.uniforms.uIField.value = V2.shaft.i * (1 - w); }
+    this.v2Water?.update(this.time);
+    if (this.v2Cr) crystalFade(this.v2Cr, w);
+    if (this.v2Fol) foliageFade(this.v2Fol, w);
+    if (!this.v2Rim) return;
+    this.v2Rim.uV2RimK.value = this.v2RimOn ? V2.rim.k * (1 - w) : 0;
+    if (!this.v2RimOn || !this.v2Patched) return;
+    const done = this.v2Patched, u = this.v2Rim;
+    for (const c of this.scene.children) {
+      if (c === this.env || c === this.playerMark) continue;
+      c.traverseVisible((o) => {
+        const m = o as Mesh; if (!m.isMesh || (m as InstancedMesh).isInstancedMesh) return; // instanced = effect batches (VFX lanes)
+        for (const mat of ([] as Material[]).concat(m.material)) if (!done.has(mat) && rimmable(mat) && (mat as { fog?: boolean }).fog !== false) { done.add(mat); patchRim(mat, u); }
+      });
+    }
   }
 
   /** env art r2: (E12) the boss fight draws exactly what the old look drew: no grass, extra rocks/bushes cut off by instance count;
@@ -847,7 +922,15 @@ export class View {
       : pz - 5 + back * 0.55;
     let oy = 10.5 * dist * (1 - low) + (4.5 + wide + back * 0.42) * low;
     let cz = (tz + 9 * dist) * (1 - low) + (pz + 5.5 + wide + back) * low;
-    if (this.camHigh && !portrait) {
+    if (this.camHigh && !portrait && this.look) {
+      // proof week (look.ts LOOK.cam): a fixed pitch, the eye LOOK.cam.dist m from a look point just ahead of the player; in the boss
+      // fight the look point leans toward the boss and the eye backs off with the distance (the pull-back below still keeps every
+      // warning edge on screen). Only the pitch/distance change: the camera still looks along -z, so the controls are unchanged.
+      const C = LOOK.cam, pr = (C.pitch * Math.PI) / 180;
+      const d = boss ? C.bossDist + Math.min(5, Math.max(0, bd - 6) * 0.35) : C.dist;
+      tx = px + (boss ? bdx * C.bossLean : 0); ty = 0.4; tz = pz - C.ahead + (boss ? bdz * C.bossLean : 0);
+      oy = ty + d * Math.sin(pr); cz = tz + d * Math.cos(pr);
+    } else if (this.camHigh && !portrait) {
       // about 52 degrees down, about 14 m from a point just ahead of the player (the player stands a little below the middle of
       // the screen, about 7% of its height); in the boss fight the view leans toward the boss and backs off as it gets farther
       const far = boss ? 1 + Math.min(0.35, Math.max(0, bd - 6) * 0.03) : 1;
@@ -877,9 +960,9 @@ export class View {
     this.place(this.camPos, this.camTarget, px, pz, CAM_P, this.viewTarget);
     this.camera.position.set(CAM_P.x + this.shakeX, CAM_P.y + this.shakeY, CAM_P.z);
     this.camera.lookAt(this.viewTarget);
-    this.nearFadeU.value = Math.hypot(CAM_P.y, Math.hypot(CAM_P.x - this.viewTarget.x, CAM_P.z - this.viewTarget.z)) * 0.72;
+    this.nearFadeU.value = Math.hypot(CAM_P.y, Math.hypot(CAM_P.x - this.viewTarget.x, CAM_P.z - this.viewTarget.z)) * (this.look && this.camHigh ? LOOK.cam.nearFade : 0.72);
     const so = this.sunOffset;
-    if (this.q.shadows) { this.sun.position.set(this.viewTarget.x + so.x, so.y, this.viewTarget.z + so.z); this.sun.target.position.set(this.viewTarget.x, 0, this.viewTarget.z); }
+    if (this.realShadows) { this.sun.position.set(this.viewTarget.x + so.x, so.y, this.viewTarget.z + so.z); this.sun.target.position.set(this.viewTarget.x, 0, this.viewTarget.z); }
     else { this.sun.position.copy(so); this.sun.target.position.set(0, 0, 0); }
   }
 

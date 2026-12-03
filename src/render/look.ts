@@ -1,0 +1,42 @@
+// Proof week (ADR-020) "look" defaults: warm one-way sun with real soft shadows, light bloom + colour grade, a high 3/4 camera.
+// Default ON. `?look=0` switches every part off (the picture before the proof week); `?cam=old` keeps only the old low camera.
+// Values are team B's picks (ADR-020 item 3), for team A to review afterwards. Render only: the sim never reads any of this.
+import type { Tier } from './quality.ts';
+
+/** `?look=0` (or `off`) = the old look; anything else (nothing, `v2`, `1`) = the proof-week look */
+export function lookFromQuery(q: URLSearchParams): boolean {
+  const v = (q.get('look') ?? '').toLowerCase();
+  return v !== '0' && v !== 'off';
+}
+/** high 3/4 camera unless `?look=0` or `?cam=old` */
+export function highCamFromQuery(q: URLSearchParams): boolean {
+  return lookFromQuery(q) && (q.get('cam') ?? '').toLowerCase() !== 'old';
+}
+
+export interface LookTier {
+  /** real shadow map from the sun (Low keeps the blob shadows only) */
+  shadows: boolean; shadowMap: number; shadowRadius: number;
+  /** post chain: bloom + grade. Low draws straight to the screen */
+  post: boolean; msaa: number;
+}
+export const LOOK_TIERS: Readonly<Record<Tier, LookTier>> = {
+  low: { shadows: false, shadowMap: 512, shadowRadius: 1, post: false, msaa: 0 },
+  medium: { shadows: true, shadowMap: 1024, shadowRadius: 3, post: true, msaa: 2 },
+  high: { shadows: true, shadowMap: 2048, shadowRadius: 4, post: true, msaa: 4 },
+};
+
+/** picked values (team B, ADR-020 item 3; review by team A) */
+export const LOOK = {
+  /** camera: pitch (deg below the horizon), eye distance from the look point (m), look point ahead of the player (m) */
+  cam: { pitch: 47, dist: 13, ahead: 2.0, bossDist: 16.5, bossLean: 0.4, nearFade: 0.55 },
+  /** shadow frustum half size around the look point (m) */
+  shadowExtent: 17,
+  /** sun offset from the look point (m): about 45 degrees up, from the right and a little toward the camera */
+  sun: [12, 14, 5] as [number, number, number],
+  /** blob shadow strength under actors when real shadows are on (contact shadow only) */
+  blobWithShadows: 0.5,
+  bloom: { strength: 0.28, radius: 0.45, threshold: 0.88 },
+  /** grade in display space: saturation, contrast, warm lift (rgb multiplier), vignette strength */
+  grade: { sat: 1.14, contrast: 1.05, warm: [1.035, 1.0, 0.955] as [number, number, number], vignette: 0.22 },
+  exposure: 1.06,
+} as const;

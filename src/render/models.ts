@@ -3,6 +3,7 @@
 import {
   Group, Mesh, Object3D, MeshLambertMaterial, MeshBasicMaterial, SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry,
   IcosahedronGeometry, OctahedronGeometry, TorusGeometry, CapsuleGeometry, DodecahedronGeometry, Color, type Material, BufferGeometry, BufferAttribute,
+  DoubleSide, FrontSide, SRGBColorSpace,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -67,6 +68,64 @@ function lambertize(root: Object3D) {
     }
     m.material = swap.get(src)!;
   });
+}
+
+// ------------------------------------------------------------------ textured path (proof week, ADR-020 item 1)
+// The game's own models keep `lambertize` (flat colour). Assets in a textured folder (the new forest set) keep their look instead:
+// the colour map (sRGB), emissive / normal maps, leaf cut-outs (alphaTest, both sides, no blending, so they sort and cast shadows
+// like solids) and smooth normals. Still Lambert (cheap on phones); the PBR inputs (roughness/metalness maps) are dropped.
+/** folders whose models take the textured path; a manifest entry may still ask for `"shading": "flat"` */
+export const TEXTURED_DIRS = ['/assets/models/forest_v1/'];
+export type Shading = 'flat' | 'textured';
+export function shadingFor(url: string, entry?: { shading?: string } | null): Shading {
+  if (entry?.shading === 'flat' || entry?.shading === 'textured') return entry.shading;
+  const path = url.replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/^\.?\/?/, '/');
+  return TEXTURED_DIRS.some((d) => path.includes(d)) ? 'textured' : 'flat';
+}
+const CUTOUT_NAME = /leaf|leaves|foliage|grass|fern|needle|canopy|bush|flower|petal|plant|ivy|vine/i;
+export const CUTOUT_ALPHA = 0.5;
+/** Swap any glTF material for a Lambert that keeps the textures (see above). Shared materials stay shared. */
+export function texturize(root: Object3D, o: { alphaTest?: number } = {}) {
+  const swap = new Map<Material, Material>();
+  const conv = (src: any): Material => {
+    let m = swap.get(src);
+    if (m) return m;
+    const map = src.map ?? null, em = src.emissive && (src.emissive.r + src.emissive.g + src.emissive.b) > 0.01;
+    if (map) map.colorSpace = SRGBColorSpace;
+    if (src.emissiveMap) src.emissiveMap.colorSpace = SRGBColorSpace;
+    // cut-out: glTF alphaMode MASK (alphaTest > 0), BLEND on foliage, or an alpha map; blended foliage sorts badly and casts no shadow
+    const cut = (src.alphaTest ?? 0) > 0 || !!src.alphaMap || (!!src.transparent && CUTOUT_NAME.test(src.name ?? ''));
+    const blend = !cut && !!src.transparent; // other glTF BLEND materials (water, glass) keep blending
+    m = new MeshLambertMaterial({
+      name: src.name, color: src.color ?? new Color(1, 1, 1), map, alphaMap: src.alphaMap ?? null, normalMap: src.normalMap ?? null,
+      emissive: em ? src.emissive : new Color(0, 0, 0), emissiveMap: src.emissiveMap ?? null, emissiveIntensity: em ? Math.min(1, src.emissiveIntensity ?? 1) : 0,
+      vertexColors: !!src.vertexColors, flatShading: false,
+      alphaTest: cut ? (src.alphaTest > 0 ? src.alphaTest : o.alphaTest ?? CUTOUT_ALPHA) : 0, transparent: blend, opacity: blend ? src.opacity ?? 1 : 1, depthWrite: !blend,
+      side: cut || src.side === DoubleSide ? DoubleSide : FrontSide,
+    });
+    if (src.normalMap && src.normalScale) (m as MeshLambertMaterial).normalScale.copy(src.normalScale);
+    swap.set(src, m);
+    return m;
+  };
+  root.traverse((n) => {
+    const mesh = n as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    if (!mesh.geometry.getAttribute('normal')) mesh.geometry.computeVertexNormals(); // smooth (shared vertices) when the file has none
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(conv) : conv(mesh.material);
+  });
+  return root;
+}
+/** Load one model by its folder's shading: textured folders -> texturize, everything else -> the flat kit look. */
+export async function loadAsset(url: string, entry?: { shading?: string } | null): Promise<Group | null> {
+  try {
+    const root = (await new GLTFLoader().loadAsync(url)).scene;
+    if (shadingFor(url, entry) === 'textured') texturize(root); else lambertize(root);
+    return root;
+  } catch (e) {
+    console.warn('[synes] asset unavailable', url, e);
+    return null;
+  }
 }
 
 // Draw-call batching of kit meshes (perf only, the image must not change).
