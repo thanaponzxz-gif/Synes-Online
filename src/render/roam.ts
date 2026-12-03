@@ -17,8 +17,16 @@ export function roamScatter(o: {
   /** DES-020 stage 5 (team B in team A's place): thick sunny woods; an understory of bushes and mossy rocks right at the walkable
    *  edge, a denser forest wall, and more walk-through flowers and small bushes on the open ground. Instanced: no new draw calls. */
   lush?: boolean;
+  /** DES-023 stage 2 frost lake (team B placeholders): ice cliffs with icicles along the creek, an open frozen lake ring round the
+   *  boss platform and a frozen river under the ice bridge (no trees or cliffs on the ice), ice-crystal walls round the crystal cave,
+   *  ice railings on the bridge, and ice crystals / snow mounds instead of flowers and mushrooms. Instanced: no new draw calls. */
+  frost?: { river: { z0: number; z1: number } };
 }) {
   const { L, bounds: B, rnd, add, field, path } = o;
+  const F = o.frost, shape = (id: string) => L.walkable.find((s) => s.id === id);
+  const fa = F ? shape('arena') : undefined;
+  /** frost: open ice (the lake ring round the boss platform, the frozen river): nothing stands on it */
+  const onIce = (x: number, z: number) => !!F && ((fa?.type === 'circle' && Math.hypot(x - fa.x, z - fa.z) < fa.r + 6.6) || (z > F.river.z0 - 0.6 && z < F.river.z1 + 0.6));
   // 1. solid obstacles: model on the collision circle
   for (const ob of L.obstacles) if (ob.model) add(ob.model, ob.x, ob.z, ob.s ?? 1, ob.rot ?? 0);
   const nearObstacle = (x: number, z: number, pad: number) => L.obstacles.some((ob) => Math.hypot(x - ob.x, z - ob.z) < ob.r + pad);
@@ -31,11 +39,23 @@ export function roamScatter(o: {
   // (stage 5 lush woods: no rock band, the tree rows close the edge instead)
   if (!o.lush) for (let z = -36; z > -68; z -= 0.8) for (let x = B.x0 + 1; x < B.x1 - 1; x += 0.8) {
     const d = field(x, z);
-    if (d < 1.3 || d > 3.4 || (!corridor(x, z) && z > -38)) continue;
+    if (d < 1.3 || d > 3.4 || (!corridor(x, z) && z > -38) || onIce(x, z)) continue;
     if (cliffs.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 2.7)) continue;
     cliffs.push([x, z]);
     const s = 1.9 + rnd() * 0.9;
     add('rock_a', x, z, s, rnd() * 6.28);
+  }
+  if (F) { // (2) the narrow creek between ice cliffs: a band of big rocks (snow-capped by the shader) with icicles at their feet
+    for (let z = -6; z > -35; z -= 0.8) for (let x = B.x0 + 1; x < B.x1 - 1; x += 0.8) {
+      const d = field(x, z);
+      if (d < 1.4 || d > 3.2 || cliffs.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 2.5)) continue;
+      cliffs.push([x, z]);
+      add('rock_a', x, z, 1.5 + rnd() * 0.7, rnd() * 6.28);
+      if (rnd() < 0.75) { // icicles: a crystal cluster between the rock and the walkable edge (outside the walkable ground: no collision)
+        const gx = x + (rnd() - 0.5) * 0.8, gz = z + (rnd() - 0.5) * 0.8;
+        if (field(gx, gz) > 0.5) add('crystal_cluster', gx, gz, 0.55 + rnd() * 0.45, rnd() * 6.28);
+      }
+    }
   }
   const cliffNear = (x: number, z: number) => cliffs.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 2.6);
   // the field camera looks toward -z from ~5.5 m behind the player: the band south of the camp is behind it (thin it out)
@@ -46,7 +66,7 @@ export function roamScatter(o: {
   const row = (lo: number, hi: number, gap: number, gapSouth: number, sc: number) => {
     for (let z = B.z0 + 1; z < B.z1 - 0.5; z += 0.7) for (let x = B.x0 + 0.5; x < B.x1 - 0.5; x += 0.7) {
       const jx = x + (rnd() - 0.5) * 0.6, jz = z + (rnd() - 0.5) * 0.6, d = field(jx, jz);
-      if (d < lo || d > hi || cliffNear(jx, jz) || wet(jx, jz, 1.3)) continue;
+      if (d < lo || d > hi || cliffNear(jx, jz) || wet(jx, jz, 1.3) || onIce(jx, jz)) continue;
       const g = jz > southZ ? gapSouth : gap;
       if (trees.some(([tx, tz]) => Math.hypot(jx - tx, jz - tz) < g)) continue;
       trees.push([jx, jz]);
@@ -84,17 +104,50 @@ export function roamScatter(o: {
     const x = B.x0 + rnd() * (B.x1 - B.x0), z = B.z0 + rnd() * (B.z1 - B.z0), r = rnd(), rot = rnd() * 6.28, k = rnd();
     const d = field(x, z);
     if (d >= 1.1) {
-      if (cliffNear(x, z) || z > southZ || wet(x, z, 1.3)) continue;
+      if (cliffNear(x, z) || z > southZ || wet(x, z, 1.3) || onIce(x, z)) continue;
       if (d > 6.5 && r < (d < 14 ? 0.06 : 0.025)) add(d >= 14 ? 'tree_pine' : o.treeMix[Math.floor(k * o.treeMix.length)], x, z, 0.9 + rnd() * 0.5, rot);
       else if (d < 3.4 && r > 0.9) add('bush', x, z, 0.8 + k * 0.6, rot);
       continue;
     }
     if (d > -0.5 || path(x, z) < 0.6 || nearObstacle(x, z, 0.6)) continue;
+    if (F) { // snow mounds, small ice crystals and a few snowy bushes; no flowers or mushrooms in the snow
+      if (r < 0.03) add('bush', x, z, 0.45 + k * 0.3, rot);
+      else if (r < 0.075) add('rock_b', x, z, 0.35 + k * 0.3, rot);
+      else if (r < 0.105) add('crystal_cluster', x, z, 0.3 + k * 0.3, rot);
+      continue;
+    }
     const lushF = o.lush ? 1.8 : 1; // stage 5: more flowers and small bushes on the open ground
     if (r < 0.03 * lushF) add('bush', x, z, 0.45 + k * 0.3, rot);
     else if (r < 0.105 * lushF) add('flower_patch', x, z, 0.8 + k * 0.6, rot);
     else if (r < 0.12) add('crystal_cluster', x, z, 0.35 + k * 0.25, rot);
     else if (r < 0.14) add('mushroom_glow', x, z, 0.7 + k * 0.5, rot);
+  }
+}
+
+/** DES-023 frost extras that need the scatter's `add` (called right after roamScatter on the frost stage only; own random stream) */
+export function frostScatter(o: { L: LevelDef; rnd: () => number; add: Add; field: (x: number, z: number) => number; river: { z0: number; z1: number } }) {
+  const { L, rnd, add, field } = o, shape = (id: string) => L.walkable.find((s) => s.id === id);
+  // (3ข) the crystal cave: tall ice crystals close round the hollow (outside its walkable edge), leaving the way in open
+  const h = shape('hollow'), hp = shape('hollowPath');
+  if (h?.type === 'circle') {
+    const placed: [number, number][] = [];
+    for (let i = 0; i < 260 && placed.length < 26; i++) {
+      const a = rnd() * 6.283, d = h.r + 0.5 + rnd() * 2.4, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d, f = field(x, z);
+      if (f < 0.35 || f > 2.9 || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.15)) continue;
+      if (hp?.type === 'capsule' && Math.hypot(x - hp.ax, z - hp.az) < 4.2) continue; // the mouth of the cave
+      placed.push([x, z]);
+      add('crystal_cluster', x, z, Math.min(2.4, 1.15 + rnd() * 1.1 + (f - 0.35) * 0.35), rnd() * 6.28);
+    }
+  }
+  // (4) the ice bridge: ice railings along both sides of the deck where it crosses the frozen river
+  const deck = shape('approach');
+  if (deck?.type === 'capsule') for (let z = o.river.z0 - 0.2; z <= o.river.z1 + 0.3; z += 0.85) for (const side of [-1, 1]) add('crystal_cluster', deck.ax + side * (deck.r + 0.35), z + (rnd() - 0.5) * 0.2, 0.45 + rnd() * 0.25, rnd() * 6.28);
+  // (5) a few ice crystals standing out of the frozen lake round the boss platform
+  const a = shape('arena');
+  if (a?.type === 'circle') for (let i = 0; i < 9; i++) {
+    const t = (i / 9) * 6.283 + rnd() * 0.4, d = a.r + 3 + rnd() * 2.5, x = a.x + Math.cos(t) * d, z = a.z + Math.sin(t) * d;
+    if (z > a.z + a.r - 1) continue; // keep the camera side (and the way in) clear
+    add('crystal_cluster', x, z, 1.2 + rnd() * 1.2, rnd() * 6.28);
   }
 }
 

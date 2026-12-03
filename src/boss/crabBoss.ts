@@ -34,6 +34,8 @@ const MAX_LINE_TRIS = 320, MAX_INST = 32;
 const rgb = (hex: number): V3 => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 /** DES-010 §4.2 palette; #FF7A1A / #FF3355 belong to the warnings and are not here */
 const PAL = { lumen: rgb(0x5cf2e6), violet: rgb(0xa78bfa), stone: rgb(0x526a70), dust: rgb(0x9aa79d) };
+/** DES-023: the stand-in Hymar = the crab multiplied toward ice blue (team B placeholder) */
+const ICE_TINT = new Color(0.62, 0.88, 1.25);
 
 
 /** wraps the ninja hero hooks (or none) with the crab boss; returns the same hooks when the crab cannot be shown */
@@ -106,7 +108,11 @@ export async function withCrabBoss(view: View, inner: SeyrinHero | null): Promis
       inner?.onRun(w);
       free();
       world = w; bossId = w.boss.id; started = w.bossStarted;
+      fxOn = w.ruleset !== 'ninja-stage2-2'; // DES-023: Hymar has its own ice effects (hymarFx.ts); the crab is only its stand-in body
       boss = asset.createInstance();
+      // DES-023 stage 2 (ninja-stage2-2): the crab is the stand-in for Hymar until the owner's model exists: the same crab turned
+      // icy blue (the instance owns its material copies, so the stage 1 crab is untouched)
+      if (w.ruleset === 'ninja-stage2-2') boss.root.traverse((o) => { const m = (o as Mesh).material as { color?: Color } | undefined; if ((o as Mesh).isMesh && m?.color) m.color.multiply(ICE_TINT); });
       holder = new Group(); holder.name = 'crab-boss'; holder.add(boss.root); holder.scale.setScalar(1 / ROOT_SCALE);
       view.starsAt.set(bossId, [(S.maxYM + STARS.aboveM) / ROOT_SCALE, STARS.radiusM / ROOT_SCALE]);
       view.setOccluder(bossId, PROXY.radiusM, PROXY.heightM);

@@ -1,0 +1,708 @@
+{
+ "tag": "after",
+ "base": "http://localhost:5191",
+ "size": "844x390",
+ "seed": 1,
+ "generatedAt": "2026-12-03T14:10:31.286Z",
+ "note": "Chromium headless + SwiftShader on a PC container, not a real device",
+ "shots": [
+  {
+   "name": "a1-camp-medium",
+   "scene": "a1-camp",
+   "tier": "medium",
+   "calls": 64,
+   "tris": 96809,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    0,
+    1.5
+   ]
+  },
+  {
+   "name": "a2-creek-medium",
+   "scene": "a2-creek",
+   "tier": "medium",
+   "calls": 66,
+   "tris": 98995,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08",
+    "hop:circle:0.08"
+   ],
+   "player": [
+    3.5,
+    -13
+   ]
+  },
+  {
+   "name": "a3-lake-medium",
+   "scene": "a3-lake",
+   "tier": "medium",
+   "calls": 64,
+   "tris": 102767,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08"
+   ],
+   "player": [
+    2,
+    -35.5
+   ]
+  },
+  {
+   "name": "a3b-cave-medium",
+   "scene": "a3b-cave",
+   "tier": "medium",
+   "calls": 45,
+   "tris": 97325,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    -14,
+    -42
+   ]
+  },
+  {
+   "name": "a4-bridge-medium",
+   "scene": "a4-bridge",
+   "tier": "medium",
+   "calls": 53,
+   "tris": 104569,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -53
+   ]
+  },
+  {
+   "name": "a4b-spring-medium",
+   "scene": "a4b-spring",
+   "tier": "medium",
+   "calls": 52,
+   "tris": 104553,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -59.5
+   ]
+  },
+  {
+   "name": "a5-arena-medium",
+   "scene": "a5-arena",
+   "tier": "medium",
+   "calls": 69,
+   "tris": 104881,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -74.2
+   ]
+  },
+  {
+   "name": "b1-s1-slam-medium",
+   "scene": "b1-s1-slam",
+   "tier": "medium",
+   "calls": 57,
+   "tris": 52993,
+   "tick": 165,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "glacier_slam",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_slam:circle:0.61"
+   ],
+   "stepped": 87
+  },
+  {
+   "name": "b1b-s1-ring-medium",
+   "scene": "b1b-s1-ring",
+   "tier": "medium",
+   "calls": 58,
+   "tris": 53089,
+   "tick": 305,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "glacier_slam",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_spikes:ring:0.52"
+   ],
+   "stepped": 82
+  },
+  {
+   "name": "b2-s2-lances-medium",
+   "scene": "b2-s2-lances",
+   "tier": "medium",
+   "calls": 59,
+   "tris": 52997,
+   "tick": 372,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "ice_lances",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "ice_lances:line:0.60",
+    "ice_lances:line:0.60",
+    "ice_lances:line:0.60"
+   ],
+   "stepped": 37
+  },
+  {
+   "name": "b3-s3-slide-medium",
+   "scene": "b3-s3-slide",
+   "tier": "medium",
+   "calls": 57,
+   "tris": 52993,
+   "tick": 465,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "glacier_slide",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_slide:line:0.60"
+   ],
+   "stepped": 47
+  },
+  {
+   "name": "b4-s4-storm-medium",
+   "scene": "b4-s4-storm",
+   "tier": "medium",
+   "calls": 66,
+   "tris": 54719,
+   "tick": 576,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "shard_storm",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "shard_storm:ring:0.40",
+    "shard_storm:ring:0.28",
+    "shard_storm:ring:0.21",
+    "shard_storm:ring:0.17"
+   ],
+   "stepped": 46
+  },
+  {
+   "name": "b5-s5-starfall-medium",
+   "scene": "b5-s5-starfall",
+   "tier": "medium",
+   "calls": 62,
+   "tris": 54641,
+   "tick": 857,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_starfall",
+    "hp": 540,
+    "phase": 2
+   },
+   "tele": [
+    "ice_starfall:circle:0.55"
+   ],
+   "stepped": 25
+  },
+  {
+   "name": "b6-ult-medium",
+   "scene": "b6-ult",
+   "tier": "medium",
+   "calls": 56,
+   "tris": 54037,
+   "tick": 1157,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "ult_cast",
+    "atk": "heart_avalanche",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": [
+    "heart_avalanche:arena:0.61"
+   ],
+   "stepped": 53
+  },
+  {
+   "name": "fx1-spikes-medium",
+   "scene": "fx1-spikes",
+   "tier": "medium",
+   "calls": 50,
+   "tris": 52299,
+   "tick": 1432,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "glacier_slam",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  },
+  {
+   "name": "fx2-lances-medium",
+   "scene": "fx2-lances",
+   "tier": "medium",
+   "calls": 50,
+   "tris": 52165,
+   "tick": 1495,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "ice_lances",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  },
+  {
+   "name": "fx3-storm-medium",
+   "scene": "fx3-storm",
+   "tier": "medium",
+   "calls": 50,
+   "tris": 52303,
+   "tick": 1602,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "shard_storm",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  },
+  {
+   "name": "b0-phase2-medium",
+   "scene": "b0-phase2",
+   "tier": "medium",
+   "calls": 56,
+   "tris": 52991,
+   "tick": 183,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "roar",
+    "atk": "ice_lances",
+    "hp": 588,
+    "phase": 2
+   },
+   "tele": [],
+   "stepped": 53
+  },
+  {
+   "name": "fx4-avalanche-medium",
+   "scene": "fx4-avalanche",
+   "tier": "medium",
+   "calls": 56,
+   "tris": 55083,
+   "tick": 440,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "stunned",
+    "atk": "heart_avalanche",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  },
+  {
+   "name": "a1-camp-low",
+   "scene": "a1-camp",
+   "tier": "low",
+   "calls": 62,
+   "tris": 92450,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    0,
+    1.5
+   ]
+  },
+  {
+   "name": "a2-creek-low",
+   "scene": "a2-creek",
+   "tier": "low",
+   "calls": 64,
+   "tris": 94636,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08",
+    "hop:circle:0.08"
+   ],
+   "player": [
+    3.5,
+    -13
+   ]
+  },
+  {
+   "name": "a3-lake-low",
+   "scene": "a3-lake",
+   "tier": "low",
+   "calls": 62,
+   "tris": 97544,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [
+    "hop:circle:0.08"
+   ],
+   "player": [
+    2,
+    -35.5
+   ]
+  },
+  {
+   "name": "a3b-cave-low",
+   "scene": "a3b-cave",
+   "tier": "low",
+   "calls": 43,
+   "tris": 92966,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    -14,
+    -42
+   ]
+  },
+  {
+   "name": "a4-bridge-low",
+   "scene": "a4-bridge",
+   "tier": "low",
+   "calls": 52,
+   "tris": 99346,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -53
+   ]
+  },
+  {
+   "name": "a4b-spring-low",
+   "scene": "a4b-spring",
+   "tier": "low",
+   "calls": 51,
+   "tris": 99330,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -59.5
+   ]
+  },
+  {
+   "name": "a5-arena-low",
+   "scene": "a5-arena",
+   "tier": "low",
+   "calls": 67,
+   "tris": 99585,
+   "tick": 4,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": null,
+   "tele": [],
+   "player": [
+    2,
+    -74.2
+   ]
+  },
+  {
+   "name": "b1-s1-slam-low",
+   "scene": "b1-s1-slam",
+   "tier": "low",
+   "calls": 56,
+   "tris": 48585,
+   "tick": 165,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "glacier_slam",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_slam:circle:0.61"
+   ],
+   "stepped": 87
+  },
+  {
+   "name": "b1b-s1-ring-low",
+   "scene": "b1b-s1-ring",
+   "tier": "low",
+   "calls": 57,
+   "tris": 48633,
+   "tick": 305,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "glacier_slam",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_spikes:ring:0.52"
+   ],
+   "stepped": 82
+  },
+  {
+   "name": "b2-s2-lances-low",
+   "scene": "b2-s2-lances",
+   "tier": "low",
+   "calls": 58,
+   "tris": 48589,
+   "tick": 372,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "ice_lances",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "ice_lances:line:0.60",
+    "ice_lances:line:0.60",
+    "ice_lances:line:0.60"
+   ],
+   "stepped": 37
+  },
+  {
+   "name": "b3-s3-slide-low",
+   "scene": "b3-s3-slide",
+   "tier": "low",
+   "calls": 56,
+   "tris": 48585,
+   "tick": 465,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "glacier_slide",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_slide:line:0.60"
+   ],
+   "stepped": 47
+  },
+  {
+   "name": "b4-s4-storm-low",
+   "scene": "b4-s4-storm",
+   "tier": "low",
+   "calls": 66,
+   "tris": 50174,
+   "tick": 576,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "shard_storm",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "shard_storm:ring:0.40",
+    "shard_storm:ring:0.28",
+    "shard_storm:ring:0.21",
+    "shard_storm:ring:0.17"
+   ],
+   "stepped": 46
+  },
+  {
+   "name": "b5-s5-starfall-low",
+   "scene": "b5-s5-starfall",
+   "tier": "low",
+   "calls": 62,
+   "tris": 50128,
+   "tick": 857,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "ice_starfall",
+    "hp": 540,
+    "phase": 2
+   },
+   "tele": [
+    "ice_starfall:circle:0.55"
+   ],
+   "stepped": 25
+  },
+  {
+   "name": "b6-ult-low",
+   "scene": "b6-ult",
+   "tier": "low",
+   "calls": 54,
+   "tris": 48677,
+   "tick": 1157,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "ult_cast",
+    "atk": "heart_avalanche",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": [
+    "heart_avalanche:arena:0.61"
+   ],
+   "stepped": 53
+  },
+  {
+   "name": "fx1-spikes-low",
+   "scene": "fx1-spikes",
+   "tier": "low",
+   "calls": 48,
+   "tris": 47775,
+   "tick": 1432,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "glacier_slam",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  },
+  {
+   "name": "fx2-lances-low",
+   "scene": "fx2-lances",
+   "tier": "low",
+   "calls": 48,
+   "tris": 47751,
+   "tick": 1495,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "ice_lances",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  },
+  {
+   "name": "fx3-storm-low",
+   "scene": "fx3-storm",
+   "tier": "low",
+   "calls": 48,
+   "tris": 47751,
+   "tick": 1602,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "shard_storm",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  },
+  {
+   "name": "b0-phase2-low",
+   "scene": "b0-phase2",
+   "tier": "low",
+   "calls": 55,
+   "tris": 48583,
+   "tick": 183,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "roar",
+    "atk": "ice_lances",
+    "hp": 588,
+    "phase": 2
+   },
+   "tele": [],
+   "stepped": 53
+  },
+  {
+   "name": "fx4-avalanche-low",
+   "scene": "fx4-avalanche",
+   "tier": "low",
+   "calls": 53,
+   "tris": 48883,
+   "tick": 440,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "stunned",
+    "atk": "heart_avalanche",
+    "hp": 288,
+    "phase": 2
+   },
+   "tele": []
+  }
+ ],
+ "notes": [],
+ "errors": []
+}
