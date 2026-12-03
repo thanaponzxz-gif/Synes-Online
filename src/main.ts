@@ -70,6 +70,9 @@ const sfx = new Sfx();
 let v2: import('./exp/sfxV2.ts').SfxV2 | null = null;
 if (Q.get('sfx') !== 'v1') import('./exp/sfxV2.ts').then((m) => { v2 = new m.SfxV2(sfx); sfx.tap = () => v2!.tap(); (window as any).__sfxV2 = v2; });
 if (Q.has('sfxlab')) import('./exp/sfxLab.ts').then((m) => m.openSfxLab(sfx));
+// owner 2026-12-04: rock / ice shatter sounds + the stage's ambience bed (src/sound/lane.ts; ?rocksfx=0 / ?amb=0 = off). Reads the world only.
+let lane: import('./sound/lane.ts').SoundLane | null = null;
+import('./sound/lane.ts').then((m) => { lane = new m.SoundLane(sfx, { look: () => seyrin?.look?.() ?? null, camYaw: () => view.camYaw }); (window as any).__soundLane = lane; if (world) lane.onRun(world); });
 const net = new Net();
 const view = new View(canvas);
 const hud = new Hud();
@@ -336,7 +339,7 @@ async function newRun() {
   log = new InputLog();
   input.autoPending = null; autoSet.enabled = false;
   view.buildLevel(world, 7);
-  seyrin?.onRun(world);
+  seyrin?.onRun(world); lane?.onRun(world);
   hud.netChip.textContent = ticket ? (ticket.loot && ticket.pct ? `ออนไลน์ · อาวุธ +${ticket.pct}%` : 'ออนไลน์') : 'ออฟไลน์';
   hud.netChip.title = ticket ? (ticket.loot ? 'รันฟาร์ม: ของจากมอนที่กำจัดจะเข้าคลังหลังจบรัน' : 'ผลและรางวัลจะถูกบันทึก') : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
   if (net.closedStale) setTimeout(() => hud.showBanner('ปิดรันค้างเดิมแล้ว · ไม่ได้ของจากรันนั้น', 2.6), 400);
@@ -359,6 +362,7 @@ function simStep() {
   const evts = world!.step(inp);
   seyrin?.afterStep(world!, evts);
   dpsMeter?.afterStep(world!, evts);
+  lane?.afterStep(world!, evts);
   handleEvents(evts);
 }
 function renderFrame(alpha: number, dt: number) {
