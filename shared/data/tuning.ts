@@ -124,6 +124,15 @@ export const NINJA = {
   // DES-035 par.B (owner 2026-12-03 "นักดาบดึงได้"): the knight's slot 1 pulls common monsters in its front cone toward where the
   // spin began, on action ticks [from, to): each at most stepM per tick and maxM in all, never closer than stopM. Position only:
   // no damage, no stun, no meter; never the boss, a stunned target, or one that is warning / attacking.
+  // DES-035 par.B: per-class changes to the base numbers (absent = base). combo rows = [end, hit, dmg] per step (dmg absent = base;
+  // a ranged class uses boltDmg instead). mage = the DES-031 bolt with a heavier, slower circle; knight = the base numbers + the pull.
+  classes: {
+    mage: { ranged: true, storm: { dmg: 8, cdTicks: 240 } },
+    barbarian: { combo: [[13, 6, 12], [14, 6, 14], [21, 11, 26]], spin: { dmg: 18, cdTicks: 150 } },
+    ranger: { ranged: true, boltDmg: [6, 7, 12], combo: [[9, 4], [10, 4], [15, 7]] },
+    rogue: { combo: [[9, 4, 8], [10, 4, 10], [15, 7, 16]], knot: { hit: 10, end: 20, dmg: 28, stunnedBonus: 12, cdTicks: 180 } },
+    rogue_hooded: { storm: { spawnTick: 6, end: 14, dmg: 5, cdTicks: 180 }, knot: { dmg: 36, stunnedBonus: 12, cdTicks: 240 } },
+  },
   knightPull: { range: 4, cosHalf: 0.5, from: 1, to: 7, stepM: 0.25, maxM: 1.5, stopM: 1.6 },
   mob: {
     gapTicks: 18, ringCap: 2,

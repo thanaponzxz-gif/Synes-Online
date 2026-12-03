@@ -50,6 +50,7 @@ const variant = variantFromQuery(Q);
 /** DES-031: the mage look fights with the bolt (set by the character pick below) */
 let dpsMeter: DpsMeter | null = null;
 let pickedKnight: () => boolean = () => false;
+let pickedClass: () => 'barbarian' | 'ranger' | 'rogue' | 'rogue_hooded' | undefined = () => undefined;
 let pickedMage: () => boolean = () => false; // ?dodgecd=0.87 &start=boss ; invalid -> default
 for (const h of ['debug', 'offline']) if (location.hash === '#' + h) Q.set(h, '1');
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -204,6 +205,7 @@ const qaLog: { t: number; e: string }[] = [];
       const nameRow = (await import('./seyrin/reviewLabel.ts')).reviewHud();
       pickedMage = () => pickId === 'mage' && Q.get('magebolt') !== '0';
       pickedKnight = () => pickId === 'knight' && Q.get('pull') !== '0';
+      pickedClass = () => Q.get('cls') === '0' ? undefined : (['barbarian', 'ranger', 'rogue', 'rogue_hooded'] as const).find((c) => c === pickId); // DES-035 par.B; ?cls=0 = the shared base numbers
       heroReady = () => bodyFor(pickId).then((b) => { body = b; nameRow.name(kk.PLAYER_PICKS.find((p) => p.id === pickId)?.th ?? ''); }); // startGame waits for it (the first round only: the card is gone after)
       void bodyFor(pickId); // load the remembered pick while the card is up
       const row = $('#pick');
@@ -263,7 +265,7 @@ async function startGame() {
 
 async function newRun() {
   dpsMeter?.reset();
-  variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : undefined; // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
+  variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : pickedClass(); // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
   ticket = await net.start(variant, ruleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it

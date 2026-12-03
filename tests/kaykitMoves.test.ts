@@ -2,20 +2,23 @@ import { describe, it, expect } from 'vitest';
 import { AnimationClip } from 'three';
 import { KIT, PLAYER_PICKS, SLOT_TEXT, partTime, movePartsAt, toBlend, type Part } from '../src/exp/kaykit.ts';
 import { NINJA } from '../shared/data/tuning.ts';
+import { classNumbers } from '../shared/sim/ninjaClass.ts';
 import { FPS } from '../src/seyrin/spec.ts';
 
 // DES-021 option A: the KayKit adventurers draw their own moves, but every impact pose must be on screen on Seyrin's sim tick
 // (animPlan.ts: "a hit marker n is on screen on the sim's hit tick"). The sim is not touched.
-const HITS: Record<string, readonly number[]> = {
-  attack_01: [NINJA.combo.steps[0].hit], attack_02: [NINJA.combo.steps[1].hit], attack_03: [NINJA.combo.steps[2].hit],
-  skill_echo_needle: [NINJA.needle.releaseTick], skill_chime_storm: [NINJA.storm.spawnTick], skill_resonant_knot: [NINJA.knot.hit],
+// DES-035: each look plays its class's sim ticks
+const hitsOf = (who: string): Record<string, readonly number[]> => { const C = classNumbers(who.toLowerCase()); return {
+  attack_01: [C.combo[0].hit], attack_02: [C.combo[1].hit], attack_03: [C.combo[2].hit],
+  skill_echo_needle: [NINJA.needle.releaseTick], skill_chime_storm: [C.storm.spawnTick], skill_resonant_knot: [C.knot.hit],
   ult_lumen_loom: NINJA.loom.hits,
-};
+}; };
 const parts = (m: Part | readonly Part[]): readonly Part[] => (Array.isArray(m) ? m : [m as Part]);
 
 describe('KayKit moves per character (DES-021 option A)', () => {
   it('every impact pose is pinned to one of the sim ticks of its slot, and shown on that tick', () => {
     for (const [who, kit] of Object.entries(KIT)) for (const [slot, m] of Object.entries(kit)) {
+      const HITS = hitsOf(who);
       for (const p of parts(m)) {
         if (p.hit === undefined) continue;
         expect(HITS[slot], `${who}.${slot}`).toBeDefined();

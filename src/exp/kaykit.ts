@@ -69,8 +69,8 @@ export const KIT: Record<string, Record<string, Move>> = {
     ult_lumen_loom: [{ clip: 'Melee_1H_Attack_Slice_Diagonal', hit: 6, at: 0.42 }, { clip: 'Melee_1H_Attack_Slice_Horizontal', k0: 9, hit: 12, at: 0.27 }, { clip: 'Melee_1H_Attack_Jump_Chop', k0: 14, hit: 18, at: 0.73 }],
   },
   Barbarian: { // axe and round shield: heavy chops, a thrown axe, a spin for the field
-    attack_01: { clip: 'Melee_1H_Attack_Chop', hit: 5, at: 0.58 }, attack_02: { clip: 'Melee_1H_Attack_Slice_Horizontal', hit: 5, at: 0.27 },
-    attack_03: { clip: 'Melee_1H_Attack_Jump_Chop', hit: 9, at: 0.73 },
+    attack_01: { clip: 'Melee_1H_Attack_Chop', hit: 6, at: 0.58 }, attack_02: { clip: 'Melee_1H_Attack_Slice_Horizontal', hit: 6, at: 0.27 }, // DES-035: heavier, slower swings
+    attack_03: { clip: 'Melee_1H_Attack_Jump_Chop', hit: 11, at: 0.73 },
     skill_echo_needle: { clip: 'Throw', hit: 5, at: 0.62 }, skill_chime_storm: { clip: 'Melee_2H_Attack_Spin', hit: 10, at: 1.17 },
     skill_resonant_knot: { clip: 'Melee_2H_Attack_Chop', hit: 14, at: 0.82 },
     ult_lumen_loom: [{ clip: 'Melee_2H_Attack_Spin', hit: 6, at: 1.17 }, { clip: 'Melee_2H_Attack_Spinning', k0: 9, speed: 1.6, loop: true }],
@@ -84,23 +84,23 @@ export const KIT: Record<string, Record<string, Move>> = {
   },
   Ranger: { // dagger up close, the bow for the skills
     run: { clip: 'Running_HoldingBow', loop: true },
-    attack_01: { clip: 'Melee_1H_Attack_Slice_Diagonal', hit: 5, at: 0.42 }, attack_02: { clip: 'Melee_1H_Attack_Stab', hit: 5, at: 0.40 },
-    attack_03: { clip: 'Ranged_Bow_Release', hit: 9, at: 0.07 },
+    attack_01: { clip: 'Ranged_Bow_Release', hit: 4, at: 0.07 }, attack_02: { clip: 'Ranged_Bow_Release', hit: 4, at: 0.07 }, // DES-035: the ranger shoots every step
+    attack_03: { clip: 'Ranged_Bow_Release', hit: 7, at: 0.07 },
     skill_echo_needle: { clip: 'Ranged_Bow_Release', hit: 5, at: 0.07 }, skill_chime_storm: { clip: 'Ranged_Bow_Release_Up', hit: 10, at: 0.07 },
     skill_resonant_knot: [{ clip: 'Ranged_Bow_Draw', speed: 2.4 }, { clip: 'Ranged_Bow_Release', k0: 12, hit: 14, at: 0.07 }],
     ult_lumen_loom: [{ clip: 'Ranged_Bow_Release', hit: 6, at: 0.07 }, { clip: 'Ranged_Bow_Release', k0: 10, hit: 12, at: 0.07 }, { clip: 'Ranged_Bow_Release', k0: 16, hit: 18, at: 0.07 }],
   },
   Rogue: { // two daggers: quick stabs, a thrown blade, a spin
-    attack_01: { clip: 'Melee_1H_Attack_Stab', hit: 5, at: 0.40 }, attack_02: { clip: 'Melee_Dualwield_Attack_Slice', hit: 5, at: 0.55 },
-    attack_03: { clip: 'Melee_Dualwield_Attack_Stab', hit: 9, at: 0.38 },
+    attack_01: { clip: 'Melee_1H_Attack_Stab', hit: 4, at: 0.40 }, attack_02: { clip: 'Melee_Dualwield_Attack_Slice', hit: 4, at: 0.55 }, // DES-035: quicker stabs
+    attack_03: { clip: 'Melee_Dualwield_Attack_Stab', hit: 7, at: 0.38 },
     skill_echo_needle: { clip: 'Throw', hit: 5, at: 0.62 }, skill_chime_storm: { clip: 'Melee_Dualwield_Attack_Chop', hit: 10, at: 0.55 },
-    skill_resonant_knot: { clip: 'Melee_2H_Attack_Spin', hit: 14, at: 1.17 },
+    skill_resonant_knot: { clip: 'Melee_2H_Attack_Spin', hit: 10, at: 1.17 }, // DES-035: the rogue's knot lands on 10
     ult_lumen_loom: [{ clip: 'Melee_Dualwield_Attack_Slice', hit: 6, at: 0.55 }, { clip: 'Melee_Dualwield_Attack_Chop', k0: 9, hit: 12, at: 0.55 }, { clip: 'Melee_Dualwield_Attack_Stab', k0: 15, hit: 18, at: 0.38 }],
   },
   Rogue_Hooded: { // dagger and crossbow (aimed with the bow clips: they hold the left hand forward, where the crossbow is), a trap set
     attack_01: { clip: 'Melee_1H_Attack_Slice_Diagonal', hit: 5, at: 0.42 }, attack_02: { clip: 'Melee_1H_Attack_Slice_Horizontal', hit: 5, at: 0.27 },
     attack_03: { clip: 'Melee_Unarmed_Attack_Kick', hit: 9, at: 0.33 },
-    skill_echo_needle: { clip: 'Ranged_Bow_Release', hit: 5, at: 0.07 }, skill_chime_storm: { clip: 'PickUp', hit: 10, at: 0.57 },
+    skill_echo_needle: { clip: 'Ranged_Bow_Release', hit: 5, at: 0.07 }, skill_chime_storm: { clip: 'PickUp', hit: 6, at: 0.57 }, // DES-035: the hooded rogue sets the circle on 6
     skill_resonant_knot: { clip: 'Ranged_Bow_Release', hit: 14, at: 0.07 },
     ult_lumen_loom: [{ clip: 'Throw', hit: 6, at: 0.62 }, { clip: 'Throw', k0: 8, hit: 12, at: 0.62 }, { clip: 'Throw', k0: 14, hit: 18, at: 0.62 }],
   },

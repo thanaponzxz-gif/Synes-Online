@@ -95,7 +95,7 @@ export class NinjaAuto extends AutoState {
     return out;
   }
   /** how far from the target's edge Auto stands: 1.6 m, or 4.5 m with the mage's bolt (DES-031) */
-  private standM(w: World): number { return (w as NinjaWorld).mage ? N.mageBolt.standM : A.standM; }
+  private standM(w: World): number { return (w as NinjaWorld).ranged ? N.mageBolt.standM : A.standM; }
   /** Auto may attack `e` from (x,z): within `standM` of its edge with nothing solid on the line to its centre */
   private canHitFrom(w: World, x: number, z: number, e: Actor): boolean {
     return dist(x, z, e.x, e.z) - e.r <= this.standM(w) && !(w as NinjaWorld).lineBlocked(x, z, e.x, e.z, 0);
@@ -203,7 +203,7 @@ export class NinjaAuto extends AutoState {
     if (sk[1] && nw.ready(2) && e.state === 'stunned' && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
     else if (sk[2] && nw.ready(3) && d <= A.stormM + e.r) want = BTN.SKILL3; // owner 2026-12-03: Auto uses slots 1-3 (the circle is laid where she stands); the ult stays manual
     else if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL;
-    else if (sight && edge <= (nw.mage ? (this.hold ? N.mageBolt.aimRange : N.mageBolt.standM) : N.combo.steps[0].range)) want = BTN.ATTACK; // mage: shoots from the standing range, or from up to 6 m while a telegraph stops the walk // the combo aims itself; a centred stick = no drift
+    else if (sight && edge <= (nw.ranged ? (this.hold ? N.mageBolt.aimRange : N.mageBolt.standM) : N.combo.steps[0].range)) want = BTN.ATTACK; // mage: shoots from the standing range, or from up to 6 m while a telegraph stops the walk // the combo aims itself; a centred stick = no drift
     if (want) {
       const q = quantize(aim[0], aim[1], 0);
       q.b = want & ~this.lastB; this.lastB = q.b;

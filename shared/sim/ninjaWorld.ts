@@ -17,9 +17,9 @@ import { len, norm, dist, dist2 } from './math.ts';
 import { NINJA_RULESET, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
+import { classNumbers, type ClassNums } from './ninjaClass.ts';
 
 const N = NINJA;
-const SKILL_CD = [N.spin.cdTicks, N.knot.cdTicks, N.storm.cdTicks] as const; // DES-025: 1 spin, 2 knot, 3 storm
 const freshNeedles = (): number[] => Array.from({ length: N.needle.charges }, () => 0);
 
 export interface NinjaAction {
@@ -122,7 +122,7 @@ export class NinjaWorld extends World {
 
   /** remaining/total cooldown of skill slot 1..3 in seconds; remaining <= 0 = a press on the next tick is accepted */
   override skillCooldown(slot: 1 | 2 | 3): { remaining: number; total: number } {
-    return { remaining: (this.ns.readyAt[slot - 1] - this.tick) * TICK, total: SKILL_CD[slot - 1] * TICK };
+    return { remaining: (this.ns.readyAt[slot - 1] - this.tick) * TICK, total: [this.C.spin.cdTicks, this.C.knot.cdTicks, this.C.storm.cdTicks][slot - 1] * TICK }; // DES-025: 1 spin, 2 knot, 3 storm (DES-035: per class)
   }
   /** a press of skill `slot` would be accepted on the next tick (when nothing else is running) */
   ready(slot: 1 | 2 | 3): boolean { return this.tick >= this.ns.readyAt[slot - 1]; }
@@ -156,13 +156,13 @@ export class NinjaWorld extends World {
       this.setMeter(ns.meter - N.loom.meterCost);
       this.face(aim); this.begin('lumen_loom', 0, N.loom.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) { // DES-025: slot 3 = the magic circle (manual only: Auto never sends it)
-      ns.readyAt[2] = now + N.storm.cdTicks;
-      this.face(aim); this.begin('chime_storm', 0, N.storm.end, aim[0], aim[1], now);
+      ns.readyAt[2] = now + this.C.storm.cdTicks;
+      this.face(aim); this.begin('chime_storm', 0, this.C.storm.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL2 && now >= ns.readyAt[1]) { // slot 2 = the knot
-      ns.readyAt[1] = now + N.knot.cdTicks;
-      this.face(aim); this.begin('resonant_knot', 0, N.knot.end, aim[0], aim[1], now);
+      ns.readyAt[1] = now + this.C.knot.cdTicks;
+      this.face(aim); this.begin('resonant_knot', 0, this.C.knot.end, aim[0], aim[1], now);
     } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) { // slot 1 = spin slash
-      ns.readyAt[0] = now + N.spin.cdTicks;
+      ns.readyAt[0] = now + this.C.spin.cdTicks;
       this.face(aim); const sp = this.begin('spin_slash', 0, N.spin.end, aim[0], aim[1], now);
       if (this.knight) { // DES-035 par.B: picked once, by centre, in the front cone, with open ground between
         const K = N.knightPull, p = this.player;
@@ -170,8 +170,8 @@ export class NinjaWorld extends World {
         if (sp.pull.length) this.events.push({ t: 'pull', actionId: sp.id, ids: sp.pull.map((x) => x.id), x: p.x, z: p.z });
       }
     } else if (now - ns.bufAttack < N.combo.bufferTicks) {
-      const step = ns.lastStep >= 0 && ns.lastStep < 2 && now < ns.chainUntil ? ns.lastStep + 1 : 0, S = N.combo.steps[step];
-      const tgt = this.mage ? this.boltTarget() : this.comboTarget();
+      const step = ns.lastStep >= 0 && ns.lastStep < 2 && now < ns.chainUntil ? ns.lastStep + 1 : 0, S = this.C.combo[step];
+      const tgt = this.ranged ? this.boltTarget() : this.comboTarget();
       const dir: [number, number] = tgt ? norm(tgt.x - p.x, tgt.z - p.z) : aim;
       ns.bufAttack = -1e9; ns.lastStep = step; ns.chainUntil = now + S.end + N.combo.resetTicks;
       this.face(dir); this.begin('attack', step, S.end, dir[0], dir[1], now);
@@ -194,6 +194,11 @@ export class NinjaWorld extends World {
 
   /** DES-031: this run's basic attack is the flying bolt */
   get mage(): boolean { return this.variant.combatClass === 'mage'; }
+  /** DES-035: the numbers of this run's class (fixed for the run) */
+  private cn: ClassNums | null = null;
+  get C(): ClassNums { return (this.cn ??= classNumbers(this.variant.combatClass)); }
+  /** the basic attack is a flying bolt (DES-031 mage, DES-035 ranger) */
+  get ranged(): boolean { return this.C.ranged; }
   get knight(): boolean { return this.variant.combatClass === 'knight'; }
   /** DES-035 par.B: after the AI, before damage. A target that began a tell this tick is already in 'windup' and is left alone. */
   protected pullStep(now: number) {
@@ -380,9 +385,9 @@ export class NinjaWorld extends World {
     const k = now - a.start, p = this.player;
     switch (a.kind) {
       case 'attack': {
-        const S = N.combo.steps[a.step];
+        const S = this.C.combo[a.step];
         if (k !== S.hit) break;
-        if (this.mage) { // one bolt along the direction fixed at the start; no melee pulse
+        if (this.ranged) { // one bolt along the direction fixed at the start; no melee pulse
           const n: Needle = { id: this.ns.seq++, actionId: a.id, x: p.x, z: p.z, dx: a.fx, dz: a.fz, moves: 0, stunGain: false, step: a.step };
           this.ns.needles.push(n);
           this.events.push({ t: 'needle-spawn', id: n.id, actionId: a.id, tick: now, x: n.x, z: n.z, dx: n.dx, dz: n.dz, bolt: true, step: a.step });
@@ -391,7 +396,7 @@ export class NinjaWorld extends World {
       }
       case 'spin_slash': { // all around the player where she stands on the hit tick; cos -2 = no angle check
         const j = (N.spin.hits as readonly number[]).indexOf(k);
-        if (j >= 0) this.areaPulse(a, j, p.x, p.z, N.spin.radius, -2, N.spin.dmg, now);
+        if (j >= 0) this.areaPulse(a, j, p.x, p.z, N.spin.radius, -2, this.C.spin.dmg, now);
         break;
       }
       case 'echo_needle':
@@ -402,7 +407,7 @@ export class NinjaWorld extends World {
         }
         break;
       case 'chime_storm':
-        if (k === N.storm.spawnTick) {
+        if (k === this.C.storm.spawnTick) {
           const f: Field = { id: this.ns.seq++, actionId: a.id, x: a.x, z: a.z, at: now, stunGain: false };
           this.ns.fields.push(f);
           this.events.push({ t: 'field-spawn', id: f.id, actionId: a.id, tick: now, x: f.x, z: f.z, r: N.storm.radius });
@@ -410,7 +415,7 @@ export class NinjaWorld extends World {
         break;
       case 'shadow_thread': break;
       case 'resonant_knot':
-        if (k === N.knot.hit) this.areaPulse(a, 0, a.x, a.z, N.knot.range, N.knot.cosHalf, N.knot.dmg, now);
+        if (k === this.C.knot.hit) this.areaPulse(a, 0, a.x, a.z, N.knot.range, N.knot.cosHalf, this.C.knot.dmg, now);
         break;
       case 'lumen_loom': {
         const j = (N.loom.hits as readonly number[]).indexOf(k);
@@ -449,7 +454,7 @@ export class NinjaWorld extends World {
     const idx = j / S.every, R = S.radius;
     this.events.push({ t: 'attack-pulse', actionId: f.actionId, kind: 'chime_storm', pulseIndex: idx, tick: now, x: f.x, z: f.z, fx: 0, fz: 0 });
     const targets = this.actors.filter((e) => this.hittable(e) && dist2(e.x, e.z, f.x, f.z) <= (R + e.r) * (R + e.r));
-    this.deal(f.actionId, 'chime_storm', idx, targets, S.dmg, true, this.ns.down ? null : f, now);
+    this.deal(f.actionId, 'chime_storm', idx, targets, this.C.storm.dmg, true, this.ns.down ? null : f, now);
   }
 
   protected removeField(f: Field, reason: 'time' | 'respawn', now: number) {
@@ -475,7 +480,7 @@ export class NinjaWorld extends World {
     const ns = this.ns, counter = now < ns.counterUntil && kind !== 'chime_storm' && kind !== 'lumen_loom', mark = ns.mark; // DES-034 par.B / DES-035 par.D1: the circle and the ult neither get nor use up the counter
     const plan = targets.map((e) => {
       const stunned = e.state === 'stunned', markHit = eatsMark && mark !== null && mark.target === e.id;
-      const knot = kind === 'resonant_knot' && stunned ? N.knot.stunnedBonus : 0;
+      const knot = kind === 'resonant_knot' && stunned ? this.C.knot.stunnedBonus : 0;
       const boss = e.kind === 'prismback' && stunned ? N.bossStunMul : 1;
       const amount = Math.floor((base + (markHit ? N.mark.bonus : 0) + knot) * (counter ? N.counterEcho.mul : 1) * boss);
       return { e, stunned, markHit, amount, crit: counter || boss > 1 };
@@ -529,7 +534,7 @@ export class NinjaWorld extends World {
       this.events.push({ t: 'needle-hit', id: n.id, target: hit.id, x: n.x, z: n.z });
       this.removeNeedle(n, 'hit');
       const owner = !this.ns.down; // after the owner fell a needle still hurts, but leaves no mark and no meter
-      if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], N.mageBolt.dmg[n.step] ?? N.mageBolt.dmg[0], false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
+      if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], this.C.boltDmg[n.step] ?? this.C.boltDmg[0], false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
       else {
         this.deal(n.actionId, 'echo_needle', 0, [hit], N.needle.dmg, false, owner ? n : null, now);
         if (owner && hit.alive) this.setMark(hit.id, now);
