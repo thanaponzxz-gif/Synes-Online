@@ -153,6 +153,8 @@ export class View {
   readonly forestOn = forestFromQuery(this.flags);
   /** lane stage1-forest: the forest also past the clearing to the arena's edge; `?forest=north` = only camp -> clearing (before) */
   readonly forestSouth = forestSouthFromQuery(this.flags);
+  /** A/B: `?forestfight=1` keeps the forest drawn during the boss fight (default: hidden, the arena as before) */
+  private readonly forestInFight = this.flags.get('forestfight') === '1';
   private forestB: ForestBuild | null = null;
   /** perf set A (docs/qa/perf-stage1): monster puppets and forest instances off screen are not drawn; the picture is the same */
   private puppetCull = new PuppetCuller(); private forestCull: InstanceCuller | null = null;
@@ -869,7 +871,7 @@ export class View {
     if (this.cullOn) this.puppetCull.update(this.actors.values(), this.camera, dt);
     else for (const v of this.actors.values()) if (v.lib && (v.a.alive || v.deathT < 0.9)) v.lib.update(v.a.alive, v.a.state, v.flash, dt);
     // lane stage1-forest: the forest now reaches the arena's edge; the boss fight still draws none of it (the DES-004 arena as before)
-    if (this.forestB) { const fight = world.bossStarted && world.boss.alive; if (this.forestB.group.visible === fight) this.forestB.group.visible = !fight; }
+    if (this.forestB && !this.forestInFight) { const fight = world.bossStarted && world.boss.alive; if (this.forestB.group.visible === fight) this.forestB.group.visible = !fight; }
     if (this.forestB?.group.visible !== false) this.forestCull?.update(this.camera, this.renderer.shadowMap.enabled && this.sun.castShadow ? this.sun.shadow.camera : null);
     if (this.frostFx) { // DES-023: phase 2 = a storm (picture only): darker sky, stronger aurora, heavier snow
       const f = this.frostFx, target = world.bossStarted && world.boss.alive && world.phase >= 2 ? 1 : 0;

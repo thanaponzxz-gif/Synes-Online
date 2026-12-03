@@ -159,8 +159,11 @@ export const FOREST_SOUTH = {
   /** lumen wisps in this stretch (Low, Medium+) */
   wisps: [35, 80] as [number, number],
   /** fewer kinds of model here (each kind in view is a draw call, two with shadows; the arena's own meshes already fill this view):
-   *  birch / wide pine / long & low flower bushes / two small rocks / tall mushroom take the look of a close cousin in the set */
-  swap: { birch: 'tree_a', pine_w: 'pine', bush_lf: 'bush_rf', bush_low: 'bush_r', rock_a: 'rock_c', rock_b: 'rock_c', mush_t: 'mush_g' } as Record<string, string>,
+   *  each of these takes the look of a close cousin in the set (small rocks go to the lightest one, rock_a ~240 tris) */
+  swap: { birch: 'tree_a', tree_c: 'tree_a', pine_w: 'pine', bush_lf: 'bush_rf', bush_low: 'bush_rf', bush_r: 'bush_rf', fern_b: 'fern_a', grass_t: 'grass_s',
+    fl_blue: 'fl_purple', rock_b: 'rock_a', rock_c: 'rock_a', mush_t: 'mush_g' } as Record<string, string>,
+  /** stepping stones on the trail only up to the clearing exit gate (z): the corridor past it is seen together with the arena */
+  stonesTo: -55,
 } as const;
 
 /** the trail shapes painted past the clearing (the spring's trodden ground included) */
@@ -444,7 +447,7 @@ export function buildForest(o: {
     // stepping stones along the new trail (not on the spring's trodden ground), fallen logs with mushrooms
     const sd0 = set.dims.get('stones')!, sp = L.spring;
     (forestSouthTrail(L).filter((c) => c.type === 'capsule') as Extract<Shape, { type: 'capsule' }>[]).forEach((c, i) => {
-      if (i % 2 || !southOk(c.bx, c.bz) || Math.hypot(c.bx - sp.x, c.bz - sp.z) < FS.springR + 0.8) return;
+      if (i % 2 || c.bz < FS.stonesTo || !southOk(c.bx, c.bz) || Math.hypot(c.bx - sp.x, c.bz - sp.z) < FS.springR + 0.8) return;
       const tx = c.bx - c.ax, tz = c.bz - c.az, tl = Math.hypot(tx, tz) || 1, side = (i % 4 ? 1 : -1) * (0.3 + rnd() * 0.4);
       items.push({ k: 'stones', x: c.bx - (tz / tl) * side, z: c.bz + (tx / tl) * side, s: (0.42 + rnd() * 0.16) / sd0.r, rot: rnd() * 6.283 });
     });
