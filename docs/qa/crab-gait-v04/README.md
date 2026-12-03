@@ -43,7 +43,6 @@
 - PASS: ลอยพร้อมกันไม่เกิน 2 ขา และมุมหน้ากับมุมข้างให้จังหวะเดียวกัน
 - PASS: บอทสู้จนจบ (seed 1) ชนะที่ติ๊ก 1395 ทั้งสองไฟล์ HP, phase และสถิติเท่ากัน วงเตือนทั้ง 23 วงเหมือนกันทุกติ๊ก (digest `527f6ce3` ทั้งคู่) ดู [`fight.json`](fight.json) ผลนี้ตรงกับที่คาด เพราะไฟล์ปูเป็นแค่ภาพ ไม่เข้า sim
 - PASS: ไม่มี page error
-- lifecycle: ดูหัวข้อ "ผลทดสอบท้ายรอบ" ด้านล่าง
 
 **ภาพและคลิป (ไม่อยู่ใน repo เพราะเป็นโมเดลส่วนตัวสถานะ REVIEW):** `C:/SYNES_ASSETS/review/crab-gait-v04/`
 - `strip-walk-front.png`: walk ติ๊ก 0, 3, …, 21 มุมเดียวกับตอนสู้จริง แถวบน v03 แถวล่าง v04
@@ -55,6 +54,13 @@
 - ภาพเรนเดอร์ของ Codex (Blender Workbench): `assets/_inbox/qa_boss_crab_gait_v04/` ของ worktree สายนี้
 
 ที่กล้องเกมจริง ปูกว้างราว 70 px ขาจึงเล็กมากในภาพนิ่ง ความต่างจะเห็นชัดในคลิปมากกว่าภาพนิ่ง
+
+## ผลทดสอบท้ายรอบ (PC, Chromium + SwiftShader)
+
+- `npm test` 1116/1116 · `npm run typecheck` ผ่าน
+- `tools/qa/lifecycle.mjs` 20/20 (บิลด์ปกติของ branch นี้ ใช้เซิร์ฟเวอร์ที่ 8105) ดู [`lifecycle.log`](lifecycle.log)
+- `tools/qa/crab-lifecycle.mjs` กับบิลด์ v04 ครบ 20 รอบ ผ่าน 9/9: มี instance เดียวตลอด ไม่มีของค้าง texture/program ไม่โตกว่าบอสเดิม ดู [`crab-lifecycle.log`](crab-lifecycle.log) ข้ามการทดสอบไฟล์ผิด (ต้องใช้ dev server ตัวที่สอง)
+- ข้อควรระวัง: ระหว่างรัน `crab-gait.mjs` (05:11–05:21) heavylock ไม่ได้กันงานหนักอื่นจริง (อาจเป็นบั๊ก race ของ heavylock แจ้ง PM แล้ว) ตัวเลข CPU ช่วงนั้นจึงอาจสูงกว่าตอนเครื่องว่าง ส่วนผลภาพและผลสู้ไม่กระทบ เพราะ sim เดินทีละติ๊กแบบ deterministic
 
 ## วิธีทำซ้ำ
 
