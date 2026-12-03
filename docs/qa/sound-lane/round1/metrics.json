@@ -1,0 +1,453 @@
+{
+ "when": "2026-12-03T22:38:10.399Z",
+ "renderMs": 3028,
+ "sampleRate": 44100,
+ "masterGain": 0.5,
+ "note": "headless PC render (OfflineAudioContext), game master 0.5 + master limiter; not a phone result; no human listening yet",
+ "rocks": [
+  {
+   "id": "rock_dust",
+   "label": "dust kick (storm pulse, claw sweep)",
+   "size": 0,
+   "crystal": 0,
+   "ice": false,
+   "chunks": false,
+   "voices": 2,
+   "scheduled": 2,
+   "dropped": 0,
+   "durationS": 0.46,
+   "peakDbFS": -35.68,
+   "rmsDbFS": -59.02
+  },
+  {
+   "id": "rock_stone_s",
+   "label": "stone small (knight skill 3 field slam)",
+   "size": 0.32,
+   "crystal": 0,
+   "ice": false,
+   "chunks": true,
+   "voices": 4,
+   "scheduled": 4,
+   "dropped": 0,
+   "durationS": 0.68,
+   "peakDbFS": -20.96,
+   "rmsDbFS": -37.37
+  },
+  {
+   "id": "rock_stone_m",
+   "label": "stone medium (knight skill 2, a bit of crystal)",
+   "size": 0.47,
+   "crystal": 0.2,
+   "ice": false,
+   "chunks": true,
+   "voices": 8,
+   "scheduled": 8,
+   "dropped": 0,
+   "durationS": 0.79,
+   "peakDbFS": -20.09,
+   "rmsDbFS": -36.74
+  },
+  {
+   "id": "rock_crystal_m",
+   "label": "crystal medium (barbarian skill 2, two bursts)",
+   "size": 0.42,
+   "crystal": 0.5,
+   "ice": false,
+   "chunks": true,
+   "voices": 8,
+   "scheduled": 8,
+   "dropped": 0,
+   "durationS": 0.84,
+   "peakDbFS": -19.53,
+   "rmsDbFS": -37.5
+  },
+  {
+   "id": "rock_stone_l",
+   "label": "stone large (knight ult last chop)",
+   "size": 0.64,
+   "crystal": 0.25,
+   "ice": false,
+   "chunks": true,
+   "voices": 8,
+   "scheduled": 8,
+   "dropped": 0,
+   "durationS": 0.85,
+   "peakDbFS": -19.51,
+   "rmsDbFS": -35.85
+  },
+  {
+   "id": "rock_pillar",
+   "label": "boss charges into a pillar",
+   "size": 0.66,
+   "crystal": 0.3,
+   "ice": false,
+   "chunks": true,
+   "voices": 8,
+   "scheduled": 8,
+   "dropped": 0,
+   "durationS": 0.86,
+   "peakDbFS": -19.49,
+   "rmsDbFS": -35.67
+  },
+  {
+   "id": "rock_boss_slam",
+   "label": "boss Shell Breaker / slam (stone + crystal)",
+   "size": 0.95,
+   "crystal": 0.45,
+   "ice": false,
+   "chunks": true,
+   "voices": 8,
+   "scheduled": 8,
+   "dropped": 0,
+   "durationS": 0.96,
+   "peakDbFS": -18.57,
+   "rmsDbFS": -34.17
+  },
+  {
+   "id": "rock_boss_shard",
+   "label": "boss crystal rain landing (crystal)",
+   "size": 0.55,
+   "crystal": 0.75,
+   "ice": false,
+   "chunks": true,
+   "voices": 8,
+   "scheduled": 8,
+   "dropped": 0,
+   "durationS": 0.82,
+   "peakDbFS": -18.77,
+   "rmsDbFS": -36.26
+  },
+  {
+   "id": "ice_snow",
+   "label": "snow kick (frost dust)",
+   "size": 0,
+   "crystal": 0,
+   "ice": true,
+   "chunks": false,
+   "voices": 2,
+   "scheduled": 2,
+   "dropped": 0,
+   "durationS": 0.46,
+   "peakDbFS": -36.21,
+   "rmsDbFS": -57.85
+  },
+  {
+   "id": "ice_s",
+   "label": "ice small (frost, skill 3 slam)",
+   "size": 0.32,
+   "crystal": 0,
+   "ice": true,
+   "chunks": true,
+   "voices": 9,
+   "scheduled": 9,
+   "dropped": 0,
+   "durationS": 0.74,
+   "peakDbFS": -19.88,
+   "rmsDbFS": -38.94
+  },
+  {
+   "id": "ice_m",
+   "label": "ice medium (frost, knight skill 2)",
+   "size": 0.47,
+   "crystal": 0.2,
+   "ice": true,
+   "chunks": true,
+   "voices": 9,
+   "scheduled": 9,
+   "dropped": 0,
+   "durationS": 0.79,
+   "peakDbFS": -19.92,
+   "rmsDbFS": -37.78
+  },
+  {
+   "id": "ice_hymar_slam",
+   "label": "Hymar glacier slam",
+   "size": 0.65,
+   "crystal": 0.35,
+   "ice": true,
+   "chunks": true,
+   "voices": 9,
+   "scheduled": 9,
+   "dropped": 0,
+   "durationS": 0.85,
+   "peakDbFS": -19.35,
+   "rmsDbFS": -36.87
+  },
+  {
+   "id": "ice_hymar_avalanche",
+   "label": "Hymar heart avalanche (largest)",
+   "size": 0.94,
+   "crystal": 0.4,
+   "ice": true,
+   "chunks": true,
+   "voices": 9,
+   "scheduled": 9,
+   "dropped": 0,
+   "durationS": 0.95,
+   "peakDbFS": -18.3,
+   "rmsDbFS": -35.47
+  }
+ ],
+ "scenes": [
+  {
+   "id": "amb_meadow_pond",
+   "label": "stage 1 meadow: walk 26 m to the pond in 14 s, then stand by it (wind, birds, the water rising)",
+   "seconds": 20,
+   "peakDbFS": -25.84,
+   "rmsDbFS": -43.53,
+   "rmsPerSecondDbFS": [
+    -56.4,
+    -50.39,
+    -49.04,
+    -49.14,
+    -49.06,
+    -52.81,
+    -54.95,
+    -55.42,
+    -54.34,
+    -50.13,
+    -49.38,
+    -46.66,
+    -44.27,
+    -41.93,
+    -39.87,
+    -39.63,
+    -39.49,
+    -39.27,
+    -39.15,
+    -39.36
+   ],
+   "sprinkles": {
+    "bird": 4
+   },
+   "rocks": 0,
+   "dust": 0,
+   "ducks": 0,
+   "bedSources": 5,
+   "laneStats": {
+    "calls": 4,
+    "scheduled": 4,
+    "dropped": 0,
+    "liveNodes": 13,
+    "made": 37,
+    "active": 1
+   }
+  },
+  {
+   "id": "amb_frost_spring",
+   "label": "stage 2 frost lake: across the ice lake to the hot spring (cold wind + whistle, ice creaks, bubbles near the spring)",
+   "seconds": 20,
+   "peakDbFS": -30.46,
+   "rmsDbFS": -47.58,
+   "rmsPerSecondDbFS": [
+    -55.67,
+    -49.85,
+    -48.27,
+    -47.9,
+    -48.82,
+    -50.25,
+    -52.57,
+    -54.38,
+    -55,
+    -53.69,
+    -52.63,
+    -49.89,
+    -47.1,
+    -44.88,
+    -44.27,
+    -44.74,
+    -44.67,
+    -44.82,
+    -45.11,
+    -45.32
+   ],
+   "sprinkles": {
+    "bubble": 10,
+    "creak": 1
+   },
+   "rocks": 0,
+   "dust": 0,
+   "ducks": 0,
+   "bedSources": 9,
+   "laneStats": {
+    "calls": 11,
+    "scheduled": 12,
+    "dropped": 0,
+    "liveNodes": 28,
+    "made": 71,
+    "active": 1
+   }
+  },
+  {
+   "id": "amb_windleaf_creek",
+   "label": "stage 3 windleaf forest: along the creek path (leaf wind, crystal chimes, the creek)",
+   "seconds": 20,
+   "peakDbFS": -22.96,
+   "rmsDbFS": -41.3,
+   "rmsPerSecondDbFS": [
+    -51.03,
+    -44.32,
+    -43.28,
+    -43.85,
+    -44.05,
+    -40.46,
+    -39.47,
+    -39.18,
+    -39.26,
+    -40.3,
+    -40.42,
+    -44.55,
+    -47.5,
+    -44.08,
+    -41.68,
+    -41.41,
+    -40.51,
+    -39.85,
+    -38.29,
+    -39.53
+   ],
+   "sprinkles": {
+    "leaf": 4,
+    "chime": 2,
+    "bird": 1
+   },
+   "rocks": 0,
+   "dust": 0,
+   "ducks": 0,
+   "bedSources": 5,
+   "laneStats": {
+    "calls": 7,
+    "scheduled": 12,
+    "dropped": 0,
+    "liveNodes": 13,
+    "made": 67,
+    "active": 2
+   }
+  },
+  {
+   "id": "amb_boss_meadow",
+   "label": "stage 1 boss arena: walk in, fight from 6 s (warnings every 3.2 s, skill 2 hits), phase 2 at 13 s",
+   "seconds": 20,
+   "peakDbFS": -14.08,
+   "rmsDbFS": -34.12,
+   "rmsPerSecondDbFS": [
+    -44.94,
+    -39.41,
+    -40.2,
+    -42.73,
+    -42.14,
+    -42.04,
+    -32.84,
+    -45.34,
+    -30.71,
+    -31.33,
+    -42.09,
+    -30.77,
+    -35.61,
+    -40.16,
+    -29.94,
+    -34.03,
+    -31.32,
+    -32.48,
+    -34,
+    -30.93
+   ],
+   "sprinkles": {
+    "bird": 2
+   },
+   "rocks": 10,
+   "dust": 0,
+   "ducks": 5,
+   "bedSources": 8,
+   "laneStats": {
+    "calls": 12,
+    "scheduled": 82,
+    "dropped": 0,
+    "liveNodes": 20,
+    "made": 234,
+    "active": 8
+   }
+  }
+ ],
+ "warnMix": {
+  "scene": "amb_boss_meadow",
+  "windows": [
+   {
+    "atS": 7,
+    "heavy": true,
+    "band": [
+     200,
+     400
+    ],
+    "warnOverRestBandDb": 2.79,
+    "worstFrameBandDb": -29.42,
+    "warnOverRestWholeDb": 0.3,
+    "restPeakInWindowDbFS": -29.19
+   },
+   {
+    "atS": 10.2,
+    "heavy": false,
+    "band": [
+     400,
+     700
+    ],
+    "warnOverRestBandDb": 17.82,
+    "worstFrameBandDb": -17.42,
+    "warnOverRestWholeDb": 10.56,
+    "restPeakInWindowDbFS": -40.57
+   },
+   {
+    "atS": 13.4,
+    "heavy": true,
+    "band": [
+     200,
+     400
+    ],
+    "warnOverRestBandDb": -0.12,
+    "worstFrameBandDb": -36.2,
+    "warnOverRestWholeDb": -3.82,
+    "restPeakInWindowDbFS": -32.45
+   },
+   {
+    "atS": 16.6,
+    "heavy": false,
+    "band": [
+     400,
+     700
+    ],
+    "warnOverRestBandDb": 9.71,
+    "worstFrameBandDb": -25.8,
+    "warnOverRestWholeDb": -5.91,
+    "restPeakInWindowDbFS": -25.61
+   }
+  ],
+  "mix": {
+   "peakDbFS": -14.08,
+   "rmsDbFS": -34.12
+  },
+  "warnOnly": {
+   "peakDbFS": -27.16,
+   "rmsDbFS": -54.42
+  },
+  "rest": {
+   "peakDbFS": -14.08,
+   "rmsDbFS": -34.16
+  },
+  "sumCheckPeakDbFS": -14.08
+ },
+ "pileUp": {
+  "ducked": {
+   "warnOverRestBandDb": -2.59,
+   "worstFrameBandDb": -11.99,
+   "restPeakDbFS": -14.38,
+   "mixPeakDbFS": -14.55
+  },
+  "notDucked": {
+   "warnOverRestBandDb": -6.85,
+   "worstFrameBandDb": -18.01,
+   "restPeakDbFS": -14.12,
+   "mixPeakDbFS": -13.41
+  }
+ },
+ "pageErrors": []
+}

@@ -75,16 +75,17 @@ export function rockPlan(im: Impact, seed = 1): LVoice[] {
   const rnd = mulberry32(seed * 7919 + 17), s = im.size, L = ROCK_LEVEL, out: LVoice[] = [];
   const extra = Math.min(4, Math.max(0, im.count - 1)), tail = 0.22 + 0.5 * s + 0.06 * extra;
   if (!im.chunks) { // a dust / snow kick
-    out.push(noise('impact', 0, 0.16 + 0.14 * s, im.ice ? 1500 : 760, L.dust * (0.6 + 0.6 * s), { f2: im.ice ? 650 : 360, fq: 0.6, atk: 0.012, pri: 2, ft: im.ice ? 'lowpass' : 'bandpass' }));
+    out.push(noise('impact', 0, 0.16 + 0.14 * s, im.ice ? 1500 : 950, L.dust * (0.6 + 0.6 * s), { f2: im.ice ? 850 : 620, fq: 0.8, atk: 0.012, pri: 2 })); // bandpass, kept above the heavy warn's 200-400 Hz
     const taps = tapRow(rnd, 2 + extra, 0.03, 0.05 + tail * 0.6, [0.012, 0.026], [0.09, 0.14], im.ice ? [3200, 5600] : [1800, 4200]);
     if (taps.length) out.push(noise('dissipation', 0, planLengthOf(taps), 2600, 1, { fq: 6, pri: 1, taps }));
     return out;
   }
-  const c = im.ice ? Math.max(0.5, im.crystal) : im.crystal, th = im.ice ? 0.75 : 1;
+  const c = im.ice ? Math.max(0.5, im.crystal) : im.crystal, th = im.ice ? 0.75 : 1, amp = 0.3 + 0.7 * s; // a small blow is ~10 dB under a boss slam
   out.push(osc('impact', 0, 0.16 + 0.24 * s, lerp(118, 70, s), lerp(L.thump[0], L.thump[1], s) * th, { f2: lerp(52, 38, s), atk: 0.003, pri: 4 }));
   out.push(noise('impact', 0, 0.045 + 0.05 * s, im.ice ? lerp(3600, 3000, s) : lerp(2700, 1900, s), lerp(L.crack[0], L.crack[1], s), { f2: im.ice ? 1700 : 1100, fq: 0.9, atk: 0.001, pri: 4 }));
-  if (im.ice) out.push(noise('sustain', 0.01, 0.2 + 0.35 * s, 2400, L.snow * (0.7 + 0.6 * s), { f2: 800, ft: 'lowpass', fq: 0.5, atk: 0.008, pri: 2 }));
-  else out.push(noise('sustain', 0.004, 0.2 + 0.4 * s, 900, lerp(L.crunch[0], L.crunch[1], s), { f2: 170, ft: 'lowpass', fq: 0.7, atk: 0.004, pri: 3 }));
+  // the body: bandpass noise that settles at 650 / 900 Hz, never down in the heavy warn's 200-400 Hz (the thump below 120 Hz carries the weight)
+  if (im.ice) out.push(noise('sustain', 0.01, 0.2 + 0.35 * s, 2200, L.snow * (0.7 + 0.6 * s), { f2: 900, fq: 0.6, atk: 0.008, pri: 2 }));
+  else out.push(noise('sustain', 0.004, 0.2 + 0.4 * s, 1150, lerp(L.crunch[0], L.crunch[1], s), { f2: 650, fq: 0.8, atk: 0.004, pri: 3 }));
   // the pebble rattle: one noise source, its filter jumps to each pebble's pitch
   const rat = tapRow(rnd, 3 + Math.round(5 * s) + extra * 2, 0.05, 0.05 + tail, [0.014, 0.034], [L.rattle[0], L.rattle[1]], im.ice ? [2800, 6200] : [1500, 4800]);
   if (rat.length) out.push(noise('dissipation', 0, planLengthOf(rat), 3000, 1, { fq: 7, pri: 2, taps: rat }));
@@ -95,6 +96,7 @@ export function rockPlan(im: Impact, seed = 1): LVoice[] {
     if (tk.length) out.push(osc('dissipation', 0, planLengthOf(tk), 4000, 1, { pri: 1, taps: tk }));
   }
   if (im.ice) out.push(osc('impact', 0.004, 0.1 + 0.08 * s, lerp(4400, 3800, rnd()), L.chirp * (0.7 + 0.6 * s), { f2: lerp(900, 650, rnd()), atk: 0.001, pri: 2 }));
+  for (const v of out) v.v *= amp;
   return out;
 }
 const planLengthOf = (taps: readonly Tap[]) => taps.reduce((m, t) => Math.max(m, t.t + t.d), 0) + 0.005;
@@ -162,25 +164,26 @@ export interface BedSpec {
 export type SprinkleKind = 'bird' | 'chime' | 'leaf' | 'creak' | 'bubble';
 export const BEDS: Readonly<Record<Theme, BedSpec>> = {
   meadow: {
-    wind: { lp: 620, sweep: 260, sweepHz: 0.07, gustHz: 0.11, gustDepth: 0.45, level: 0.05 },
-    water: { ft: 'bandpass', f: 1150, q: 0.9, wobble: 420, wobbleHz: 4.3, level: 0.11, falloff: 15 },
+    wind: { lp: 620, sweep: 260, sweepHz: 0.07, gustHz: 0.11, gustDepth: 0.45, level: 0.04 },
+    water: { ft: 'bandpass', f: 1150, q: 0.9, wobble: 420, wobbleHz: 4.3, level: 0.05, falloff: 15 },
     sprinkles: [{ kind: 'bird', gap: [2.2, 6.5], level: 1, calm: true }],
   },
   windleaf: {
-    wind: { lp: 1100, sweep: 520, sweepHz: 0.09, gustHz: 0.14, gustDepth: 0.6, level: 0.06 },
-    water: { ft: 'bandpass', f: 1250, q: 1.0, wobble: 450, wobbleHz: 4.9, level: 0.1, falloff: 14 },
-    sprinkles: [{ kind: 'leaf', gap: [2.6, 6.5], level: 1 }, { kind: 'chime', gap: [3.5, 9], level: 1, calm: true }, { kind: 'bird', gap: [6, 14], level: 0.7, calm: true }],
+    wind: { lp: 1100, sweep: 520, sweepHz: 0.09, gustHz: 0.14, gustDepth: 0.6, level: 0.035 },
+    water: { ft: 'bandpass', f: 1250, q: 1.0, wobble: 450, wobbleHz: 4.9, level: 0.05, falloff: 14 },
+    sprinkles: [{ kind: 'leaf', gap: [2.6, 6.5], level: 0.6 }, { kind: 'chime', gap: [3.5, 9], level: 1, calm: true }, { kind: 'bird', gap: [6, 14], level: 0.7, calm: true }],
   },
   frost: {
     wind: { lp: 480, sweep: 220, sweepHz: 0.05, gustHz: 0.09, gustDepth: 0.55, level: 0.065, whistle: { f: 1250, q: 9, sweep: 380, level: 0.035 } },
-    water: { ft: 'lowpass', f: 520, q: 0.8, wobble: 180, wobbleHz: 2.2, level: 0.1, falloff: 9 },
+    water: { ft: 'bandpass', f: 900, q: 0.7, wobble: 260, wobbleHz: 2.2, level: 0.06, falloff: 9 }, // the spring's simmer, above the heavy warn band
     sprinkles: [{ kind: 'creak', gap: [4, 11], level: 1 }, { kind: 'bubble', gap: [0.25, 0.9], level: 1 }],
   },
 };
-/** the boss-arena tension bed: two low saws a fifth apart through a lowpass, a slow throb (faster in phase 2), level by `tension` */
-export const TENSION = { hz: [55, 82.6], lp: 520, q: 1.1, throbHz: [0.75, 1.25], throbDepth: 0.35, level: 0.07 } as const;
+/** the boss-arena tension bed, kept out of the warn lane (200-700 Hz): two low saws a fifth apart under a 150 Hz lowpass (felt more than heard,
+ *  phones barely play it) + a high shimmer (the wind's noise through a 2.6 kHz band, the part a phone plays); both throb (faster in phase 2) */
+export const TENSION = { hz: [55, 82.6], lp: 150, q: 0.9, shimmerHz: 2600, shimmerQ: 3, shimmer: 0.5, throbHz: [0.75, 1.25], throbDepth: 0.35, level: 0.12 } as const;
 /** the warn sounds' lane (heavy 220-350 Hz, light 440-660 Hz): the ambience is always cut here, like orange / red are kept for warnings */
-export const WARN_CARVE = { hz: 400, q: 0.7, db: -7 } as const;
+export const WARN_CARVE = { hz: 400, q: 0.7, db: -10 } as const;
 
 export interface Listener { x: number; z: number }
 export interface StageGeo { water: { x: number; z: number; r: number }[]; spring: { x: number; z: number; r: number } | null; ice: { x: number; z: number; r: number }[]; arena: { x: number; z: number; r: number } | null }

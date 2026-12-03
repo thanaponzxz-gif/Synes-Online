@@ -7,7 +7,7 @@ import { levels, warnClarity, sumBuffers } from '../exp/sfxV2Analyze.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL } from '../../shared/data/ninjaStage2.ts';
 import { rockPlan, sizeOf, combine, bossHits, playerHits, pillarHits, type Impact, type RockHit } from './lanePlan.ts';
-import { laneBus, playPlan } from './laneEngine.ts';
+import { duckLane, laneBus, playPlan } from './laneEngine.ts';
 import { SoundLane } from './lane.ts';
 
 const SR = 44100;
@@ -135,23 +135,27 @@ export async function renderWarnMix() {
  *  hit, a medium rock) -> how the warn stands out, with the lane's duck and without it */
 export async function renderPileUp() {
   const T = 1.5;
-  const go = async (duck: boolean, withWarn: boolean, withRest: boolean) => {
+  /** parts: 'warn' = the legacy heavy warn, 'lane' = bed (phase-2 tension at the pond) + a boss slam + a medium rock, 'v2' = a v2 skill-2 hit */
+  const go = async (duck: boolean, parts: { warn?: boolean; lane?: boolean; v2?: boolean }) => {
     const ctx = new OfflineAudioContext(1, Math.ceil(3.5 * SR), SR), m = master(ctx), host = { ctx: ctx as unknown as AudioContext, master: m, muted: false };
     const legacy = new Sfx(); legacy.ctx = ctx as unknown as AudioContext; legacy.master = m;
-    if (withRest) {
+    if (parts.lane) {
       const bus = laneBus(ctx, m), lane = new SoundLane(host, { look: () => 'knight', camYaw: () => 0, offline: true });
       const w = { ...fakeWorld(SCENES[3]), bossStarted: true, phase: 2 }; w.player.x = -14; w.player.z = -27; lane.onRun(w as any); lane.afterStep(w as any, [{ t: 'boss-phase' } as any]); // the bed starts at 0 s and has 1.5 s to settle
-      if (duck) (await import('./laneEngine.ts')).duckLane(bus, 1250, T);
+      if (duck) duckLane(bus, 1250, T);
       playPlan(bus, 'fx', rockPlan(rockImpact('rock_boss_slam'), 3), T); playPlan(bus, 'fx', rockPlan(rockImpact('rock_stone_m'), 4), T + 0.05);
-      const v2 = new SfxV2(host, null); void ctx.suspend(T).then(() => { if (duck) v2.duck(1250); v2.skillHit(2); return ctx.resume(); });
     }
-    if (withWarn) void ctx.suspend(T + 128 / SR).then(() => { legacy.warn(true); return ctx.resume(); });
+    if (parts.v2) { const v2 = new SfxV2(host, null); void ctx.suspend(T).then(() => { if (duck) v2.duck(1250); v2.skillHit(2); return ctx.resume(); }); }
+    if (parts.warn) void ctx.suspend(T + 128 / SR).then(() => { legacy.warn(true); return ctx.resume(); });
     return (await ctx.startRendering()).getChannelData(0).slice();
   };
   const a = Math.round(T * SR), b = a + Math.round(0.35 * SR), res: any = {};
   for (const duck of [true, false]) {
-    const W = await go(duck, true, false), R = await go(duck, false, true), c = warnClarity(W, R, SR, 200, 400, a, b);
-    res[duck ? 'ducked' : 'notDucked'] = { warnOverRestBandDb: db(c.ratioDb), worstFrameBandDb: db(c.worstFrameDb), restPeakDbFS: db(levels(R).peakDb), mixPeakDbFS: db(levels(sumBuffers(W, R)).peakDb), wavMix: wav64([sumBuffers(W, R)]) };
+    const W = await go(duck, { warn: true }), R = await go(duck, { lane: true, v2: true }), La = await go(duck, { lane: true }), V = await go(duck, { v2: true });
+    const c = (x: Float32Array) => warnClarity(W, x, SR, 200, 400, a, b);
+    const all = c(R), lc = c(La), vc = c(V);
+    res[duck ? 'ducked' : 'notDucked'] = { warnOverRestBandDb: db(all.ratioDb), worstFrameBandDb: db(all.worstFrameDb), warnOverLaneOnlyBandDb: db(lc.ratioDb), warnOverV2OnlyBandDb: db(vc.ratioDb),
+      restPeakDbFS: db(levels(R).peakDb), laneOnlyPeakDbFS: db(levels(La).peakDb), mixPeakDbFS: db(levels(sumBuffers(W, R)).peakDb), wavMix: wav64([sumBuffers(W, R)]) };
   }
   return res;
 }

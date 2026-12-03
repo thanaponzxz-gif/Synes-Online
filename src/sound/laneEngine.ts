@@ -10,10 +10,12 @@ import { BEDS, FLOOR, TENSION, WARN_CARVE, lvCount, type BedSpec, type BedTarget
 export const LANE_CAP = 16;
 /** sources the bed keeps running: wind noise + its 2 LFOs (+1 for the cold whistle), water noise + its wobble, tension 2 saws + throb */
 export const BED_SOURCES = 9;
-/** lane level into the game's master (tuned on the offline renders: the biggest boss impact stays under the legacy warn's peak) */
+/** lane level into the game's master, and each side's level into the limiter (tuned on the offline renders, docs/qa/sound-lane:
+ *  the biggest boss impact peaks just under the legacy warn, a player skill's rock layer ~6 dB under the v2 skill sound) */
 export const LANE_TRIM = 0.5;
-/** under a telegraph: ambience x0.3 (-10.5 dB), rock x0.5 (-6 dB); 20 ms down, held for the whole warning, ~150 ms back */
-export const DUCK = { amb: 0.3, fx: 0.5, down: 0.02, up: 0.15 } as const;
+export const FX_TRIM = 0.15, AMB_TRIM = 1.8;
+/** under a telegraph: ambience x0.3 (-10.5 dB), rock x0.35 (-9 dB); 20 ms down, held for the whole warning, ~150 ms back */
+export const DUCK = { amb: 0.3, fx: 0.35, down: 0.02, up: 0.15 } as const;
 
 export interface LaneStats { calls: number; scheduled: number; dropped: number; liveNodes: number; made: number }
 export interface LaneBus {
@@ -36,9 +38,11 @@ export function laneBus(ctx: BaseAudioContext, dest: AudioNode, cap = LANE_CAP):
   const fx = ctx.createGain(), amb = ctx.createGain(), fxDuck = ctx.createGain(), ambDuck = ctx.createGain(), carve = ctx.createBiquadFilter();
   const comp = ctx.createDynamicsCompressor(), clip = ctx.createWaveShaper(), out = ctx.createGain();
   carve.type = 'peaking'; carve.frequency.value = WARN_CARVE.hz; carve.Q.value = WARN_CARVE.q; carve.gain.value = WARN_CARVE.db;
-  comp.threshold.value = -12; comp.knee.value = 4; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.15;
-  const curve = new Float32Array(2049); for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 1024 - 1) * 1.2) / Math.tanh(1.2); // |y| <= 1, ~linear under 0.3
-  clip.curve = curve; out.gain.value = LANE_TRIM;
+  // a safety limiter only: one sound alone stays under the threshold (no pumping); a pile-up is held down. (The compressor's fixed
+  // makeup gain, +3.4 dB here, is part of the calibration.) Then a clip that is exactly linear up to 0.5 and bends toward 1.
+  comp.threshold.value = -6; comp.knee.value = 3; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.15;
+  const curve = new Float32Array(2049); for (let i = 0; i < curve.length; i++) { const x = i / 1024 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a <= 0.5 ? a : 0.5 + 0.5 * Math.tanh((a - 0.5) / 0.5)); }
+  clip.curve = curve; out.gain.value = LANE_TRIM; fx.gain.value = FX_TRIM; amb.gain.value = AMB_TRIM;
   fx.connect(fxDuck); amb.connect(carve); carve.connect(ambDuck); fxDuck.connect(comp); ambDuck.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
   const bus: LaneBus = { ctx, fx, amb, fxDuck, ambDuck, carve, comp, clip, out, noise: noiseBuffer(ctx), active: [], cap, duckUntil: 0, stats: { calls: 0, scheduled: 0, dropped: 0, liveNodes: 0, made: 0 } };
   buses.set(ctx, bus); return bus;
@@ -124,7 +128,7 @@ export class Bed {
   readonly theme: Theme; readonly spec: BedSpec; running = false;
   private nodes: AudioNode[] = []; private sources: AudioScheduledSourceNode[] = [];
   private windAmp!: GainNode; private windLevel!: GainNode; private whistle: GainNode | null = null; private waterLevel!: GainNode;
-  private tension: { level: GainNode; throb: OscillatorNode } | null = null;
+  private tension: { level: GainNode; throb: OscillatorNode } | null = null; private windSrc: AudioBufferSourceNode | null = null;
   private bus: LaneBus;
   constructor(bus: LaneBus, theme: Theme) { this.bus = bus; this.theme = theme; this.spec = BEDS[theme]; }
   get sourceCount() { return this.sources.length; }
@@ -149,7 +153,7 @@ export class Bed {
       wsrc.connect(bp); bp.connect(this.whistle); this.whistle.connect(this.windAmp);
       this.lfo(t, W.sweepHz * 1.7, W.whistle.sweep, bp.frequency);
     }
-    wsrc.start(t, 0.3); this.sources.push(wsrc);
+    wsrc.start(t, 0.3); this.sources.push(wsrc); this.windSrc = wsrc;
     // water (creek babble / hot spring simmer): its own read point in the noise so it never moves with the wind
     const rsrc = this.keep(c.createBufferSource()); rsrc.buffer = this.bus.noise; rsrc.loop = true;
     const rf = this.keep(c.createBiquadFilter()); rf.type = R.ft; rf.frequency.value = R.f; rf.Q.value = R.q;
@@ -164,7 +168,11 @@ export class Bed {
     const c = this.bus.ctx, T = TENSION, lp = this.keep(c.createBiquadFilter()), throbG = this.keep(c.createGain()), level = this.keep(c.createGain());
     lp.type = 'lowpass'; lp.frequency.value = T.lp; lp.Q.value = T.q; throbG.gain.value = 1 - T.throbDepth; level.gain.value = FLOOR;
     T.hz.forEach((hz, i) => { const o = this.keep(c.createOscillator()); o.type = 'sawtooth'; o.frequency.value = hz; o.detune.value = i ? 4 : -3; o.connect(lp); o.start(t); this.sources.push(o); });
-    lp.connect(throbG); throbG.connect(level); level.connect(this.bus.amb);
+    lp.connect(throbG);
+    if (this.windSrc) { // the shimmer rides the wind's noise: no extra source
+      const bp = this.keep(c.createBiquadFilter()), sg = this.keep(c.createGain()); bp.type = 'bandpass'; bp.frequency.value = T.shimmerHz; bp.Q.value = T.shimmerQ; sg.gain.value = T.shimmer;
+      this.windSrc.connect(bp); bp.connect(sg); sg.connect(throbG);
+    } throbG.connect(level); level.connect(this.bus.amb);
     const throb = this.lfo(t, T.throbHz[0], T.throbDepth, throbG.gain);
     this.tension = { level, throb };
   }
@@ -181,7 +189,7 @@ export class Bed {
   stop(t = this.bus.ctx.currentTime, fade = 0.4) {
     if (!this.running) return; this.running = false;
     for (const g of [this.windLevel, this.waterLevel, this.tension?.level]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(FLOOR, t, fade / 4); }
-    const nodes = this.nodes, srcs = this.sources, S = this.bus.stats; this.nodes = []; this.sources = []; this.tension = null; this.whistle = null;
+    const nodes = this.nodes, srcs = this.sources, S = this.bus.stats; this.nodes = []; this.sources = []; this.tension = null; this.whistle = null; this.windSrc = null;
     let left = srcs.length;
     const gone = () => { if (--left > 0) return; for (const n of nodes) n.disconnect(); S.liveNodes -= nodes.length; };
     if (!left) { left = 1; gone(); return; }
