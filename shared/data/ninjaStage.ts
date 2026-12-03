@@ -1,5 +1,5 @@
 // Ruleset `ninja-roam-1` (DES-007 rev 4 §3.1): its own copy of the `roam-1` level and the enemy numbers, taken at the implementation
-// base fc1ada5 (tests/fixtures/ruleset-golden.json "implementationBase"). Later edits to roam.ts or ENEMIES never reach this ruleset;
+// base fc1ada5 (tests/fixtures/ruleset-golden.json "implementationBase"). Later edits to roam.ts or ENEMIES never reach this ruleset; (Since 2026-12-03 the stage has 18 extra trail-side trees, by owner decision.)
 // tests/ninja.test.ts checks both fingerprints against the ones recorded at that base. Change the ninja stage here only, with team A.
 import type { LevelDef } from './level.ts';
 import type { EnemyTable } from './tuning.ts';
@@ -46,6 +46,25 @@ export const NINJA_LEVEL: LevelDef = {
     {"kind":"tree","x":-17,"z":-45,"r":0.6,"model":"tree_pine","s":1.2,"rot":1.4},
     {"kind":"tree","x":-9,"z":-47,"r":0.5,"model":"tree_round","s":1,"rot":5.9},
     {"kind":"tree","x":6,"z":-50,"r":0.55,"model":"tree_round_b","s":1.1,"rot":2.9},
+    // trail-side woods (owner 2026-12-03: narrow forest lane, camp -> clearing). Trunks >= 4.5 m off the old trail line; pond branch left open.
+    {"kind":"tree","x":-5.2,"z":-6.8,"r":0.5,"model":"tree_round","s":1,"rot":1.3},
+    {"kind":"tree","x":-4.9,"z":-9.8,"r":0.55,"model":"tree_round_b","s":1.1,"rot":4},
+    {"kind":"tree","x":-4.6,"z":-13,"r":0.45,"model":"tree_pine","s":0.9,"rot":0.6},
+    {"kind":"tree","x":-4.2,"z":-16.2,"r":0.55,"model":"tree_round","s":1.1,"rot":2.7},
+    {"kind":"tree","x":-3.6,"z":-21.3,"r":0.45,"model":"tree_round_b","s":0.9,"rot":5.1},
+    {"kind":"tree","x":-2.6,"z":-28.5,"r":0.5,"model":"tree_round","s":1,"rot":3.3},
+    {"kind":"tree","x":5.6,"z":-6.5,"r":0.5,"model":"tree_round_b","s":1,"rot":0.9},
+    {"kind":"tree","x":5.9,"z":-9.9,"r":0.55,"model":"tree_round","s":1.1,"rot":4.8},
+    {"kind":"tree","x":6.4,"z":-12.4,"r":0.45,"model":"tree_pine","s":0.9,"rot":2.2},
+    {"kind":"tree","x":7.3,"z":-18.2,"r":0.5,"model":"tree_round","s":1,"rot":1.6},
+    {"kind":"tree","x":7.6,"z":-21.5,"r":0.5,"model":"tree_pine","s":1,"rot":3.9},
+    {"kind":"tree","x":7.7,"z":-23.9,"r":0.5,"model":"tree_round_b","s":1,"rot":0.3},
+    {"kind":"tree","x":8.4,"z":-27.6,"r":0.45,"model":"tree_round","s":0.9,"rot":5.5},
+    {"kind":"tree","x":-8.5,"z":-8.5,"r":0.55,"model":"tree_pine","s":1.1,"rot":2},
+    {"kind":"tree","x":-8.2,"z":-22.5,"r":0.5,"model":"tree_round","s":1,"rot":4.2},
+    {"kind":"tree","x":9.8,"z":-11,"r":0.5,"model":"tree_round_b","s":1,"rot":3.1},
+    {"kind":"tree","x":10.5,"z":-23.5,"r":0.55,"model":"tree_round","s":1.1,"rot":1.1},
+    {"kind":"tree","x":11.5,"z":-27,"r":0.5,"model":"tree_pine","s":1,"rot":5},
     {"kind":"water","x":-15,"z":-30,"r":3.4},
     {"kind":"water","x":-11,"z":-32,"r":2.2},
     {"kind":"rock","x":-18.6,"z":-28,"r":0.94,"model":"rock_a","s":1.1,"rot":0.9},
