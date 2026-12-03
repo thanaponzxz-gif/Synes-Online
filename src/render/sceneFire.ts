@@ -12,10 +12,12 @@ export const FIRE_HEX = { gold: 0xf2dd54, cream: 0xfff4d6, lumen: 0x62ddcf } as 
 /** DES-028 §3 numbers */
 export const FIRE = {
   camp: { w: [0.65, 0.5, 0.4] as const, h: [1.4, 1.1, 0.85] as const, y: 0.15, glow: 3, glowA: 0.22 },
-  lantern: { w: 0.16, h: 0.32, glow: 0.8, glowA: 0.14 },
+  lantern: { w: 0.16, h: 0.32, glow: 0.8, glowA: 0.14, front: 0.2 },
   glowY: 0.035,
   spark: { every: 6, life: 24, rise: 1.5, sway: 0.18, w: 0.035, h: 0.1, a: 0.7 },
-  light: { intensity: 8, distance: 4, decay: 2, y: 0.8 },
+  light: { intensity: 8, distance: 4, decay: 2, y: 1.6 }, // y: team B's choice (DES-028 gives none): at the flame top, so the logs below are not blown out
+  /** per-plane alpha (team B's choice, DES-028 gives none): kept under 1 so gold + cream do not clip to white on the bright sand */
+  planeA: [0.75, 0.6, 0.7] as const,
 };
 
 /** the flame shape (128x256, white, alpha along y 0 / .85 / 0 at 0 / .45 / 1): a drop with a sharp tip through
@@ -97,6 +99,7 @@ export class SceneFire {
   update(s: number, cam: Camera, px: number, pz: number) {
     const F = FIRE, C = this.C, e = cam.matrixWorld.elements;
     const hr = Math.hypot(e[0], e[2]) || 1, rx = e[0] / hr, rz = e[2] / hr; // horizontal camera right (billboards turn about Y)
+    const hb = Math.hypot(e[8], e[10]) || 1, bx = e[8] / hb, bz = e[10] / hb; // horizontal direction toward the camera
     this.flames.begin(); this.glows.begin();
     const flick = 1 + 0.12 * Math.sin(7 * s);
     const ground = (x: number, z: number, d: number, a: number) => {
@@ -116,7 +119,7 @@ export class SceneFire {
       ground(f.x, f.z, F.camp.glow, F.camp.glowA);
       for (let i = 0; i < 3; i++) { // three crossed planes: gold with a lumen foot, gold, then the cream core
         const a = (i * Math.PI) / 3, top = i === 2 ? C.cream : C.gold, bottom = i === 0 ? C.lumen : i === 2 ? C.cream : C.gold;
-        flame(f.x, f.z, Math.cos(a), Math.sin(a), F.camp.w[i], F.camp.y, F.camp.h[i], f.id + i, top, bottom, 1);
+        flame(f.x, f.z, Math.cos(a), Math.sin(a), F.camp.w[i], F.camp.y, F.camp.h[i], f.id + i, top, bottom, F.planeA[i]);
       }
       const T = s * 30, last = Math.floor(T / F.spark.every); // sparks: one born every 6 ticks, 24 ticks of life (at most 4 alive)
       for (let n = last; n > last - F.spark.life / F.spark.every; n--) {
@@ -133,7 +136,8 @@ export class SceneFire {
     }
     for (const l of this.lanterns) {
       ground(l.x, l.z, F.lantern.glow, F.lantern.glowA);
-      flame(l.x, l.z, rx, rz, F.lantern.w, l.y - F.lantern.h / 2, F.lantern.h, l.id, C.cream, C.gold, 1);
+      // the lamp is a closed box: the billboard sits on its camera-side face so the box does not hide it (team B placement)
+      flame(l.x + bx * F.lantern.front, l.z + bz * F.lantern.front, rx, rz, F.lantern.w, l.y - F.lantern.h / 2, F.lantern.h, l.id, C.cream, C.gold, 1);
     }
     if (this.light && near) { this.light.position.set(near.x, F.light.y, near.z); this.light.intensity = F.light.intensity * flick; }
     this.flames.end(); this.glows.end();
