@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 
 const STEM = 'char_hero001_ninja_preview_v01';
-const BOSS_STEM = 'mon_boss_crab_v03';
+const BOSS_STEM = 'mon_boss_crab_v04'; // owner APPROVED v04 (legs out of step) 2026-12-04; SYNES_BOSS_STEM=mon_boss_crab_v03 builds the old walk
 const HERO002_STEM = 'char_hero002_vroid_t0_v01';
 import { inboxAllowed } from '../../src/seyrin/gate.ts';
 import { inspectBossFiles } from '../../src/boss/inspectBoss.ts';
