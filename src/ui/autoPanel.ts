@@ -5,7 +5,7 @@ import { ENEMIES, SKILLS } from '../../shared/data/tuning.ts';
 
 export class AutoBar {
   private last = '';
-  private bar: HTMLElement; private toggle: HTMLElement;
+  private bar: HTMLElement; private toggle: HTMLElement; private holdEl: HTMLElement | null = null;
   constructor(bar: HTMLElement, toggle: HTMLElement) { this.bar = bar; this.toggle = toggle; }
   /** `allowed` false = boss area: the controls are hidden (Auto cannot run there). */
   update(enabled: boolean, allowed: boolean, hold = '') {
@@ -16,8 +16,11 @@ export class AutoBar {
     this.toggle.classList.toggle('on', enabled);
     this.toggle.setAttribute('aria-pressed', String(enabled));
     this.toggle.setAttribute('aria-label', `ตีอัตโนมัติ (${enabled ? 'เปิดอยู่' : 'ปิดอยู่'})`);
-    (this.toggle.querySelector('.au-state') as HTMLElement).textContent = enabled && hold ? hold : enabled ? 'เปิด' : 'ปิด';
-    this.toggle.classList.toggle('hold', enabled && !!hold);
+    (this.toggle.querySelector('.au-state') as HTMLElement).textContent = enabled ? 'เปิด' : 'ปิด';
+    // DES-025 §8: why Auto is not walking, shown above the bar only while Auto is on
+    const msg = enabled && allowed ? hold : '';
+    if (msg && !this.holdEl) { this.holdEl = document.createElement('div'); this.holdEl.id = 'auto-hold'; this.holdEl.setAttribute('role', 'status'); this.bar.appendChild(this.holdEl); }
+    if (this.holdEl) { this.holdEl.textContent = msg; this.holdEl.classList.toggle('hidden', !msg); }
   }
 }
 

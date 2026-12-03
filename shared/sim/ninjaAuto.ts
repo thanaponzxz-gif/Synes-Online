@@ -1,7 +1,8 @@
 // Auto for `ninja-roam-1`, rebuilt for DES-025 §4 (owner 2026-12-03: "เปลี่ยนระบบออโต้เป็นใหม่ทั้งหมด", Auto may use skills 1-2 only).
 // The base class (auto.ts) still owns the settings, the zones, manual-input-wins, death / respawn and switching off in the boss
 // area. Everything decided per tick is here:
-//  - stop and send nothing while a telegraph covers the player's body or her next step (the player dodges by hand);
+//  - telegraphs (DES-025 §8 rev 2) stop the walking only: no step while one covers the body ('inside') and no step into one
+//    ('path'); targets, facing, the combo and skills 1-2 go on as usual. Auto never walks out of a ring and never dodges;
 //  - targets: alive, kind filter, inside the area, with a route to a standing point; nearest centre first, then the lowest id;
 //  - walking: breadth-first search on a 0.5 m world grid (+X,+Z,-X,-Z, no diagonals) around trees, rocks, gates and zone edges;
 //    no route = the target rests for `banTicks`. Team B addition (not in DES-025, for team A to review): while following the route
@@ -21,8 +22,9 @@ const KEY = (i: number, j: number) => (i + 1024) * 4096 + (j + 1024);
 interface Search { order: Map<number, number>; prev: Map<number, number>; }
 
 export class NinjaAuto extends AutoState {
-  /** why Auto is sending nothing although it is on ('' = it is working); the HUD shows it */
-  hold: '' | 'telegraph' = '';
+  /** why Auto is not walking although it is on ('' = nothing holds it): a telegraph covers the body / the next step; the HUD shows it */
+  hold: '' | 'inside' | 'path' = '';
+  override resolve(w: World, inp: TickInput): TickInput { this.hold = ''; return super.resolve(w, inp); } // cleared whenever Auto is off, paused by hand or down
   /** route as x,z pairs, and the waypoint Auto is heading for */
   private path: number[] = [];
   private pathI = 0;
@@ -168,15 +170,15 @@ export class NinjaAuto extends AutoState {
     if (k === this.pathI && !this.segFree(w, p.x, p.z, P[k * 2], P[k * 2 + 1])) return null;
     this.pathI = k;
     const [dx, dz] = norm(P[k * 2] - p.x, P[k * 2 + 1] - p.z), sp = N.speed * TICK;
-    if (this.covered(w, p.x + dx * sp, p.z + dz * sp)) { this.hold = 'telegraph'; return this.idle(); } // never walks into a telegraph, never around it
+    if (this.hold) return this.idle(); // inside a ring: no walking, and no walking out
+    if (this.covered(w, p.x + dx * sp, p.z + dz * sp) || this.covered(w, p.x + dx * sp / 2, p.z + dz * sp / 2)) { this.hold = 'path'; return this.idle(); } // never walks into a telegraph, never around it
     this.lastB = 0;
     return quantize(dx, dz, 0);
   }
 
   protected override think(w: World): TickInput {
     const nw = w as NinjaWorld, p = w.player, sk = this.s.skills;
-    this.hold = '';
-    if (this.covered(w, p.x, p.z)) { this.hold = 'telegraph'; return this.idle(); } // the player takes over; a running action is not cancelled
+    this.hold = this.covered(w, p.x, p.z) ? 'inside' : '';
     if (nw.ns.action) return this.idle(); // no new command and no buffered press while an action runs
 
     let e: Actor | null = this.target ? (w.actors.find((a) => a.id === this.target) ?? null) : null;

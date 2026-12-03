@@ -75,6 +75,7 @@ let autoSet: AutoSettings = defaultAuto();
 const sendAuto = (next: AutoSettings) => { autoSet = autoManual3 ? { ...next, skills: [next.skills[0], next.skills[1], false] } : next; input.queueAuto(packAuto(autoSet)); };
 /** DES-025: with the ninja rules Auto uses slots 1-2 only (both on by default); slot 3 is pressed by hand */
 let autoManual3 = false;
+const HOLD_TH: Record<string, string> = { inside: 'ออโต้หยุดเดิน: ตัวอยู่ในวงเตือน', path: 'ออโต้หยุดเดิน: ทางผ่านวงเตือน' }; // DES-025 §8
 const autoBar = new AutoBar($('#auto-bar'), $('#btn-auto'));
 const nearKinds = () => { let m = 0; if (world) for (const e of world.actors) { const i = (AUTO_KINDS as readonly string[]).indexOf(e.kind); if (i >= 0 && e.alive && dist(e.x, e.z, world.player.x, world.player.z) < 30) m |= 1 << i; } return m; };
 const autoPanel = new AutoPanel($('#auto-panel'), () => autoSet, sendAuto, nearKinds);
@@ -290,7 +291,7 @@ function frame(now: number) {
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
   renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
-  autoBar.update(autoSet.enabled, autoAllowedHere(world), (world.auto as { hold?: string }).hold === 'telegraph' ? 'วงเตือน—ควบคุมเอง' : '');
+  autoBar.update(autoSet.enabled, autoAllowedHere(world), HOLD_TH[(world.auto as { hold?: string }).hold ?? ''] ?? '');
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),

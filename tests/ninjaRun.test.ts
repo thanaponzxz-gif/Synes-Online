@@ -124,15 +124,27 @@ describe('Auto rebuilt (DES-025)', () => {
     expect(kinds.length).toBeGreaterThan(3);
     expect([off.player.x, off.player.z]).toEqual([-3, -10]);
   });
-  it('sends nothing while a warning ring covers the player, and stops before stepping into one', () => {
+  it('a warning ring stops the walking only (DES-025 §8): Auto fights on inside one, never walks out, and stops before stepping into one', () => {
     const under = field(); dummy(under, 'puffcap', 0, -2); tele(under, -3, -10, 2);
-    expect(starts(run(under, 40))).toEqual([]);
-    expect(inner(under).hold).toBe('telegraph');
+    const kinds = starts(run(under, 210));
+    expect(kinds[0]).toBe('spin_slash');
+    expect(kinds).toContain('attack');
+    for (const k of ['dodge', 'potion', 'lumen_loom', 'chime_storm']) expect(kinds).not.toContain(k);
+    expect(inner(under).hold).toBe('inside');
+    expect([under.player.x, under.player.z]).toEqual([-3, -10]);
+    const far = field(); dummy(far, 'puffcap', 0, -6); tele(far, -3, -10, 2); // target out of reach: it stays in the ring and does nothing
+    expect(starts(run(far, 60))).toEqual([]);
+    expect([far.player.x, far.player.z]).toEqual([-3, -10]);
+    const mid = field(), t = dummy(mid, 'puffcap', 0, -2); // a ring that starts during the spin does not cancel its pulses
+    const ev = [...run(mid, 4), ...(tele(mid, -3, -10, 2), run(mid, 20, quantize(0, 0, 0)))];
+    expect(ev.filter((e) => e.t === 'hit' && e.byPlayer && e.target === t.id && e.sourceActionKind === 'spin_slash').length).toBe(2);
     const ahead = field(); dummy(ahead, 'puffcap', 0, -9); tele(ahead, -3, -14.5, 1.5);
     let inside = false, held = false;
-    run(ahead, 200, on(), () => { inside ||= ahead.insideTele(ahead.tele[0], ahead.player.x, ahead.player.z, ahead.player.r); held ||= inner(ahead).hold === 'telegraph'; });
+    run(ahead, 200, on(), () => { inside ||= ahead.insideTele(ahead.tele[0], ahead.player.x, ahead.player.z, ahead.player.r); held ||= inner(ahead).hold === 'path'; });
     expect([inside, held]).toEqual([false, true]);
     expect(ahead.player.z).toBeLessThan(-10.5); // it did walk up to the ring
+    const z = ahead.player.z; ahead.tele = []; run(ahead, 10, quantize(0, 0, 0));
+    expect(ahead.player.z).toBeLessThan(z - 1); // the ring is gone: it walks on at once
   });
   it('the player presses and wins: slot 3 by hand works while Auto is on', () => {
     const w = field(); dummy(w, 'puffcap', 0, -8);
