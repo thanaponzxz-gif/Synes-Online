@@ -20,8 +20,8 @@ import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { Facing } from './vfxskill.ts';
 import { flattenProp, kitHas } from './models.ts';
 import {
-  RockBurstCore, ROCK_BURST, themeFor, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts,
-  type BurstSpec, type RockSink, type SpriteKind, type ThemeId, type TeleFact,
+  RockBurstCore, ROCK_BURST, themeFor, materialOf, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts,
+  type BurstSpec, type RockBurstEvent, type RockSink, type SpriteKind, type ThemeId, type TeleFact,
 } from './rockBurst.ts';
 
 const BASE = import.meta.env.BASE_URL;
@@ -97,6 +97,11 @@ class SpriteBatch {
   dispose() { this.geo.dispose(); (this.mesh.material as MeshBasicMaterial).dispose(); this.mesh.removeFromParent(); }
 }
 
+/** One call per burst, at the moment it starts (the sim tick it was seen on), for a sound or any other follower: the audio lane
+ *  hooks its rock-impact sound here at merge time (`onRockBurst((e) => sfx.rock(e.material, e.r, e.x, e.z))`). Returns an unsubscribe. */
+const followers = new Set<(e: RockBurstEvent) => void>();
+export function onRockBurst(fn: (e: RockBurstEvent) => void): () => void { followers.add(fn); return () => { followers.delete(fn); }; }
+
 /** ruleset = the stage being played (its theme: meadow stone, frost ice, windleaf moss, graybox sandstone); theme overrides it */
 export interface RockBurstOptions { ruleset: string; theme?: ThemeId }
 
@@ -142,17 +147,23 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   let rt = 0;
   const look = (): string | null => inner?.look?.() ?? null;
   const teles = new Map<number, { left: number; fact: TeleFact }>();
-  const fire = (list: BurstSpec[], tick: number) => { for (const b of list) core.burst(b, tick); };
+  const themeId = o.theme ?? themeFor(o.ruleset);
+  const fire = (list: BurstSpec[], tick: number, source: string) => {
+    for (const b of list) {
+      core.burst(b, tick);
+      if (followers.size) { const ev: RockBurstEvent = { tick, x: b.x, z: b.z, r: b.r, material: materialOf(themeId, b), heavy: b.chunks !== false, source }; for (const f of followers) f(ev); }
+    }
+  };
   function observe(w: World, events: readonly SimEvent[]) {
     const now = w.tick - 1, boss = w.boss;
     for (const e of events) {
-      if (e.t === 'attack-pulse') fire(playerBursts(look(), e, true), now);
-      else if (e.t === 'field-spawn') fire(fieldBursts(look(), e.x, e.z), now);
+      if (e.t === 'attack-pulse') fire(playerBursts(look(), e, true), now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
+      else if (e.t === 'field-spawn') fire(fieldBursts(look(), e.x, e.z), now, `field:${look() ?? 'knight'}`);
       else if (e.t === 'pillar-break') {
         const p = w.pillars[e.i]; if (!p) continue;
         const dl = Math.hypot(boss.dx, boss.dz), dir: [number, number] | null = dl > 1e-6 ? [boss.dx / dl, boss.dz / dl] : null;
-        fire(pillarBursts(p.x, p.z, dir), now);
-      } else if (e.t === 'stun' && e.id === boss.id && !e.long) fire(wallBursts(boss.x, boss.z, boss.fx, boss.fz, boss.r), now);
+        fire(pillarBursts(p.x, p.z, dir), now, 'pillar');
+      } else if (e.t === 'stun' && e.id === boss.id && !e.long) fire(wallBursts(boss.x, boss.z, boss.fx, boss.fz, boss.r), now, 'wall');
       else if (e.t === 'respawn') { core.clear(); teles.clear(); }
     }
     // boss warnings: an impact only when it was there before this step, is gone after it, and its timer ran out on this step
@@ -165,7 +176,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
     for (const [id, tr] of teles) {
       if (seen.has(id)) continue;
       teles.delete(id);
-      if (tr.left - TICK <= 1e-9 && boss.alive) fire(bossBursts(tr.fact, boss.r, now), now);
+      if (tr.left - TICK <= 1e-9 && boss.alive) fire(bossBursts(tr.fact, boss.r, now), now, `boss:${tr.fact.atk}`);
     }
   }
 
@@ -185,6 +196,8 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   (window as unknown as Record<string, unknown>).__rockBurst = {
     last: () => ({ ...core.last, tier: core.tier }),
     total: () => core.total,
+    /** QA: the same follower hook the sound uses */
+    onBurst: onRockBurst,
     pools: () => ({ rock: [core.pools.rock.live, core.pools.rock.cap], bit: [core.pools.bit.live, core.pools.bit.cap], sprite: [core.pools.sprite.live, core.pools.sprite.cap], lent: core.pools.bit.lent + core.pools.rock.lent + core.pools.sprite.lent }),
     /** QA only: a burst at (x, z) of radius r on the current tick (frame strips of a chosen look) */
     test: (spec: BurstSpec) => core.burst(spec, Math.floor(rt) + 1),

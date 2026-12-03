@@ -11,6 +11,22 @@
 - ไฟล์: `src/render/rockBurst.ts` (ตัวคำนวณ pure + ตารางว่าอะไรทำให้แตก), `src/render/rockBurstFx.ts` (three.js), จุดต่อ 1 บรรทัดใน `src/main.ts` หลังเอฟเฟกต์บอส · ปิดได้ `?rock=0`
 - เทสต์ `tests/rockBurst.test.ts` 17 ข้อ (pool ไม่รั่ว, จำนวนต่อระดับ, สีไม่โดนส้ม/แดงเตือน, ภาพเดิมเมื่อข้อมูลเดิม, สกิล/ท่าบอสไหนทำให้แตก)
 
+## จุดที่หินแตกเริ่ม (สำหรับสายเสียงหินแตก และ PM ตอน merge)
+- **ไม่มีตัวจับเวลาของตัวเอง** ทุกครั้งเริ่มจากข้อมูลที่ sim ส่งมาแล้ว อ่านใน `afterStep` ของสาย hero (ที่เดียวกับ `hitFeel.ts` / `hymarFx.ts`, ห่อหลังเอฟเฟกต์บอสใน `src/main.ts`) ไม่ได้แก้ `handleEvents`
+- **จุดเกาะสำหรับเสียง:** `onRockBurst(fn)` ใน `src/render/rockBurstFx.ts` (โมดูลของสายนี้) เรียก `fn` ครั้งเดียวต่อหนึ่งการแตก ตอนเริ่ม ด้วย `{ tick, x, z, r, material: 'stone' | 'crystal' | 'ice', heavy, source }` · `heavy = false` คือฝุ่น/กรวดเล็ก ไม่มีก้อนใหญ่ · คืนฟังก์ชันยกเลิก · ตัวอย่างตอน merge: `onRockBurst((e) => sfx.rock(e.material, e.r, e.x, e.z))`
+- material: ด่านหิมะ = `ice` · ผลึก ≥ 50% ของชิ้นใหญ่ = `crystal` (ฝนผลึก, ผ่าผลึก, ดาวนักเวท) · นอกนั้น `stone` (กระแทกของบอสมีผลึก 45% จึงนับเป็น `stone`)
+
+| เหตุการณ์ของ sim | เงื่อนไข | `source` | ตำแหน่ง / รัศมี |
+|---|---|---|---|
+| `attack-pulse` kind `resonant_knot` (สกิล 2) | อัศวิน (หรือร่างสำรอง) / นักรบเถื่อน / นักเวท | `skill:<อาชีพ>:resonant_knot:0` | ข้างหน้าตาม fx,fz ของ event (ตารางสกิลด้านล่าง) · นักรบเถื่อนได้ 2 ครั้งต่อการฟัน |
+| `attack-pulse` kind `lumen_loom` (อัลติ) | อัศวิน/นักธนู จังหวะสุดท้าย · นักรบเถื่อน จังหวะแรก (เบา) + สุดท้าย · นักเวท ทุกจังหวะ (สุดท้าย 2 ครั้ง) | `skill:<อาชีพ>:lumen_loom:<0-2>` | ตามตาราง |
+| `attack-pulse` kind `chime_storm` (จังหวะวงสกิล 3) | นักรบเถื่อน / นักธนู | `skill:<อาชีพ>:chime_storm:<0-6>` | จุดในวงจาก hash ของ tick, r 0.7, `heavy=false` |
+| `field-spawn` (วงสกิล 3 เกิด) | อัศวิน | `field:knight` | กลางวง r 1.1 |
+| วงเตือนของบอสหมดเวลาจริง (อยู่ใน `world.tele` ก่อน step, หายหลัง step, เวลาเหลือ ≤ 1 tick) | owner = บอส, บอสยังไม่ตาย, ท่า `slam` `shard` `sweep` `glacier_slam` `glacier_spikes` `ice_starfall` `heart_avalanche` | `boss:<id ท่า>` | กลางวงเตือน · r ตามตารางท่าบอส |
+| `pillar-break` | ทุกครั้ง | `pillar` | ที่เสา `world.pillars[i]` r 1.6 · ทิศตามที่บอสวิ่ง |
+| `stun` แบบ `long: false` ของบอส (พุ่ง/ไถลพลาด ชนกำแพง) | ทุกครั้ง | `wall` | หน้าบอส r 0.9, `heavy=false` |
+| `respawn` | – | – | ล้างของที่ค้างทั้งหมด |
+
 ## งบ (draw call / สามเหลี่ยม)
 - เฉพาะตอนมีของแสดง: ก้อนหินคิท (Medium/High) +1, ชิ้นเล็ก +1, สไปรต์ +1 = **สูงสุด +3 (Medium/High), +2 (Low)** · ตอนไม่มีอะไรแตก = +0
 - วัดจริง (การต่อสู้บอสแบบสคริปต์เดียวกัน 325 เฟรม, `perf-fight.json`): Low calls สูงสุด 49→51, tris สูงสุด +580 (+1.1%) · Medium calls สูงสุด 89→92, tris สูงสุด +3,054 (+3.0%)

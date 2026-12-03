@@ -6,6 +6,7 @@
 
 - คำสั่งเจ้าของ: "อยากให้มีเอฟเฟคหินแตกกระจายบริเวณที่สกิล" + ภาพแนวคิดบอสด่าน 1 (5 ATTACK CONCEPTS)
 - ทำแล้ว: หิน (ผลึกในด่านที่มีผลึก, น้ำแข็งในด่านหิมะ) ผุดจากพื้น + ฝุ่น/หิมะ + กรวดเด้ง + รอยแตกบนพื้นชั่วครู่ ตรงที่สกิลลงพื้นจริงของแต่ละอาชีพและท่าบอสที่ลงพื้น (ด่าน 1 ปู/ปริซึมแบ็ก, ไฮมาร์) · `src/render/rockBurst.ts` (pure) + `src/render/rockBurstFx.ts` + จุดต่อ 1 บรรทัดใน `src/main.ts` · ปิดได้ `?rock=0` · ไม่แตะ `shared/`
+- **สำหรับสายเสียงหินแตก (PM ขอ):** ไม่มีตัวจับเวลาเอง ทุกครั้งเริ่มจาก event ของ sim (`attack-pulse` ของสกิล 2 / อัลติ / จังหวะวงสกิล 3, `field-spawn`, วงเตือนบอสที่หมดเวลาจริง, `pillar-break`, `stun` สั้นของบอส) อ่านใน `afterStep` ของสาย hero ไม่ได้แก้ `handleEvents` · จุดเกาะเสียง `onRockBurst(fn)` ใน `src/render/rockBurstFx.ts` ได้ `{ tick, x, z, r, material: stone|crystal|ice, heavy, source }` ครั้งละหนึ่งการแตก · ตารางเต็มใน `docs/qa/rock-burst/README.md` หัวข้อ "จุดที่หินแตกเริ่ม"
 - asset ก่อน: `rock_b` (synes_kit) + `fx_crystal_shard_b` (CX-V) + atlas Kenney CC0 ใหม่ `fx_rock_burst_atlas_v01.png` (ลงทะเบียนใน `docs/ASSETS.md`)
 - งบ: +3 draw calls สูงสุด (Low +2) เฉพาะตอนมีของแตก · วัดการต่อสู้บอสแบบสคริปต์เดียวกัน: Low calls 49→51, tris +580 สูงสุด · Medium 89→92, tris +3,054 สูงสุด (`docs/qa/rock-burst/perf-fight.json`)
 - **ทุกรายละเอียดภาพที่ทีม B เลือกเอง (ADR-020) อยู่ใน `docs/qa/rock-burst/README.md`** (ขนาด, จำนวนต่อระดับ, สี, อายุ, สกิล/ท่าไหนทำให้แตก) รอทีม A ตรวจย้อนหลัง

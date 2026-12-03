@@ -2,7 +2,7 @@
 // colours, the picture is a pure function of the sim facts, and each burst comes from a real ground hit. Picture code only.
 import { describe, it, expect } from 'vitest';
 import {
-  RockBurstCore, Pool, ROCK_BURST, THEMES, pieceAt, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts, themeFor,
+  RockBurstCore, Pool, ROCK_BURST, THEMES, pieceAt, materialOf, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts, themeFor,
   type RockSink, type Tier, type ThemeId, type SpriteKind, type Piece,
 } from '../src/render/rockBurst.ts';
 import { NINJA } from '../shared/data/tuning.ts';
@@ -159,6 +159,12 @@ describe('rock burst: what makes a burst', () => {
     expect(bossBursts({ atk: 'sweep', shape: 'cone', x: 0, z: 0, dx: 0, dz: 1, r: 5.2, cos: 0.5 }, 1.9, 1).every((b) => b.chunks === false)).toBe(true);
     expect(pillarBursts(3, 4, [1, 0])[0]).toMatchObject({ x: 3, z: 4 });
     expect(wallBursts(0, 0, 1, 0, 2)[0].x).toBe(2);
+  });
+  it('the material a sound follows: ice on the frost stage, crystal when crystal is at least half, stone otherwise', () => {
+    expect(materialOf('frost', { x: 0, z: 0, r: 1 })).toBe('ice');
+    expect(materialOf('meadow', { x: 0, z: 0, r: 1, crystal: 0.75 })).toBe('crystal');
+    expect(materialOf('meadow', { x: 0, z: 0, r: 1, crystal: 0.45 })).toBe('stone');
+    expect(materialOf('windleaf', { x: 0, z: 0, r: 1 })).toBe('stone');
   });
   it('stage themes: frost = ice, windleaf / stage 5 = moss, stages 3-4 = sandstone, everything else = meadow', () => {
     expect(themeFor('ninja-stage2-2')).toBe('frost'); expect(themeFor('ninja-stage2-1')).toBe('windleaf'); expect(themeFor('ninja-stage5-1')).toBe('windleaf');

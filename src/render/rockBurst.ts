@@ -278,6 +278,14 @@ export class RockBurstCore {
 
 // ---------------------------------------------------------------- what makes a burst (pure mapping from sim facts to bursts)
 
+/** for a sound (or anything else) that follows the bursts (owner 2026-12-04: rock sounds, the audio lane): what one burst is made of */
+export type RockMaterial = 'stone' | 'crystal' | 'ice';
+/** one burst as it starts: render tick, centre, radius (m, the sim's real area), material, whether big pieces fly (false = a dust /
+ *  pebble kick), and where it came from (`skill:<look>:<action kind>:<pulse>`, `field:<look>`, `boss:<attack id>`, `pillar`, `wall`) */
+export interface RockBurstEvent { tick: number; x: number; z: number; r: number; material: RockMaterial; heavy: boolean; source: string }
+/** ice on the frost stage, crystal where crystal is at least half of the big pieces, stone otherwise */
+export function materialOf(theme: ThemeId, s: BurstSpec): RockMaterial { return theme === 'frost' ? 'ice' : (s.crystal ?? 0) >= 0.5 ? 'crystal' : 'stone'; }
+
 /** the stage theme of a ruleset id (shared/sim/ruleset.ts names); everything unknown is the meadow */
 export function themeFor(ruleset: string): ThemeId {
   if (ruleset === 'ninja-stage2-2') return 'frost';
