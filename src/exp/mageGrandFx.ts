@@ -430,6 +430,8 @@ export class MageGrandPlan {
   }
 }
 
+export const PUNCH = { w: 2.4, a: 2 };
+
 /** per-piece masks (team B lean mode: per piece / segment instead of DES-028's per-fragment screen mask): alpha after the
  *  enemy-warning mask and the near-centre cap round the player / a target (<= 0.12, halos 0, hit flashes <= 0.45) */
 export function maskAlpha(alpha: number, x: number, z: number, p: { flash?: boolean; halo?: boolean }, inTele: (x: number, z: number) => boolean, centres: readonly (readonly [number, number])[]): number {
@@ -585,7 +587,9 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           break;
         }
         case 'upright': {
-          const al = shade(p, s.x, s.z), hw = s.w / 2;
+          // team B stage gain (ADR-020, for team A's review): at the 47 deg camera in daylight the DES-028 widths read as thin streaks, so the
+          // drawn pillar is PUNCH.w times wider and its sheath / halo PUNCH.a times stronger. Heights, timings and the plan's numbers are unchanged.
+          const al = Math.min(1, shade(p, s.x, s.z) * (p.layer === 'pillar' ? PUNCH.a : 1)), hw = (s.w * PUNCH.w) / 2;
           if (al <= 0.003 || s.y1 - s.y0 < 0.01 || !B.quad(col[0], col[1], col[2], al)) break;
           if (p.layer === 'pillar') { // pillar texture: u across, v up
             B.vert(s.x - rx * hw, s.y0, s.z - rz * hw, 0, 0); B.vert(s.x + rx * hw, s.y0, s.z + rz * hw, 1, 0); B.vert(s.x + rx * hw, s.y1, s.z + rz * hw, 1, 1); B.vert(s.x - rx * hw, s.y1, s.z - rz * hw, 0, 1);
