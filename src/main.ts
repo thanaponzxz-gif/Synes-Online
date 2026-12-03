@@ -8,10 +8,11 @@ import { rankFor } from '../shared/rules/reward.ts';
 import { View } from './render/view.ts';
 import { loadKit, kitLoaded, loadKitExtra, loadEnvLib } from './render/models.ts';
 import { loadForest } from './render/forest.ts';
+import { addWindleafPieces } from './render/windleaf.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
-import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE } from './render/tones.ts';
+import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
 import { Hud } from './ui/hud.ts';
@@ -112,7 +113,7 @@ let pref: QualityPref = loadPref();
 let tierName = pref === 'auto' ? guessTier() : pref;
 let adaptive = new AdaptiveResolution(TIERS[tierName].maxPixelRatio);
 view.setQuality(TIERS[tierName]);
-view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone
+view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : ruleset === NINJA_STAGE2_RULESET && view.forestOn ? WINDLEAF_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone; stage 2 asset pass (windleaf.ts): its cool forest tone
 hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out) }, tierName); // DES-008
 
 let world: World | null = null;
@@ -181,7 +182,7 @@ const qaLog: { t: number; e: string }[] = [];
       // ?envlib=1: optional environment library (exp/env-sample-a hook; no-op when the GLB is missing)
       .then(async (ok) => { if (ok && Q.get('envlib') === '1' && Q.get('env') !== '0') await loadEnvLib('./assets/models/env_library_v01.glb'); return ok; }),
     // proof week (forest.ts): the forest_v1 set for stage 1's camp and first meadows; ?forest=0 = the old picture
-    view.forestOn && !Q.has('nokit') ? loadForest().then((f) => { view.forest = f; }) : null,
+    view.forestOn && !Q.has('nokit') ? loadForest().then(async (f) => { if (f && ruleset === NINJA_STAGE2_RULESET && !(await addWindleafPieces(f))) f = null; view.forest = f; }) : null, // stage 2: + its extra forest_v1 pieces
   ]);
   bar.style.width = '100%';
   if (Q.get('bossfx') !== 'v1') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }

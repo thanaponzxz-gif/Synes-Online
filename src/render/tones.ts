@@ -37,6 +37,15 @@ export const SUNBLOOM_TONE: Tone = {
   grassA: 0x7cbf4a, grassB: 0x66ad42, path: 0xe3c491, pathEdge: 0xb89466, rune: 0x5cf2e6, treeMix: ['tree_round', 'tree_round_b', 'tree_round', 'tree_round_b', 'tree_pine'],
 };
 
+/** DES-017 stage 2 "ป่าใบลมผลึก" asset pass (team B in team A's place, ADR-016/020, owner 2026-12-04): cooler light than stage 1, a teal
+ *  sky light from above, a soft violet haze in the distance, deep blue-green ground and a cool mossy trail. Not in the TONES gallery; the
+ *  stage picks it unless ?tone= is given (`?forest=0` keeps the stage-1 tone, the graybox picture). No orange near #FF7A1A, no red. */
+export const WINDLEAF_TONE: Tone = {
+  id: 'windleaf', nameTh: 'ป่าใบลมผลึก', nameEn: 'Windleaf Crystal Forest', noteTh: 'ป่าสนสูงแสงเย็น แสงฟ้าโทนเขียวหัวเป็ด หมอกม่วงอ่อนไกล ๆ ลำธารและผลึกสีลูเมน',
+  fog: 0x9ea2d4, fogNear: 24, fogFar: 64, hemiSky: 0xaadfe2, hemiGround: 0x4c7466, hemiI: 1.55, sun: 0xeaf6ff, sunI: 2.1, exposure: 1.0,
+  grassA: 0x5a9e6c, grassB: 0x4a8e66, path: 0xab9f82, pathEdge: 0x716c58, rune: 0x5cf2e6, treeMix: ['tree_pine', 'tree_round'],
+};
+
 export const TONES: Tone[] = [
   DEFAULT_TONE,
   { id: 'blossom', nameTh: 'กลีบบุปผาล่องลม', nameEn: 'Blossom Drift', noteTh: 'ต้นไม้ชมพู ทางเดินลาเวนเดอร์ แสงนุ่ม เหมาะกับเมืองริมน้ำ',

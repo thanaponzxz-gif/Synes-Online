@@ -19,9 +19,10 @@ export const BASE_SUN_OFFSET = new Vector3(8, 18, 6);
 const SHAFT_GOLD = 0xffe0a0;
 const LUMEN = 0x5cf2e6, VIOLET = 0xa78bfa;
 
-/** 0 in the meadow, 1 inside the arena: eased over the stretch between the spring and the arena gate. */
-export function arenaWeight(z: number) {
-  const k = Math.max(0, Math.min(1, (-52 - z) / 10));
+/** 0 in the meadow, 1 inside the arena: eased over the stretch between the spring and the arena gate. `arenaZ` (stage 2 only so far):
+ *  the same ramp measured from that level's arena centre (stage 1's arena at z -76 gives the -52 .. -62 ramp below). */
+export function arenaWeight(z: number, arenaZ = -76) {
+  const k = Math.max(0, Math.min(1, (arenaZ + 24 - z) / 10));
   return k * k * (3 - 2 * k);
 }
 

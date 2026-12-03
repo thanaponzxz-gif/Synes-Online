@@ -1,6 +1,7 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { SceneFire } from './sceneFire.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
+import { NINJA_STAGE2_LEVEL } from '../../shared/data/ninjaStage2.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
 import { NINJA_STAGE5_LEVEL } from '../../shared/data/ninjaStage5.ts';
@@ -34,6 +35,7 @@ import { PostChain } from './post.ts';
 import { PuppetCuller } from './puppetCull.ts';
 import { InstanceCuller } from './instanceCull.ts';
 import { FOREST_GRASS_H, forestFromQuery, forestPaths, buildForest, paintForestGround, patchForestWater, FOREST, type ForestSet, type ForestBuild } from './forest.ts';
+import { WINDLEAF, WINDLEAF_GRASS, windleafPaths, buildWindleaf, paintWindleafGround, paintCrystalGlow, type WindleafBuild } from './windleaf.ts';
 import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
@@ -154,6 +156,11 @@ export class View {
   private readonly cullOn = this.flags.get('cull') !== '0';
   private forestWater: { update(time: number): void } | null = null;
   private get forestHere() { return this.forestOn && this.L.id === NINJA_LEVEL.id; }
+  /** stage 2 asset pass (DES-017 step 3, windleaf.ts): stage 2's own woods from the same forest_v1 set; `?forest=0` = the graybox picture */
+  private windB: WindleafBuild | null = null;
+  private get windleafHere() { return this.forestOn && this.L.id === NINJA_STAGE2_LEVEL.id; }
+  /** z of the level's arena centre (stage 1's arena = -76, the value arenaWeight was tuned on) */
+  private arenaZ() { const a = this.L.walkable.find((s) => s.id === 'arena'); return a?.type === 'circle' ? a.z : -76; }
   private water: RoamWater | null = null;
   private camTarget = new Vector3(); private camPos = new Vector3(); private shake = 0;
   /** DES-006 §1 pull-back: smoothed base pose (camBase), current pull amount (0 = low angle), hold timer, scratch camera for the visibility test */
@@ -244,8 +251,8 @@ export class View {
   private get canyon() { return this.L === NINJA_STAGE3_LEVEL; }
   private get worn() { return this.L === NINJA_LEVEL && !!this.envArt && this.flags.get('worn') !== '0'; }
   /** ground canvas height (px). The forest stage paints at twice the tier's size on Medium/High: at the 47 degree camera the old 9 px/m read as blur. */
-  private get groundPx() { return this.forestHere && this.q.tier !== 'low' ? this.q.groundRes * 2 : this.q.groundRes; }
-  private groundKey(seed: number) { return `${seed}|${this.groundPx}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}|${this.forestHere ? 'forest' : ''}`; }
+  private get groundPx() { return (this.forestHere || this.windleafHere) && this.q.tier !== 'low' ? this.q.groundRes * 2 : this.q.groundRes; }
+  private groundKey(seed: number) { return `${seed}|${this.groundPx}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}|${this.forestHere ? 'forest' : ''}${this.windleafHere ? 'windleaf' : ''}`; }
   /** The painted ground canvas (cached; the caller must not draw on it). */
   private paintedGround(seed: number): HTMLCanvasElement {
     const key = this.groundKey(seed);
@@ -314,8 +321,9 @@ export class View {
     const buildT0 = performance.now();
     const stale = this.envResources(); // D3-B: what the old level drew; whatever the new one does not reuse is disposed at the end
     this.L = world.level;
-    this.paths = this.forestHere ? forestPaths(this.L) : this.L.paths;
+    this.paths = this.forestHere ? forestPaths(this.L) : this.windleafHere ? windleafPaths(this.L) : this.L.paths;
     this.forestB?.dispose(); this.forestB = null; this.forestWater = null; this.forestCull = null;
+    this.windB?.dispose(); this.windB = null;
     this.fire?.dispose(); this.fire = null;
     const L = this.L, roam = L.roam;
     this.water?.dispose(); this.water = null;
@@ -402,6 +410,8 @@ export class View {
       this.v2Sky.setFog((this.scene.fog as Fog).color, 1 - Math.max(0, this.atmosW));
       if (vt.shafts && this.flags.get('rays') !== '0' && L.id === NINJA_LEVEL.id) { this.v2Shafts = makeFieldShafts(); this.env.add(this.v2Shafts.mesh); }
       this.v2Rim ??= rimUniforms(); this.v2Patched ??= new WeakSet(); this.v2RimOn = vt.rim; this.v2Cr ??= crystalUniforms(); this.v2Fol ??= foliageUniforms();
+    } else if (this.lookV2 && this.windleafHere) { // stage 2 has its own (non-v2) tone; the hero keeps the v2 character rim it had there
+      this.v2Rim ??= rimUniforms(); this.v2Patched ??= new WeakSet(); this.v2RimOn = V2_TIERS[this.q.tier].rim;
     }
 
     // decoration scatter (client-only)
@@ -494,6 +504,10 @@ export class View {
     // proof week forest (forest.ts): the old trees / bushes / rocks / flower patches inside the forest area give way to the forest_v1
     // set (the obstacle ones are redrawn on their collision circles); crystals and glow mushrooms stay
     const fset = this.forestHere ? this.forest : null;
+    // stage 2 (windleaf.ts): the whole stage is its own woods; the kit's trees / bushes / rocks / flower patches / crystal clusters give
+    // way to it (the obstacle ones are redrawn on their collision circles); glow mushrooms and the hollow's ruin columns stay
+    const wset = this.windleafHere ? this.forest : null;
+    if (wset) for (const name of Object.keys(place)) if (name.startsWith('tree') || name === 'bush' || name === 'rock_a' || name === 'rock_b' || name === 'flower_patch' || name === 'crystal_cluster') { delete place[name]; baseN.delete(name); }
     if (fset) for (const name of Object.keys(place)) {
       if (!(name.startsWith('tree') || name === 'bush' || name === 'rock_a' || name === 'rock_b' || name === 'flower_patch')) continue;
       const base = baseN.get(name) ?? 0; let cut = 0;
@@ -540,8 +554,14 @@ export class View {
       this.forestB.group.updateMatrixWorld(true);
       if (this.cullOn) this.forestCull = new InstanceCuller(this.forestB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
     }
+    if (wset) {
+      this.windB = buildWindleaf({ set: wset, L, field: this.fieldSDF, path: this.pathSDF, seed, low: this.q.tier === 'low', tier: this.q.tier, gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
+      this.env.add(this.windB.group); this.envProf.forestItems = this.windB.items;
+      this.windB.group.updateMatrixWorld(true);
+      if (this.cullOn) this.forestCull = new InstanceCuller(this.windB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
+    }
     if (env && gctx) {
-      const casters: Caster[] = [...(this.forestB?.casters ?? [])];
+      const casters: Caster[] = [...(this.forestB?.casters ?? []), ...(this.windB?.casters ?? [])];
       for (const [name, mats] of Object.entries(place)) {
         const kind = name.startsWith('tree') ? 'tree' : name === 'rock_a' ? 'rock' : name === 'bush' ? 'bush' : name === 'crystal_cluster' || name === 'mushroom_glow' ? 'small' : null;
         if (!kind) continue;
@@ -553,13 +573,13 @@ export class View {
       if (!this.realShadows) bakeContactShadows(gctx, casters, env.sun);
       paintUnderTrees(gctx, casters);
       this.envProf.bake = performance.now() - t0;
-      if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid, mult: this.forestHere ? 3 : 1, tall: this.forestHere ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh); }
+      if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid, mult: this.forestHere ? 3 : this.windB ? WINDLEAF_GRASS[this.q.tier] : 1, tall: this.forestHere || this.windB ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh); }
       this.envProf.grass = performance.now() - t0 - this.envProf.bake; this.envProf.tufts = this.grass?.tufts ?? 0; this.envProf.flowers = this.grass?.flowers ?? 0;
     }
     this.envGen++;
     // landmarks
     const put = (name: string, x: number, z: number, rot = 0, s = 1) => { const o = makeProp(name); o.position.set(x, 0, z); o.rotation.y = rot; o.scale.setScalar(s); this.env.add(o); return o; };
-    const camp2 = !!this.forestB; // forest stage: forest.ts draws the tent, fences and signpost (same spots)
+    const camp2 = !!this.forestB || !!this.windB; // forest stages: forest.ts / windleaf.ts draw the tent, fences and signpost (same spots)
     if (!camp2) put('tent', -3.6, -1.2, 0.4);
     const fire = put('campfire', 1.6, 1.2);
     // DES-028 §3: the old cone flames give way to the crossed flame planes of SceneFire (same spot)
@@ -568,13 +588,20 @@ export class View {
     this.fire = new SceneFire(this.scene, this.q.tier === 'low'); this.fire.addCamp(1.6, 1.2);
     const lantern = (x: number, z: number) => this.fire!.addLantern(put('lantern_post', x, z));
     if (!camp2) put('signpost', 2.6, -4.2, -0.5);
-    lantern(-2.4, -6); lantern(2.8, -10);
+    const wl = this.windleafHere; // stage 2: the stage-1 lantern spots stand inside stage 2's paths; its own spots (windleaf.ts)
+    if (wl) for (const [x, z] of WINDLEAF.lanterns) lantern(x, z);
+    else { lantern(-2.4, -6); lantern(2.8, -10); }
     if (!camp2) { put('fence', -4.5, 3.5, 0.3); put('fence', 4.8, 3.2, -0.4); }
-    lantern(6.5, -44); lantern(-0.4, -46);
+    if (!wl) { lantern(6.5, -44); lantern(-0.4, -46); }
     const spring = put('lumen_spring', L.spring.x, L.spring.z);
     this.springGem = spring.getObjectByName('gem') ?? null;
     if (roam) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
-    if (this.v2 && this.water && V2_TIERS[this.q.tier].water && !this.forestHere) this.v2Water = patchWater(this.water.mesh.material as Material); // P-D
+    if (this.v2 && this.water && V2_TIERS[this.q.tier].water && !this.forestHere && !this.windleafHere) this.v2Water = patchWater(this.water.mesh.material as Material); // P-D
+    if (this.windleafHere) { // stage 2: cool forest floor, creek + pond beds, crystal glow; the ponds get the clear forest water
+      paintWindleafGround(gctx ?? { g, U, V, sx }, this.windB?.casters ?? [], L, this.fieldSDF, seed);
+      if (this.windB) paintCrystalGlow(gctx ?? { g, U, V, sx }, this.windB.glows);
+      if (this.water) this.forestWater = patchForestWater(this.water.mesh, L);
+    }
     if (this.forestHere) { // proof week: clear blue pond, sun flecks under the canopy edge (after the old pond paint)
       paintForestGround(gctx ?? { g, U, V, sx }, this.forestB?.casters ?? [], L, this.fieldSDF, seed);
       if (this.water) this.forestWater = patchForestWater(this.water.mesh, L);
@@ -590,7 +617,7 @@ export class View {
       if (this.opening) patchGate(this.occluders[this.occluders.length - 1].mats, this.opening);
       if (this.v2) for (const m of this.occluders[this.occluders.length - 1].mats) patchCrystal(m, this.v2Cr!); // P-D: gate crystals glow like the field crystals
     }
-    lantern(-6, -63.5); lantern(2, -63.5);
+    if (!wl) { lantern(-6, -63.5); lantern(2, -63.5); }
     if (this.opening) this.openingFx = addOpeningProps(this.env, this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
     // actors
     // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
@@ -766,11 +793,12 @@ export class View {
     this.openingFx?.update(this.time);
     this.grass?.update(this.time);
     this.forestB?.update(this.time); this.forestWater?.update(this.time);
+    { const pv = this.actors.get(world.player.id); if (this.windB && pv) this.windB.tick(this.time, pv.root.position.x, pv.root.position.z, Math.max(0, this.atmosW)); }
     if (this.springGem) { this.springGem.position.y = 1.3 + Math.sin(this.time * 2) * 0.12; this.springGem.rotation.y += dt; }
     this.particles.update(dt); this.rings.update(dt);
     this.skillFx?.update(world.tick, alpha, world.ps.cast);
     const pv = this.actors.get(world.player.id);
-    this.applyAtmosphere(pv ? arenaWeight(pv.root.position.z) : 0);
+    this.applyAtmosphere(pv ? arenaWeight(pv.root.position.z, this.windleafHere ? this.arenaZ() : undefined) : 0);
     const w = this.atmosW;
     if (this.glow) { this.glow.mesh.visible = w > 0.01; this.glow.mat.uniforms.uI.value = 0.55 * w; this.glow.mat.uniforms.uTime.value = this.time; }
     if (this.shafts) { this.shafts.mesh.visible = w > 0.01; this.shafts.mat.uniforms.uI.value = 0.16 * w; }
