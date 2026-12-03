@@ -5,6 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1d2340">
+<!-- owner 2026-12-04: add to the home screen (iPhone: Safari > Share > Add to Home Screen) = opens without the browser bars.
+     No app icon yet (artwork waits for a team A brief + owner approval): iOS uses a snapshot of the page meanwhile. -->
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Synes">
 <meta name="description" content="Synes Online: เกมผจญภัยแฟนตาซี 3D เล่นบนเบราว์เซอร์มือถือได้ทันที (เดโม)">
 <title>Synes Online</title>
 <style>
@@ -68,6 +75,7 @@
   <button id="btn-resume" class="primary">เล่นต่อ</button>
   <label>กราฟิก <select id="sel-quality"><option value="auto">อัตโนมัติ</option><option value="low">ต่ำ (ประหยัดแบต)</option><option value="medium">กลาง</option><option value="high">สูง</option></select></label>
   <label><input type="checkbox" id="chk-sound" role="switch" checked> เสียงเกม</label>
+  <label id="row-fullscreen" hidden><input type="checkbox" id="chk-fullscreen" role="switch"> เต็มจอ</label>
   <label id="row-hudskin" hidden>หน้าตา UI <select id="sel-hudskin"></select></label>
   <label>แรงจอสั่น <select id="sel-shake"><option value="off">ปิด</option><option value="light">เบา</option><option value="full">เต็ม</option></select></label>
   <label><input type="checkbox" id="chk-dps" role="switch"> ดาเมจสด (DPS)</label>
