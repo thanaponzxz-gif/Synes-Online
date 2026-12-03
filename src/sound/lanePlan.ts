@@ -66,7 +66,7 @@ export function combine(hits: readonly RockHit[], ice: boolean, boss: boolean): 
 }
 
 /** level of each impact part before the lane trim (tuned on offline renders, docs/qa/sound-lane) */
-export const ROCK_LEVEL = { thump: [0.34, 0.62], crack: [0.26, 0.44], crunch: [0.2, 0.36], rattle: [0.16, 0.26], glass: 0.075, tinkle: 0.06, chirp: 0.06, dust: 0.2, snow: 0.12 } as const;
+export const ROCK_LEVEL = { thump: [0.34, 0.62], crack: [0.26, 0.44], crunch: [0.2, 0.36], rattle: [0.16, 0.26], glass: 0.075, tinkle: 0.06, chirp: 0.06, dust: 0.5, snow: 0.12, pebble: [0.22, 0.35] } as const;
 
 /** the impact as voices. Stone: a low thump that drops in pitch, a dry crack, a crunchy body, a pebble rattle that thins out.
  *  Crystal (share c): three inharmonic glass partials + a tinkle row. Ice: brighter crack, the falling "pew" chirp of lake ice,
@@ -76,7 +76,7 @@ export function rockPlan(im: Impact, seed = 1): LVoice[] {
   const extra = Math.min(4, Math.max(0, im.count - 1)), tail = 0.22 + 0.5 * s + 0.06 * extra;
   if (!im.chunks) { // a dust / snow kick
     out.push(noise('impact', 0, 0.16 + 0.14 * s, im.ice ? 1500 : 950, L.dust * (0.6 + 0.6 * s), { f2: im.ice ? 850 : 620, fq: 0.8, atk: 0.012, pri: 2 })); // bandpass, kept above the heavy warn's 200-400 Hz
-    const taps = tapRow(rnd, 2 + extra, 0.03, 0.05 + tail * 0.6, [0.012, 0.026], [0.09, 0.14], im.ice ? [3200, 5600] : [1800, 4200]);
+    const taps = tapRow(rnd, 2 + extra, 0.03, 0.05 + tail * 0.6, [0.012, 0.026], [L.pebble[0], L.pebble[1]], im.ice ? [3200, 5600] : [1800, 4200]);
     if (taps.length) out.push(noise('dissipation', 0, planLengthOf(taps), 2600, 1, { fq: 6, pri: 1, taps }));
     return out;
   }
@@ -164,7 +164,7 @@ export interface BedSpec {
 export type SprinkleKind = 'bird' | 'chime' | 'leaf' | 'creak' | 'bubble';
 export const BEDS: Readonly<Record<Theme, BedSpec>> = {
   meadow: {
-    wind: { lp: 620, sweep: 260, sweepHz: 0.07, gustHz: 0.11, gustDepth: 0.45, level: 0.04 },
+    wind: { lp: 620, sweep: 260, sweepHz: 0.07, gustHz: 0.11, gustDepth: 0.45, level: 0.06 },
     water: { ft: 'bandpass', f: 1150, q: 0.9, wobble: 420, wobbleHz: 4.3, level: 0.05, falloff: 15 },
     sprinkles: [{ kind: 'bird', gap: [2.2, 6.5], level: 1, calm: true }],
   },
@@ -174,14 +174,14 @@ export const BEDS: Readonly<Record<Theme, BedSpec>> = {
     sprinkles: [{ kind: 'leaf', gap: [2.6, 6.5], level: 0.6 }, { kind: 'chime', gap: [3.5, 9], level: 1, calm: true }, { kind: 'bird', gap: [6, 14], level: 0.7, calm: true }],
   },
   frost: {
-    wind: { lp: 480, sweep: 220, sweepHz: 0.05, gustHz: 0.09, gustDepth: 0.55, level: 0.065, whistle: { f: 1250, q: 9, sweep: 380, level: 0.035 } },
+    wind: { lp: 480, sweep: 220, sweepHz: 0.05, gustHz: 0.09, gustDepth: 0.55, level: 0.08, whistle: { f: 1250, q: 9, sweep: 380, level: 0.04 } },
     water: { ft: 'bandpass', f: 900, q: 0.7, wobble: 260, wobbleHz: 2.2, level: 0.06, falloff: 9 }, // the spring's simmer, above the heavy warn band
     sprinkles: [{ kind: 'creak', gap: [4, 11], level: 1 }, { kind: 'bubble', gap: [0.25, 0.9], level: 1 }],
   },
 };
 /** the boss-arena tension bed, kept out of the warn lane (200-700 Hz): two low saws a fifth apart under a 150 Hz lowpass (felt more than heard,
  *  phones barely play it) + a high shimmer (the wind's noise through a 2.6 kHz band, the part a phone plays); both throb (faster in phase 2) */
-export const TENSION = { hz: [55, 82.6], lp: 150, q: 0.9, shimmerHz: 2600, shimmerQ: 3, shimmer: 0.5, throbHz: [0.75, 1.25], throbDepth: 0.35, level: 0.12 } as const;
+export const TENSION = { hz: [55, 82.6], lp: 150, q: 0.9, shimmerHz: 2600, shimmerQ: 3, shimmer: 5, throbHz: [0.75, 1.25], throbDepth: 0.35, level: 0.02 } as const;
 /** the warn sounds' lane (heavy 220-350 Hz, light 440-660 Hz): the ambience is always cut here, like orange / red are kept for warnings */
 export const WARN_CARVE = { hz: 400, q: 0.7, db: -10 } as const;
 

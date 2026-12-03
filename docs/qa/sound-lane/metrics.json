@@ -1,6 +1,6 @@
 {
- "when": "2026-12-03T22:38:10.399Z",
- "renderMs": 3028,
+ "when": "2026-12-03T23:05:09.309Z",
+ "renderMs": 3219,
  "sampleRate": 44100,
  "masterGain": 0.5,
  "note": "headless PC render (OfflineAudioContext), game master 0.5 + master limiter; not a phone result; no human listening yet",
@@ -16,8 +16,8 @@
    "scheduled": 2,
    "dropped": 0,
    "durationS": 0.46,
-   "peakDbFS": -35.68,
-   "rmsDbFS": -59.02
+   "peakDbFS": -59.09,
+   "rmsDbFS": -82.02
   },
   {
    "id": "rock_stone_s",
@@ -30,8 +30,8 @@
    "scheduled": 4,
    "dropped": 0,
    "durationS": 0.68,
-   "peakDbFS": -20.96,
-   "rmsDbFS": -37.37
+   "peakDbFS": -47.1,
+   "rmsDbFS": -64.65
   },
   {
    "id": "rock_stone_m",
@@ -44,8 +44,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.79,
-   "peakDbFS": -20.09,
-   "rmsDbFS": -36.74
+   "peakDbFS": -44.66,
+   "rmsDbFS": -62.06
   },
   {
    "id": "rock_crystal_m",
@@ -58,8 +58,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.84,
-   "peakDbFS": -19.53,
-   "rmsDbFS": -37.5
+   "peakDbFS": -45.41,
+   "rmsDbFS": -63.19
   },
   {
    "id": "rock_stone_l",
@@ -72,8 +72,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.85,
-   "peakDbFS": -19.51,
-   "rmsDbFS": -35.85
+   "peakDbFS": -41.94,
+   "rmsDbFS": -59.2
   },
   {
    "id": "rock_pillar",
@@ -86,8 +86,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.86,
-   "peakDbFS": -19.49,
-   "rmsDbFS": -35.67
+   "peakDbFS": -41.42,
+   "rmsDbFS": -58.86
   },
   {
    "id": "rock_boss_slam",
@@ -100,8 +100,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.96,
-   "peakDbFS": -18.57,
-   "rmsDbFS": -34.17
+   "peakDbFS": -37.25,
+   "rmsDbFS": -54.9
   },
   {
    "id": "rock_boss_shard",
@@ -114,8 +114,8 @@
    "scheduled": 8,
    "dropped": 0,
    "durationS": 0.82,
-   "peakDbFS": -18.77,
-   "rmsDbFS": -36.26
+   "peakDbFS": -42.48,
+   "rmsDbFS": -60.33
   },
   {
    "id": "ice_snow",
@@ -128,8 +128,8 @@
    "scheduled": 2,
    "dropped": 0,
    "durationS": 0.46,
-   "peakDbFS": -36.21,
-   "rmsDbFS": -57.85
+   "peakDbFS": -57.87,
+   "rmsDbFS": -80.02
   },
   {
    "id": "ice_s",
@@ -142,8 +142,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.74,
-   "peakDbFS": -19.88,
-   "rmsDbFS": -38.94
+   "peakDbFS": -49.2,
+   "rmsDbFS": -66.58
   },
   {
    "id": "ice_m",
@@ -156,8 +156,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.79,
-   "peakDbFS": -19.92,
-   "rmsDbFS": -37.78
+   "peakDbFS": -45.92,
+   "rmsDbFS": -63.77
   },
   {
    "id": "ice_hymar_slam",
@@ -170,8 +170,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.85,
-   "peakDbFS": -19.35,
-   "rmsDbFS": -36.87
+   "peakDbFS": -42.84,
+   "rmsDbFS": -60.87
   },
   {
    "id": "ice_hymar_avalanche",
@@ -184,8 +184,8 @@
    "scheduled": 9,
    "dropped": 0,
    "durationS": 0.95,
-   "peakDbFS": -18.3,
-   "rmsDbFS": -35.47
+   "peakDbFS": -39.13,
+   "rmsDbFS": -57.05
   }
  ],
  "scenes": [
@@ -193,29 +193,29 @@
    "id": "amb_meadow_pond",
    "label": "stage 1 meadow: walk 26 m to the pond in 14 s, then stand by it (wind, birds, the water rising)",
    "seconds": 20,
-   "peakDbFS": -25.84,
-   "rmsDbFS": -43.53,
+   "peakDbFS": -31.45,
+   "rmsDbFS": -50.94,
    "rmsPerSecondDbFS": [
-    -56.4,
-    -50.39,
-    -49.04,
-    -49.14,
-    -49.06,
-    -52.81,
-    -54.95,
-    -55.42,
-    -54.34,
-    -50.13,
-    -49.38,
-    -46.66,
-    -44.27,
-    -41.93,
-    -39.87,
-    -39.63,
-    -39.49,
-    -39.27,
-    -39.15,
-    -39.36
+    -60.83,
+    -54.8,
+    -53.41,
+    -53.49,
+    -52.22,
+    -57.21,
+    -59.41,
+    -59.9,
+    -59.09,
+    -53.56,
+    -55.46,
+    -53.57,
+    -51.91,
+    -49.55,
+    -47.66,
+    -47.98,
+    -47.5,
+    -47.21,
+    -47.21,
+    -47.3
    ],
    "sprinkles": {
     "bird": 4
@@ -237,29 +237,29 @@
    "id": "amb_frost_spring",
    "label": "stage 2 frost lake: across the ice lake to the hot spring (cold wind + whistle, ice creaks, bubbles near the spring)",
    "seconds": 20,
-   "peakDbFS": -30.46,
-   "rmsDbFS": -47.58,
+   "peakDbFS": -31.81,
+   "rmsDbFS": -48.58,
    "rmsPerSecondDbFS": [
-    -55.67,
-    -49.85,
-    -48.27,
-    -47.9,
-    -48.82,
-    -50.25,
-    -52.57,
-    -54.38,
-    -55,
-    -53.69,
-    -52.63,
-    -49.89,
-    -47.1,
-    -44.88,
-    -44.27,
-    -44.74,
-    -44.67,
-    -44.82,
-    -45.11,
-    -45.32
+    -58.1,
+    -52.29,
+    -50.73,
+    -50.35,
+    -51.3,
+    -52.72,
+    -55.06,
+    -56.84,
+    -57.61,
+    -55.88,
+    -54.95,
+    -51.49,
+    -48.38,
+    -45.55,
+    -45.05,
+    -45.31,
+    -45.16,
+    -45.06,
+    -45.39,
+    -45.88
    ],
    "sprinkles": {
     "bubble": 10,
@@ -273,8 +273,8 @@
     "calls": 11,
     "scheduled": 12,
     "dropped": 0,
-    "liveNodes": 28,
-    "made": 71,
+    "liveNodes": 30,
+    "made": 73,
     "active": 1
    }
   },
@@ -282,29 +282,29 @@
    "id": "amb_windleaf_creek",
    "label": "stage 3 windleaf forest: along the creek path (leaf wind, crystal chimes, the creek)",
    "seconds": 20,
-   "peakDbFS": -22.96,
-   "rmsDbFS": -41.3,
+   "peakDbFS": -28.94,
+   "rmsDbFS": -48.25,
    "rmsPerSecondDbFS": [
-    -51.03,
-    -44.32,
-    -43.28,
-    -43.85,
-    -44.05,
-    -40.46,
-    -39.47,
-    -39.18,
-    -39.26,
-    -40.3,
-    -40.42,
-    -44.55,
-    -47.5,
-    -44.08,
-    -41.68,
-    -41.41,
-    -40.51,
-    -39.85,
-    -38.29,
-    -39.53
+    -57.88,
+    -51.1,
+    -50.08,
+    -50.88,
+    -51.52,
+    -47.1,
+    -45.55,
+    -45.96,
+    -46.92,
+    -47.93,
+    -47.15,
+    -51.31,
+    -54.82,
+    -48.7,
+    -47.99,
+    -48.61,
+    -47.96,
+    -47.48,
+    -45.3,
+    -47.23
    ],
    "sprinkles": {
     "leaf": 4,
@@ -328,29 +328,29 @@
    "id": "amb_boss_meadow",
    "label": "stage 1 boss arena: walk in, fight from 6 s (warnings every 3.2 s, skill 2 hits), phase 2 at 13 s",
    "seconds": 20,
-   "peakDbFS": -14.08,
-   "rmsDbFS": -34.12,
+   "peakDbFS": -18.72,
+   "rmsDbFS": -34.43,
    "rmsPerSecondDbFS": [
-    -44.94,
-    -39.41,
-    -40.2,
-    -42.73,
-    -42.14,
-    -42.04,
-    -32.84,
-    -45.34,
-    -30.71,
-    -31.33,
-    -42.09,
-    -30.77,
-    -35.61,
-    -40.16,
-    -29.94,
-    -34.03,
-    -31.32,
-    -32.48,
-    -34,
-    -30.93
+    -52.74,
+    -45.7,
+    -44.58,
+    -43.33,
+    -39.49,
+    -38.71,
+    -36.19,
+    -43.12,
+    -33.95,
+    -32.03,
+    -39.29,
+    -36.26,
+    -32.04,
+    -37.01,
+    -36.66,
+    -30.43,
+    -31,
+    -31.85,
+    -30.36,
+    -30.59
    ],
    "sprinkles": {
     "bird": 2
@@ -363,8 +363,8 @@
     "calls": 12,
     "scheduled": 82,
     "dropped": 0,
-    "liveNodes": 20,
-    "made": 234,
+    "liveNodes": 22,
+    "made": 236,
     "active": 8
    }
   }
@@ -379,10 +379,10 @@
      200,
      400
     ],
-    "warnOverRestBandDb": 2.79,
-    "worstFrameBandDb": -29.42,
-    "warnOverRestWholeDb": 0.3,
-    "restPeakInWindowDbFS": -29.19
+    "warnOverRestBandDb": 9.66,
+    "worstFrameBandDb": -24.37,
+    "warnOverRestWholeDb": 0.76,
+    "restPeakInWindowDbFS": -26.3
    },
    {
     "atS": 10.2,
@@ -391,10 +391,10 @@
      400,
      700
     ],
-    "warnOverRestBandDb": 17.82,
-    "worstFrameBandDb": -17.42,
-    "warnOverRestWholeDb": 10.56,
-    "restPeakInWindowDbFS": -40.57
+    "warnOverRestBandDb": 29.68,
+    "worstFrameBandDb": -2.23,
+    "warnOverRestWholeDb": 13.77,
+    "restPeakInWindowDbFS": -34.98
    },
    {
     "atS": 13.4,
@@ -403,10 +403,10 @@
      200,
      400
     ],
-    "warnOverRestBandDb": -0.12,
-    "worstFrameBandDb": -36.2,
-    "warnOverRestWholeDb": -3.82,
-    "restPeakInWindowDbFS": -32.45
+    "warnOverRestBandDb": 5.98,
+    "worstFrameBandDb": -29.52,
+    "warnOverRestWholeDb": -4.22,
+    "restPeakInWindowDbFS": -29.82
    },
    {
     "atS": 16.6,
@@ -415,38 +415,44 @@
      400,
      700
     ],
-    "warnOverRestBandDb": 9.71,
-    "worstFrameBandDb": -25.8,
-    "warnOverRestWholeDb": -5.91,
-    "restPeakInWindowDbFS": -25.61
+    "warnOverRestBandDb": 25.87,
+    "worstFrameBandDb": -9.18,
+    "warnOverRestWholeDb": -5.74,
+    "restPeakInWindowDbFS": -29.81
    }
   ],
   "mix": {
-   "peakDbFS": -14.08,
-   "rmsDbFS": -34.12
+   "peakDbFS": -18.72,
+   "rmsDbFS": -34.43
   },
   "warnOnly": {
    "peakDbFS": -27.16,
    "rmsDbFS": -54.42
   },
   "rest": {
-   "peakDbFS": -14.08,
-   "rmsDbFS": -34.16
+   "peakDbFS": -18.72,
+   "rmsDbFS": -34.47
   },
-  "sumCheckPeakDbFS": -14.08
+  "sumCheckPeakDbFS": -18.72
  },
  "pileUp": {
   "ducked": {
-   "warnOverRestBandDb": -2.59,
-   "worstFrameBandDb": -11.99,
-   "restPeakDbFS": -14.38,
-   "mixPeakDbFS": -14.55
+   "warnOverRestBandDb": 29.13,
+   "worstFrameBandDb": 15.61,
+   "warnOverLaneOnlyBandDb": 30.33,
+   "warnOverV2OnlyBandDb": 36.22,
+   "restPeakDbFS": -30.71,
+   "laneOnlyPeakDbFS": -34.27,
+   "mixPeakDbFS": -25.42
   },
   "notDucked": {
-   "warnOverRestBandDb": -6.85,
-   "worstFrameBandDb": -18.01,
-   "restPeakDbFS": -14.12,
-   "mixPeakDbFS": -13.41
+   "warnOverRestBandDb": 20.65,
+   "worstFrameBandDb": 10.28,
+   "warnOverLaneOnlyBandDb": 21.24,
+   "warnOverV2OnlyBandDb": 31.03,
+   "restPeakDbFS": -25.54,
+   "laneOnlyPeakDbFS": -29.37,
+   "mixPeakDbFS": -23.66
   }
  },
  "pageErrors": []

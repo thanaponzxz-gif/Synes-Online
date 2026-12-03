@@ -13,7 +13,7 @@ export const BED_SOURCES = 9;
 /** lane level into the game's master, and each side's level into the limiter (tuned on the offline renders, docs/qa/sound-lane:
  *  the biggest boss impact peaks just under the legacy warn, a player skill's rock layer ~6 dB under the v2 skill sound) */
 export const LANE_TRIM = 0.5;
-export const FX_TRIM = 0.15, AMB_TRIM = 1.8;
+export const FX_TRIM = 0.43, AMB_TRIM = 1.8;
 /** under a telegraph: ambience x0.3 (-10.5 dB), rock x0.35 (-9 dB); 20 ms down, held for the whole warning, ~150 ms back */
 export const DUCK = { amb: 0.3, fx: 0.35, down: 0.02, up: 0.15 } as const;
 
