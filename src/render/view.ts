@@ -652,7 +652,7 @@ export class View {
         case 'stun': this.shake = Math.max(this.shake, e.long ? 0.5 : 0.25); break;
         case 'gate': { const gv = this.gates.get(e.id); if (gv) { gv.open = e.open; gv.g.visible = true; } break; }
         case 'heal': { const p = world.player; this.particles.burst(p.x, 1, p.z, 0x8dffb0, 12, 1.2, 2, 0.8, 1, -1); break; }
-        case 'boss-phase': case 'boss-roar': { const b = world.boss; if (!this.starsAt.has(b.id)) this.rings.ring(b.x, b.z, 1, 9, TELE_HEAVY, 0.6, 0.6); this.shake = 0.5; break; }
+        case 'boss-phase': case 'boss-roar': { const b = world.boss; if (!this.starsAt.has(b.id) && !this.frost) this.rings.ring(b.x, b.z, 1, 9, TELE_HEAVY, 0.6, 0.6); this.shake = 0.5; break; } // (frost: Hymar's own ice burst, hymarFx.ts)
         case 'respawn': case 'pillars-regrow': for (let i = 0; i < this.pillars.length; i++) this.pillars[i].visible = world.pillars[i].alive; break;
       }
     }
@@ -674,7 +674,7 @@ export class View {
     }
     for (const [id, tv] of this.teles) {
       if (alive.has(id)) continue;
-      if (tv.t.area && !world.ps.down && !this.starsAt.has(tv.t.owner)) { // (crab profile: its own after-warning effects, no warning colour left behind, DES-010 §10.3 F-3)
+      if (tv.t.area && !world.ps.down && !this.starsAt.has(tv.t.owner) && !this.frost) { // (frost / Hymar: its own ice impact VFX, no warning colour left behind) // (crab profile: its own after-warning effects, no warning colour left behind, DES-010 §10.3 F-3)
         const col = HEAVY.has(tv.t.atk.id) ? TELE_HEAVY : TELE_NORMAL;
         if (tv.t.shape === 'circle') this.rings.ring(tv.t.x, tv.t.z, tv.t.r * 0.5, tv.t.r * 1.05, col, 0.25, 0.9);
         this.particles.burst(tv.t.x, 0.3, tv.t.z, col, tv.t.r > 3 ? 18 : 8, tv.t.r * 1.5, 2, 0.4);
@@ -755,14 +755,17 @@ export class View {
   }
 
   private makeTele(t: Telegraph) {
-    const color = HEAVY.has(t.atk.id) ? TELE_HEAVY : TELE_NORMAL;
+    const color = HEAVY.has(t.atk.id) || t.atk.heavy ? TELE_HEAVY : TELE_NORMAL;
     let geo: PlaneGeometry, shape = 0;
     if (t.shape === 'line') { geo = new PlaneGeometry(t.w, t.r); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -t.r / 2); shape = 2; }
-    else { geo = new PlaneGeometry(t.r * 2, t.r * 2); geo.rotateX(-Math.PI / 2); shape = t.shape === 'cone' ? 1 : 0; }
-    const mat = telegraphMaterial(color, shape, t.cos, CONE_INNER_R / t.r);
+    else { geo = new PlaneGeometry(t.r * 2, t.r * 2); geo.rotateX(-Math.PI / 2); shape = t.shape === 'cone' ? 1 : t.shape === 'ring' ? 3 : t.shape === 'arena' ? 4 : 0; }
+    const mat = telegraphMaterial(color, shape, t.shape === 'ring' ? (t.gap ? t.gap.cos : 2) : t.cos, t.shape === 'ring' ? (t.ri ?? 0) / t.r : CONE_INNER_R / t.r);
+    // DES-023: the plane's uv space is world x right, world -z up (rotateX(-90)), scaled by r
+    if (t.gap) mat.uniforms.uGap.value.set(t.gap.dx, -t.gap.dz);
+    if (t.safe) { t.safe.slice(0, 4).forEach((sp, i) => mat.uniforms.uSafe.value[i].set((sp.x - t.x) / t.r, -(sp.z - t.z) / t.r, sp.r / t.r)); mat.uniforms.uSafeN.value = Math.min(4, t.safe.length); }
     const m = new Mesh(geo, mat);
     m.position.set(t.x, 0.06 + this.teles.size * 0.004, t.z);
-    if (t.shape !== 'circle') m.rotation.y = Math.atan2(-t.dx, -t.dz);
+    if (t.shape !== 'circle' && t.shape !== 'ring' && t.shape !== 'arena') m.rotation.y = Math.atan2(-t.dx, -t.dz);
     m.renderOrder = 10; // drawn after (and on top of) every opaque object: a warning is never hidden by the boss or a pillar
     if (t.shape === 'line' && t.owner === this.findBossId()) {
       // charge line follows the boss start position (already set); clip visually to arena handled by fog/edge
@@ -935,7 +938,7 @@ export class View {
     const push = (x: number, y: number, z: number) => { pts.push(x, y, z); };
     push(px, 0, pz); push(px, 1.6, pz);
     for (const t of world.tele) {
-      if (t.shape === 'circle') { for (let i = 0; i < 16; i++) { const a = i * (Math.PI / 8); push(t.x + Math.cos(a) * t.r, 0, t.z + Math.sin(a) * t.r); } }
+      if (t.shape === 'circle' || t.shape === 'ring' || t.shape === 'arena') { for (let i = 0; i < 16; i++) { const a = i * (Math.PI / 8); push(t.x + Math.cos(a) * t.r, 0, t.z + Math.sin(a) * t.r); } }
       else if (t.shape === 'cone') {
         const base = Math.atan2(t.dz, t.dx), half = Math.acos(Math.min(1, Math.max(-1, t.cos)));
         push(t.x, 0, t.z);

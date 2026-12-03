@@ -1,7 +1,7 @@
 // Lightweight pooled effects (one InstancedMesh for particles; a few reusable rings/arcs). Render-only, never touches the sim.
 import {
   InstancedMesh, OctahedronGeometry, MeshBasicMaterial, Object3D, Color, Scene, Mesh, RingGeometry, DoubleSide,
-  AdditiveBlending, Group, ShaderMaterial, PlaneGeometry, Vector3, CircleGeometry, CanvasTexture,
+  AdditiveBlending, Group, ShaderMaterial, PlaneGeometry, Vector2, Vector3, CircleGeometry, CanvasTexture,
 } from 'three';
 
 interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; g: number; }
@@ -81,21 +81,52 @@ export class Rings {
  *  uBoss = (x, z, r) of the boss body: where the floor is under the boss (the sim keeps the player >= r + 0.42 away, so
  *  nobody can stand there) the EDGE fades out instead of painting a line across the boss face (depthTest is off).
  *  Still one mesh = one draw call per telegraph; renderOrder 10 + depthTest off (view.ts) keeps it above scene and VFX. */
+/*  DES-023 (Hymar, ninja-stage2-2) adds two shapes on the same shader, same rules (unlit, pure hex, depth off, renderOrder 10):
+ *  3 = ring: the band uInner..1 (radius), filling outward from the inner edge, edged on both sides; the safe gap sector (uGap = its
+ *      direction in the plane's uv space, uCos = cos of its half-angle; uCos >= 1 = no gap) is left empty with an edge.
+ *  4 = arena (the ult): the whole disc, filling outward from the centre, with up to 4 safe discs (uSafe[i] = x, y, r in the plane's
+ *      -1..1 space) cut out of it and outlined in lumen (#5CF2E6, not a warning colour) so the safe spots read at a glance. */
 export function telegraphMaterial(color: number, shape: number, cos = 0.5, inner = 0.12): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, side: DoubleSide, fog: false, toneMapped: false,
     uniforms: {
       uColor: { value: new Color(color) }, uProg: { value: 0 }, uShape: { value: shape }, uCos: { value: cos }, uInner: { value: inner }, uTime: { value: 0 }, uAlpha: { value: 1 },
       uBoss: { value: new Vector3(0, 0, 0) },
+      uGap: { value: new Vector2(0, 1) }, uSafe: { value: [new Vector3(), new Vector3(), new Vector3(), new Vector3()] }, uSafeN: { value: 0 }, uSafeColor: { value: new Color(0x5cf2e6) },
     },
     vertexShader: 'varying vec2 vUv; varying vec2 vWp; void main(){ vUv = uv; vWp = (modelMatrix * vec4(position,1.0)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `
       uniform vec3 uColor; uniform float uProg; uniform float uShape; uniform float uCos; uniform float uInner; uniform float uTime; uniform float uAlpha; uniform vec3 uBoss;
+      uniform vec2 uGap; uniform vec3 uSafe[4]; uniform float uSafeN; uniform vec3 uSafeColor;
       varying vec2 vUv; varying vec2 vWp;
       void main(){
         float pulse = 0.75 + 0.25 * sin(uTime * (8.0 + 22.0 * uProg));
         float a = 0.0; float edge = 0.0; float fill = 0.0; float front = 0.0;
-        if (uShape < 0.5) {
+        if (uShape > 3.5) { // arena (DES-023 ult)
+          vec2 p = vUv * 2.0 - 1.0; float d = length(p); if (d > 1.0) discard;
+          for (int i = 0; i < 4; i++) {
+            if (float(i) >= uSafeN) break;
+            float sd = length(p - uSafe[i].xy) - uSafe[i].z;
+            if (sd < 0.0) { // a safe spot: lumen outline + a faint lumen floor, no warning colour
+              float ring = 1.0 - smoothstep(0.0, 0.025, abs(sd + 0.012));
+              float sa = max(ring * (0.75 + 0.25 * pulse), 0.12);
+              gl_FragColor = vec4(uSafeColor, sa * uAlpha);
+              #include <colorspace_fragment>
+              return;
+            }
+            edge = max(edge, 1.0 - smoothstep(0.0, 0.03, sd));
+          }
+          edge = max(edge, smoothstep(0.95, 0.985, d)); fill = step(d, uProg);
+          front = (1.0 - smoothstep(0.0, 0.02, abs(d - uProg))) * step(0.02, uProg);
+        } else if (uShape > 2.5) { // ring (DES-023)
+          vec2 p = vUv * 2.0 - 1.0; float d = length(p); if (d > 1.0 || d < uInner) discard;
+          float c = d > 0.001 ? dot(p / d, uGap) : -1.0;
+          if (uCos < 1.0 && c >= uCos) discard;
+          float gapEdge = uCos < 1.0 ? smoothstep(uCos - 0.035, uCos, c) : 0.0;
+          float k = (d - uInner) / max(0.0001, 1.0 - uInner);
+          edge = max(max(smoothstep(0.95, 0.985, d), 1.0 - smoothstep(uInner, uInner + 0.035, d)), gapEdge);
+          fill = step(k, uProg); front = (1.0 - smoothstep(0.0, 0.04, abs(k - uProg))) * step(0.02, uProg);
+        } else if (uShape < 0.5) {
           vec2 p = vUv * 2.0 - 1.0; float d = length(p); if (d > 1.0) discard;
           edge = smoothstep(0.93, 0.97, d); fill = step(d, uProg);
           front = (1.0 - smoothstep(0.0, 0.03, abs(d - uProg))) * step(0.02, uProg);

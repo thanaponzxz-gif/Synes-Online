@@ -197,6 +197,7 @@ const qaLog: { t: number; e: string }[] = [];
     if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
     if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
+    if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await import('./boss/hymarFx.ts')).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
     btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
   }
   if (Q.has('bot') || Q.has('autostart')) startGame();
@@ -320,7 +321,7 @@ function handleEvents(evts: SimEvent[]) {
       // slots 2-3 reuse existing sounds (no new audio assets): Crescent = the heavy swing, Crystal = the skill chime (DES gives no sound spec)
       case 'skill-hit': if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
       case 'heal': sfx.heal(); break;
-      case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge'); break; }
+      case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge' || !!t.atk.heavy); break; }
       case 'boss-start': case 'boss-phase': sfx.roar(); break;
       case 'stun': sfx.stun(); break;
       case 'gate': sfx.gate(); break;

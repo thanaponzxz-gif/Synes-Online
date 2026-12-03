@@ -63,8 +63,12 @@ export type SimEvent =
 
 export interface Telegraph {
   id: number; owner: number; atk: AttackDef; enemyTh: string;
-  shape: 'circle' | 'cone' | 'line'; x: number; z: number; dx: number; dz: number;
+  shape: 'circle' | 'cone' | 'line' | 'ring' | 'arena'; x: number; z: number; dx: number; dz: number;
   r: number; w: number; cos: number; t: number; total: number; area: boolean;
+  /** DES-023 (Hymar, ninja-stage2-2 only; absent everywhere else): ring inner radius, the ring's safe gap sector (unit direction +
+   *  cos of its half-angle), the arena warning's safe discs, and a group id: telegraphs of one group that resolve on the same tick
+   *  hit at most once */
+  ri?: number; gap?: { dx: number; dz: number; cos: number }; safe?: { x: number; z: number; r: number }[]; group?: number;
 }
 
 export interface Actor {
@@ -642,6 +646,17 @@ export class World {
   insideTele(t: Telegraph, x: number, z: number, pad: number): boolean {
     const dx = x - t.x, dz = z - t.z;
     if (t.shape === 'circle') return dx * dx + dz * dz <= (t.r + pad) * (t.r + pad);
+    if (t.shape === 'ring') { // DES-023: the band ri..r grown by pad on both sides; the gap sector (by angle, from the centre) is safe
+      const d2 = dx * dx + dz * dz, ri = (t.ri ?? 0) - pad;
+      if (d2 > (t.r + pad) * (t.r + pad) || (ri > 0 && d2 < ri * ri)) return false;
+      if (t.gap) { const d = Math.sqrt(d2); if (d > 1e-9 && (dx * t.gap.dx + dz * t.gap.dz) / d >= t.gap.cos) return false; }
+      return true;
+    }
+    if (t.shape === 'arena') { // DES-023 ult: everything within r + pad, except a body wholly inside a safe disc (its radius less pad)
+      if (dx * dx + dz * dz > (t.r + pad) * (t.r + pad)) return false;
+      for (const s of t.safe ?? []) { const sx = x - s.x, sz = z - s.z, rr = s.r - pad; if (rr > 0 && sx * sx + sz * sz <= rr * rr) return false; }
+      return true;
+    }
     if (t.shape === 'cone') {
       const d = len(dx, dz);
       if (d > t.r + pad) return false;
@@ -757,6 +772,11 @@ export class World {
       this.hint('pillar');
     }
   }
+
+  /** the boss's name for the HP bar / banners (DES-023: the stage 2 frost ruleset has its own boss) */
+  bossNameTh(): string { return this.E.prismback.nameTh; }
+  /** the banner when the boss enters its phase 2 */
+  bossPhaseTh(): string { return '⚠ ปริซึมแบ็กเกรี้ยวกราด!'; }
 
   /** Summary used by server (authoritative) and client (display). */
   summary() {

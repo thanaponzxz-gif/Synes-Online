@@ -146,8 +146,8 @@ export class Hud {
       else if (e.t === 'gate' && e.open && e.id === 'clearingExit') this.showBanner('ประตูคริสตัลเปิดแล้ว เดินต่อตามทางข้างหน้า', 2.5);
       else if (e.t === 'auto-off') this.showBanner(e.reason === 'boss' ? 'เข้าลานบอส · ปิดตีอัตโนมัติแล้ว' : 'ปิดตีอัตโนมัติแล้ว', 2.2);
       else if (e.t === 'checkpoint') this.showBanner('💧 บันทึกจุดเกิดใหม่แล้ว', 1.8);
-      else if (e.t === 'boss-start') this.showBanner(`⚔ ${ENEMIES.prismback.nameTh}`, 2.4, true);
-      else if (e.t === 'boss-phase') this.showBanner('⚠ ปริซึมแบ็กเกรี้ยวกราด!', 2, true);
+      else if (e.t === 'boss-start') { this.bossName.textContent = w.bossNameTh(); this.showBanner(`⚔ ${w.bossNameTh()}`, 2.4, true); } // DES-023: stage 2 has its own boss
+      else if (e.t === 'boss-phase') this.showBanner(w.bossPhaseTh(), 2, true);
     }
   }
 

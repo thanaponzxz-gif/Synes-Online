@@ -1,7 +1,7 @@
 // Ruleset versions (DES-006 §1). Separate from the input-log format version (v1/v2, shared/sim/input.ts): the log says HOW inputs
 // are encoded, the ruleset says WHICH combat numbers the sim uses. It travels in the run envelope (start request / run record), never
 // in the 8-bit input tuple. No engine/DOM imports.
-import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, type EnemyTable } from '../data/tuning.ts';
+import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, type EnemyTable } from '../data/tuning.ts';
 import { LEVEL, type LevelDef } from '../data/level.ts';
 import { ROAM_LEVEL } from '../data/roam.ts';
 import { NINJA_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
@@ -79,6 +79,7 @@ export function tuningHash(r: Ruleset): string {
     ? { r, TICK, CONE_INNER_R, NINJA, level: levelFor(r), enemies: NINJA_ENEMIES }
     : { r, TICK, PLAYER, ENEMIES, SKILLS, ULT, CONE_INNER_R, combo: comboFor(r) };
   if (r === 'roam-1') o.level = ROAM_LEVEL; // the field layout decides outcomes too; older rulesets keep their old hash
+  if (r === NINJA_STAGE2_FROST_RULESET) o.boss = HYMAR; // DES-023: this ruleset's boss runs Hymar's numbers
   const s = canon(o);
   return fnv(s, 0x811c9dc5).toString(16).padStart(8, '0') + fnv(s, 0x9e3779b1).toString(16).padStart(8, '0');
 }

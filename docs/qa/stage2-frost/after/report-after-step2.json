@@ -1,0 +1,117 @@
+{
+ "tag": "after-step2",
+ "base": "http://localhost:5191",
+ "size": "844x390",
+ "seed": 1,
+ "generatedAt": "2026-12-03T14:03:34.475Z",
+ "note": "Chromium headless + SwiftShader on a PC container, not a real device",
+ "shots": [
+  {
+   "name": "b1-s1-slam-medium",
+   "scene": "b1-s1-slam",
+   "tier": "medium",
+   "calls": 57,
+   "tris": 52993,
+   "tick": 165,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "glacier_slam",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_slam:circle:0.61"
+   ],
+   "stepped": 87
+  },
+  {
+   "name": "b1b-s1-ring-medium",
+   "scene": "b1b-s1-ring",
+   "tier": "medium",
+   "calls": 58,
+   "tris": 53089,
+   "tick": 305,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "recover",
+    "atk": "glacier_slam",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_spikes:ring:0.52"
+   ],
+   "stepped": 82
+  },
+  {
+   "name": "b2-s2-lances-medium",
+   "scene": "b2-s2-lances",
+   "tier": "medium",
+   "calls": 59,
+   "tris": 52997,
+   "tick": 372,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "ice_lances",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "ice_lances:line:0.60",
+    "ice_lances:line:0.60",
+    "ice_lances:line:0.60"
+   ],
+   "stepped": 37
+  },
+  {
+   "name": "b3-s3-slide-medium",
+   "scene": "b3-s3-slide",
+   "tier": "medium",
+   "calls": 57,
+   "tris": 52993,
+   "tick": 465,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "windup",
+    "atk": "glacier_slide",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "glacier_slide:line:0.60"
+   ],
+   "stepped": 47
+  },
+  {
+   "name": "b4-s4-storm-medium",
+   "scene": "b4-s4-storm",
+   "tier": "medium",
+   "calls": 66,
+   "tris": 54719,
+   "tick": 576,
+   "level": "frostglass-lake-graybox",
+   "ruleset": "ninja-stage2-2",
+   "boss": {
+    "state": "cast",
+    "atk": "shard_storm",
+    "hp": 1200,
+    "phase": 1
+   },
+   "tele": [
+    "shard_storm:ring:0.40",
+    "shard_storm:ring:0.28",
+    "shard_storm:ring:0.21",
+    "shard_storm:ring:0.17"
+   ],
+   "stepped": 46
+  }
+ ],
+ "notes": [],
+ "errors": []
+}

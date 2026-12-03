@@ -34,7 +34,8 @@ export interface NinjaAction {
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
 export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
 export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; }
-interface Hurt { src: number; dmg: number; enemyTh: string; atk: AttackDef; token: number | null; }
+/** `pierce` (DES-023 ult only): the dodge's i-frames do not stop this hit */
+export interface Hurt { src: number; dmg: number; enemyTh: string; atk: AttackDef; token: number | null; pierce?: boolean; }
 
 export class NinjaWorld extends World {
   override auto: NinjaAuto = new NinjaAuto();
@@ -363,6 +364,9 @@ export class NinjaWorld extends World {
     return false;
   }
 
+  /** the boss's damage multiplier for a hit (1 = none): x1.5 while it is stunned. FrostWorld (DES-023) adds the open crystal heart. */
+  protected bossMul(e: Actor, stunned: boolean): number { return e.kind === 'prismback' && stunned ? N.bossStunMul : 1; }
+
   /** One damage pulse on `targets` (in actor id order). Bonuses come from the state before the pulse; then the mark and the counter
    *  are spent, then the damage lands: floor((base + mark 8 + knot-on-stunned 12) x counter 1.5 x stunned boss 1.5). */
   protected deal(actionId: number, kind: NinjaActionKind, idx: number, targets: Actor[], base: number, eatsMark: boolean, gain: { stunGain: boolean } | null, now: number) {
@@ -371,7 +375,7 @@ export class NinjaWorld extends World {
     const plan = targets.map((e) => {
       const stunned = e.state === 'stunned', markHit = eatsMark && mark !== null && mark.target === e.id;
       const knot = kind === 'resonant_knot' && stunned ? N.knot.stunnedBonus : 0;
-      const boss = e.kind === 'prismback' && stunned ? N.bossStunMul : 1;
+      const boss = this.bossMul(e, stunned);
       const amount = Math.floor((base + (markHit ? N.mark.bonus : 0) + knot) * (counter ? N.counterEcho.mul : 1) * boss);
       return { e, stunned, markHit, amount, crit: counter || boss > 1 };
     });
@@ -456,7 +460,7 @@ export class NinjaWorld extends World {
       if (ns.down) break;
       const owner = this.actors.find((x) => x.id === h.src);
       if (!owner || !owner.alive) continue; // killed by a player pulse this tick: its hit never lands
-      if (a && a.kind === 'dodge' && now - a.start <= N.dodge.lastIframeTick) {
+      if (a && a.kind === 'dodge' && now - a.start <= N.dodge.lastIframeTick && !h.pierce) {
         if (now - a.start <= N.dodge.lastPerfectTick && !a.perfect) {
           a.perfect = true; this.stats.perfect++;
           ns.counterUntil = now + N.counterEcho.ticks; this.meterGain += N.meter.perfect;

@@ -108,6 +108,7 @@ export async function withCrabBoss(view: View, inner: SeyrinHero | null): Promis
       inner?.onRun(w);
       free();
       world = w; bossId = w.boss.id; started = w.bossStarted;
+      fxOn = w.ruleset !== 'ninja-stage2-2'; // DES-023: Hymar has its own ice effects (hymarFx.ts); the crab is only its stand-in body
       boss = asset.createInstance();
       // DES-023 stage 2 (ninja-stage2-2): the crab is the stand-in for Hymar until the owner's model exists: the same crab turned
       // icy blue (the instance owns its material copies, so the stage 1 crab is untouched)
