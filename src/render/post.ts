@@ -1,0 +1,62 @@
+// Proof-week post chain (Medium/High, look.ts): scene -> HDR target (MSAA) -> light bloom -> tone map + sRGB (OutputPass) -> grade.
+// The grade works in display space: a little more saturation and contrast, a warm lift and a soft vignette. Low never builds this.
+import { HalfFloatType, ShaderMaterial, Vector2, WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { LOOK } from './look.ts';
+
+export const GRADE_SHADER = {
+  uniforms: {
+    tDiffuse: { value: null }, uSat: { value: LOOK.grade.sat }, uCon: { value: LOOK.grade.contrast },
+    uWarm: { value: [...LOOK.grade.warm] }, uVig: { value: LOOK.grade.vignette }, uAspect: { value: 16 / 9 },
+  },
+  vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float uSat; uniform float uCon; uniform vec3 uWarm; uniform float uVig; uniform float uAspect;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      vec3 col = mix(vec3(l), c.rgb, uSat);
+      col = (col - 0.5) * uCon + 0.5;
+      col *= uWarm;
+      vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0) * 0.9;
+      col *= 1.0 - uVig * smoothstep(0.35, 1.0, dot(d, d) * 2.2);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+    }`,
+};
+
+export class PostChain {
+  readonly composer: EffectComposer;
+  private bloom: UnrealBloomPass;
+  private grade: ShaderPass;
+  constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera, msaa: number) {
+    const size = renderer.getDrawingBufferSize(new Vector2());
+    const rt = new WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { type: HalfFloatType, samples: msaa });
+    rt.texture.name = 'look.rt';
+    this.composer = new EffectComposer(renderer, rt);
+    this.composer.addPass(new RenderPass(scene, camera));
+    const b = LOOK.bloom;
+    this.bloom = new UnrealBloomPass(new Vector2(size.x, size.y), b.strength, b.radius, b.threshold);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(new ShaderMaterial({ ...GRADE_SHADER, uniforms: structuredCloneUniforms() }));
+    this.composer.addPass(this.grade);
+  }
+  /** CSS size + pixel ratio, as the renderer */
+  setSize(w: number, h: number, ratio: number) {
+    this.composer.setPixelRatio(ratio); this.composer.setSize(w, h);
+    (this.grade.material as ShaderMaterial).uniforms.uAspect.value = w / Math.max(1, h);
+  }
+  /** bloom fades with the arena weight (the boss arena has its own glow pass) */
+  setBloom(k: number) { this.bloom.strength = LOOK.bloom.strength * k; }
+  render(dt: number) { this.composer.render(dt); }
+  dispose() { this.composer.renderTarget1.dispose(); this.composer.renderTarget2.dispose(); this.bloom.dispose(); this.grade.material.dispose(); }
+}
+function structuredCloneUniforms() {
+  const u = GRADE_SHADER.uniforms;
+  return { tDiffuse: { value: null }, uSat: { value: u.uSat.value }, uCon: { value: u.uCon.value }, uWarm: { value: [...u.uWarm.value] }, uVig: { value: u.uVig.value }, uAspect: { value: u.uAspect.value } };
+}
