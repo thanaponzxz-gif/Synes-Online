@@ -5,6 +5,7 @@ import { Vector3, AdditiveBlending, Color, DoubleSide, Mesh, MeshBasicMaterial, 
 import type { SimEvent, World } from '../../shared/sim/world.ts';
 import type { View } from '../render/view.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
+import { NINJA } from '../../shared/data/tuning.ts';
 
 const lin = (hex: number) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 export const HIT_FEEL = {
@@ -13,6 +14,9 @@ export const HIT_FEEL = {
   // DES-034 par.B: the ring-less basic attack of a common monster: it leans back 12 deg while it winds up, forward on the hit tick and
   // back in 6 ticks; twin lumen ticks above it close in the last 6 ticks. (Team B: the ticks are drawn 1.5x the brief's 12x8 px.)
   tell: { deg: 12, inTicks: 3, backTicks: 6, y: 1.75, barW: 0.16, barH: 0.36, gap: 0.2, closeTicks: 6, pairs: 8 },
+  // DES-036 par.B (DES-035 knight pull): a flat lumen streak on the ground from each pulled monster to the knight while the pull runs
+  // (sim ticks [from, to) of the spin), fading out over the window. Team B detail (ADR-020), for team A's review.
+  pull: { w: 0.14, y: 0.06, alpha: 0.75, max: 8 },
   max: 16,
 } as const;
 const WHITE = lin(0xc7faf6), GOLD = lin(0xffc857);
@@ -35,6 +39,11 @@ export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
     const m = new Mesh(geo, new MeshBasicMaterial({ color: 0x5cf2e6, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
     m.visible = false; m.frustumCulled = false; m.renderOrder = 9; m.name = 'mob-tell'; view.scene.add(m); bars.push(m);
   }
+  const PL = HIT_FEEL.pull, KP = NINJA.knightPull, streaks: Mesh[] = []; let pulls: { t0: number; ids: number[] }[] = [];
+  for (let i = 0; i < PL.max; i++) {
+    const m = new Mesh(geo, new MeshBasicMaterial({ color: 0x5cf2e6, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false }));
+    m.visible = false; m.frustumCulled = false; m.renderOrder = 6; m.name = 'knight-pull'; m.rotation.order = 'YXZ'; view.scene.add(m); streaks.push(m);
+  }
   view.flinchOf = (id, state) => {
     const tl = tells.get(id);
     if (tl) {
@@ -54,6 +63,7 @@ export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
     for (const e of events) {
       if (e.t === 'action-start') { steps.set(e.id, e.step); dirs.set(e.id, [e.fx, e.fz]); if (steps.size > 16) { const k = steps.keys().next().value!; steps.delete(k); dirs.delete(k); } }
       else if (e.t === 'mob-tell') tells.set(e.id, { t0: now, hit: e.hit, dx: e.dx, dz: e.dz });
+      else if (e.t === 'pull') { pulls.push({ t0: now, ids: e.ids.slice() }); if (pulls.length > 4) pulls.shift(); }
       else if (e.t === 'death' || e.t === 'interrupt') tells.delete(e.id);
       else if (e.t === 'hit' && e.byPlayer && e.amount > 0) {
         const step = e.sourceActionKind === 'attack' ? steps.get(e.sourceActionId ?? -1) ?? 0 : 2, S = HIT_FEEL.spark;
@@ -65,7 +75,7 @@ export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
           if (l > 1e-3) { dx /= l; dz /= l; } else if (d) { dx = d[0]; dz = d[1]; } else { dx = 0; dz = 1; }
           flinch.set(a.id, { t0: now, dx, dz });
         }
-      } else if (e.t === 'respawn') { sparks = []; flinch.clear(); tells.clear(); }
+      } else if (e.t === 'respawn') { sparks = []; flinch.clear(); tells.clear(); pulls = []; }
     }
   }
   function draw() {
@@ -87,11 +97,24 @@ export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
       for (const s of [-1, 1]) { const m = bars[b++]; m.position.set(a.x + right.x * off * s, TL.y, a.z + right.z * off * s); m.quaternion.copy(view.camera.quaternion); m.scale.set(TL.barW, TL.barH, 1); m.visible = true; }
     }
     for (let i = b; i < bars.length; i++) bars[i].visible = false;
+    pulls = pulls.filter((p) => t - p.t0 < KP.to);
+    let s = 0;
+    if (world) for (const p of pulls) {
+      const k = t - p.t0; if (k < KP.from - 1) continue;
+      const fade = 1 - Math.max(0, k - KP.from) / (KP.to - KP.from), px = world.player.x, pz = world.player.z;
+      for (const id of p.ids) {
+        const a = world.actors.find((x) => x.id === id); if (!a || !a.alive || s >= streaks.length) continue;
+        const dx = px - a.x, dz = pz - a.z, len = Math.hypot(dx, dz); if (len < 0.2) continue;
+        const m = streaks[s++]; (m.material as MeshBasicMaterial).opacity = PL.alpha * Math.max(0, Math.min(1, fade));
+        m.position.set(a.x + dx / 2, PL.y, a.z + dz / 2); m.rotation.set(-Math.PI / 2, Math.atan2(-dx, -dz), 0); m.scale.set(PL.w, len, 1); m.visible = true;
+      }
+    }
+    for (let i = s; i < streaks.length; i++) streaks[i].visible = false;
   }
   return {
     blade: () => inner.blade?.() ?? null,
     look: () => inner.look?.() ?? null,
-    onRun(w: World) { tells.clear(); sparks = []; flinch.clear(); steps.clear(); dirs.clear(); inner.onRun(w); },
+    onRun(w: World) { tells.clear(); sparks = []; flinch.clear(); steps.clear(); dirs.clear(); pulls = []; inner.onRun(w); },
     afterStep(w: World, events: readonly SimEvent[]) { inner.afterStep(w, events); observe(w, events); },
     beforeRender(w: World, alpha: number, dt: number) { world = w; t = w.tick - 2 + alpha; inner.beforeRender(w, alpha, dt); draw(); },
   };
