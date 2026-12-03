@@ -78,7 +78,7 @@ export const WINDLEAF_GRASS = { low: 1.4, medium: 1.8, high: 2.4 } as const;
 
 /** forest_v1 pieces stage 1 does not load (already in the repo and registered, docs/ASSETS.md) */
 const EXTRA: Record<string, string> = {
-  pine_b: 'env_pine_tall_b_v01.glb', bush_l: 'env_bush_long_v01.glb',
+  pine_b: 'env_pine_tall_b_v01.glb',
   fl_teal: 'env_flower_teal_clump_v01.glb',
 };
 /** Add this stage's extra pieces to the forest set (stage 1 never reads these keys). False when any file is missing. */
@@ -146,8 +146,9 @@ export function windleafPaths(L: LevelDef): Shape[] {
 type Sdf = (x: number, z: number) => number;
 interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number; m?: Matrix4 }
 interface Shard { x: number; z: number; h: number; w: number; tx: number; tz: number; ry: number; violet: boolean; y?: number }
-/** every tier: one model per role (fewer kinds = fewer draw calls; the heavy grass tuft and rock 3 are left out) */
-const SWAP: Record<string, string> = { grass_t: 'fern_b', fern_a: 'fern_b', rock_c: 'rock_a', bush_low: 'bush_r', fl_white: 'fl_teal', fl_blue: 'fl_purple' };
+/** every tier: one model per role (fewer kinds = fewer draw calls, Medium <= 150 on the busiest spot; the heavy grass tuft and rock 3
+ *  are left out, one small rock, one bush, and no pink flowers on this stage) */
+const SWAP: Record<string, string> = { grass_t: 'fern_b', fern_a: 'fern_b', rock_c: 'rock_a', rock_b: 'rock_a', bush_low: 'bush_r', bush_l: 'bush_r', fl_white: 'fl_teal', fl_blue: 'fl_purple', fl_pink: 'fl_purple' };
 /** Low tier: lighter models for the same role (pine 5 = 838 triangles) */
 const LOW_SWAP: Record<string, string> = { pine_b: 'pine_w', pine: 'pine_w', tree_c: 'tree_s' };
 export interface WindleafBuild extends ForestBuild {
@@ -191,7 +192,7 @@ export function buildWindleaf(o: {
     // (these stand inside the fight areas as cover: moderate height, so their crowns hide little of the fight; stage 1 uses ~4.8 m)
     if (b.kind === 'tree') add(b.model === 'tree_pine' ? 'pine_b' : b.model === 'tree_round_b' ? 'pine' : 'tree_s', b.x, b.z, 5.0 + (b.s ?? 1) * 0.8, b.rot);
     // (crystal obstacles: step 5)
-    else if (b.kind === 'rock' && b.model !== 'crystal_cluster') { const k = b.r > 0.8 ? 'rock_k' : 'rock_b', d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
+    else if (b.kind === 'rock' && b.model !== 'crystal_cluster') { const k = b.r > 0.8 ? 'rock_k' : 'rock_a', d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
   }
 
   // 2. woods: rows by distance d outside the walkable edge (front row smaller, tall pines behind), height capped by the camera line
@@ -219,7 +220,7 @@ export function buildWindleaf(o: {
   }
 
   // 3. understory, creek banks and walk-through flowers (finer grid)
-  const flowerCols = ['fl_teal', 'fl_purple', 'fl_white', 'fl_teal', 'fl_purple', 'fl_pink'];
+  const flowerCols = ['fl_teal', 'fl_purple', 'fl_white', 'fl_teal', 'fl_purple', 'fl_pink']; // (white -> teal, pink -> violet: SWAP)
   const flowerAt = (x: number, z: number, n: number) => { // a clump of one colour; pink (blossom) only in small, rare patches
     let c = flowerCols[Math.floor(nz(x + 31, z - 9, 2.0) * 5.99) % flowerCols.length];
     if (c === 'fl_pink' && rnd() < 0.5) c = 'fl_white';
