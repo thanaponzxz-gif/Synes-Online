@@ -1,0 +1,78 @@
+{
+ "atlas": "public/assets/fx/kenney/fx_rock_burst_atlas_v01.png",
+ "sha256": "4606c1edfaa6fc4c198194cf8675089aab5de8cbb70f12047cef77d937ba0030",
+ "bytes": 31464,
+ "px": 256,
+ "cell": 128,
+ "grid": 2,
+ "use": "rock-shatter VFX (src/render/rockBurstFx.ts): puff, crack, rubble, puff 2",
+ "source": "Kenney Particle Pack 1.1, \"PNG (Black background)\" variant, downscaled 512->256->128; RGB white, alpha = smoothstep(lo, hi, luminance)",
+ "pack": {
+  "name": "Kenney Particle Pack 1.1",
+  "zipSha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",
+  "license": "CC0 1.0 (License.txt in the zip)",
+  "url": "https://kenney.nl/assets/particle-pack"
+ },
+ "frames": [
+  {
+   "index": 0,
+   "frame": "smoke_07",
+   "cell": [
+    0,
+    0
+   ],
+   "alphaCurve": [
+    0.04,
+    0.9
+   ],
+   "source": "PNG (Black background)/smoke_07.png",
+   "sha256": "86016557bd1de779f1b31871fbcdb82630b913956ad8ac10fbe053a9a5ca5872",
+   "bytes": 64564
+  },
+  {
+   "index": 1,
+   "frame": "spark_02",
+   "cell": [
+    1,
+    0
+   ],
+   "alphaCurve": [
+    0.42,
+    0.85
+   ],
+   "source": "PNG (Black background)/spark_02.png",
+   "sha256": "13950760bbc53b24d70226c55b9dd658278806f0cc0a03370af1af6b54466998",
+   "bytes": 100419
+  },
+  {
+   "index": 2,
+   "frame": "dirt_01",
+   "cell": [
+    0,
+    1
+   ],
+   "alphaCurve": [
+    0.04,
+    0.8
+   ],
+   "source": "PNG (Black background)/dirt_01.png",
+   "sha256": "2bfbb14d4f99982db4712d224bcef3157e7035d09d3b76cb09b64e19946be6d7",
+   "bytes": 46644
+  },
+  {
+   "index": 3,
+   "frame": "smoke_02",
+   "cell": [
+    1,
+    1
+   ],
+   "alphaCurve": [
+    0.04,
+    0.9
+   ],
+   "source": "PNG (Black background)/smoke_02.png",
+   "sha256": "34e8306ddf2ab493e58ea36b0e83db2b621a6296fe6ee72aa7ebb4f4554e099e",
+   "bytes": 86644
+  }
+ ]
+}
