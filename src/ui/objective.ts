@@ -59,14 +59,18 @@ export class ObjectiveBox {
   constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false, hint: HTMLElement | null = null) { this.el = el; this.guard = new SceneGuard(project); this.busy = busy; this.hint = hint; }
   current(w: World) { return objectiveText(w.objective()); }
 
+  /** portrait play (2026-12-04, HUD looks): the box is part of the header band under the boss bar (owner mockup), like the boss bar
+   *  itself: the banner and far-off things drawn behind the header no longer hide it (the portrait camera keeps the fight below it) */
+  private header = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait)') : null;
   update(w: World) {
     const text = this.current(w);
     if (text !== this.text) { this.text = text; this.el.textContent = text; }
-    let show = text !== '' && !this.busy();
+    const header = !!this.header?.matches && document.body.classList.contains('hud3');
+    let show = text !== '' && (header || !this.busy());
     let aside = false;
     if (show && this.hint?.classList.contains('show')) { const h = this.hint.getBoundingClientRect(); aside = h.width > 0 && h.right + PAD > (innerWidth - this.el.offsetWidth) / 2 && h.top < this.el.offsetTop + this.el.offsetHeight; }
     if (aside !== this.aside) { this.aside = aside; this.el.classList.toggle('aside', aside); }
-    if (show) show = !this.guard.covers(this.el, w);
+    if (show && !header) show = !this.guard.covers(this.el, w);
     if (show !== this.shown) { this.shown = show; this.el.classList.toggle('show', show); }
   }
   hide() { this.shown = false; this.el.classList.remove('show'); }

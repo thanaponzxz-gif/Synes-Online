@@ -27,7 +27,9 @@ async function shot({ w, h, dpr, skin, q, scene, file, touch = true }) {
   await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synesQA, null, { timeout: 240000 });
   await page.evaluate(() => window.__synesQA.stepTicks(20));
   if (scene === 'field') { await page.evaluate(() => document.querySelector('#btn-auto').click()); await page.evaluate(() => window.__synesQA.stepTicks(90)); }
-  else await page.evaluate(() => { for (let i = 0; i < 60; i++) { window.__synesQA.stepTicks(5, false); const W = window.__synes.world; if (W.tick >= 60 && W.tele.length) break; } window.__synesQA.stepTicks(1); });
+  else await page.evaluate(() => { // the ninja stages start the boss when the player steps on the arena trigger: put the player there
+    const W = window.__synes.world, bt = W.level.boss?.trigger; if (bt) { W.player.x = bt.x; W.player.z = bt.z; }
+    let t0 = -1; for (let i = 0; i < 160; i++) { window.__synesQA.stepTicks(3, false); if (W.bossStarted && t0 < 0) t0 = W.tick; if (t0 >= 0 && W.tick - t0 >= 75 && W.tele.length) break; } window.__synesQA.stepTicks(1); });
   await page.waitForTimeout(400); // images (skill art, portrait canvas) decoded
   await page.evaluate(() => window.__synesQA.stepTicks(1));
   await page.screenshot({ path: path.join(out, file) });
@@ -59,14 +61,15 @@ async function shot({ w, h, dpr, skin, q, scene, file, touch = true }) {
   await ctx.close();
 }
 
+const only = process.env.SHOT_ONLY; const want = (f) => !only || f.includes(only);
 if (mode === 'land') {
   for (const skin of ['A', 'B']) for (const q of ['low', 'medium']) for (const scene of ['field', 'boss'])
-    await shot({ w: 844, h: 390, dpr: 1, skin, q, scene, file: `land-${skin}-${q}-${scene}.png` });
+    if (want(`land-${skin}-${q}-${scene}.png`)) await shot({ w: 844, h: 390, dpr: 1, skin, q, scene, file: `land-${skin}-${q}-${scene}.png` });
 } else {
   const plan = [];
   for (const [w, h] of [[390, 844], [430, 932], [360, 780]]) for (const q of ['low', 'medium']) for (const scene of ['field', 'boss']) plan.push({ w, h, dpr: 2, skin: 'A', q, scene, file: `p${w}x${h}-A-${q}-${scene}.png` });
   for (const scene of ['field', 'boss']) plan.push({ w: 390, h: 844, dpr: 2, skin: 'B', q: 'low', scene, file: `p390x844-B-low-${scene}.png` });
-  for (const s of plan) await shot(s);
+  for (const s of plan) if (want(s.file)) await shot(s);
   // the sheet: the owner's mockup (its phone screen cut out and scaled to 390x844) beside our 390x844 shots at the same CSS size
   if (fs.existsSync(mock)) {
     const img = (f) => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
