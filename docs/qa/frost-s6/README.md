@@ -31,4 +31,8 @@
 **tri-breakdown (`perf/tri-*.json`):** camp / meadow / clearing / arena draw calls เท่ากันทุกมุม ทั้ง Low และ Medium · triangles เท่ากันหรือลดลง
 
 ## ด่านอื่นไม่เปลี่ยน (โหมด `same`)
-ด่าน 1 และ `?stage=windleaf` 6 มุม × Low/Medium: เทียบเฉพาะภาพ 3D (canvas), seed `Math.random` ของ renderer และหยุด frame loop ของเกมหลังเริ่มเล่น · ตัวควบคุม main กับ main (`perf/same-control.json`) และ main กับ after (`same/same.json`)
+ด่าน 1 และ `?stage=windleaf` 6 มุม × Low/Medium: เทียบพื้นที่ canvas, seed `Math.random` ของ renderer และหยุด frame loop ของเกมหลังเริ่มเล่น · ตัวควบคุม main กับ main (`perf/same-control.json`) และ main กับ after (`same/same.json`)
+- main กับ after: **เหมือนทุกพิกเซล 9/12** · ต่าง 3 ภาพ: ป่าใบลม camp Medium 13,793 px (ทั้งหมดอยู่ที่ HUD: วงรูปหน้า แผงเป้าหมาย ป้ายออนไลน์ จอย; ส่วนภาพ 3D ต่าง 0) · ป่าใบลม boss Medium 112,145 px (ขอบมืดรอบจอตอนบอสเปิดตัว ต่างสูงสุด 5/255) · ป่าใบลม lake Medium 115 px
+- ตัวควบคุม main กับ main: เหมือน 8/12 · ต่างในฉากบอส 3 ภาพ (ถึง 147,310 px) และ lake Medium 115 px เหมือนกัน → ความต่างที่เหลือมาจากสิ่งที่ขึ้นกับเวลาจริง (CSS ของ HUD, ขอบจอ) ไม่ใช่โค้ดของสายนี้ (สายนี้ไม่แตะโค้ดที่ด่าน 1 / ป่าใบลมใช้: มอนเพิ่มและ VFX ไฮมาร์โหลดเฉพาะ ruleset หิมะ)
+- รอบแรกที่ยังไม่หยุด frame loop (ภาพทั้งจอ) main กับ main ต่างถึง 172k px จึงต้องหยุด loop + seed ก่อนเทียบ (บทเรียน L-031)
+- vitest 1124/1124 · `tsc` ผ่าน · lifecycle 20/20 (log อยู่ในเครื่อง ไม่ขึ้น repo)

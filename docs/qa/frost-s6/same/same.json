@@ -1,0 +1,187 @@
+{
+ "a": "main-build",
+ "b": "daily-2026-12-04-frost-s6",
+ "cases": [
+  {
+   "name": "stage1-camp-low",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 89,
+    "tris": 265308,
+    "ruleset": "ninja-roam-1"
+   },
+   "b": {
+    "calls": 89,
+    "tris": 265308,
+    "ruleset": "ninja-roam-1"
+   }
+  },
+  {
+   "name": "stage1-clearing-low",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 61,
+    "tris": 73532,
+    "ruleset": "ninja-roam-1"
+   },
+   "b": {
+    "calls": 61,
+    "tris": 73532,
+    "ruleset": "ninja-roam-1"
+   }
+  },
+  {
+   "name": "stage1-boss-low",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 37,
+    "tris": 51013,
+    "ruleset": "ninja-roam-1"
+   },
+   "b": {
+    "calls": 37,
+    "tris": 51013,
+    "ruleset": "ninja-roam-1"
+   }
+  },
+  {
+   "name": "windleaf-camp-low",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 34,
+    "tris": 85656,
+    "ruleset": "ninja-stage2-1"
+   },
+   "b": {
+    "calls": 34,
+    "tris": 85656,
+    "ruleset": "ninja-stage2-1"
+   }
+  },
+  {
+   "name": "windleaf-lake-low",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 51,
+    "tris": 103352,
+    "ruleset": "ninja-stage2-1"
+   },
+   "b": {
+    "calls": 51,
+    "tris": 103352,
+    "ruleset": "ninja-stage2-1"
+   }
+  },
+  {
+   "name": "windleaf-boss-low",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 41,
+    "tris": 81657,
+    "ruleset": "ninja-stage2-1"
+   },
+   "b": {
+    "calls": 41,
+    "tris": 81657,
+    "ruleset": "ninja-stage2-1"
+   }
+  },
+  {
+   "name": "stage1-camp-medium",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 164,
+    "tris": 900252,
+    "ruleset": "ninja-roam-1"
+   },
+   "b": {
+    "calls": 164,
+    "tris": 900252,
+    "ruleset": "ninja-roam-1"
+   }
+  },
+  {
+   "name": "stage1-clearing-medium",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 136,
+    "tris": 310800,
+    "ruleset": "ninja-roam-1"
+   },
+   "b": {
+    "calls": 136,
+    "tris": 310800,
+    "ruleset": "ninja-roam-1"
+   }
+  },
+  {
+   "name": "stage1-boss-medium",
+   "pixels": 329160,
+   "differ": 0,
+   "a": {
+    "calls": 70,
+    "tris": 96383,
+    "ruleset": "ninja-roam-1"
+   },
+   "b": {
+    "calls": 70,
+    "tris": 96383,
+    "ruleset": "ninja-roam-1"
+   }
+  },
+  {
+   "name": "windleaf-camp-medium",
+   "pixels": 329160,
+   "differ": 13793,
+   "a": {
+    "calls": 70,
+    "tris": 178163,
+    "ruleset": "ninja-stage2-1"
+   },
+   "b": {
+    "calls": 70,
+    "tris": 178163,
+    "ruleset": "ninja-stage2-1"
+   }
+  },
+  {
+   "name": "windleaf-lake-medium",
+   "pixels": 329160,
+   "differ": 115,
+   "a": {
+    "calls": 90,
+    "tris": 211726,
+    "ruleset": "ninja-stage2-1"
+   },
+   "b": {
+    "calls": 90,
+    "tris": 211726,
+    "ruleset": "ninja-stage2-1"
+   }
+  },
+  {
+   "name": "windleaf-boss-medium",
+   "pixels": 329160,
+   "differ": 112145,
+   "a": {
+    "calls": 78,
+    "tris": 165175,
+    "ruleset": "ninja-stage2-1"
+   },
+   "b": {
+    "calls": 78,
+    "tris": 165175,
+    "ruleset": "ninja-stage2-1"
+   }
+  }
+ ],
+ "errors": []
+}
