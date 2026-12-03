@@ -20,13 +20,13 @@ export type SpriteKind = 'puff' | 'crack' | 'rubble';
 export interface Theme { stone: readonly number[]; crystal: readonly number[]; dust: number; crack: number; rubble: number }
 export const THEMES: Readonly<Record<ThemeId, Theme>> = {
   // stage 1 meadow: the kit's lavender-grey stone, lumen / lumen-white / violet crystal, pale grey dust, dark violet-grey cracks
-  meadow: { stone: [0x9d99ad, 0x837f94, 0xb9b4c7], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xd8d4cb, crack: 0x47435a, rubble: 0x6f6b80 },
+  meadow: { stone: [0xc9c5d8, 0xa9a5bb, 0xdcd8e6, 0x8f8ba3], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xd6d6dc, crack: 0x47435a, rubble: 0x6f6b80 },
   // stage 2 frost lake: ice blocks, ice-blue shards, snow puffs, blue-grey cracks in the ice (DES-023 cold palette)
   frost: { stone: [0xeaf6ff, 0xc4e6f8, 0x9fd6f2], crystal: [0x8fd3f4, 0xeaf6ff, 0x5cf2e6], dust: 0xf4f9ff, crack: 0x4f7c9e, rubble: 0x9cc6e0 },
   // windleaf forest: moss-grey stone
-  windleaf: { stone: [0x8e9a86, 0x6f7b6c, 0xa9b2a0], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xd2d6c8, crack: 0x45483f, rubble: 0x6b7462 },
+  windleaf: { stone: [0xaab4a2, 0x8e9a86, 0xc2c9b8], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xd2d6c8, crack: 0x45483f, rubble: 0x6b7462 },
   // graybox stages 3-4 (canyon / bell town): pale sandstone, kept under 15% saturation so it never reads as a warm hue
-  canyon: { stone: [0xb5ada0, 0x948c80, 0xcdc6ba], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xdcd7ce, crack: 0x4f4a46, rubble: 0x8a8378 },
+  canyon: { stone: [0xc9c2b6, 0xa9a196, 0xdcd6cc], crystal: [0x5cf2e6, 0xc6faf6, 0xa78bfa], dust: 0xdcd7ce, crack: 0x4f4a46, rubble: 0x8a8378 },
 };
 
 /** team B numbers (ADR-020). r = the area radius (m) the sim really hits; counts and sizes follow it. Times in sim ticks (30 Hz). */
@@ -38,14 +38,14 @@ export const ROCK_BURST = {
   /** pieces of one burst at the unit radius, before the radius scale */
   per: {
     low: { chunk: 3, shard: 2, pebble: 0, puff: 1, crack: 1, rubble: 0 },
-    medium: { chunk: 5, shard: 3, pebble: 6, puff: 2, crack: 1, rubble: 1 },
-    high: { chunk: 7, shard: 4, pebble: 9, puff: 3, crack: 1, rubble: 1 },
+    medium: { chunk: 6, shard: 4, pebble: 8, puff: 2, crack: 1, rubble: 1 },
+    high: { chunk: 8, shard: 5, pebble: 12, puff: 3, crack: 1, rubble: 1 },
   } as Record<Tier, Record<PieceKind | SpriteKind, number>>,
   unitR: 1.5, scale: [0.6, 1.8] as const,
   /** size (m, largest side), up speed (m/s), life (ticks), restitution, horizontal kept per bounce, bounces, spin (rad/s) */
-  chunk: { size: [0.18, 0.34], up: [3.2, 5.0], life: 36, e: 0.22, f: 0.45, bounces: 1, spin: 5 },
-  shard: { size: [0.16, 0.30], up: [3.8, 5.6], life: 32, e: 0.25, f: 0.5, bounces: 1, spin: 4 },
-  pebble: { size: [0.05, 0.10], up: [2.6, 4.4], life: 28, e: 0.45, f: 0.6, bounces: 2, spin: 9 },
+  chunk: { size: [0.42, 0.72], up: [4.0, 6.0], life: 40, e: 0.22, f: 0.45, bounces: 1, spin: 5 },
+  shard: { size: [0.45, 0.85], up: [4.6, 6.4], life: 36, e: 0.25, f: 0.5, bounces: 1, spin: 4 },
+  pebble: { size: [0.1, 0.18], up: [3.0, 5.0], life: 30, e: 0.45, f: 0.6, bounces: 2, spin: 9 },
   /** last share of a piece's life in which it shrinks and sinks into the ground (the instances have no opacity of their own) */
   fade: 0.3,
   /** where pieces start (share of r) and how far they fly out (share of r) */
