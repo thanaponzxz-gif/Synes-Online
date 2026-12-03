@@ -67,7 +67,9 @@ input.bindButton($('#btn-potion'), 'potion');
 // ---- Auto attack (DES-001 §4). autoSet = the UI's copy of the settings; every change goes through Input.queueAuto so it rides on the next
 // TickInput and ends up in the input log (the server replays the same Auto). Only `enabled` is mirrored back from the sim (boss area / death turn it off).
 let autoSet: AutoSettings = defaultAuto();
-const sendAuto = (next: AutoSettings) => { autoSet = next; input.queueAuto(packAuto(next)); };
+const sendAuto = (next: AutoSettings) => { autoSet = autoManual3 ? { ...next, skills: [next.skills[0], next.skills[1], false] } : next; input.queueAuto(packAuto(autoSet)); };
+/** DES-025: with the ninja rules Auto uses slots 1-2 only (both on by default); slot 3 is pressed by hand */
+let autoManual3 = false;
 const autoBar = new AutoBar($('#auto-bar'), $('#btn-auto'));
 const nearKinds = () => { let m = 0; if (world) for (const e of world.actors) { const i = (AUTO_KINDS as readonly string[]).indexOf(e.kind); if (i >= 0 && e.alive && dist(e.x, e.z, world.player.x, world.player.z) < 30) m |= 1 << i; } return m; };
 const autoPanel = new AutoPanel($('#auto-panel'), () => autoSet, sendAuto, nearKinds);
@@ -146,6 +148,7 @@ const qaLog: { t: number; e: string }[] = [];
     await runStudy(view, hud, Q.get('study')!, toneById(Q.get('tone')));
     return;
   }
+  if (isNinja(ruleset)) { autoManual3 = true; autoSet = { ...autoSet, skills: [true, true, false] }; autoPanel.setManual([2]); }
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
     btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
     const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
@@ -281,7 +284,7 @@ function frame(now: number) {
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
   renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
-  autoBar.update(autoSet.enabled, autoAllowedHere(world));
+  autoBar.update(autoSet.enabled, autoAllowedHere(world), (world.auto as { hold?: string }).hold === 'telegraph' ? 'วงเตือน—ควบคุมเอง' : '');
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),

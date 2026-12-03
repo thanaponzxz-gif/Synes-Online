@@ -4,7 +4,9 @@ import type { AddressInfo } from 'node:net';
 import { createWorld } from '../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import type { SimEvent } from '../shared/sim/world.ts';
-import { InputLog, quantize, type TickInput } from '../shared/sim/input.ts';
+import { InputLog, quantize, BTN, type TickInput } from '../shared/sim/input.ts';
+import type { LevelDef, Obstacle } from '../shared/data/level.ts';
+import { dummy } from './ninjaLab.ts';
 import { PLAYER, SKILLS, ULT, ENEMIES } from '../shared/data/tuning.ts';
 import { packAuto, defaultAuto } from '../shared/sim/auto.ts';
 import { replayRun } from '../shared/rules/validate.ts';
@@ -23,12 +25,12 @@ function botRun(seed: number, start: 'normal' | 'boss' = 'normal') {
 }
 
 describe('whole ninja runs', () => {
-  it('the scripted player can win, using the combo, dodges and the needle', () => {
+  it('the scripted player can win, using the combo, dodges and the spin', () => {
     const { w, kinds } = botRun(1);
     expect(w.victory).toBe(true);
     expect(kinds.attack).toBeGreaterThan(20);
     expect(kinds.dodge).toBeGreaterThan(3);
-    expect(kinds.echo_needle).toBeGreaterThan(0);
+    expect(kinds.spin_slash).toBeGreaterThan(0);
   });
   it('is deterministic, and the server replay of the log gives the same summary', () => {
     for (const seed of [1, 2]) {
@@ -50,17 +52,94 @@ describe('whole ninja runs', () => {
 });
 
 describe('Auto with the ninja', () => {
-  it('fights with the combo and the needle; never dodges, drinks, uses the ult, or the chime storm while it is off', () => {
+  it('fights with the combo and the spin; never dodges, drinks, uses the ult or slot 3, even with every skill bit set (DES-025 §6.1, §6.8)', () => {
     const w = createWorld(3, undefined, NINJA_RULESET) as NinjaWorld, kinds = new Set<string>();
     const ev: SimEvent[] = [];
     for (let i = 0; i < 30 * 40 && !w.finished; i++) {
-      const inp = i === 0 ? { ...quantize(0, 0, 0), auto: packAuto({ ...defaultAuto(), enabled: true, hall: true, skills: [true, false, true] }) } : quantize(0, 0, 0);
+      const inp = i === 0 ? { ...quantize(0, 0, 0), auto: packAuto({ ...defaultAuto(), enabled: true, hall: true, skills: [true, true, true] }) } : quantize(0, 0, 0);
       for (const e of w.step(inp)) { ev.push(e); if (e.t === 'action-start') kinds.add(e.kind); }
     }
     expect(kinds.has('attack')).toBe(true);
-    expect(kinds.has('echo_needle')).toBe(true);
-    for (const k of ['dodge', 'potion', 'lumen_loom', 'chime_storm']) expect(kinds.has(k), k).toBe(false);
+    expect(kinds.has('spin_slash')).toBe(true);
+    for (const k of ['dodge', 'potion', 'lumen_loom', 'chime_storm', 'echo_needle']) expect(kinds.has(k), k).toBe(false);
     expect(ev.some((e) => e.t === 'death')).toBe(true);
+  });
+});
+
+// DES-025 §4 / §6.4-6.7: the rebuilt Auto on an empty piece of the field, with only the scenery and enemies a test puts there
+describe('Auto rebuilt (DES-025)', () => {
+  type Inner = { target: number; banned: Map<number, number>; hold: string };
+  const inner = (w: NinjaWorld) => w.auto as unknown as Inner;
+  const field = (obstacles: Obstacle[] = []) => {
+    const w = createWorld(1, undefined, NINJA_RULESET) as NinjaWorld;
+    for (const a of w.actors) if (a.kind !== 'player') { a.alive = false; a.hp = 0; }
+    w.tele = [];
+    (w as unknown as { level: LevelDef }).level = { ...w.level, obstacles };
+    Object.assign(w.player, { x: -3, z: -10, fx: 0, fz: -1 });
+    return w;
+  };
+  const on = (skills: [boolean, boolean, boolean] = [true, true, false]) => ({ ...quantize(0, 0, 0), auto: packAuto({ ...defaultAuto(), enabled: true, hall: true, skills }) });
+  const run = (w: NinjaWorld, ticks: number, first: TickInput = on(), each?: () => void) => {
+    const ev: SimEvent[] = [];
+    for (let i = 0; i < ticks; i++) { ev.push(...w.step(i === 0 ? first : quantize(0, 0, 0))); each?.(); }
+    return ev;
+  };
+  const starts = (ev: SimEvent[]) => ev.flatMap((e) => (e.t === 'action-start' ? [e.kind] : []));
+  const tele = (w: NinjaWorld, x: number, z: number, r: number) => w.tele.push({ id: 7000, owner: 0, atk: { id: 'lab', nameTh: 'lab', shape: 'circle', windup: 1, dmg: 1, r, tipTh: '' },
+    enemyTh: 'lab', shape: 'circle', x, z, dx: 0, dz: 1, r, w: 0, cos: 0, t: 1e4, total: 1e4, area: true });
+
+  it('walks round a rock that stands on the straight line and then hits the target', () => {
+    const rock: Obstacle = { kind: 'rock', x: -3, z: -13, r: 1.2 };
+    const w = field([rock]), t = dummy(w, 'puffcap', 0, -6);
+    let nearest = 1e9, sideways = 0;
+    const ev = run(w, 300, on(), () => { nearest = Math.min(nearest, Math.hypot(w.player.x - rock.x, w.player.z - rock.z)); sideways = Math.max(sideways, Math.abs(w.player.x + 3)); });
+    expect(ev.some((e) => e.t === 'hit' && e.byPlayer && e.target === t.id)).toBe(true);
+    expect(nearest).toBeGreaterThanOrEqual(rock.r + w.player.r - 1e-9);
+    expect(sideways).toBeGreaterThan(1); // it really went round
+  });
+  it('a target with no way to a standing point rests 90 ticks and Auto stays where it is', () => {
+    const ring: Obstacle[] = [[3, 0], [2.12, 2.12], [0, 3], [-2.12, 2.12], [-3, 0], [-2.12, -2.12], [0, -3], [2.12, -2.12]].map(([dx, dz]) => ({ kind: 'rock', x: -3 + dx, z: -16 + dz, r: 1.2 }));
+    const w = field(ring), t = dummy(w, 'puffcap', 0, -6);
+    const ev = run(w, 5);
+    const until = inner(w).banned.get(t.id)!;
+    expect(until - w.tick).toBeGreaterThan(80);
+    expect(until - w.tick).toBeLessThanOrEqual(90);
+    ev.push(...run(w, 60, quantize(0, 0, 0)));
+    expect(starts(ev)).toEqual([]);
+    expect(Math.hypot(w.player.x + 3, w.player.z + 10)).toBeLessThan(0.3);
+  });
+  it('of two targets at the same distance it takes the lower id', () => {
+    const w = field(), a = dummy(w, 'puffcap', 3, 0), b = dummy(w, 'puffcap', -3, 0);
+    run(w, 3);
+    expect(inner(w).target).toBe(Math.min(a.id, b.id));
+  });
+  it('knot first on a stunned target, spin on one inside its radius, and with both off the combo without drifting', () => {
+    const stunned = field(), s = dummy(stunned, 'puffcap', 0, -2); s.state = 'stunned'; s.st = 1e9;
+    expect(starts(run(stunned, 4))[0]).toBe('resonant_knot');
+    const plain = field(); dummy(plain, 'puffcap', 0, -2);
+    expect(starts(run(plain, 4))[0]).toBe('spin_slash');
+    const off = field(); dummy(off, 'puffcap', 0, -2);
+    const kinds = starts(run(off, 90, on([false, false, false])));
+    expect(new Set(kinds)).toEqual(new Set(['attack']));
+    expect(kinds.length).toBeGreaterThan(3);
+    expect([off.player.x, off.player.z]).toEqual([-3, -10]);
+  });
+  it('sends nothing while a warning ring covers the player, and stops before stepping into one', () => {
+    const under = field(); dummy(under, 'puffcap', 0, -2); tele(under, -3, -10, 2);
+    expect(starts(run(under, 40))).toEqual([]);
+    expect(inner(under).hold).toBe('telegraph');
+    const ahead = field(); dummy(ahead, 'puffcap', 0, -9); tele(ahead, -3, -14.5, 1.5);
+    let inside = false, held = false;
+    run(ahead, 200, on(), () => { inside ||= ahead.insideTele(ahead.tele[0], ahead.player.x, ahead.player.z, ahead.player.r); held ||= inner(ahead).hold === 'telegraph'; });
+    expect([inside, held]).toEqual([false, true]);
+    expect(ahead.player.z).toBeLessThan(-10.5); // it did walk up to the ring
+  });
+  it('the player presses and wins: slot 3 by hand works while Auto is on', () => {
+    const w = field(); dummy(w, 'puffcap', 0, -8);
+    run(w, 3);
+    const ev = w.step(quantize(0, 0, BTN.SKILL3));
+    expect(starts([...ev])).toEqual(['chime_storm']);
+    expect(w.auto.s.enabled).toBe(true);
   });
 });
 

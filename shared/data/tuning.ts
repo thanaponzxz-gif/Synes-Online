@@ -100,16 +100,22 @@ export const NINJA = {
   counterEcho: { ticks: 90, mul: 1.5 },
   potion: { charges: 2, heal: 45, healTick: 18, end: 19, moveMul: 0.4 },
   // charges: owner 2026-11-30 "ปาได้เพิ่ม แต่มีเวลาคูลดาวแต่ละดอกแยกกัน": 3 needles, each with its own cdTicks from its own throw (team B number)
-  needle: { id: 'echo_needle', slot: 1, releaseTick: 5, end: 18, cdTicks: 90, charges: 3, dmg: 16, radius: 0.12, stepM: 0.5, moves: 12 },
+  // DES-025 (2026-12-03, owner): slot 1 = spin slash (two pulses all around, no walking), slot 2 = knot, slot 3 = chime storm (manual only).
+  spin: { id: 'spin_slash', slot: 1, hits: [6, 12], end: 18, cdTicks: 120, dmg: 14, radius: 2.4 },
+  /** the old skill 1 (thrown needles + mark); no button runs it since DES-025, kept for the renderer's old clips and the needle code */
+  needle: { id: 'echo_needle', slot: 0, releaseTick: 5, end: 18, cdTicks: 90, charges: 3, dmg: 16, radius: 0.12, stepM: 0.5, moves: 12 },
   // skill 2 since owner 2026-11-30 ("ปรับจากสกิล2 เป็นเวทวง"; team B placeholder numbers, ADR-016): a magic circle under the caster.
   // Cast `end` ticks (no walking); the field appears on cast tick `spawnTick` where the player stood, then rains `pulses` pulses,
   // `every` ticks apart from `firstPulse` ticks after it appeared, on every enemy whose circle touches `radius`; gone after `life`.
-  storm: { id: 'chime_storm', slot: 2, end: 18, spawnTick: 10, cdTicks: 210, radius: 4.5, firstPulse: 18, every: 9, pulses: 7, life: 96, dmg: 6 },
+  storm: { id: 'chime_storm', slot: 3, end: 18, spawnTick: 10, cdTicks: 210, radius: 4.5, firstPulse: 18, every: 9, pulses: 7, life: 96, dmg: 6 },
   /** the old skill 2 (a dash); no button runs it since 2026-11-30, kept for the renderer's old clips */
   shadow: { id: 'shadow_thread', slot: 2, firstDashTick: 3, lastDashTick: 8, stepM: 0.5, end: 18, cdTicks: 150, halfWidth: 0.6, dmg: 18 }, // owner 2026-11-30: wider (was 0.45)
-  knot: { id: 'resonant_knot', slot: 3, hit: 14, end: 24, cdTicks: 210, dmg: 32, stunnedBonus: 12, range: 3.2, cosHalf: 0.70710678 }, // owner 2026-11-30: wider (was 2.5)
+  knot: { id: 'resonant_knot', slot: 2, hit: 14, end: 24, cdTicks: 210, dmg: 32, stunnedBonus: 12, range: 3.2, cosHalf: 0.70710678 }, // owner 2026-11-30: wider (was 2.5)
   loom: { id: 'lumen_loom', meterCost: 4, end: 33, hits: [9, 15, 21], dmg: [18, 18, 36], range: 3.6, cosHalf: 0.5 }, // owner 2026-11-30: wider (was 2.8)
   mark: { ticks: 90, bonus: 8 },
+  /** Auto (DES-025 §4): grid step, link distance from the player to the grid, straight-walk sample step, waypoints looked ahead (team B),
+   *  replan period, standing distance from the target's edge, waypoint / centre arrival, search margin past the radius, stuck rule */
+  auto: { cell: 0.5, linkM: 1, sampleM: 0.25, look: 8, replanTicks: 15, standM: 1.6, arriveM: 0.1, waitM: 0.3, margin: 4, stuckTicks: 30, banTicks: 90, progressM: 0.02 },
   meter: { max: 4, perfect: 1, stunnedHit: 1, pillar: 2 },
   bossStunMul: 1.5,
   /** exact boss stun windows in ticks (the Wayfarer seconds timer gives 78 / 28) */

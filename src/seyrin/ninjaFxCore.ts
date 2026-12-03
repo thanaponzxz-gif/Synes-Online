@@ -43,6 +43,10 @@ export const FX = {
   shadow: { fadeTicks: 6, lineW: 0.05, y: 0.06, edgeW: 0.07, edgeY: 0.6, alpha: 0.8 },
   /** design: lumen threads gather into one diagonal edge, gold rim only on a ✦ hit, fades in 8 ticks. The edge is the sim's arc
    *  (range, cone). team B, temporary: thread count, how far apart they start, widths, the heights of the diagonal */
+  /** spin slash (DES-025; team B, temporary): two blade arcs that go round the player `turns` times in the action's 18 ticks, a
+   *  lumen-white band with a lumen rim on the sim's radius, and a thin ring that opens on each of the two hit ticks. Nothing on the
+   *  ground is filled, and none of it is orange or red */
+  spin: { turns: 2, cosHalf: 0.34, y: 0.95, w: 0.42, rimW: 0.07, rimGap: 0.1, alpha: 0.9, segs: 10, fadeTicks: 5, ringW: 0.09, ringY: 0.14, ringTicks: 7, ringAlpha: 0.8 },
   knot: { fadeTicks: 8, threads: 4, spreadM: 0.9, threadW: 0.035, edgeW: 0.16, rimW: 0.05, rimGap: 0.14, y0: 0.45, y1: 1.35, threadAlpha: 0.55, alpha: 0.95, segs: 10 },
   /** design: thin violet ribbon + lumen edge per pulse (9/15/21), fades 8 ticks after the last. The edge is the sim's arc.
    *  team B, temporary: widths (the third is twice as wide, as its damage is), the diagonal of each pulse, alphas; no debris yet (0 <= 8) */
@@ -87,6 +91,7 @@ export class NinjaFxCore {
   private segs: { x0: number; z0: number; x1: number; z1: number; at: number }[] = [];
   private knot: (Arc & { id: number; start: number; hit: number; gold: boolean; cancel: number }) | null = null;
   private loom: (Arc & { id: number; pulses: number[]; end: number }) | null = null;
+  private spin: (Arc & { id: number; start: number; pulses: number[]; end: number }) | null = null;
   private steps = new Map<number, number>();
   private dots: { target: number; x: number; z: number; at: number }[] = [];
   private sparks: { key: string; target: number; x: number; z: number; dx: number; dz: number; inside: boolean; at: number; big: boolean; gold: boolean; pri: number }[] = [];
@@ -108,7 +113,7 @@ export class NinjaFxCore {
   constructor(pal: FxPal, low: boolean) { this.pal = pal; this.low = low; }
 
   reset() {
-    this.combo = null; this.samples.length = 0; this.needles.clear(); this.marks.length = 0; this.segs.length = 0; this.knot = null; this.loom = null;
+    this.combo = null; this.samples.length = 0; this.needles.clear(); this.marks.length = 0; this.segs.length = 0; this.knot = null; this.loom = null; this.spin = null;
     this.steps.clear(); this.dots.length = 0; this.sparks.length = 0; this.perfects.length = 0; this.groove.length = 0; this.pl = null;
   }
   /** once per sim step, before `observe`: where the player is after the step and whether the step was part of a dodge. A piece
@@ -131,16 +136,19 @@ export class NinjaFxCore {
           if (e.kind === 'attack') { this.steps.set(e.id, e.step); if (this.steps.size > 8) this.steps.delete(this.steps.keys().next().value!); }
           if (e.kind === 'resonant_knot') this.knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, gold: false, cancel: Infinity };
           if (e.kind === 'lumen_loom') this.loom = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, pulses: [], end: Infinity };
+          if (e.kind === 'spin_slash') this.spin = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, pulses: [], end: e.startTick + NINJA.spin.end };
           break;
         case 'action-cancel':
           if (this.combo && e.kind === 'attack') this.combo.last = Math.min(this.combo.last, e.tick);
           if (this.knot && this.knot.id === e.id && this.knot.hit === Infinity) this.knot.cancel = e.tick;
           if (this.loom && this.loom.id === e.id) this.loom.end = Math.min(this.loom.end, e.tick);
+          if (this.spin && this.spin.id === e.id) this.spin.end = Math.min(this.spin.end, e.tick);
           break;
         case 'attack-pulse':
           if (e.kind === 'shadow_thread' && e.ex !== undefined && e.ez !== undefined) {
             if (Math.hypot(e.ex - e.x, e.ez - e.z) > 1e-6) this.segs.push({ x0: e.x, z0: e.z, x1: e.ex, z1: e.ez, at: e.tick });
           } else if (e.kind === 'resonant_knot' && this.knot && this.knot.id === e.actionId) this.knot.hit = e.tick;
+          else if (e.kind === 'spin_slash' && this.spin && this.spin.id === e.actionId) this.spin.pulses.push(e.tick);
           else if (e.kind === 'lumen_loom' && this.loom && this.loom.id === e.actionId) {
             this.loom.pulses[e.pulseIndex] = e.tick;
             if (e.pulseIndex === NINJA.loom.hits.length - 1) this.loom.end = e.tick;
@@ -151,7 +159,7 @@ export class NinjaFxCore {
           const kind = e.sourceActionKind, goldHit = kind === 'resonant_knot' && !!e.targetStunnedAtHit;
           if (goldHit && this.knot && this.knot.id === e.sourceActionId) this.knot.gold = true;
           if (kind === 'echo_needle') { this.dots.push({ target: e.target, x: e.x, z: e.z, at: this.now }); break; } // F2: the needle's own dot, no generic spark
-          if (kind !== 'attack' && kind !== 'shadow_thread' && kind !== 'resonant_knot' && kind !== 'lumen_loom') break;
+          if (kind !== 'attack' && kind !== 'shadow_thread' && kind !== 'resonant_knot' && kind !== 'lumen_loom' && kind !== 'spin_slash') break;
           const key = `${e.sourceActionId}:${e.pulseIndex}:${e.target}`;
           if (this.sparks.some((k) => k.key === key)) break; // one point per real hit, whatever else the pulse sent
           const px = this.pl?.x ?? e.x, pz = this.pl?.z ?? e.z, l = Math.hypot(px - e.x, pz - e.z);
@@ -176,6 +184,7 @@ export class NinjaFxCore {
           break;
         case 'player-down':
           if (this.loom && this.loom.end === Infinity) this.loom.end = this.now;
+          if (this.spin) this.spin.end = Math.min(this.spin.end, this.now);
           if (this.knot && this.knot.hit === Infinity) this.knot.cancel = Math.min(this.knot.cancel, this.now);
           if (this.combo) this.combo.last = Math.min(this.combo.last, this.now);
           break;
@@ -407,6 +416,26 @@ export class NinjaFxCore {
       else {
         const q = Math.min(1, (t - kn.start) / NINJA.knot.hit);
         for (let i = 0; i < K.threads; i++) arc(kn, R - (1 - q) * K.spreadM * ((i + 1) / K.threads), cosH, K.y0, K.y1, K.threadW, lumen, q * K.threadAlpha, K.segs);
+      }
+    }
+
+    // ---- spin slash: two arcs going round, a ring on each hit tick
+    const SPN = FX.spin, sp = this.spin;
+    if (sp && t >= sp.start) {
+      const R = NINJA.spin.radius, a = t < sp.end ? Math.min(1, (t - sp.start) / 2) : fade(t - sp.end, SPN.fadeTicks);
+      if (a <= 0 && sp.pulses.every((pt) => t - pt >= SPN.ringTicks)) this.spin = null;
+      else {
+        const white = this.hue('hi'), ang = ((Math.min(t, sp.end) - sp.start) / NINJA.spin.end) * SPN.turns * Math.PI * 2, c = Math.cos(ang), s = Math.sin(ang);
+        if (a > 0) for (const k of [1, -1]) {
+          const o: Arc = { x: sp.x, z: sp.z, fx: k * (sp.fx * c - sp.fz * s), fz: k * (sp.fx * s + sp.fz * c) };
+          arc(o, R - SPN.w * SQ / 2, SPN.cosHalf, SPN.y, SPN.y, SPN.w, white, a * SPN.alpha, SPN.segs);
+          arc(o, R + SPN.rimGap, SPN.cosHalf, SPN.y, SPN.y, SPN.rimW, lumen, a * SPN.alpha, SPN.segs);
+        }
+        for (const pt of sp.pulses) {
+          const q = (t - pt) / SPN.ringTicks;
+          if (q < 0 || q >= 1) continue;
+          for (const [fx, fz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) arc({ x: sp.x, z: sp.z, fx, fz }, R * (0.7 + 0.3 * q), 0.7, SPN.ringY, SPN.ringY, SPN.ringW, lumen, (1 - q) * SPN.ringAlpha, 5);
+        }
       }
     }
 

@@ -8,15 +8,16 @@ export class AutoBar {
   private bar: HTMLElement; private toggle: HTMLElement;
   constructor(bar: HTMLElement, toggle: HTMLElement) { this.bar = bar; this.toggle = toggle; }
   /** `allowed` false = boss area: the controls are hidden (Auto cannot run there). */
-  update(enabled: boolean, allowed: boolean) {
-    const key = `${enabled}|${allowed}`;
+  update(enabled: boolean, allowed: boolean, hold = '') {
+    const key = `${enabled}|${allowed}|${hold}`;
     if (key === this.last) return;
     this.last = key;
     this.bar.classList.toggle('hidden', !allowed);
     this.toggle.classList.toggle('on', enabled);
     this.toggle.setAttribute('aria-pressed', String(enabled));
     this.toggle.setAttribute('aria-label', `ตีอัตโนมัติ (${enabled ? 'เปิดอยู่' : 'ปิดอยู่'})`);
-    (this.toggle.querySelector('.au-state') as HTMLElement).textContent = enabled ? 'เปิด' : 'ปิด';
+    (this.toggle.querySelector('.au-state') as HTMLElement).textContent = enabled && hold ? hold : enabled ? 'เปิด' : 'ปิด';
+    this.toggle.classList.toggle('hold', enabled && !!hold);
   }
 }
 
@@ -41,7 +42,7 @@ export class AutoPanel {
     this.skillsEl.querySelectorAll('button').forEach((b) => {
       const i = +(b as HTMLElement).dataset.slot!;
       b.innerHTML = `<b>${i + 1}</b><span>${SKILLS[i].nameTh}</span>`;
-      b.addEventListener('click', () => { const sk = [...this.get().skills] as AutoSettings['skills']; sk[i] = !sk[i]; this.set({ ...this.get(), skills: sk }); });
+      b.addEventListener('click', () => { if (this.manual.has(i)) return; const sk = [...this.get().skills] as AutoSettings['skills']; sk[i] = !sk[i]; this.set({ ...this.get(), skills: sk }); });
     });
     this.kindsEl.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return;
@@ -52,6 +53,19 @@ export class AutoPanel {
     // any change re-renders (the ones above call `set`, which main.ts forwards to the sim input; we redraw from the new state)
     const redraw = () => this.render();
     root.addEventListener('click', redraw); root.addEventListener('input', redraw); root.addEventListener('change', redraw);
+  }
+
+  private manual = new Set<number>();
+  /** slots Auto never uses (DES-025: slot 3 is pressed by hand): no switch, the button says so */
+  setManual(slots: readonly number[]) {
+    this.manual = new Set(slots);
+    this.skillsEl.querySelectorAll('button').forEach((b) => {
+      const i = +(b as HTMLElement).dataset.slot!, on = this.manual.has(i);
+      b.classList.toggle('manual', on); (b as HTMLButtonElement).disabled = on;
+      let tag = b.querySelector('small');
+      if (on && !tag) { tag = document.createElement('small'); tag.textContent = 'กดเอง'; b.appendChild(tag); }
+      if (!on && tag) tag.remove();
+    });
   }
 
   /** the skill names on the three toggles (the Seyrin page: the picked character's names, not the Wayfarer ones of SKILLS) */
@@ -73,7 +87,7 @@ export class AutoPanel {
     this.areaEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.hall === (s.hall ? '1' : '0'))));
     this.radius.value = String(s.radius); this.radiusVal.textContent = `${s.radius} ม.`;
     this.radius.disabled = s.hall; this.radiusRow.classList.toggle('dim', s.hall);
-    this.skillsEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(s.skills[+(b as HTMLElement).dataset.slot!])));
+    this.skillsEl.querySelectorAll('button').forEach((b) => { const i = +(b as HTMLElement).dataset.slot!; b.setAttribute('aria-pressed', String(s.skills[i] && !this.manual.has(i))); });
     this.keep.checked = s.keep;
   }
 }

@@ -12,6 +12,7 @@ export function ninjaTones(events: readonly SimEvent[]): Tone[] {
   const out: Tone[] = [];
   for (const e of events) {
     if (e.t === 'needle-spawn') out.push({ hz: 880, ms: 60, delayMs: 0 });
+    else if (e.t === 'attack-pulse' && e.kind === 'spin_slash') out.push({ hz: e.pulseIndex ? 987.77 : 783.99, ms: 70, delayMs: 0 });
     else if (e.t === 'mark-consume') out.push({ hz: 660, ms: 40, delayMs: 0 }, { hz: 880, ms: 40, delayMs: 60 });
     else if (e.t === 'perfect') out.push({ hz: 1174.66, ms: 100, delayMs: 0 });
     else if (e.t === 'attack-pulse' && e.kind === 'lumen_loom' && LOOM_HZ[e.pulseIndex]) out.push({ hz: LOOM_HZ[e.pulseIndex], ms: 80, delayMs: 0 });

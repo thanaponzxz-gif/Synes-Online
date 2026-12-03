@@ -329,3 +329,8 @@ body.hud2 .act.ult .meter i.full { background: #5cf2e6; }
 body.hud2 .act.ult.notready img.ico { filter: saturate(0.25); opacity: 0.55; }
 body.hud2 .act.seethru .meter { opacity: 0.35; }
 body.hud2 .act.ult.notready.seethru img.ico { opacity: 0.5; }
+
+/* DES-025: a skill Auto never uses (slot 3) and the Auto bar while it waits for a warning ring */
+#ap-skills button.manual { opacity: 0.55; }
+#ap-skills button.manual small { display: block; font-size: 11px; font-weight: 700; color: #c8cde4; }
+#btn-auto.hold .au-state { color: var(--gold, #FFC857); font-size: 11px; white-space: nowrap; }

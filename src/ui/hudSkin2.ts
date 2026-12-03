@@ -8,9 +8,9 @@ import { NINJA as N } from '../../shared/data/tuning.ts';
 const ICONS: [sel: string, file: string, label: string][] = [
   ['#btn-attack', 'ui_icon_attack_katana_v01', 'โจมตี'],
   ['#btn-dodge', 'ui_icon_dodge_v01', 'หลบ'],
-  ['#btn-skill', 'ui_icon_echo_needle_v01', 'สกิล 1 เข็มสะท้อน'],
-  ['#btn-skill2', 'ui_icon_shadow_thread_v01', 'สกิล 2 วงเวทพายุระฆัง'],
-  ['#btn-skill3', 'ui_icon_resonant_knot_v01', 'สกิล 3 ปมคมสะท้อน'],
+  ['#btn-skill', 'ui_icon_echo_needle_v01', 'สกิล 1 หมุนฟันรอบตัว'],
+  ['#btn-skill2', 'ui_icon_resonant_knot_v01', 'สกิล 2 ปมคมสะท้อน'],
+  ['#btn-skill3', 'ui_icon_shadow_thread_v01', 'สกิล 3 วงเวทพายุระฆัง'],
   ['#btn-ult', 'ui_icon_lumen_loom_v01', 'อัลติ ร้อยเงารวมคม'],
   ['#btn-potion', 'ui_potion_full_v02', 'ดื่มยา'],
 ];

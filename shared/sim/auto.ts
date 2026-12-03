@@ -172,7 +172,7 @@ export class AutoState {
   }
 
   // ---------------------------------------------------------------- one tick of behaviour
-  private think(w: World): TickInput {
+  protected think(w: World): TickInput {
     const p = w.player, ps = w.ps;
     let e: Actor | null = this.target ? (w.actors.find((a) => a.id === this.target) ?? null) : null;
     if (e && !this.eligible(w, e)) { e = null; this.target = 0; }

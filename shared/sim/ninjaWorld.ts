@@ -19,7 +19,7 @@ import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
 
 const N = NINJA;
-const SKILL_CD = [N.needle.cdTicks, N.storm.cdTicks, N.knot.cdTicks] as const;
+const SKILL_CD = [N.spin.cdTicks, N.knot.cdTicks, N.storm.cdTicks] as const; // DES-025: 1 spin, 2 knot, 3 storm
 const freshNeedles = (): number[] => Array.from({ length: N.needle.charges }, () => 0);
 
 export interface NinjaAction {
@@ -123,8 +123,7 @@ export class NinjaWorld extends World {
   ready(slot: 1 | 2 | 3): boolean { return this.tick >= this.ns.readyAt[slot - 1]; }
   /** skill 1 needles ready for a press on the next tick, out of N.needle.charges; other slots have one charge */
   skillCharges(slot: 1 | 2 | 3): { ready: number; max: number } {
-    if (slot !== 1) return { ready: this.ready(slot) ? 1 : 0, max: 1 };
-    return { ready: this.ns.needleAt.filter((t) => this.tick >= t).length, max: N.needle.charges };
+    return { ready: this.ready(slot) ? 1 : 0, max: 1 }; // DES-025: every slot has one charge (the needle charges are gone)
   }
 
   // ---------------------------------------------------------------- 1. ends
@@ -151,16 +150,15 @@ export class NinjaWorld extends World {
     } else if (edges & BTN.ULT && ns.meter >= N.loom.meterCost) {
       this.setMeter(ns.meter - N.loom.meterCost);
       this.face(aim); this.begin('lumen_loom', 0, N.loom.end, aim[0], aim[1], now);
-    } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) {
-      ns.readyAt[2] = now + N.knot.cdTicks;
-      this.face(aim); this.begin('resonant_knot', 0, N.knot.end, aim[0], aim[1], now);
-    } else if (edges & BTN.SKILL2 && now >= ns.readyAt[1]) {
-      ns.readyAt[1] = now + N.storm.cdTicks;
+    } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) { // DES-025: slot 3 = the magic circle (manual only: Auto never sends it)
+      ns.readyAt[2] = now + N.storm.cdTicks;
       this.face(aim); this.begin('chime_storm', 0, N.storm.end, aim[0], aim[1], now);
-    } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) {
-      const i = ns.needleAt.indexOf(Math.min(...ns.needleAt)); // the needle that has been ready longest
-      ns.needleAt[i] = now + N.needle.cdTicks; ns.readyAt[0] = Math.min(...ns.needleAt);
-      this.face(aim); this.begin('echo_needle', 0, N.needle.end, aim[0], aim[1], now);
+    } else if (edges & BTN.SKILL2 && now >= ns.readyAt[1]) { // slot 2 = the knot
+      ns.readyAt[1] = now + N.knot.cdTicks;
+      this.face(aim); this.begin('resonant_knot', 0, N.knot.end, aim[0], aim[1], now);
+    } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) { // slot 1 = spin slash
+      ns.readyAt[0] = now + N.spin.cdTicks;
+      this.face(aim); this.begin('spin_slash', 0, N.spin.end, aim[0], aim[1], now);
     } else if (now - ns.bufAttack < N.combo.bufferTicks) {
       const step = ns.lastStep >= 0 && ns.lastStep < 2 && now < ns.chainUntil ? ns.lastStep + 1 : 0, S = N.combo.steps[step];
       const tgt = this.comboTarget();
@@ -289,6 +287,11 @@ export class NinjaWorld extends World {
         if (k === S.hit) this.areaPulse(a, 0, p.x, p.z, S.range, N.combo.cosHalf, S.dmg, now);
         break;
       }
+      case 'spin_slash': { // all around the player where she stands on the hit tick; cos -2 = no angle check
+        const j = (N.spin.hits as readonly number[]).indexOf(k);
+        if (j >= 0) this.areaPulse(a, j, p.x, p.z, N.spin.radius, -2, N.spin.dmg, now);
+        break;
+      }
       case 'echo_needle':
         if (k === N.needle.releaseTick) {
           const n: Needle = { id: this.ns.seq++, actionId: a.id, x: p.x, z: p.z, dx: a.fx, dz: a.fz, moves: 0, stunGain: false };
@@ -354,7 +357,7 @@ export class NinjaWorld extends World {
 
   /** a straight line (radius 0) is blocked: it leaves open ground on the way (the walkable edge, a closed gate; team A Q10, DES-009
    *  §10.6), or crosses a solid: an obstacle, a standing pillar, or (when given) that actor */
-  protected lineBlocked(x0: number, z0: number, x1: number, z1: number, actorId: number): boolean {
+  lineBlocked(x0: number, z0: number, x1: number, z1: number, actorId: number): boolean {
     const d = dist(x0, z0, x1, z1);
     if (d > 0 && this.walkLimit(x0, z0, (x1 - x0) / d, (z1 - z0) / d, d, 0) < d) return true;
     for (const o of this.level.obstacles) if (segmentCrossesCircle(x0, z0, x1, z1, o)) return true;

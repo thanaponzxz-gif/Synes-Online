@@ -237,7 +237,7 @@ describe('a real ninja run (sim -> plan)', () => {
         expect(Number.isFinite(p.pelvisLift)).toBe(true);
       }
       // the pose shown on a pulse's tick is the clip's marker (combo hits, the knot, the ult's three hits, the needle's emission)
-      for (const e of ev) if ((e.t === 'attack-pulse' && e.kind !== 'shadow_thread') || e.t === 'needle-spawn') {
+      for (const e of ev) if ((e.t === 'attack-pulse' && e.kind !== 'shadow_thread' && e.kind !== 'spin_slash') || e.t === 'needle-spawn') { // the spin (DES-025) has no Seyrin clip: Seyrin was cut, the adventurers draw their own
         const p = an.sample(e.tick);
         const top = p.upper.reduce((b, c) => (c.weight > b.weight ? c : b));
         expect(markers[top.clip]?.some((m) => Math.abs(m / 30 - top.time) < 1e-9), `${e.t} at ${top.clip} ${top.time * 30}`).toBe(true);

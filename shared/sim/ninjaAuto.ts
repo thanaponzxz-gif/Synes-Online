@@ -1,40 +1,214 @@
-// Auto for `ninja-roam-1` (DES-007 §3.3): the same controller as auto.ts (zones, targets, walking, manual input wins, off in the boss
-// area) with the ninja's skill rule: knot (3) when a stunned target is inside its arc -> needle (1) when a target is on the needle's
-// line and no mark is out -> chime storm (2, only when the player switched it on) when a target stands well inside its circle
-// (owner 2026-11-30; team B in team A's place, ADR-016) -> combo. Dodge, potion and the ult stay manual.
-import { NINJA } from '../data/tuning.ts';
-import { BTN } from './input.ts';
-import { len } from './math.ts';
-import { AutoState } from './auto.ts';
+// Auto for `ninja-roam-1`, rebuilt for DES-025 §4 (owner 2026-12-03: "เปลี่ยนระบบออโต้เป็นใหม่ทั้งหมด", Auto may use skills 1-2 only).
+// The base class (auto.ts) still owns the settings, the zones, manual-input-wins, death / respawn and switching off in the boss
+// area. Everything decided per tick is here:
+//  - stop and send nothing while a telegraph covers the player's body or her next step (the player dodges by hand);
+//  - targets: alive, kind filter, inside the area, with a route to a standing point; nearest centre first, then the lowest id;
+//  - walking: breadth-first search on a 0.5 m world grid (+X,+Z,-X,-Z, no diagonals) around trees, rocks, gates and zone edges;
+//    no route = the target rests for `banTicks`. Team B addition (not in DES-025, for team A to review): while following the route
+//    Auto heads for the farthest of the next `look` waypoints it can reach in a straight line, so it does not walk in stair steps;
+//  - skills: knot (slot 2) on a stunned target in reach -> spin slash (slot 1) when the target is inside its radius -> combo.
+//    Slot 3 (the magic circle), the ult, dodge, potion and retry are never sent, whatever the settings bits say.
+// Pure and deterministic: + - * / sqrt and comparisons only, no random, no clock.
+import { NINJA, TICK } from '../data/tuning.ts';
+import { BTN, quantize, type TickInput } from './input.ts';
+import { norm, dist, dist2 } from './math.ts';
+import { AutoState, zonesAt } from './auto.ts';
 import type { World, Actor } from './world.ts';
 import type { NinjaWorld } from './ninjaWorld.ts';
 
-const N = NINJA;
+const N = NINJA, A = N.auto;
+const KEY = (i: number, j: number) => (i + 1024) * 4096 + (j + 1024);
+interface Search { order: Map<number, number>; prev: Map<number, number>; }
 
 export class NinjaAuto extends AutoState {
-  protected override attackReach: number = N.combo.steps[0].range;
+  /** why Auto is sending nothing although it is on ('' = it is working); the HUD shows it */
+  hold: '' | 'telegraph' = '';
+  /** route as x,z pairs, and the waypoint Auto is heading for */
+  private path: number[] = [];
+  private pathI = 0;
+  /** actor id the route leads to (0 = the centre, -1 = no route) and the tick it was planned on */
+  private planFor = -1;
+  private planAt = -1e9;
+  private remainRef = 1e9; private hpRef = 0; private stuckN = 0;
+  /** standable grid points, cached per gate state and zone mask */
+  private okKey = ''; private ok = new Map<number, boolean>();
 
-  protected override skillChoice(w: World, fx: number, fz: number): number {
-    const nw = w as NinjaWorld, p = w.player, sk = this.s.skills;
-    const foes = w.actors.filter((e) => e.kind !== 'player' && e.alive && this.kindOk(e) && this.inArea(w, e));
-    if (sk[2] && nw.ready(3) && foes.some((e) => e.state === 'stunned' && inArc(p, fx, fz, N.knot.range, N.knot.cosHalf, e))) return BTN.SKILL3;
-    if (sk[0] && nw.ready(1) && !nw.ns.mark && foes.some((e) => onLine(p, fx, fz, N.needle.stepM * N.needle.moves, N.needle.radius, e))) return BTN.SKILL;
-    if (sk[1] && nw.ready(2)) {
-      const R = N.storm.radius * 0.6; // inside 60 % of the radius: it will most likely stay in the rain a few pulses
-      if (foes.some((e) => len(e.x - p.x, e.z - p.z) <= R + e.r)) return BTN.SKILL2;
-    }
-    return 0;
+  // ---------------------------------------------------------------- geometry
+  /** the player's full body can stand at (x,z): open walkable ground of the saved zones, clear of obstacles and standing pillars */
+  private standable(w: World, x: number, z: number): boolean {
+    if (!(zonesAt(w, x, z) & this.zones)) return false;
+    const pr = w.player.r, [cx, cz] = w.clampWalk(x, z, pr);
+    if (dist2(cx, cz, x, z) > 1e-12) return false;
+    for (const o of w.level.obstacles) if (dist2(x, z, o.x, o.z) < (o.r + pr) * (o.r + pr)) return false;
+    for (const pl of w.pillars) if (pl.alive && dist2(x, z, pl.x, pl.z) < (pl.r + pr) * (pl.r + pr)) return false;
+    return true;
   }
-}
+  private node(w: World, i: number, j: number): boolean {
+    const k = KEY(i, j), v = this.ok.get(k);
+    if (v !== undefined) return v;
+    const x = i * A.cell, z = j * A.cell;
+    // outside the radius mode's reach nothing is searched (the centre and every target lie inside the radius)
+    const r = this.s.hall || dist2(x, z, this.cx, this.cz) <= (this.s.radius + A.margin) * (this.s.radius + A.margin) ? this.standable(w, x, z) : false;
+    this.ok.set(k, r);
+    return r;
+  }
+  /** a straight walk from (x0,z0) to (x1,z1) keeps the body on standable ground (sampled every `sampleM`) */
+  private segFree(w: World, x0: number, z0: number, x1: number, z1: number): boolean {
+    const d = dist(x0, z0, x1, z1), n = Math.max(1, Math.ceil(d / A.sampleM));
+    for (let k = 1; k <= n; k++) { const t = k / n; if (!this.standable(w, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)) return false; }
+    return true;
+  }
 
-/** the melee area rule of DES-007 §3.2 item 7, from the player along (fx,fz) */
-function inArc(p: Actor, fx: number, fz: number, range: number, cos: number, e: Actor): boolean {
-  const dx = e.x - p.x, dz = e.z - p.z, d = len(dx, dz);
-  if (d > range + e.r) return false;
-  return d <= e.r + N.touchPad || (dx * fx + dz * fz) / d >= cos;
-}
-/** the target's circle (widened by the needle's radius) lies on the straight line ahead within `reach` */
-function onLine(p: Actor, fx: number, fz: number, reach: number, r: number, e: Actor): boolean {
-  const dx = e.x - p.x, dz = e.z - p.z, along = dx * fx + dz * fz, side = dx * -fz + dz * fx, R = e.r + r;
-  return along >= 0 && along <= reach + R && side * side <= R * R;
+  /** breadth-first search from the player's position over the whole reachable grid (one search serves every target) */
+  private search(w: World): Search {
+    const key = `${this.zones}|${this.s.hall ? 'h' : this.s.radius}|${this.cx}|${this.cz}|${Object.keys(w.gates).sort().map((g) => (w.gates[g] ? 1 : 0)).join('')}|${w.pillars.map((p) => (p.alive ? 1 : 0)).join('')}`;
+    if (key !== this.okKey) { this.okKey = key; this.ok.clear(); }
+    const p = w.player, order = new Map<number, number>(), prev = new Map<number, number>(), qi: number[] = [], qj: number[] = [];
+    const i0 = Math.ceil((p.x - A.linkM) / A.cell), i1 = Math.floor((p.x + A.linkM) / A.cell), j0 = Math.ceil((p.z - A.linkM) / A.cell), j1 = Math.floor((p.z + A.linkM) / A.cell);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      if (!this.node(w, i, j) || !this.segFree(w, p.x, p.z, i * A.cell, j * A.cell)) continue;
+      order.set(KEY(i, j), order.size); prev.set(KEY(i, j), -1); qi.push(i); qj.push(j);
+    }
+    const DI = [1, 0, -1, 0], DJ = [0, 1, 0, -1]; // +X, +Z, -X, -Z
+    for (let h = 0; h < qi.length; h++) {
+      const i = qi[h], j = qj[h], k = KEY(i, j);
+      for (let d = 0; d < 4; d++) {
+        const ni = i + DI[d], nj = j + DJ[d], nk = KEY(ni, nj);
+        if (order.has(nk) || !this.node(w, ni, nj)) continue;
+        order.set(nk, order.size); prev.set(nk, k); qi.push(ni); qj.push(nj);
+      }
+    }
+    return { order, prev };
+  }
+  /** x,z pairs from the first grid point to the grid point `k` */
+  private trace(s: Search, k: number): number[] {
+    const out: number[] = [];
+    for (let c = k; c !== -1; c = s.prev.get(c)!) { const i = Math.floor(c / 4096) - 1024, j = (c % 4096) - 1024; out.push(j * A.cell, i * A.cell); }
+    out.reverse(); // pushed as z,x so the reversed list reads x,z from the start
+    return out;
+  }
+  /** Auto may attack `e` from (x,z): within `standM` of its edge with nothing solid on the line to its centre */
+  private canHitFrom(w: World, x: number, z: number, e: Actor): boolean {
+    return dist(x, z, e.x, e.z) - e.r <= A.standM && !(w as NinjaWorld).lineBlocked(x, z, e.x, e.z, 0);
+  }
+  /** route to the first-found (= shortest, ties by queue order) standing point for `e`; [] = already there; null = none */
+  private routeTo(w: World, s: Search, e: Actor): number[] | null {
+    const p = w.player;
+    if (this.canHitFrom(w, p.x, p.z, e)) return [];
+    const R = A.standM + e.r, i0 = Math.ceil((e.x - R) / A.cell), i1 = Math.floor((e.x + R) / A.cell), j0 = Math.ceil((e.z - R) / A.cell), j1 = Math.floor((e.z + R) / A.cell);
+    let best = -1, bo = 1e18;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const o = s.order.get(KEY(i, j));
+      if (o === undefined || o >= bo || !this.canHitFrom(w, i * A.cell, j * A.cell, e)) continue;
+      bo = o; best = KEY(i, j);
+    }
+    return best < 0 ? null : this.trace(s, best);
+  }
+  /** route to the saved centre (the grid point nearest to it that was reached, then the centre itself); null = none */
+  private routeHome(w: World, s: Search): number[] | null {
+    const p = w.player;
+    if (this.segFree(w, p.x, p.z, this.cx, this.cz)) return [this.cx, this.cz];
+    const ci = Math.round(this.cx / A.cell), cj = Math.round(this.cz / A.cell);
+    let best = -1, bd = 1e18;
+    for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) {
+      if (!s.order.has(KEY(i, j))) continue;
+      const d = dist2(i * A.cell, j * A.cell, this.cx, this.cz);
+      if (d < bd) { bd = d; best = KEY(i, j); }
+    }
+    if (best < 0) return null;
+    const r = this.trace(s, best);
+    r.push(this.cx, this.cz);
+    return r;
+  }
+  private setPath(path: number[], who: number, w: World) {
+    this.path = path; this.pathI = 0; this.planFor = who; this.planAt = w.tick;
+    this.remainRef = this.remaining(w); // a new plan resets the reference distance, not the stuck count (DES-025 §4.7)
+  }
+  /** walking distance left along the route */
+  private remaining(w: World): number {
+    const p = w.player, P = this.path;
+    if (this.pathI * 2 >= P.length) return 0;
+    let d = dist(p.x, p.z, P[this.pathI * 2], P[this.pathI * 2 + 1]);
+    for (let k = this.pathI + 1; k * 2 < P.length; k++) d += dist(P[k * 2 - 2], P[k * 2 - 1], P[k * 2], P[k * 2 + 1]);
+    return d;
+  }
+
+  // ---------------------------------------------------------------- targets
+  private wanted(w: World, e: Actor): boolean {
+    return e.kind !== 'player' && e.alive && this.kindOk(e) && (this.banned.get(e.id) ?? 0) <= w.tick && this.inArea(w, e);
+  }
+  private rest(w: World, e: Actor) { this.banned.set(e.id, w.tick + A.banTicks); if (this.target === e.id) this.target = 0; }
+  /** keep `cur` when it still has a route, else the nearest wanted enemy that has one (distance, then id); sets the route */
+  private plan(w: World, cur: Actor | null): Actor | null {
+    const s = this.search(w), p = w.player;
+    if (cur) { const r = this.routeTo(w, s, cur); if (r) { this.setPath(r, cur.id, w); return cur; } this.rest(w, cur); }
+    const list = w.actors.filter((e) => this.wanted(w, e)).sort((a, b) => dist2(a.x, a.z, p.x, p.z) - dist2(b.x, b.z, p.x, p.z) || a.id - b.id);
+    for (const e of list) {
+      const r = this.routeTo(w, s, e);
+      if (r) { this.target = e.id; this.hpRef = e.hp; this.stuckN = 0; this.setPath(r, e.id, w); return e; }
+      this.rest(w, e);
+    }
+    this.target = 0;
+    const home = dist(p.x, p.z, this.cx, this.cz) > A.waitM ? this.routeHome(w, s) : null;
+    this.setPath(home ?? [], home ? 0 : -1, w);
+    return null;
+  }
+
+  // ---------------------------------------------------------------- one tick
+  private idle(): TickInput { this.lastB = 0; return quantize(0, 0, 0); }
+  private covered(w: World, x: number, z: number): boolean { const pr = w.player.r; return w.tele.some((t) => w.insideTele(t, x, z, pr)); }
+
+  /** one step along the route; null = the route is broken (replan) */
+  private step(w: World): TickInput | null {
+    const p = w.player, P = this.path;
+    while (this.pathI * 2 < P.length && dist(p.x, p.z, P[this.pathI * 2], P[this.pathI * 2 + 1]) <= A.arriveM) this.pathI++;
+    if (this.pathI * 2 >= P.length) return this.idle();
+    let k = Math.min(this.pathI + A.look, P.length / 2 - 1);
+    while (k > this.pathI && !this.segFree(w, p.x, p.z, P[k * 2], P[k * 2 + 1])) k--;
+    if (k === this.pathI && !this.segFree(w, p.x, p.z, P[k * 2], P[k * 2 + 1])) return null;
+    this.pathI = k;
+    const [dx, dz] = norm(P[k * 2] - p.x, P[k * 2 + 1] - p.z), sp = N.speed * TICK;
+    if (this.covered(w, p.x + dx * sp, p.z + dz * sp)) { this.hold = 'telegraph'; return this.idle(); } // never walks into a telegraph, never around it
+    this.lastB = 0;
+    return quantize(dx, dz, 0);
+  }
+
+  protected override think(w: World): TickInput {
+    const nw = w as NinjaWorld, p = w.player, sk = this.s.skills;
+    this.hold = '';
+    if (this.covered(w, p.x, p.z)) { this.hold = 'telegraph'; return this.idle(); } // the player takes over; a running action is not cancelled
+    if (nw.ns.action) return this.idle(); // no new command and no buffered press while an action runs
+
+    let e: Actor | null = this.target ? (w.actors.find((a) => a.id === this.target) ?? null) : null;
+    if (e && !this.wanted(w, e)) { e = null; this.target = 0; }
+    const stale = w.tick - this.planAt >= A.replanTicks || (e ? this.planFor !== e.id : this.planFor > 0);
+    if (stale) e = this.plan(w, e);
+
+    if (!e) { // no target: back to the centre by the same route system, then wait
+      if (this.planFor !== 0) return this.idle();
+      return this.step(w) ?? this.idle();
+    }
+    const d = dist(p.x, p.z, e.x, e.z), edge = d - e.r;
+    const sight = !nw.lineBlocked(p.x, p.z, e.x, e.z, 0);
+    let want = 0, aim: [number, number] = [0, 0];
+    if (sk[1] && nw.ready(2) && e.state === 'stunned' && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
+    else if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL;
+    else if (sight && edge <= N.combo.steps[0].range) want = BTN.ATTACK; // the combo aims itself; a centred stick = no drift
+    if (want) {
+      const q = quantize(aim[0], aim[1], 0);
+      q.b = want & ~this.lastB; this.lastB = q.b;
+      return q;
+    }
+    if (sight && edge <= A.standM) return this.idle();
+    // walking: no progress along the route and no damage for `stuckTicks` -> the target rests
+    const rem = this.remaining(w);
+    if (rem < this.remainRef - A.progressM || e.hp < this.hpRef) this.stuckN = 0; else this.stuckN++;
+    if (rem < this.remainRef) this.remainRef = rem;
+    this.hpRef = e.hp;
+    if (this.stuckN >= A.stuckTicks) { this.rest(w, e); this.stuckN = 0; this.planAt = -1e9; return this.idle(); }
+    let q = this.step(w);
+    if (!q) { e = this.plan(w, e); q = e ? this.step(w) : null; }
+    if (this.hold) this.stuckN = Math.max(0, this.stuckN - 1); // waiting for a telegraph is not being stuck
+    return q ?? this.idle();
+  }
 }

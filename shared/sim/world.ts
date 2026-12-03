@@ -12,7 +12,7 @@ import { DEFAULT_RULESET, comboFor, levelFor, enemiesFor, isNinja, type Ruleset,
 export interface DefeatCause { enemyTh: string; attackTh: string; tipTh: string; attackId: string; }
 
 /** `ninja-roam-1` actions (DES-007 §3) */
-export type NinjaActionKind = 'attack' | 'dodge' | 'potion' | 'echo_needle' | 'shadow_thread' | 'chime_storm' | 'resonant_knot' | 'lumen_loom';
+export type NinjaActionKind = 'attack' | 'dodge' | 'potion' | 'spin_slash' | 'echo_needle' | 'shadow_thread' | 'chime_storm' | 'resonant_knot' | 'lumen_loom';
 
 /** What a `ninja-roam-1` hit came from (DES-007 §8.3): the renderer picks sparks / camera from these, never from the pose. */
 export interface HitSource {

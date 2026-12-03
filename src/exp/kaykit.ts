@@ -36,7 +36,7 @@ const HERO_MAP: Record<string, string> = {
   idle: 'Idle_A', ready: 'Idle_B', walk: 'Walking_A', run: 'Running_A',
   attack_01: 'Melee_1H_Attack_Slice_Diagonal', attack_02: 'Melee_1H_Attack_Slice_Horizontal', attack_03: 'Melee_1H_Attack_Jump_Chop',
   dodge_f: 'Dodge_Forward', dodge_b: 'Dodge_Backward', dodge_l: 'Dodge_Left', dodge_r: 'Dodge_Right',
-  skill_shadow_thread: 'Melee_1H_Attack_Stab', skill_echo_needle: 'Throw', skill_chime_storm: 'Throw', skill_resonant_knot: 'Melee_2H_Attack_Spin',
+  skill_shadow_thread: 'Melee_1H_Attack_Stab', skill_echo_needle: 'Throw', skill_chime_storm: 'Throw', skill_resonant_knot: 'Melee_2H_Attack_Spin', skill_spin_slash: 'Melee_2H_Attack_Spinning',
   ult_lumen_loom: 'Melee_2H_Attack_Spinning', potion: 'Interact', hit_add: 'Hit_A', down: 'Death_A', respawn: 'Spawn_Ground', victory: 'Cheering',
 };
 
@@ -57,6 +57,8 @@ const MAX_SPEED = 2.4, POST_SPEED = 1.4;
 const SHARED: Record<string, Move> = {
   potion: { clip: 'Use_Item', speed: 2.4 }, hit_add: { clip: 'Hit_A', speed: 1.5 },
   respawn: { clip: 'Spawn_Air', from: 0.85, speed: 1.5 },
+  // DES-025 slot 1 (spin_slash, 18 ticks, hits on 6 and 12): everyone turns on the spot; the plan plays it on skill_echo_needle's 18 ticks
+  skill_spin_slash: { clip: 'Melee_2H_Attack_Spinning', speed: 1.7, loop: true },
 };
 export const KIT: Record<string, Record<string, Move>> = {
   Knight: { // sword and shield: straight cuts, a shield bash, a slam for the field
@@ -321,7 +323,7 @@ export function toBlend(poses: readonly ClipPose[], who: string | null = null, c
     if (w > best.get(clip)!) { cur[0] = f; best.set(clip, w); }
   };
   for (const p of poses) {
-    const slot = p.act === 'chime_storm' ? 'skill_chime_storm' : p.clip;
+    const slot = p.act === 'chime_storm' ? 'skill_chime_storm' : p.act === 'spin_slash' ? 'skill_spin_slash' : p.clip;
     const move = (who && KIT[who]?.[slot]) || SHARED[slot];
     const parts = move ? movePartsAt(move, p.time * FPS) : null;
     if (parts && (!clips || parts.every(([pt]) => clips.has(pt.clip)))) {
@@ -345,18 +347,18 @@ export function playerChoice(q: URLSearchParams | string | null): (typeof ADVENT
  *  front, ult = 3 hits when the meter is full). Names: team B in team A's place (ADR-016), for team A's review. */
 export interface PlayerPick { id: string; th: string; weapon: string; skills: readonly [string, string, string, string] }
 export const PLAYER_PICKS: readonly PlayerPick[] = [
-  { id: 'knight', th: 'อัศวิน', weapon: 'ดาบ + โล่', skills: ['กระแทกโล่', 'วงปฏิญาณ', 'ฟันตัดสิน', 'ระฆังปราการ'] },
-  { id: 'barbarian', th: 'นักรบเถื่อน', weapon: 'ขวาน + โล่กลม', skills: ['ขว้างขวานเสียง', 'หมุนขวาน', 'ผ่าผลึก', 'คำรามป่าลูเมน'] },
-  { id: 'mage', th: 'นักเวท', weapon: 'ไม้เท้า', skills: ['หอกเสียง', 'ม่านปริซึม', 'เสาแสง', 'คณะประสานดาว'] },
-  { id: 'ranger', th: 'นักธนู', weapon: 'มีดสั้น + ธนู', skills: ['ลูกศรตั้งเสียง', 'ห่าศรปักพื้น', 'ศรกระจาย', 'สายศรดาวหาง'] },
-  { id: 'rogue', th: 'นักย่อง', weapon: 'มีดสั้นสองเล่ม', skills: ['ขว้างมีดเงา', 'คมคู่', 'วงคมหมุน', 'ระฆังราตรีรัว'] },
-  { id: 'rogue_hooded', th: 'นักย่องฮู้ด', weapon: 'มีดสั้น + หน้าไม้', skills: ['ศรหน้าไม้', 'กับดักกระดิ่ง', 'ยิงจ่อ', 'ห่ามีดเงียบ'] },
+  { id: 'knight', th: 'อัศวิน', weapon: 'ดาบ + โล่', skills: ['หมุนฟันรอบตัว', 'ฟันตัดสิน', 'วงปฏิญาณ', 'ระฆังปราการ'] },
+  { id: 'barbarian', th: 'นักรบเถื่อน', weapon: 'ขวาน + โล่กลม', skills: ['ขวานหมุนรอบตัว', 'ผ่าผลึก', 'พายุขวาน', 'คำรามป่าลูเมน'] },
+  { id: 'mage', th: 'นักเวท', weapon: 'ไม้เท้า', skills: ['หมุนไม้เท้า', 'เสาแสง', 'ม่านปริซึม', 'คณะประสานดาว'] },
+  { id: 'ranger', th: 'นักธนู', weapon: 'มีดสั้น + ธนู', skills: ['หมุนมีดรอบตัว', 'ศรกระจาย', 'ห่าศรปักพื้น', 'สายศรดาวหาง'] },
+  { id: 'rogue', th: 'นักย่อง', weapon: 'มีดสั้นสองเล่ม', skills: ['คมหมุนรอบตัว', 'คมคู่', 'วงคมราตรี', 'ระฆังราตรีรัว'] },
+  { id: 'rogue_hooded', th: 'นักย่องฮู้ด', weapon: 'มีดสั้น + หน้าไม้', skills: ['หมุนมีดรอบตัว', 'ยิงจ่อ', 'กับดักกระดิ่ง', 'ห่ามีดเงียบ'] },
 ];
 /** what each skill slot does (the same for every character in option A; Seyrin's numbers in tuning.ts NINJA) */
 export const SLOT_TEXT: readonly string[] = [
-  'ยิงพลังเป็นเส้นตรง ใช้ได้ 3 ครั้ง แต่ละครั้งคูลดาวน์แยกกัน',
-  'วางวงพลังที่จุดที่ยืน ศัตรูในวงโดนต่อเนื่อง',
-  'ท่าหนักด้านหน้า แรงขึ้นเมื่อบอสมึน ✦',
+  'หมุนฟันรอบตัว โดนทุกตัวที่อยู่ใกล้ 2 ครั้ง (ออโต้ใช้ได้)',
+  'ท่าหนักด้านหน้า แรงขึ้นเมื่อศัตรูมึน ✦ (ออโต้ใช้ได้)',
+  'วางวงพลังที่จุดที่ยืน ศัตรูในวงโดนต่อเนื่อง (กดเองเท่านั้น)',
   'ใช้เมื่อเกจเต็ม 4 ช่อง โจมตีด้านหน้า 3 ครั้ง',
 ];
 

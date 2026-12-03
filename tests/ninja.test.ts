@@ -223,71 +223,42 @@ describe('potion', () => {
   });
 });
 
-describe('skill 1, echo needle', () => {
-  it('releases on tick 5 and flies 0.5 m per tick on ticks 6-17, hitting once for 16 and leaving a 90-tick mark', () => {
-    const w = lab(), t = dummy(w, 'puffcap', 0, -5);
-    const r = [...step(w, S1), ...until(w, 40)];
-    expect(of(r, 'needle-spawn').map((x) => [x.tick, x.e.x, x.e.z])).toEqual([[5, x0, z0]]);
-    expect(of(r, 'needle-move').map((x) => x.tick)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14]);
-    expect(dealt(r)).toEqual([[14, t.id, 16]]); // gap 5 - (0.55 + 0.12) = 4.33 m, covered on the 9th move
-    expect(of(r, 'mark-set').map((x) => [x.tick, x.e.target])).toEqual([[14, t.id]]);
-    expect(w.ns.mark).toEqual({ target: t.id, at: 14 });
+describe('skill 1, spin slash (DES-025: replaced the echo needle)', () => {
+  const R = NINJA.spin.radius + 0.55;
+  it('hits all around on ticks 6 and 12 for 14, ends at 18, cooldown 120', () => {
+    const w = lab(), front = dummy(w, 'puffcap', 0, -2, { active: false }), back = dummy(w, 'puffcap', 0, R - 0.01, { active: false }), out = dummy(w, 'puffcap', R + 0.01, 0, { active: false });
+    const r = [...step(w, S1), ...until(w, 18)];
+    expect(of(r, 'action-start').map((x) => x.e.kind)).toEqual(['spin_slash']);
+    for (const e of [front, back]) expect(dealt(r).filter((h) => h[1] === e.id).map((h) => [h[0], h[2]])).toEqual([[6, 14], [12, 14]]);
+    expect(dealt(r).some((h) => h[1] === out.id)).toBe(false);
+    step(w); expect(w.ns.action).toBeNull();
+    expect(w.skillCooldown(1).total).toBe(120 * TICK);
+    until(w, 119); expect(of(step(w, S1), 'action-start')).toEqual([]);
+    step(w); expect(of(step(w, S1), 'action-start').map((x) => x.e.kind)).toEqual(['spin_slash']);
   });
-  it('has 6 m of range and no homing', () => {
-    for (const [d, hit] of [[6.66, true], [6.68, false]] as const) {
-      const w = lab(); dummy(w, 'puffcap', 0, -d);
-      const r = [...step(w, S1), ...until(w, 30)];
-      expect(dealt(r).length, `d=${d}`).toBe(hit ? 1 : 0);
-      if (!hit) expect(of(r, 'needle-despawn').map((x) => [x.tick, x.e.reason])).toEqual([[17, 'range']]);
-    }
-    const side = lab(); dummy(side, 'puffcap', 0.7, -4, { active: false });
-    expect(dealt([...step(side, S1), ...until(side, 30)])).toEqual([]);
-  });
-  it('does not interrupt a wind-up', () => {
-    const w = lab(), t = dummy(w, 'puffcap', 0, -3);
-    t.state = 'windup'; t.st = 1e9;
-    step(w, S1); until(w, 30);
-    expect(t.state).toBe('windup');
-  });
-  it('is stopped by scenery before the enemy behind it, and never breaks a pillar', () => {
+  it('stands still for the whole spin', () => {
     const w = lab();
-    Object.assign(w.player, { x: -8.2, z: -74, fx: 0, fz: 1 });
-    const t = dummy(w, 'puffcap', 0, 6); // behind the pillar at (-8.2, -70.5)
-    const r = [...step(w, S1), ...until(w, 30)];
-    expect(dealt(r).filter((h) => h[1] === t.id)).toEqual([]);
-    expect(of(r, 'needle-despawn').map((x) => x.e.reason)).toEqual(['scene']);
-    expect(w.pillars.every((p) => p.alive)).toBe(true);
+    step(w, S1, 1, 0); until(w, 18, 0, 1);
+    expect([w.player.x, w.player.z]).toEqual([x0, z0]);
   });
-  it('a dodge on tick 5 stops the release; a dodge later does not stop a flying needle', () => {
-    const a = lab(); dummy(a, 'puffcap', 0, -5);
-    step(a, S1); until(a, 5);
-    const r = [...step(a, D, 1, 0), ...until(a, 30)];
-    expect([of(r, 'needle-spawn').length, dealt(r).length]).toEqual([0, 0]);
-    const b = lab(); const t = dummy(b, 'puffcap', 0, -5);
-    step(b, S1); until(b, 8);
-    expect(dealt([...step(b, D, 1, 0), ...until(b, 30)])).toEqual([[14, t.id, 16]]);
+  it('a dodge cancels the pulses that have not landed; the cooldown is spent', () => {
+    const a = lab(); dummy(a, 'puffcap', 0, -2, { active: false });
+    step(a, S1); until(a, 6);
+    expect(dealt([...step(a, D, 1, 0), ...until(a, 30)])).toEqual([]);
+    expect(a.skillCooldown(1).remaining).toBeGreaterThan(0);
+    const b = lab(), t = dummy(b, 'puffcap', 0, -2, { active: false });
+    const r = [...step(b, S1), ...until(b, 7), ...step(b, D, 1, 0), ...until(b, 30)];
+    expect(dealt(r).filter((h) => h[1] === t.id).map((h) => h[0])).toEqual([6]);
   });
-  it('three needles, each on its own 90-tick cooldown from its own throw, spent even when cancelled', () => {
-    const w = lab();
-    expect(w.skillCharges(1)).toEqual({ ready: 3, max: 3 });
-    step(w, S1); until(w, 3); step(w, D); until(w, 30); // needle 1 at tick 0 (cancelled by the dodge)
-    expect(of(step(w, S1), 'action-start').map((x) => x.e.kind)).toEqual(['echo_needle']); // needle 2 at tick 30
-    until(w, 60); expect(w.skillCharges(1)).toEqual({ ready: 1, max: 3 });
-    expect(of(step(w, S1), 'action-start').map((x) => x.e.kind)).toEqual(['echo_needle']); // needle 3 at tick 60
-    until(w, 89); expect(w.skillCharges(1)).toEqual({ ready: 0, max: 3 });
-    expect(w.skillCooldown(1).remaining).toBeCloseTo(1 * TICK, 9);
-    expect(of(step(w, S1), 'action-start')).toEqual([]);
-    expect(of(step(w, S1 | 0), 'action-start')).toEqual([]); // held button is not a new press
-    step(w);
-    expect(of(step(w, S1), 'action-start').map((x) => x.e.kind)).toEqual(['echo_needle']);
+  it('counterEcho boosts only the first pulse that hits', () => {
+    const w = lab(), t = dummy(w, 'puffcap', 0, -2, { active: false }); w.ns.counterUntil = 90;
+    expect(dealt([...step(w, S1), ...until(w, 18)])).toEqual([[6, t.id, 21], [12, t.id, 14]]);
   });
-  it('a needle still flying when its owner falls does damage but leaves no mark and no meter', () => {
-    const w = lab(), b = stunnedBoss(w, 0, -6);
-    step(w, S1); until(w, 8); w.player.hp = 1; enemyHit(w, 8, 50);
-    const r = [...step(w), ...until(w, 25)];
-    expect(of(r, 'player-down').map((x) => x.tick)).toEqual([8]);
-    expect(dealt(r)).toEqual([[13, b.id, 24]]);
-    expect([w.ns.mark, w.ns.meter]).toEqual([null, 0]);
+  it('gives 1 meter per spin on a stunned target, never 2, and leaves no mark', () => {
+    const w = lab(); stunnedBoss(w, 0, -3);
+    const r = [...step(w, S1), ...until(w, 18)];
+    expect(dealt(r).length).toBe(2);
+    expect([w.ns.meter, w.ns.mark]).toEqual([1, null]);
   });
 });
 
@@ -308,18 +279,6 @@ describe('the sound mark', () => {
     step(w); expect(w.ns.mark).toEqual({ target: t.id, at: 0 });
     expect(of(step(w), 'mark-expire').map((x) => [x.tick, x.e.reason])).toEqual([[90, 'time']]);
   });
-  it('a needle does not eat it: the same target is refreshed, another target takes it over', () => {
-    const same = marked(4);
-    const r = [...step(same.w, S1), ...until(same.w, 30)];
-    expect(dealt(r).map((h) => h[2])).toEqual([16]);
-    expect(of(r, 'mark-set')[0].e.refresh).toBe(true);
-    expect(same.w.ns.mark!.at).toBeGreaterThan(0);
-    const w = lab(), first = dummy(w, 'puffcap', 8, 0), second = dummy(w, 'puffcap', 0, -4);
-    w.ns.mark = { target: first.id, at: 0 };
-    const r2 = [...step(w, S1), ...until(w, 30)];
-    expect(of(r2, 'mark-expire').map((x) => [x.e.target, x.e.reason])).toEqual([[first.id, 'moved']]);
-    expect(w.ns.mark!.target).toBe(second.id);
-  });
   it('goes when its target dies', () => {
     const { w, t } = marked(); t.hp = 1;
     const r = [...step(w, A), ...until(w, 6)];
@@ -328,11 +287,38 @@ describe('the sound mark', () => {
   });
 });
 
-describe('skill 2, chime storm (owner 2026-11-30: the magic circle replaced the shadow thread)', () => {
+describe('skill 2, resonant knot (DES-025: moved from slot 3)', () => {
+  it('hits on tick 14 and ends at 24; +12 base on a stunned target, x1.5 on a stunned boss', () => {
+    const w = lab(), t = dummy(w, 'puffcap', 0, -2.5);
+    expect(dealt([...step(w, S2), ...until(w, 24)])).toEqual([[14, t.id, 32]]);
+    const s = lab(), b = stunnedBoss(s, 0, -3.5);
+    expect(dealt([...step(s, S2), ...until(s, 24)])).toEqual([[14, b.id, 66]]);
+    const all = lab(), b2 = stunnedBoss(all, 0, -3.5); all.ns.counterUntil = 90; all.ns.mark = { target: b2.id, at: 0 };
+    expect(dealt([...step(all, S2), ...until(all, 24)])).toEqual([[14, b2.id, 117]]); // floor((32+8+12) x 1.5 x 1.5)
+    until(w, 209); expect(of(step(w, S2), 'action-start')).toEqual([]);
+    step(w); expect(of(step(w, S2), 'action-start').length).toBe(1);
+  });
+  it('reaches 3.2 m + radius in a 45 degree half arc (owner 2026-11-30 widened it from 2.5)', () => {
+    for (const [deg, d, hit] of [[0, 3.74, true], [0, 3.76, false], [44.5, 3.2, true], [45.5, 3.2, false]] as const) {
+      const w = lab(), rad = (deg * Math.PI) / 180;
+      dummy(w, 'puffcap', d * Math.sin(rad), -d * Math.cos(rad), { active: false });
+      expect(dealt([...step(w, S2), ...until(w, 24)]).length, `${deg}/${d}`).toBe(hit ? 1 : 0);
+    }
+  });
+  it('locks where it started and which way it faces; walking and stick changes do nothing', () => {
+    const w = lab();
+    step(w, S2, 1, 0); until(w, 14, 0, 1);
+    expect([w.player.x, w.player.z]).toEqual([x0, z0]);
+    const pulse = of(step(w, 0, 0, 1), 'attack-pulse')[0].e;
+    expect([pulse.x, pulse.z, pulse.fx, pulse.fz]).toEqual([x0, z0, 1, 0]);
+  });
+});
+
+describe('skill 3, chime storm (DES-025: moved from slot 2, pressed by hand only)', () => {
   const R = NINJA.storm.radius, PULSES = [28, 37, 46, 55, 64, 73, 82];
   it('casts 18 ticks without walking; the circle appears on tick 10 where the player stood, outlives the cast, ends on tick 106; cd 210', () => {
     const w = lab();
-    const r = [...step(w, S2, 1, 0), ...until(w, 18, 1, 0)];
+    const r = [...step(w, S3, 1, 0), ...until(w, 18, 1, 0)];
     expect([w.player.fx, w.player.fz]).toEqual([1, 0]);
     expect([w.player.x, w.player.z]).toEqual([x0, z0]);
     expect(of(r, 'field-spawn').map((x) => [x.tick, x.e.x, x.e.z, x.e.r])).toEqual([[10, x0, z0, R]]);
@@ -342,56 +328,29 @@ describe('skill 2, chime storm (owner 2026-11-30: the magic circle replaced the 
     const later = until(w, 209);
     expect(of(later, 'field-end').map((x) => [x.tick, x.e.reason])).toEqual([[106, 'time']]);
     expect(w.ns.fields).toEqual([]);
-    expect(of(step(w, S2), 'action-start')).toEqual([]);
-    step(w); expect(of(step(w, S2), 'action-start').map((x) => x.e.kind)).toEqual(['chime_storm']);
+    expect(of(step(w, S3), 'action-start')).toEqual([]);
+    step(w); expect(of(step(w, S3), 'action-start').map((x) => x.e.kind)).toEqual(['chime_storm']);
   });
   it('rains 7 pulses of 6, 9 ticks apart from tick 28, on every enemy whose circle touches the 4.5 m radius', () => {
     const w = lab(), near = dummy(w, 'puffcap', 0, -2), edge = dummy(w, 'puffcap', R + 0.55 - 0.01, 0), out = dummy(w, 'puffcap', -(R + 0.55 + 0.01), 0);
-    const r = [...step(w, S2), ...until(w, 120)];
+    const r = [...step(w, S3), ...until(w, 120)];
     expect(of(r, 'attack-pulse').map((x) => [x.tick, x.e.kind, x.e.pulseIndex])).toEqual(PULSES.map((t, i) => [t, 'chime_storm', i]));
     for (const e of [near, edge]) expect(dealt(r).filter((h) => h[1] === e.id).map((h) => [h[0], h[2]])).toEqual(PULSES.map((t) => [t, 6]));
     expect(dealt(r).some((h) => h[1] === out.id)).toBe(false);
   });
   it('a dodge during the cast, before tick 10, leaves no circle; the cooldown is spent', () => {
     const w = lab();
-    const r = [...step(w, S2), ...until(w, 5), ...step(w, D), ...until(w, 120)];
+    const r = [...step(w, S3), ...until(w, 5), ...step(w, D), ...until(w, 120)];
     expect(of(r, 'field-spawn')).toEqual([]);
-    expect(w.skillCooldown(2).remaining).toBeGreaterThan(0);
+    expect(w.skillCooldown(3).remaining).toBeGreaterThan(0);
   });
   it('the circle keeps raining while the player swings the combo, and it is cleared when the player gets up again', () => {
     const w = lab(), t = dummy(w, 'puffcap', 0, -2);
-    const r = [...step(w, S2), ...until(w, 30), ...step(w, A), ...until(w, 50)];
+    const r = [...step(w, S3), ...until(w, 30), ...step(w, A), ...until(w, 50)];
     expect(dealt(r).filter((h) => h[1] === t.id).map((h) => h[0])).toEqual(expect.arrayContaining([28, 37, 46]));
     expect(w.ns.fields.length).toBe(1);
     (w as unknown as { respawn(): void }).respawn();
     expect(w.ns.fields).toEqual([]);
-  });
-});
-
-describe('skill 3, resonant knot', () => {
-  it('hits on tick 14 and ends at 24; +12 base on a stunned target, x1.5 on a stunned boss', () => {
-    const w = lab(), t = dummy(w, 'puffcap', 0, -2.5);
-    expect(dealt([...step(w, S3), ...until(w, 24)])).toEqual([[14, t.id, 32]]);
-    const s = lab(), b = stunnedBoss(s, 0, -3.5);
-    expect(dealt([...step(s, S3), ...until(s, 24)])).toEqual([[14, b.id, 66]]);
-    const all = lab(), b2 = stunnedBoss(all, 0, -3.5); all.ns.counterUntil = 90; all.ns.mark = { target: b2.id, at: 0 };
-    expect(dealt([...step(all, S3), ...until(all, 24)])).toEqual([[14, b2.id, 117]]); // floor((32+8+12) x 1.5 x 1.5)
-    until(w, 209); expect(of(step(w, S3), 'action-start')).toEqual([]);
-    step(w); expect(of(step(w, S3), 'action-start').length).toBe(1);
-  });
-  it('reaches 3.2 m + radius in a 45 degree half arc (owner 2026-11-30 widened it from 2.5)', () => {
-    for (const [deg, d, hit] of [[0, 3.74, true], [0, 3.76, false], [44.5, 3.2, true], [45.5, 3.2, false]] as const) {
-      const w = lab(), rad = (deg * Math.PI) / 180;
-      dummy(w, 'puffcap', d * Math.sin(rad), -d * Math.cos(rad), { active: false });
-      expect(dealt([...step(w, S3), ...until(w, 24)]).length, `${deg}/${d}`).toBe(hit ? 1 : 0);
-    }
-  });
-  it('locks where it started and which way it faces; walking and stick changes do nothing', () => {
-    const w = lab();
-    step(w, S3, 1, 0); until(w, 14, 0, 1);
-    expect([w.player.x, w.player.z]).toEqual([x0, z0]);
-    const pulse = of(step(w, 0, 0, 1), 'attack-pulse')[0].e;
-    expect([pulse.x, pulse.z, pulse.fx, pulse.fz]).toEqual([x0, z0, 1, 0]);
   });
 });
 
@@ -470,8 +429,8 @@ describe('the pillar windows', () => {
 });
 
 describe('input priority and cancels', () => {
-  it('accepts one action per tick: dodge > potion > ult > skill 3 > skill 2 > skill 1 > attack', () => {
-    const order = [D, P, ULT, S3, S2, S1, A], kinds = ['dodge', 'potion', 'lumen_loom', 'resonant_knot', 'chime_storm', 'echo_needle', 'attack'];
+  it('accepts one action per tick: dodge > potion > ult > skill 3 > skill 2 > skill 1 > attack (storm, knot, spin)', () => {
+    const order = [D, P, ULT, S3, S2, S1, A], kinds = ['dodge', 'potion', 'lumen_loom', 'chime_storm', 'resonant_knot', 'spin_slash', 'attack'];
     for (let i = 0; i < order.length; i++) {
       const w = lab(); w.ns.meter = 4; w.player.hp = 60;
       const b = order.slice(i).reduce((x, y) => x | y, 0);
@@ -480,7 +439,7 @@ describe('input priority and cancels', () => {
   });
   it('a command that is not ready spends nothing and lets the next one in', () => {
     const w = lab(); w.ns.meter = 2; // ult not ready, potion at full HP not allowed
-    expect(of(step(w, P | ULT | S3 | A), 'action-start').map((x) => x.e.kind)).toEqual(['resonant_knot']);
+    expect(of(step(w, P | ULT | S2 | A), 'action-start').map((x) => x.e.kind)).toEqual(['resonant_knot']);
     expect([w.ns.meter, w.ns.potions]).toEqual([2, 2]);
   });
   it('during an action only a ready dodge gets in (skills and potion do not interrupt)', () => {
@@ -494,7 +453,7 @@ describe('input priority and cancels', () => {
     expect(of(r, 'action-cancel').length).toBe(1);
     expect(w.ns.action?.kind).toBe('dodge');
   });
-  it.each([['attack 1', A, 5], ['knot', S3, 14], ['loom pulse 1', ULT, 9]] as const)('dodging on the hit tick of %s removes that hit; one tick later it stays', (_n, b, hit) => {
+  it.each([['attack 1', A, 5], ['knot', S2, 14], ['loom pulse 1', ULT, 9]] as const)('dodging on the hit tick of %s removes that hit; one tick later it stays', (_n, b, hit) => {
     for (const [at, count] of [[hit, 0], [hit + 1, 1]] as const) {
       const w = lab(); w.ns.meter = 4; dummy(w, 'puffcap', 0, -2);
       const r = [...step(w, b), ...until(w, at), ...step(w, D, 1, 0), ...until(w, 45)];
@@ -557,10 +516,9 @@ describe('what the renderer and HUD read stays consistent', () => {
     step(w, D); expect(w.ps.dodgeT > 0).toBe(true);
     expect(w.ps.dodgeCd).toBeGreaterThan(0);
     until(w, 80); expect(w.ps.dodgeCd).toBeLessThanOrEqual(0);
-    step(w, S1); expect([w.ps.cast, w.skillCooldown(1).total]).toEqual([null, 90 * TICK]);
-    expect(w.skillCooldown(1).remaining).toBeLessThanOrEqual(0); // two needles still in hand
-    until(w, w.tick + 20); step(w, S1); until(w, w.tick + 20); step(w, S1);
-    expect(w.skillCooldown(1).remaining).toBeCloseTo(47 * TICK, 9); // the first of the three comes back 90 ticks after its throw
+    step(w, S1); expect([w.ps.cast, w.skillCooldown(1).total]).toEqual([null, 120 * TICK]);
+    expect(w.skillCooldown(1).remaining).toBeCloseTo(119 * TICK, 9);
+    expect(w.skillCharges(1)).toEqual({ ready: 0, max: 1 });
   });
 });
 
@@ -577,16 +535,6 @@ describe('team A review, round 1', () => {
   const tele = (w: NinjaWorld, t: Partial<Telegraph>) => w.tele.push({ id: 7000 + w.tele.length, owner: 0, atk: { id: 'lab', nameTh: 'lab', shape: 'circle', windup: 1, dmg: 1, r: 1, tipTh: '' },
     enemyTh: 'lab', shape: 'circle', x: 0, z: 0, dx: 0, dz: 1, r: 1, w: 0, cos: 0, t: 1, total: 1, area: true, ...t });
 
-  it('a needle stops at the same kind of strip (scene) instead of flying through it', () => {
-    const w = lab(); twoCircles(w, 104);
-    Object.assign(w.player, { x: 101.2, z: 100, fx: 1, fz: 0 });
-    const t = dummy(w, 'puffcap', 2.5, 0, { active: false });
-    Object.assign(t, { x: 103.7, z: 100 });
-    const r = [...step(w, S1, 1, 0), ...until(w, 30)];
-    expect(dealt(r)).toEqual([]);
-    expect(of(r, 'needle-despawn').map((x) => x.e.reason)).toEqual(['scene']);
-    expect(of(r, 'needle-move').map((x) => x.e.x).at(-1)).toBeCloseTo(101.88, 9);
-  });
   it('on the real stage every point of a walk-limited path is ground the body can stand on', () => {
     const w = createWorld(1, undefined, NINJA_RULESET) as NinjaWorld, g = geo(w);
     const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1], [0.6, 0.8], [-0.8, 0.6], [-0.6, -0.8], [0.8, -0.6]];
@@ -613,51 +561,6 @@ describe('team A review, round 1', () => {
     expect(walkReach([cap, disc, far], 1, 0, 1, 0, 30, 0.5)).toBeCloseTo(12.5, 12); // on to x 13.5 through the disc that overlaps, not past the gap to the next
     expect(walkReach([cap], 1, 5, 1, 0, 3, 0.5)).toBe(0);
     expect(walkReach([{ ...cap, r: 0.4 }], 1, 0, 1, 0, 3, 0.5)).toBe(0); // too narrow for the body
-  });
-  it('a needle that touches a target exactly at the end of its 6 m still hits it', () => {
-    const w = lab(), t = dummy(w, 'puffcap', 0, -6.5);
-    t.r = 0.38; // 0.38 + needle 0.12 = 0.5: contact at exactly 0.5 m on the 12th move
-    expect(rayCircle(x0, z0 - 5.5, 0, -1, t.x, t.z, t.r + 0.12)).toBe(0.5);
-    const r = [...step(w, S1), ...until(w, 30)];
-    expect(dealt(r)).toEqual([[17, t.id, 16]]);
-    expect(of(r, 'needle-despawn').map((x) => x.e.reason)).toEqual(['hit']);
-  });
-  it('a needle meeting scenery and an enemy at the same distance stops at the scenery', () => {
-    const w = lab(), t = dummy(w, 'prismback', 0, -4); // the boss is never pushed out of scenery, so the two circles stay identical
-    (w as unknown as { level: LevelDef }).level = { ...w.level, obstacles: [{ kind: 'rock', x: t.x, z: t.z, r: t.r }] };
-    const r = [...step(w, S1), ...until(w, 30)];
-    expect(dealt(r)).toEqual([]);
-    expect(of(r, 'needle-despawn').map((x) => x.e.reason)).toEqual(['scene']);
-  });
-  // ---- team A review, round 2 (DES-009 §10.6)
-  /** a needle on its 12th move from (x0, z0 - 5.5) towards -z; the target's contact distance is 0.5 + `past` */
-  const lastMove = (past: number, r = 0.38) => {
-    const w = lab(), t = dummy(w, 'puffcap', 0, -6.5);
-    t.r = r; t.z = z0 - 5.5 - (0.5 + past) - (r + 0.12);
-    return { w, t, r: [...step(w, S1), ...until(w, 30)] };
-  };
-  it('needle contact tolerance is 1e-9 m (NINJA.contactEpsilonM, in the tuning hash)', () => {
-    expect(NINJA.contactEpsilonM).toBe(1e-9);
-    // team A's case: radius 0.5 at 1.12 m from the move start computes as 0.5000000000000044 at this origin
-    const a = lastMove(0, 0.5);
-    expect(rayCircle(x0, z0 - 5.5, 0, -1, a.t.x, a.t.z, 0.62)).toBeGreaterThan(0.5);
-    expect(dealt(a.r)).toEqual([[17, a.t.id, 16]]);
-    const half = lastMove(0.5e-9);
-    expect(dealt(half.r)).toEqual([[17, half.t.id, 16]]);
-    const two = lastMove(2e-9);
-    expect(dealt(two.r)).toEqual([]);
-    expect(of(two.r, 'needle-despawn').map((x) => x.e.reason)).toEqual(['range']);
-    // the needle never moves more than 0.5 m in one move: 6 m in all
-    expect(of(half.r, 'needle-move').map((x) => x.e.z).at(-1)).toBeCloseTo(z0 - 6, 12);
-  });
-  it('needle contacts within 1e-9 m of the nearest are one tie: scenery first, then the lowest actor id (not array order)', () => {
-    const w = lab(), first = dummy(w, 'puffcap', 0.3, -3), second = dummy(w, 'puffcap', -0.3, -3 + 0.5e-9);
-    expect(first.id).toBeLessThan(second.id); // `second` is nearer by 0.5e-9 m
-    expect(dealt([...step(w, S1), ...until(w, 30)]).map((h) => h[1])).toEqual([first.id]);
-    const s = lab(), boss = dummy(s, 'prismback', 0, -4);
-    (s as unknown as { level: LevelDef }).level = { ...s.level, obstacles: [{ kind: 'rock', x: boss.x, z: boss.z - 0.5e-9, r: boss.r }] }; // the rock 0.5e-9 m farther
-    const r = [...step(s, S1), ...until(s, 30)];
-    expect([dealt(r), of(r, 'needle-despawn').map((x) => x.e.reason)]).toEqual([[], ['scene']]);
   });
   it('Auto chooses after this tick\'s ends: an expired mark or a finished action is already gone when it looks', () => {
     const w = lab(), t = dummy(w, 'puffcap', 8, 0, { active: false });
