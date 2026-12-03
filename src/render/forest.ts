@@ -14,13 +14,17 @@ import {
 } from 'three';
 import { loadAsset } from './models.ts';
 import { patchGroundDark } from './groundDark.ts';
-import { prng, type Caster } from './envArt.ts';
+import { prng, paintGround, type Caster, type GroundCtx } from './envArt.ts';
 import type { LevelDef, Shape } from '../../shared/data/level.ts';
 
 /** `?forest=0` (or `off`) = the old stage-1 picture */
 export function forestFromQuery(q: URLSearchParams): boolean {
   const v = (q.get('forest') ?? '').toLowerCase();
   return v !== '0' && v !== 'off';
+}
+/** `?forest=north` = the forest as it was before it reached past the clearing (camp -> clearing only; for A/B and QA) */
+export function forestSouthFromQuery(q: URLSearchParams): boolean {
+  return (q.get('forest') ?? '').toLowerCase() !== 'north';
 }
 
 /** picked values (team B) */
@@ -135,6 +139,83 @@ function streamSdf(): Sdf {
   };
 }
 
+/** Lane stage1-forest (owner 2026-12-04, ADR-022 "ทำต่อจากเดิม"): the same forest from FOREST.zCut on past the clearing, the gate,
+ *  the approach and the spring checkpoint to the boss arena's edge. Its own random streams, run after the camp -> clearing pass, so
+ *  that part keeps every item, tint, tuft and paint stroke it had. Values are team B's picks (ADR-020 item 3) for team A's review. */
+export const FOREST_SOUTH = {
+  /** the forest's south end; past it, and round the arena ring, the old arena grove stays (DES-004 look; the forest hides in the fight) */
+  zEnd: -66,
+  /** nothing of the forest closer than this to the arena ring (m): the ring's rocks / flowers / ruins and the arena floor stay as they were */
+  arenaPad: 1.5,
+  /** the painted trail: out of the clearing past the lantern, over the spring checkpoint, through the gate and down the approach
+   *  (paint only; the sim's walkable capsules are unchanged). It replaces the 6 m sand road of trailC / arenaEntry with the camp's
+   *  narrow forest trail (owner 2026-12-03 "ทำทางแคบ") */
+  trail: [[3.2, -41.5], [2.6, -45], [1.5, -48.2], [0.9, -50.6], [-0.6, -53.6], [-2, -56.2], [-1.6, -59.2], [-2.3, -62], [-2, -65.6]] as [number, number][],
+  /** trodden ground round the spring checkpoint (radius m) and how far small plants keep off its stone basin (r 1.7) */
+  springR: 2.0, springClear: 2.1,
+  /** fallen logs with mushrooms (walk-through decoration, as in the camp meadows): x, z, rotation */
+  logs: [[-6.6, -45.4, 1.4], [5.7, -50.4, 0.4], [-15.6, -43.2, 2.0]] as [number, number, number][],
+  /** lumen wisps in this stretch (Low, Medium+) */
+  wisps: [35, 80] as [number, number],
+} as const;
+
+/** the trail shapes painted past the clearing (the spring's trodden ground included) */
+export function forestSouthTrail(L: LevelDef): Shape[] {
+  return [...trail('trailS', FOREST_SOUTH.trail, FOREST.trailR), { id: 'springPlaza', type: 'circle', x: L.spring.x, z: L.spring.z, r: FOREST_SOUTH.springR }];
+}
+/** The ground past the clearing paints the clearing / arena discs and the new trail (the old trailC / arenaEntry road is replaced). */
+function southPaintShapes(L: LevelDef): Shape[] {
+  return [...L.paths.filter((s) => s.id === 'clearing' || s.id === 'arena'), ...forestSouthTrail(L)];
+}
+function shapeDist(s: Shape, x: number, z: number) {
+  if (s.type === 'circle') return Math.hypot(x - s.x, z - s.z) - s.r;
+  const abx = s.bx - s.ax, abz = s.bz - s.az, k = Math.max(0, Math.min(1, ((x - s.ax) * abx + (z - s.az) * abz) / (abx * abx + abz * abz || 1)));
+  return Math.hypot(x - (s.ax + abx * k), z - (s.az + abz * k)) - s.r;
+}
+const sdfOf = (shapes: Shape[]): Sdf => (x, z) => { let b = 1e9; for (const s of shapes) b = Math.min(b, shapeDist(s, x, z)); return b; };
+const arenaOf = (L: LevelDef) => L.walkable.find((s) => s.id === 'arena' && s.type === 'circle') as Extract<Shape, { type: 'circle' }> | undefined;
+/** Where the old kit's trees / bushes / rocks / flower patches give way to the forest: the camp -> clearing part (z > zCut) and, with
+ *  `south`, the stretch from there to FOREST_SOUTH.zEnd outside the arena ring + arenaPad. */
+export function forestCovers(L: LevelDef, x: number, z: number, south: boolean): boolean {
+  if (z > FOREST.zCut) return true;
+  if (!south || z <= FOREST_SOUTH.zEnd) return false;
+  const a = arenaOf(L);
+  return !a || Math.hypot(x - a.x, z - a.z) >= a.r + FOREST_SOUTH.arenaPad;
+}
+
+/** Paint the trail past the clearing onto the ground canvas (env-art ground only): the same paintGround run, from the same seed, for
+ *  the band round the old road, with the clearing / arena discs and the new trail as its paths; blended in through a soft mask that
+ *  is 0 north of the clearing's middle, so the camp -> clearing ground keeps every pixel. Everything before the path layers draws
+ *  from the same random stream as the full ground, so the grass under the old road matches its surroundings. */
+export function paintForestSouthTrail(c: GroundCtx, L: LevelDef) {
+  const { U, V, sx, sz, bounds: B } = c;
+  const shapes = southPaintShapes(L), sdf = sdfOf(shapes);
+  const old = L.paths.filter((s) => s.id === 'trailC' || s.id === 'arenaEntry'), band = sdfOf([...old, ...forestSouthTrail(L)]);
+  const clr = L.paths.find((s) => s.id === 'clearing'), ar = arenaOf(L);
+  // band rectangle in canvas pixels (world x -9.5..10.5, z -68..-40)
+  const px0 = Math.max(0, Math.floor(U(-9.5))), px1 = Math.min(c.W, Math.ceil(U(10.5))), py0 = Math.max(0, Math.floor(V(-68))), py1 = Math.min(c.H, Math.ceil(V(-40)));
+  const w = px1 - px0, h = py1 - py0; if (w < 2 || h < 2) return;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d')!; g.translate(-px0, -py0);
+  paintGround({ ...c, g, walkable: shapes, sdf });
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  // soft mask at 4 px per metre over the same rectangle (bilinear when drawn = a feathered edge)
+  const wx0 = B.x0 + px0 / sx, wz0 = B.z0 + py0 / sz, ww = w / sx, wh = h / sz, res = 4;
+  const mw = Math.max(2, Math.round(ww * res)), mh = Math.max(2, Math.round(wh * res)), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh;
+  const mg = mc.getContext('2d')!, img = mg.createImageData(mw, mh);
+  const ss = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+    const x = wx0 + ((i + 0.5) / mw) * ww, z = wz0 + ((j + 0.5) / mh) * wh;
+    let a = 1 - ss(1.6, 2.4, band(x, z)); // the old road with its rim, and the new trail with its rim
+    if (a > 0 && clr?.type === 'circle') a *= ss(clr.r - 1.2, clr.r - 0.4, Math.hypot(x - clr.x, z - clr.z)); // the clearing disc keeps its sand
+    if (a > 0 && ar) a *= ss(ar.r - 1.2, ar.r - 0.4, Math.hypot(x - ar.x, z - ar.z)); // (under the arena floor)
+    img.data[(j * mw + i) * 4 + 3] = Math.round(255 * a);
+  }
+  mg.putImageData(img, 0, 0);
+  g.globalCompositeOperation = 'destination-in'; g.imageSmoothingEnabled = true; g.drawImage(mc, 0, 0, w, h);
+  c.g.drawImage(cv, px0, py0);
+}
+
 /** Stage 1: the camp's sand disc and the straight trail capsule become a small plaza and a winding trail with a branch to the pond.
  *  Paint (and decoration placement) only: the sim's walkable shapes are not touched. Other levels keep their paths. */
 export function forestPaths(L: LevelDef): Shape[] {
@@ -151,8 +232,18 @@ export function forestPaths(L: LevelDef): Shape[] {
 type Sdf = (x: number, z: number) => number;
 /** Low tier: the heavier small plants swap for lighter ones (grass tuft 516 tris -> fern 160, blue clump 620 -> purple 136) */
 const LOW_SWAP: Record<string, string> = { grass_t: 'fern_b', fl_blue: 'fl_purple' };
-interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number; /** full matrix instead of x/z/s/rot */ m?: Matrix4 }
-export interface ForestBuild { group: Group; casters: Caster[]; items: number; update(time: number): void; dispose(): void }
+interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number; /** full matrix instead of x/z/s/rot */ m?: Matrix4; /** placed by the pass past the clearing */ south?: boolean }
+/** `casters`: the camp -> clearing ones first (`northCasters` of them, in their old order), then those past the clearing */
+export interface ForestBuild { group: Group; casters: Caster[]; northCasters: number; items: number; update(time: number): void; dispose(): void }
+type Ok = (x: number, z: number) => boolean;
+const ALL: Ok = () => true;
+/** the forest past the clearing may stand here: north of FOREST_SOUTH.zEnd, outside the arena ring + pad, off the spring's stone
+ *  basin, and out of each gateway (the crystal gates stay clear to read and to fade) */
+function southZone(L: LevelDef): Ok {
+  const FS = FOREST_SOUTH, a = arenaOf(L), sp = L.spring;
+  return (x, z) => z > FS.zEnd && (!a || Math.hypot(x - a.x, z - a.z) >= a.r + FS.arenaPad) && Math.hypot(x - sp.x, z - sp.z) >= FS.springClear
+    && !L.gates.some((g) => Math.abs((x - g.x) * g.dirz - (z - g.z) * g.dirx) < 1.1 && Math.abs((x - g.x) * g.dirx + (z - g.z) * g.dirz) < g.width / 2 + 1.0);
+}
 
 /** smooth value-ish noise from sines (render side: trig is fine here), about 0..1 */
 const nz = (x: number, z: number, f = 1) => 0.5 + 0.28 * Math.sin(x * 0.37 * f + Math.sin(z * 0.23 * f) * 1.7) + 0.22 * Math.sin(z * 0.41 * f + Math.sin(x * 0.29 * f) * 1.3);
@@ -163,8 +254,11 @@ export function buildForest(o: {
   fade: (m: Material) => Material;
   /** DES-029 par.2: grass + flowers take the dark-ground tint */
   gdark?: boolean;
+  /** lane stage1-forest: also the stretch past the clearing to the arena's edge (false = `?forest=north`) */
+  south?: boolean;
 }): ForestBuild {
-  const { set, L, field, path } = o, rnd = prng(o.seed * 7477 + 11), zc = FOREST.zCut;
+  const { set, L, field, path } = o, zc = FOREST.zCut;
+  let rnd = prng(o.seed * 7477 + 11); // the pass past the clearing swaps in its own stream, then this one is put back
   const items: Item[] = [];
   const H = (k: string) => set.dims.get(k)!.h;
   const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (o.low) k = LOW_SWAP[k] ?? k; if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
@@ -178,42 +272,55 @@ export function buildForest(o: {
   const df = o.low ? 0.55 : 1; // small plants on Low
 
   // 1. obstacle trees / rocks: the forest model on the sim's collision circle (collision unchanged)
-  for (const b of L.obstacles) {
-    if (b.z <= zc || !b.model) continue;
+  const obstacleModels = (inZone: Ok) => { for (const b of L.obstacles) {
+    if (!inZone(b.x, b.z) || !b.model) continue;
     if (b.kind === 'tree') add(b.model === 'tree_pine' ? 'pine_w' : b.model === 'tree_round_b' ? 'tree_b' : pick(['tree_a', 'tree_c']), b.x, b.z, 4.1 + (b.s ?? 1) * 0.5, b.rot);
     else if (b.kind === 'rock') { const k = b.r > 0.8 ? 'rock_k' : 'rock_b', d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
-  }
+  } };
+  obstacleModels((_x, z) => z > zc);
 
   // 2. woods: Poisson-ish trees in layers outside the walkable area
+  // (each pass below runs over rows z0 > z > zEnd and returns the row it stopped at, so the pass past the clearing continues the
+  // same lattice; `ok` = also allowed here, `pth` = the painted paths' distance)
   const trees: [number, number, number][] = [];
   const free = (x: number, z: number, g: number) => !trees.some(([tx, tz, tg]) => Math.hypot(x - tx, z - tz) < Math.max(g, tg));
   // rock walls: stretches of the meadow edge are tall stacked boulders instead of trees (never on the camera side of a meadow)
-  for (let z = 15.5; z > zc; z -= 1.5) for (let x = -31; x < 31; x += 1.5) {
-    const jx = x + (rnd() - 0.5) * 0.9, jz = z + (rnd() - 0.5) * 0.9, d = field(jx, jz), back = d > 2.7;
-    if (d < 1.0 || d > 4.6 || nz(jx, jz, 0.55) < 0.56 || (o.low && back) || inWater(jx, jz, 1.5) || nearSolid(jx, jz, 1.2) || sD(jx, jz) < 1.6) continue;
-    if (jz > southZ || field(jx, jz - 1.2) < d - 0.6) continue;
-    add(pick(['rock_t', 'rock_t', 'rock_a', 'rock_c']), jx, jz, (back ? 3.3 : 2.1) + rnd() * 1.3);
-    trees.push([jx, jz, 1.7]);
-  }
+  const rockWalls = (z0: number, zEnd: number, ok: Ok) => {
+    let z = z0;
+    for (; z > zEnd; z -= 1.5) for (let x = -31; x < 31; x += 1.5) {
+      const jx = x + (rnd() - 0.5) * 0.9, jz = z + (rnd() - 0.5) * 0.9, d = field(jx, jz), back = d > 2.7;
+      if (d < 1.0 || d > 4.6 || nz(jx, jz, 0.55) < 0.56 || (o.low && back) || inWater(jx, jz, 1.5) || nearSolid(jx, jz, 1.2) || sD(jx, jz) < 1.6) continue;
+      if (jz > southZ || field(jx, jz - 1.2) < d - 0.6 || !ok(jx, jz)) continue;
+      add(pick(['rock_t', 'rock_t', 'rock_a', 'rock_c']), jx, jz, (back ? 3.3 : 2.1) + rnd() * 1.3);
+      trees.push([jx, jz, 1.7]);
+    }
+    return z;
+  };
+  const zRock = rockWalls(15.5, zc, ALL);
   // layers by distance d outside the walkable edge: the first row stands right at the edge (its crowns lean over the meadow), the
   // rows behind are taller; nothing past 14 m (fog / off screen)
-  for (let z = 15.5; z > zc; z -= 0.9) for (let x = -31; x < 31; x += 0.9) {
-    const jx = x + (rnd() - 0.5) * 0.8, jz = z + (rnd() - 0.5) * 0.8, d = field(jx, jz), r = rnd();
-    if (d < 0.7 || d > (o.low ? 6 : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0) || sD(jx, jz) < 1.3) continue;
-    // a tree on the camera side of a meadow (toward +z) or south of the camp stands between the camera and the player: keep it low
-    const camSide = jz > southZ || (field(jx, jz - 1.2) < d - 0.6 && d < 6);
-    const g = d < 2.6 ? 2.0 : d < 8 ? 2.5 : 3.2;
-    if (!free(jx, jz, g)) continue;
-    if (r > (d < 2.6 ? 0.92 : d < 8 ? 0.8 : 0.55)) continue;
-    trees.push([jx, jz, g]);
-    const n = nz(jx, jz, 1.3);
-    if (camSide) { if (rnd() < 0.55) add(pick(['bush_r', 'bush_rf', 'bush_low']), jx, jz, 0.8 + rnd() * 0.5); else add('tree_s', jx, jz, 2.0 + rnd() * 0.6); continue; }
-    if (d < 2.6) add(n > 0.7 ? 'tree_s' : pick(['tree_b', 'tree_c', 'tree_a', 'tree_s']), jx, jz, 5.2 + rnd() * 1.6);
-    else {
-      const k = n < 0.2 ? 'birch' : n > 0.84 ? pick(['pine', 'pine_w']) : pick(['tree_a', 'tree_b', 'tree_c', 'tree_a']);
-      add(k, jx, jz, (d < 8 ? 6.6 : 7.8) + rnd() * 1.8);
+  const woods = (z0: number, zEnd: number, ok: Ok) => {
+    let z = z0;
+    for (; z > zEnd; z -= 0.9) for (let x = -31; x < 31; x += 0.9) {
+      const jx = x + (rnd() - 0.5) * 0.8, jz = z + (rnd() - 0.5) * 0.8, d = field(jx, jz), r = rnd();
+      if (d < 0.7 || d > (o.low ? 6 : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0) || sD(jx, jz) < 1.3 || !ok(jx, jz)) continue;
+      // a tree on the camera side of a meadow (toward +z) or south of the camp stands between the camera and the player: keep it low
+      const camSide = jz > southZ || (field(jx, jz - 1.2) < d - 0.6 && d < 6);
+      const g = d < 2.6 ? 2.0 : d < 8 ? 2.5 : 3.2;
+      if (!free(jx, jz, g)) continue;
+      if (r > (d < 2.6 ? 0.92 : d < 8 ? 0.8 : 0.55)) continue;
+      trees.push([jx, jz, g]);
+      const n = nz(jx, jz, 1.3);
+      if (camSide) { if (rnd() < 0.55) add(pick(['bush_r', 'bush_rf', 'bush_low']), jx, jz, 0.8 + rnd() * 0.5); else add('tree_s', jx, jz, 2.0 + rnd() * 0.6); continue; }
+      if (d < 2.6) add(n > 0.7 ? 'tree_s' : pick(['tree_b', 'tree_c', 'tree_a', 'tree_s']), jx, jz, 5.2 + rnd() * 1.6);
+      else {
+        const k = n < 0.2 ? 'birch' : n > 0.84 ? pick(['pine', 'pine_w']) : pick(['tree_a', 'tree_b', 'tree_c', 'tree_a']);
+        add(k, jx, jz, (d < 8 ? 6.6 : 7.8) + rnd() * 1.8);
+      }
     }
-  }
+    return z;
+  };
+  const zWood = woods(15.5, zc, ALL);
 
   // 3. understory + edge band + meadow flowers/grass (one pass on a finer grid)
   const flowerCols = ['fl_white', 'fl_purple', 'fl_pink', 'fl_white', 'fl_blue'];
@@ -221,9 +328,11 @@ export function buildForest(o: {
     const c = flowerCols[Math.floor(nz(x + 40, z - 17, 2.1) * 4.99) % flowerCols.length];
     for (let i = 0; i < n; i++) add(c === 'fl_blue' && rnd() < 0.6 ? 'fl_purple' : c, x + (rnd() - 0.5) * 1.0, z + (rnd() - 0.5) * 1.0, 0.3 + rnd() * 0.18);
   };
-  for (let z = 15.5; z > zc; z -= 0.75) for (let x = -30; x < 30; x += 0.75) {
-    const jx = x + (rnd() - 0.5) * 0.7, jz = z + (rnd() - 0.5) * 0.7, d = field(jx, jz), p = path(jx, jz), r = rnd() / df, n = nz(jx, jz, 1.7);
-    if (inWater(jx, jz, 0.25) || nearSolid(jx, jz, 0.35)) continue;
+  const understory = (z0: number, zEnd: number, pth: Sdf, ok: Ok) => {
+  let z = z0;
+  for (; z > zEnd; z -= 0.75) for (let x = -30; x < 30; x += 0.75) {
+    const jx = x + (rnd() - 0.5) * 0.7, jz = z + (rnd() - 0.5) * 0.7, d = field(jx, jz), p = pth(jx, jz), r = rnd() / df, n = nz(jx, jz, 1.7);
+    if (inWater(jx, jz, 0.25) || nearSolid(jx, jz, 0.35) || !ok(jx, jz)) continue;
     const sd = sD(jx, jz);
     if (sd < 0.2) continue;
     if (sd < 1.0 && p > 0.4) { // stream banks: small mossy stones, reeds, a few flowers
@@ -256,23 +365,34 @@ export function buildForest(o: {
     // low walk-through flowering bushes away from the trail (no taller than the old walk-through bushes)
     else if (p > 2.8 && d < -1.2 && r < 0.12 * patch + 0.1) add(pick(['bush_rf', 'bush_low', 'bush_rf']), jx, jz, 0.5 + rnd() * 0.22);
   }
+  return z;
+  };
+  const zUnder = understory(15.5, zc, path, ALL);
 
   // 3b. small grass: tufts leaning over the trail edge (hides the painted edge) and a carpet on the open meadow
-  for (let z = 15.5; z > zc; z -= 0.34) for (let x = -30; x < 30; x += 0.34) {
-    const jx = x + (rnd() - 0.5) * 0.3, jz = z + (rnd() - 0.5) * 0.3, r = rnd() / df, p = path(jx, jz);
-    if (p < -0.22 || field(jx, jz) > 0.6) continue;
-    const edge = p < 0.45;
-    if (r > (edge ? 0.7 : p < 4 ? 0.3 : 0.16) || inWater(jx, jz, 0.2) || sD(jx, jz) < 0.15) continue;
-    add('grass_s', jx, jz, edge ? 0.24 + rnd() * 0.16 : 0.26 + rnd() * 0.2);
-  }
+  const smallGrass = (z0: number, zEnd: number, pth: Sdf, ok: Ok) => {
+    let z = z0;
+    for (; z > zEnd; z -= 0.34) for (let x = -30; x < 30; x += 0.34) {
+      const jx = x + (rnd() - 0.5) * 0.3, jz = z + (rnd() - 0.5) * 0.3, r = rnd() / df, p = pth(jx, jz);
+      if (p < -0.22 || field(jx, jz) > 0.6) continue;
+      const edge = p < 0.45;
+      if (r > (edge ? 0.7 : p < 4 ? 0.3 : 0.16) || inWater(jx, jz, 0.2) || sD(jx, jz) < 0.15 || !ok(jx, jz)) continue;
+      add('grass_s', jx, jz, edge ? 0.24 + rnd() * 0.16 : 0.26 + rnd() * 0.2);
+    }
+    return z;
+  };
+  const zGrass = smallGrass(15.5, zc, path, ALL);
 
   // 4. rock clusters at the meadow edges (2-4 mossy rocks each, outside the walkable ground)
-  for (let i = 0; i < 70; i++) {
-    const x = -28 + rnd() * 56, z = zc + rnd() * (15 - zc), d = field(x, z);
-    if (d < 0.8 || d > 3.5 || inWater(x, z, 0.8) || nearSolid(x, z, 1.2) || sD(x, z) < 1) continue;
-    const n = 2 + Math.floor(rnd() * 3);
-    for (let j = 0; j < n; j++) { const k = pick(['rock_a', 'rock_b', 'rock_c', 'rock_k']), ox = (rnd() - 0.5) * 1.6, oz = (rnd() - 0.5) * 1.6; if (field(x + ox, z + oz) > 0.6) add(j || i % 4 ? k : 'rock_k', x + ox, z + oz, (j ? 0.5 : i % 4 === 0 ? 1.9 : 1.1) + rnd() * (j ? 0.6 : 0.7)); }
-  }
+  const rockClusters = (count: number, zLo: number, zHi: number, ok: Ok) => {
+    for (let i = 0; i < count; i++) {
+      const x = -28 + rnd() * 56, z = zLo + rnd() * (zHi - zLo), d = field(x, z);
+      if (d < 0.8 || d > 3.5 || inWater(x, z, 0.8) || nearSolid(x, z, 1.2) || sD(x, z) < 1 || !ok(x, z)) continue;
+      const n = 2 + Math.floor(rnd() * 3);
+      for (let j = 0; j < n; j++) { const k = pick(['rock_a', 'rock_b', 'rock_c', 'rock_k']), ox = (rnd() - 0.5) * 1.6, oz = (rnd() - 0.5) * 1.6; if (field(x + ox, z + oz) > 0.6 && ok(x + ox, z + oz)) add(j || i % 4 ? k : 'rock_k', x + ox, z + oz, (j ? 0.5 : i % 4 === 0 ? 1.9 : 1.1) + rnd() * (j ? 0.6 : 0.7)); }
+    }
+  };
+  rockClusters(70, zc, 15, ALL);
 
   // 5. bridge over the stream (deck kept low: actors walk at ground height) and the mossy arch at the clearing's mouth
   {
@@ -305,17 +425,44 @@ export function buildForest(o: {
     items.push({ k: 'rock_t', x: ax, z: az, s: 1, rot: 0, m: new Matrix4().compose(new Vector3(ax + span / 2, 3.2, az), new Quaternion().setFromEuler(new Euler(0, 0, Math.PI / 2)), new Vector3(ps * 0.62, span / rd.h, ps * 0.7)) });
   }
 
-  // ---- instanced meshes: one per model part
+  // 6. past the clearing (lane stage1-forest): the same passes on the same lattices from zCut to FOREST_SOUTH.zEnd, from their own
+  //    random stream (everything above keeps its values); never inside the arena ring + pad, on the spring's basin or in a gateway
+  const southOk = o.south === false ? null : southZone(L);
+  const nNorth = items.length;
+  if (southOk) {
+    const FS = FOREST_SOUTH, mainRnd = rnd, sPath = sdfOf(southPaintShapes(L));
+    rnd = prng(o.seed * 6151 + 29);
+    obstacleModels((x, z) => z <= zc && southOk(x, z));
+    rockWalls(zRock, FS.zEnd, southOk); woods(zWood, FS.zEnd, southOk);
+    understory(zUnder, FS.zEnd, sPath, southOk); smallGrass(zGrass, FS.zEnd, sPath, southOk);
+    rockClusters(Math.round((70 * (zc - FS.zEnd)) / (15 - zc)), FS.zEnd, zc, southOk);
+    // stepping stones along the new trail (not on the spring's trodden ground), fallen logs with mushrooms
+    const sd0 = set.dims.get('stones')!, sp = L.spring;
+    (forestSouthTrail(L).filter((c) => c.type === 'capsule') as Extract<Shape, { type: 'capsule' }>[]).forEach((c, i) => {
+      if (i % 2 || !southOk(c.bx, c.bz) || Math.hypot(c.bx - sp.x, c.bz - sp.z) < FS.springR + 0.8) return;
+      const tx = c.bx - c.ax, tz = c.bz - c.az, tl = Math.hypot(tx, tz) || 1, side = (i % 4 ? 1 : -1) * (0.3 + rnd() * 0.4);
+      items.push({ k: 'stones', x: c.bx - (tz / tl) * side, z: c.bz + (tx / tl) * side, s: (0.42 + rnd() * 0.16) / sd0.r, rot: rnd() * 6.283 });
+    });
+    const ld = set.dims.get('log_l')!;
+    for (const [lx, lz, lr] of FS.logs) {
+      items.push({ k: 'log_l', x: lx, z: lz, s: 1.9 / (2 * ld.r), rot: lr });
+      add('mush_g', lx + 0.9, lz + 0.5, 0.36); add('mush_t', lx - 0.7, lz - 0.6, 0.5); add('mush_g', lx - 0.2, lz + 0.9, 0.28);
+    }
+    rnd = mainRnd;
+    for (let i = nNorth; i < items.length; i++) items[i].south = true;
+  }
+
+  // ---- instanced meshes: one per model part (each kind's camp -> clearing items first, so they keep their index and tint)
   const group = new Group(); group.name = 'forest';
   const uT = { value: 0 }, byK = new Map<string, Item[]>();
   for (const it of items) (byK.get(it.k) ?? byK.set(it.k, []).get(it.k)!).push(it);
   const matCache = new Map<string, Material>();
-  const casters: Caster[] = [];
+  const casters: Caster[] = [], castersS: Caster[] = [];
   const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3(), C = new Color();
   for (const [k, list] of byK) {
     const dm = set.dims.get(k)!, kind: Caster['kind'] | null = k.startsWith('tree') || k.startsWith('birch') || k.startsWith('pine') ? 'tree' : k.startsWith('rock') ? 'rock' : k.startsWith('bush') ? 'bush' : null;
     const mats = list.map((it) => it.m ?? M.compose(P.set(it.x, 0, it.z), Q.setFromEuler(E.set(0, it.rot, 0)), S.set(it.s, it.s * (it.sy ?? 1), it.s)).clone());
-    if (kind) for (const it of list) if (!it.m) casters.push({ x: it.x, z: it.z, s: it.s, r: dm.r, h: dm.h, kind });
+    if (kind) for (const it of list) if (!it.m) (it.south ? castersS : casters).push({ x: it.x, z: it.z, s: it.s, r: dm.r, h: dm.h, kind });
     for (const part of set.parts.get(k)!) {
       const key = part.material.uuid + part.look;
       let mat = matCache.get(key);
@@ -335,6 +482,15 @@ export function buildForest(o: {
     if (!(inWater(x, z, 0.6) || (d > -1.5 && d < 4))) continue;
     wp.push(x, 0.6 + rnd() * 2.6, z, rnd() * 6.283);
   }
+  if (southOk) { // past the clearing: own stream, appended (the same Points, 1 call)
+    const FS = FOREST_SOUTH, wr = prng(o.seed * 3301 + 17), cap = wp.length + (o.low ? FS.wisps[0] : FS.wisps[1]) * 4;
+    for (let i = 0; i < 1600 && wp.length < cap; i++) {
+      const x = -26 + wr() * 52, z = FS.zEnd + wr() * (zc - FS.zEnd), d = field(x, z);
+      if (!(d > -1.5 && d < 4) || !southOk(x, z)) continue;
+      wp.push(x, 0.6 + wr() * 2.6, z, wr() * 6.283);
+    }
+  }
+  const northCasters = casters.length; casters.push(...castersS);
   const wg = new BG(), wPos = new Float32Array(wp.length / 4 * 3), wPh = new Float32Array(wp.length / 4);
   for (let i = 0; i < wp.length / 4; i++) { wPos.set([wp[i * 4], wp[i * 4 + 1], wp[i * 4 + 2]], i * 3); wPh[i] = wp[i * 4 + 3]; }
   wg.setAttribute('position', new BufferAttribute(wPos, 3)); wg.setAttribute('aPh', new BufferAttribute(wPh, 1));
@@ -417,7 +573,7 @@ export function buildForest(o: {
   const wells = new Mesh(lg, lm); wells.name = 'forest_wells'; wells.frustumCulled = false; wells.renderOrder = 2;
   group.add(wells);
   return {
-    group, casters, items: items.length,
+    group, casters, northCasters, items: items.length,
     update(time: number) { uT.value = time; },
     dispose() { for (const m of matCache.values()) m.dispose(); wg.dispose(); wm.dispose(); sg.dispose(); sm.dispose(); vg.dispose(); vm.dispose(); lg.dispose(); lm.dispose(); group.traverse((x) => (x as InstancedMesh).isInstancedMesh && (x as InstancedMesh).dispose()); },
   };
@@ -493,17 +649,22 @@ function patchLook(m: Material, look: Look, uT: { value: number }): Material {
 // ------------------------------------------------------------------ ground paint + water
 interface Paint { g: CanvasRenderingContext2D; U: (x: number) => number; V: (z: number) => number; sx: number }
 /** Warm sun flecks where the canopy edge meets open ground (cheap stand-in for light through leaves), and a clear pond bed. */
-export function paintForestGround(c: Paint, casters: Caster[], L: LevelDef, field: Sdf, seed: number) {
+export function paintForestGround(c: Paint, casters: Caster[], L: LevelDef, field: Sdf, seed: number, south = false) {
   const { g, U, V, sx } = c, rnd = prng(seed * 1931 + 5);
   g.save();
   // forest floor: a cool, darker green under the woods (multiply), so the sunny meadow and the trail read as a lit clearing
+  // (past the clearing: the same canvas reaches FOREST_SOUTH.zEnd and fades out round the arena ring; its rows stay on the same
+  // half-metre lattice, so the camp -> clearing values are the same numbers as before)
   {
-    const x0 = -34, x1 = 34, z0 = FOREST.zCut - 2, z1 = 16, res = 2; // 2 px per m, smoothed when drawn
+    const ar = south ? arenaOf(L) : undefined, ap = ar ? ar.r + FOREST_SOUTH.arenaPad : 0;
+    const x0 = -34, x1 = 34, z0 = (south ? FOREST_SOUTH.zEnd : FOREST.zCut) - 2, z1 = 16, res = 2; // 2 px per m, smoothed when drawn
     const mw = (x1 - x0) * res, mh = (z1 - z0) * res, cv = document.createElement('canvas'); cv.width = mw; cv.height = mh;
     const mg = cv.getContext('2d')!, img = mg.createImageData(mw, mh), [sr, sg, sb] = FOREST.floor;
     for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
       const x = x0 + (i + 0.5) / res, z = z0 + (j + 0.5) / res, d = field(x, z);
-      const a = (FOREST.meadow + (1 - FOREST.meadow) * Math.min(1, Math.max(0, (d - 0.3) / 3.2))) * Math.min(1, Math.max(0, (z - z0) / 3)) * (0.7 + 0.3 * nz(x, z, 2.5)), o = (j * mw + i) * 4; // 0.2 on the meadow: a deeper green than the lime base
+      let a = (FOREST.meadow + (1 - FOREST.meadow) * Math.min(1, Math.max(0, (d - 0.3) / 3.2))) * Math.min(1, Math.max(0, (z - z0) / 3)) * (0.7 + 0.3 * nz(x, z, 2.5)); // 0.2 on the meadow: a deeper green than the lime base
+      if (ar) { const t = Math.min(1, Math.max(0, (Math.hypot(x - ar.x, z - ar.z) - ap) / 4)); if (t < 1) a *= t * t * (3 - 2 * t); }
+      const o = (j * mw + i) * 4;
       img.data[o] = 255 * (1 - a * (1 - sr)); img.data[o + 1] = 255 * (1 - a * (1 - sg)); img.data[o + 2] = 255 * (1 - a * (1 - sb)); img.data[o + 3] = 255;
     }
     mg.putImageData(img, 0, 0);
