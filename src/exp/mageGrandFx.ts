@@ -6,12 +6,13 @@
 //   2. the DRAWING: five pooled dynamic batches (ground-step Normal; band, step, glow, chip Additive) = at most 5 draw calls,
 //      refilled each frame in scene.onBeforeRender. renderOrder 5 / 6, depth test on, no depth write: the warning rings (10) win.
 // A picture of the sim only (ADR-002): pulse pictures come from real `attack-pulse` events, hit flashes from real `hit` events.
-import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, Color, Vector3, AdditiveBlending, NormalBlending } from 'three';
+import { CanvasTexture, LinearFilter, NoColorSpace, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, Color, Vector3, AdditiveBlending, NormalBlending } from 'three';
 import type { Texture, Scene } from 'three';
 import { NINJA } from '../../shared/data/tuning.ts';
 import type { World, SimEvent, NinjaActionKind } from '../../shared/sim/world.ts';
 import type { View } from '../render/view.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
+import { getMageGrandStepPolylines } from './mageGrandTextures.ts';
 
 export interface MageGrandTex { step: Texture; band: Texture; glow: Texture; chip: Texture; dispose(): void }
 
@@ -441,6 +442,34 @@ class TexBatch {
 
 const RGB: Record<Hue, [number, number, number]> = (() => { const f = (h: number): [number, number, number] => { const c = new Color(h); return [c.r, c.g, c.b]; }; return { V: f(HUE_HEX.V), L: f(HUE_HEX.L), W: f(HUE_HEX.W) }; })();
 
+/** Stage gain (team B after the first in-game shots, 2026-12-03: at DES-026's alphas the effect could hardly be seen on the bright
+ *  meadow from the high camera; for team A's review). Applied when drawing only: the plan keeps DES-026's numbers. Alphas are
+ *  multiplied (and clamped to 1), widths grow inward so no edge passes the sim's range, and a dark violet pool (the V hue darkened,
+ *  normal blending) lies under each effect so the additive light has something to shine against. ?magegain=1 on the page = DES-026 as written */
+export const STAGE = { alpha: 2.8, ground: 3.2, width: 2.6, glow: 3.4, chip: 2.4, upright: 4, step: 1.5, pool: 0.62, poolDark: 0.14, poolSize: 2.7, seal: 0.85, sealTurn: 0.012 };
+
+/** the seal: a filled circle of rings, ticks and six copies of the mage's step pattern, drawn by code (white on clear), laid on the
+ *  ground under the two all-round effects (the spin and the storm field) and turned slowly. Team B stage layer, for team A's review */
+function makeSealTexture(): CanvasTexture {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d')!, m = S / 2;
+  const fill = g.createRadialGradient(m, m, 0, m, m, m);
+  fill.addColorStop(0, 'rgba(255,255,255,0.30)'); fill.addColorStop(0.55, 'rgba(255,255,255,0.12)'); fill.addColorStop(0.92, 'rgba(255,255,255,0.20)'); fill.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = fill; g.beginPath(); g.arc(m, m, m - 2, 0, TAU); g.fill();
+  g.strokeStyle = '#ffffff'; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [r, w] of [[0.94, 9], [0.86, 3], [0.6, 5], [0.3, 3]] as const) { g.lineWidth = w; g.beginPath(); g.arc(m, m, m * r, 0, TAU); g.stroke(); }
+  g.lineWidth = 4;
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, r0 = m * (i % 2 ? 0.88 : 0.62), r1 = m * 0.93; g.beginPath(); g.moveTo(m + Math.cos(a) * r0, m + Math.sin(a) * r0); g.lineTo(m + Math.cos(a) * r1, m + Math.sin(a) * r1); g.stroke(); }
+  const lines = getMageGrandStepPolylines();
+  for (let i = 0; i < 6; i++) { // the step pattern (256 px art) at 0.42 scale, six times round the middle ring
+    g.save(); g.translate(m, m); g.rotate((i / 6) * TAU); g.translate(m * 0.45, 0); g.rotate(Math.PI / 2); g.scale(0.42, 0.42); g.translate(-112, -128); g.lineWidth = 16;
+    for (const p of lines) { g.beginPath(); g.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]); g.stroke(); }
+    g.restore();
+  }
+  const t = new CanvasTexture(c); t.name = 'fx_mage_seal_v01'; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false; t.colorSpace = NoColorSpace;
+  return t;
+}
+
 export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex): SeyrinHero {
   const plan = new MageGrandPlan();
   const scene = view.scene;
@@ -451,7 +480,10 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     glow: new TexBatch(scene, 'glow', tex.glow, true, 6, 80),
     chip: new TexBatch(scene, 'chip', tex.chip, true, 6, 200),
   };
-  const all = Object.values(batches);
+  const pool = new TexBatch(scene, 'pool', tex.glow, false, 4, 12), sealTex = makeSealTexture(), seal = new TexBatch(scene, 'seal', sealTex, true, 5, 12);
+  const all = [pool, seal, ...Object.values(batches)];
+  const raw = typeof location !== 'undefined' && new URLSearchParams(location.search).get('magegain') === '1';
+  const G = raw ? { alpha: 1, ground: 1, width: 1, glow: 1, chip: 1, upright: 1, step: 1, pool: 0, poolDark: 0, poolSize: 0, seal: 0, sealTurn: 0 } : STAGE;
   const pieces: Piece[] = [];
   const reducedQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let world: World | null = null, t = 0;
@@ -468,7 +500,32 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     for (const f of plan.recentTargets(t)) { const a = w.actors.find((e) => e.id === f.target); centres.push(a ? [a.x, a.z] : [f.x, f.z]); }
     const tele = w.tele;
     const inTele = (x: number, z: number) => { for (let i = 0; i < tele.length; i++) if (w.insideTele(tele[i], x, z, 0.15)) return true; return false; };
-    const shade = (p: Piece, x: number, z: number) => maskAlpha(p.alpha, x, z, p, inTele, centres);
+    const shade = (p: Piece, x: number, z: number) => Math.min(1, maskAlpha(p.alpha, x, z, p, inTele, centres) * (p.layer === 'ground' ? G.ground : G.alpha));
+    // the dark pool: one soft disc per effect on screen, as wide as its widest arc, as strong as its strongest piece
+    if (G.pool > 0) {
+      const pools = new Map<string, { x: number; z: number; r: number; a: number }>();
+      for (const p of pieces) {
+        if (p.flash || p.debris) continue;
+        let q = pools.get(p.tag);
+        if (p.shape.s === 'arc') { if (!q) pools.set(p.tag, q = { x: p.shape.x, z: p.shape.z, r: 0, a: 0 }); if (p.shape.r > q.r) { q.r = p.shape.r; q.x = p.shape.x; q.z = p.shape.z; } }
+        if (q) q.a = Math.max(q.a, Math.min(1, p.alpha * 3));
+      }
+      const v = RGB.V, d = G.poolDark;
+      for (const q of pools.values()) {
+        const h = (q.r * G.poolSize) / 2, al = q.a * G.pool; // the enemy rings draw over this (renderOrder 10, no depth test)
+        if (al <= 0.003 || q.r <= 0 || !pool.quad(v[0] * d, v[1] * d, v[2] * d, al)) continue;
+        pool.vert(q.x - h, 0.03, q.z - h, 0, 0); pool.vert(q.x + h, 0.03, q.z - h, 1, 0); pool.vert(q.x + h, 0.03, q.z + h, 1, 1); pool.vert(q.x - h, 0.03, q.z + h, 0, 1);
+      }
+      for (const [tag, q] of pools) { // the seal, violet under lumen, only where the hit area is a full circle
+        if ((tag !== 'spin' && tag !== 'storm') || q.r <= 0) continue;
+        const turn = o.reduced ? 0 : t * G.sealTurn * (tag === 'spin' ? 6 : 1);
+        for (const [hue, k, dir] of [['V', 1, 1], ['L', 0.82, -1]] as const) {
+          const al = Math.min(1, q.a * G.seal * (hue === 'V' ? 1 : 0.7)), r = q.r * k, cs = Math.cos(turn * dir) * r, sn = Math.sin(turn * dir) * r, col = RGB[hue];
+          if (al <= 0.003 || !seal.quad(col[0], col[1], col[2], al)) continue;
+          seal.vert(q.x - cs + sn, 0.05, q.z - sn - cs, 0, 0); seal.vert(q.x + cs + sn, 0.05, q.z + sn - cs, 1, 0); seal.vert(q.x + cs - sn, 0.05, q.z + sn + cs, 1, 1); seal.vert(q.x - cs - sn, 0.05, q.z - sn + cs, 0, 1);
+        }
+      }
+    }
     const segsPer = o.low ? 12 : 24, step = TAU / segsPer;
     const sockets = inner.blade?.();
 
@@ -476,7 +533,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
       const B = batches[p.layer], col = RGB[p.hue], s = p.shape;
       switch (s.s) {
         case 'arc': {
-          const n = Math.max(1, Math.ceil((s.a1 - s.a0) / step - 1e-6)), da = (s.a1 - s.a0) / n, ro = s.r, ri = Math.max(0, s.r - s.w), rm = (ro + ri) / 2;
+          const n = Math.max(1, Math.ceil((s.a1 - s.a0) / step - 1e-6)), da = (s.a1 - s.a0) / n, ro = s.r, ri = Math.max(0, s.r - s.w * G.width), rm = (ro + ri) / 2;
           let u0 = s.scroll;
           for (let i = 0; i < n; i++) {
             const as = s.a0 + i * da, ae = as + da, am = as + da / 2, u1 = u0 + da * rm;
@@ -490,7 +547,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           break;
         }
         case 'steps': {
-          const h = s.size / 2;
+          const h = (s.size * G.step) / 2;
           for (const a of s.angles) {
             const cx = s.x + Math.cos(a) * s.rho, cz = s.z + Math.sin(a) * s.rho, al = shade(p, cx, cz);
             if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) continue;
@@ -502,7 +559,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
         case 'tip': {
           if (!sockets) break;
           sockets[1].getWorldPosition(tipV);
-          const al = shade(p, tipV.x, tipV.z), h = s.size / 2, c = Math.cos(s.rot) * h, sn = Math.sin(s.rot) * h;
+          const al = shade(p, tipV.x, tipV.z), h = (s.size * G.glow) / 2, c = Math.cos(s.rot) * h, sn = Math.sin(s.rot) * h;
           if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
           const ax = camR.x * c + camU.x * sn, ay = camR.y * c + camU.y * sn, az = camR.z * c + camU.z * sn, bx = -camR.x * sn + camU.x * c, by = -camR.y * sn + camU.y * c, bz = -camR.z * sn + camU.z * c;
           B.vert(tipV.x - ax - bx, tipV.y - ay - by, tipV.z - az - bz, 0, 0); B.vert(tipV.x + ax - bx, tipV.y + ay - by, tipV.z + az - bz, 1, 0);
@@ -510,14 +567,14 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           break;
         }
         case 'glow': {
-          const al = shade(p, s.x, s.z), hw = s.w / 2, hh = s.h / 2;
+          const al = shade(p, s.x, s.z), hw = (s.w * G.glow) / 2, hh = (s.h * G.glow) / 2;
           if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
           B.vert(s.x - camR.x * hw - camU.x * hh, s.y - camR.y * hw - camU.y * hh, s.z - camR.z * hw - camU.z * hh, 0, 0); B.vert(s.x + camR.x * hw - camU.x * hh, s.y + camR.y * hw - camU.y * hh, s.z + camR.z * hw - camU.z * hh, 1, 0);
           B.vert(s.x + camR.x * hw + camU.x * hh, s.y + camR.y * hw + camU.y * hh, s.z + camR.z * hw + camU.z * hh, 1, 1); B.vert(s.x - camR.x * hw + camU.x * hh, s.y - camR.y * hw + camU.y * hh, s.z - camR.z * hw + camU.z * hh, 0, 1);
           break;
         }
         case 'upright': {
-          const al = shade(p, s.x, s.z), hw = s.w / 2;
+          const al = shade(p, s.x, s.z), hw = (s.w * G.upright) / 2;
           if (al <= 0.003 || s.y1 - s.y0 < 0.01 || !B.quad(col[0], col[1], col[2], al)) break;
           B.vert(s.x - rx * hw, s.y0, s.z - rz * hw, 0, 0); B.vert(s.x + rx * hw, s.y0, s.z + rz * hw, 1, 0); B.vert(s.x + rx * hw, s.y1, s.z + rz * hw, 1, 1); B.vert(s.x - rx * hw, s.y1, s.z - rz * hw, 0, 1);
           break;
@@ -529,7 +586,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
           break;
         }
         case 'chip': {
-          const al = shade(p, s.x, s.z), c = Math.cos(s.rot), sn = Math.sin(s.rot), hw = s.w / 2, hh = s.h / 2;
+          const al = shade(p, s.x, s.z), c = Math.cos(s.rot), sn = Math.sin(s.rot), hw = (s.w * G.chip) / 2, hh = (s.h * G.chip) / 2;
           if (al <= 0.003 || !B.quad(col[0], col[1], col[2], al)) break;
           // local x = right*c + up*sn, local y = -right*sn + up*c
           const xx = camR.x * c + camU.x * sn, xy = camR.y * c + camU.y * sn, xz = camR.z * c + camU.z * sn, yx = -camR.x * sn + camU.x * c, yy = -camR.y * sn + camU.y * c, yz = -camR.z * sn + camU.z * c;
@@ -555,7 +612,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     for (const b of all) { b.end(); if (b.n > 0) calls++; quads += b.n; }
     lastStats = { calls, tris: quads * 2, pieces: pieces.length };
   };
-  addEventListener('pagehide', () => { for (const b of all) b.dispose(); });
+  addEventListener('pagehide', () => { for (const b of all) b.dispose(); sealTex.dispose(); });
   (window as unknown as Record<string, unknown>).__mageFx = {
     snapshot: () => ({ ...lastStats, mage: isMage(), t, batches: Object.fromEntries(Object.entries(batches).map(([k, b]) => [k, b.n])), tier: view.q.tier, reduced: !!reducedQ?.matches }),
   };
