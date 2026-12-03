@@ -752,6 +752,15 @@ npm install && npm test && npm run build && npm run server
 - **บิลด์ฟังเสียง** (`fb0866e`, เจ้าของสั่ง 2026-12-03): ดับเบิลคลิก `ฟัง-เสียง-v2.cmd` → แล็บ `http://127.0.0.1:8092/?offline&sfx=v2&fx=v2&sfxlab=1`
   - Meteor และสตันฟังได้จากปุ่มในแล็บเท่านั้น เพราะในเกมต้องมีตัวส่ง hook จาก branch VFX และบอส
   - worktree `playable-audio` (detached) และผล smoke ใน `smoke-audio-fb0866e/`
+- **บิลด์รวม VFX + บอส + เสียง** (เจ้าของสั่ง "ทำบิลด์รวม" 2026-12-03): ดับเบิลคลิก `เล่น-รวม-VFX-บอส-เสียง.cmd` → `http://127.0.0.1:8093/?offline&fx=v2&fxhooks=1&sfx=v2&bossfx=v2&boss=old&start=boss`
+  - วิธีรวม: worktree ทิ้งได้ `C:/SYNES_ASSETS/_repo_worktrees/playable-combo` (detached ที่ `8944366`) แล้ว `git diff e8322d8 <lane> -- src tests tools index.html | git apply --3way` ของบอสและเสียง
+    - **ไม่ commit/merge** และไม่มี conflict
+    - ทั้ง 3 สายแตก branch จาก `e8322d8` เหมือนกัน และแก้ `src/main.ts` คนละส่วน
+  - เทสต์ 916/917 และ typecheck สะอาด
+    - ข้อที่ตกคือ regex ใน `tests/fxV2.test.ts` นับ `fxV2` แล้วไปติด `sfxV2` ด้วย
+    - ตอน merge จริงต้องแก้ regex เป็น `(?<![sS])fxV2`
+  - smoke GPU จริง (บอท 60 s): skill2 → Meteor 7/7, บอส 7/7 hook (สตัน ×2) ถึงเครื่องเสียง, 0 error, เสียงย่อยถูกตัด 3 ตามเพดาน 24 · ผลใน `smoke-combo/`
+  - ต้องมี `&boss=old` (บอส v2 ทำเฉพาะปริซึมแบ็ก) และ `&fxhooks=1` (ไม่งั้น VFX ไม่ส่งจังหวะ)
 - บิลด์จาก `8944366` (worktree แยก `_repo_worktrees/playable-vfx`) ด้วย `SYNES_SEYRIN_PUBLIC=1`
 - server ฟังเฉพาะ 127.0.0.1
 - smoke บน GPU จริง: error 0, HTTP error 0 (`smoke-8944366/`)
