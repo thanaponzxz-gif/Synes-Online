@@ -32,11 +32,11 @@ const CELL: Record<SpriteKind, readonly [number, number]> = { puff: [0, 0], crac
 const PUFF2: readonly [number, number] = [1, 1];
 const MAX = ROCK_BURST.caps.high, ORDER = { rock: 5, bit: 5, sprite: 4 };
 
-/** a geometry centred on the origin with its largest side 1 m, position + normal only (instances scale it per axis in metres) */
+/** a geometry centred on the origin, 1 m on every axis, position + normal only (an instance's scale is then its size in metres) */
 function unitGeometry(g: BufferGeometry): BufferGeometry {
   const out = new BufferGeometry(); out.setAttribute('position', (g.index ? g.toNonIndexed() : g).getAttribute('position').clone());
   out.computeBoundingBox(); const b = out.boundingBox!, c = new Vector3(), s = new Vector3(); b.getCenter(c); b.getSize(s);
-  out.translate(-c.x, -c.y, -c.z); const m = Math.max(s.x, s.y, s.z) || 1; out.scale(1 / m, 1 / m, 1 / m);
+  out.translate(-c.x, -c.y, -c.z); out.scale(1 / (s.x || 1), 1 / (s.y || 1), 1 / (s.z || 1));
   out.computeVertexNormals(); out.computeBoundingSphere();
   return out;
 }
