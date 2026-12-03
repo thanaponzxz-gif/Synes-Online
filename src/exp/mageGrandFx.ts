@@ -514,6 +514,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
   let world: World | null = null, t = 0;
   const camR = { x: 1, y: 0, z: 0 }, camU = { x: 0, y: 1, z: 0 };
   const discs: DarkArea[] = [];
+  let hadDark = false;
 
   const isMage = () => inner.look?.() === 'mage';
 
@@ -534,7 +535,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     for (const p of pieces) if (p.shape.s === 'disc') { const s = p.shape, cone = s.a1 - s.a0 < TAU - 1e-3; discs.push({ x: s.x, z: s.z, R: s.R, a: p.alpha, th: cone ? (s.a0 + s.a1) / 2 : undefined, half: cone ? (s.a1 - s.a0) / 2 : undefined }); }
     discs.sort((p, q) => q.a - p.a);
     const tint = groundDark.patched; // DES-029 par.2: the scene's ground + grass carry the dark, so no plate is drawn
-    if (tint) setGroundDark(discs);
+    if (tint) { setGroundDark(discs); hadDark = true; }
 
     for (const p of pieces) {
       const B = batches[p.layer], c0 = RGB[p.hue], s = p.shape;
@@ -645,7 +646,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
       const reduced = !!reducedQ?.matches, o: PlanOpts = { low: view.q.tier === 'low' || reduced, reduced };
       plan.collect(t, o, pieces, world.player);
       drawPieces(world, o);
-    } else if (groundDark.patched) setGroundDark([]);
+    } else if (hadDark) { setGroundDark([]); hadDark = false; } // (another class's layer may own the tint now)
     let calls = 0, quads = 0;
     for (const b of all) { b.end(); if (b.n > 0) calls++; quads += b.n; }
     lastStats = { calls, tris: quads * 2, pieces: pieces.length };
