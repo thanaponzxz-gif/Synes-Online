@@ -28,7 +28,10 @@ export const LOOK_TIERS: Readonly<Record<Tier, LookTier>> = {
 /** picked values (team B, ADR-020 item 3; review by team A) */
 export const LOOK = {
   /** camera: pitch (deg below the horizon), eye distance from the look point (m), look point ahead of the player (m) */
-  cam: { pitch: 47, dist: 13, ahead: 2.0, bossDist: 16.5, bossLean: 0.4, nearFade: 0.55 },
+  // DES-032 par.C: candidate B (closer: the player about 50-60 px tall); ?cam=a = the old A (dist 13, ahead 2, boss 16.5 / 0.4)
+  cam: typeof location !== 'undefined' && new URLSearchParams(location.search).get('cam') === 'a'
+    ? { pitch: 47, dist: 13, ahead: 2.0, bossDist: 16.5, bossLean: 0.4, nearFade: 0.55 }
+    : { pitch: 47, dist: 11.5, ahead: 1.5, bossDist: 14.5, bossLean: 0.35, nearFade: 0.55 },
   /** shadow frustum half size around the look point (m) */
   shadowExtent: 17,
   /** sun offset from the look point (m): about 45 degrees up, from the right and a little toward the camera */

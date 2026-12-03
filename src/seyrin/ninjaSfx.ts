@@ -8,11 +8,21 @@ export const TONE = { type: 'triangle', gain: 0.12, attackMs: 5, releaseMs: 30 }
 export interface Tone { hz: number; ms: number; delayMs: number; }
 const LOOM_HZ = [587.33, 783.99, 1174.66];
 
+/** DES-032 stage 1: a hit that took HP sounds 660 / 740 / 880 Hz by combo step (skills 880); a counter hit sounds 880 + 1320 Hz instead */
+const boltIds = new Set<number>(); // a bolt's landing is heard as the hit tone, not the needle tone
+const HIT_HZ = [660, 740, 880], stepOfAction = new Map<number, number>(), heard = new Set<string>();
 export function ninjaTones(events: readonly SimEvent[]): Tone[] {
   const out: Tone[] = [];
   for (const e of events) {
+    if (e.t === 'action-start') { stepOfAction.set(e.id, e.kind === 'attack' ? e.step : 2); if (stepOfAction.size > 16) stepOfAction.delete(stepOfAction.keys().next().value!); }
+    if (e.t === 'hit' && e.byPlayer && e.amount > 0 && e.sourceActionId !== undefined) {
+      const key = `${e.sourceActionId}:${e.pulseIndex ?? 0}`, st = stepOfAction.get(e.sourceActionId) ?? 0; // one sound per pulse however many targets
+      if (!heard.has(key)) { heard.add(key); if (heard.size > 32) heard.delete(heard.values().next().value!);
+        if (e.counterApplied) out.push({ hz: 880, ms: 130, delayMs: 0 }, { hz: 1320, ms: 130, delayMs: 0 }); else out.push({ hz: HIT_HZ[st], ms: st < 2 ? 66 : 100, delayMs: 0 }); }
+    }
+    if (e.t === 'needle-spawn' && e.bolt) { boltIds.add(e.id); if (boltIds.size > 32) boltIds.delete(boltIds.values().next().value!); }
     if (e.t === 'needle-spawn') out.push(e.bolt ? { hz: 660, ms: 30, delayMs: 0 } : { hz: 880, ms: 60, delayMs: 0 }, ...(e.bolt ? [{ hz: 440, ms: 30, delayMs: 30 }] : [])); // DES-031 bolt: 660 -> 440 Hz
-    else if (e.t === 'needle-hit') out.push({ hz: 880, ms: 40, delayMs: 0 }, { hz: 440, ms: 40, delayMs: 40 });
+    else if (e.t === 'needle-hit' && !boltIds.delete(e.id)) out.push({ hz: 880, ms: 40, delayMs: 0 }, { hz: 440, ms: 40, delayMs: 40 });
     else if (e.t === 'attack-pulse' && e.kind === 'spin_slash') out.push({ hz: e.pulseIndex ? 987.77 : 783.99, ms: 70, delayMs: 0 });
     else if (e.t === 'mark-consume') out.push({ hz: 660, ms: 40, delayMs: 0 }, { hz: 880, ms: 40, delayMs: 60 });
     else if (e.t === 'perfect') out.push({ hz: 1174.66, ms: 100, delayMs: 0 });

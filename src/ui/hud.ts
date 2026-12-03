@@ -140,9 +140,11 @@ export class Hud {
       if (e.t === 'hit' && !e.byPlayer && !this.taughtPerfect && w.stats.perfect === 0 && w.ps.cause && !['rush', 'charge'].includes(w.ps.cause.attackId)) { this.taughtPerfect = true; this.queueHint('perfectTeach'); }
       if (e.t === 'hint') this.queueHint(e.id);
       else if (e.t === 'hit') {
+        if (e.byPlayer && e.counterApplied && e.amount > 0 && e.sourceActionId !== this.counterShown) { this.counterShown = e.sourceActionId ?? -1; this.showBanner('✦ เสียงสวน', 0.6); } // DES-032 stage 1
         if (!e.byPlayer) { this.vignette.classList.remove('flash'); void this.vignette.offsetWidth; this.vignette.classList.add('flash'); try { navigator.vibrate?.(35); } catch { /* not allowed */ } }
       }
-      else if (e.t === 'stun' && e.long) this.showBanner('💥 บอสชนเสา! มึนงง — โจมตีเลย!', 2.2); // the "เสียหลัก" word comes from the floaters (DES-008 §2)
+      else if (e.t === 'stun' && e.long) this.showBanner('✦ ช่องสวน · บอสชนเสา ตีสวนเลย!', 2.6); // DES-032 stage 1: the stun's real length (78 ticks)
+      else if (e.t === 'stun' && w.actors.find((a) => a.id === e.id)?.kind === 'prismback') this.showBanner('✦ ช่องสวน', 0.9); // 27 ticks // the "เสียหลัก" word comes from the floaters (DES-008 §2)
       else if (e.t === 'gate' && e.open && e.id === 'clearingExit') this.showBanner('ประตูคริสตัลเปิดแล้ว เดินต่อตามทางข้างหน้า', 2.5);
       else if (e.t === 'auto-off') this.showBanner(e.reason === 'boss' ? 'ออโต้ปิด: เขตบอส · ควบคุมเอง' : 'ออโต้ปิด: ล้มแล้ว · เปิดใหม่หลังคืนชีพ', 2.6);
       else if (e.t === 'checkpoint') this.showBanner('💧 บันทึกจุดเกิดใหม่แล้ว', 1.8);
@@ -166,6 +168,7 @@ export class Hud {
     }
     if (this.skillShown[slot - 1] !== sec) { this.skillShown[slot - 1] = sec; this.skillNums[slot - 1].textContent = sec > 0 ? String(sec) : ''; }
   }
+  private counterShown = -1;
   showBanner(text: string, secs: number, big = false) {
     this.banner.textContent = text; this.banner.className = big ? 'show big' : 'show';
     clearTimeout((this.banner as any)._t); (this.banner as any)._t = setTimeout(() => (this.banner.className = ''), secs * 1000);

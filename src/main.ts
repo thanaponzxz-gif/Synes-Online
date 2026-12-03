@@ -232,6 +232,7 @@ const qaLog: { t: number; e: string }[] = [];
       kf.GRAND_LOOKS.add('mage'); seyrin = g.withMageGrandFx(view, seyrin, tx.createMageGrandTextures());
       if (Q.get('magesprites') !== '0') seyrin = (await import('./exp/mageSprites.ts')).withMageSprites(view, seyrin);
       seyrin = (await import('./exp/mageBolt.ts')).withMageBolt(view, seyrin); // DES-031
+      if (Q.get('hitfeel') !== '0') seyrin = (await import('./exp/hitFeel.ts')).withHitFeel(view, seyrin); // DES-032 stage 1
       if (Q.get('knightsprites') !== '0') seyrin = (await import('./exp/knightSprites.ts')).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback

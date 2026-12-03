@@ -4,7 +4,8 @@ import { ScreenShake, shakeOf, shakeWave, SHAKE } from '../src/seyrin/screenShak
 import type { SimEvent } from '../shared/sim/world.ts';
 
 const ctx = (step = 0) => ({ playerId: 1, bossId: 9, stepOf: () => step });
-const pulse = (kind: string, pulseIndex: number, actionId = 5) => ({ t: 'attack-pulse', actionId, kind, pulseIndex, tick: 10, x: 0, z: 0, fx: 0, fz: 1 }) as SimEvent;
+// DES-032 stage 1: a skill shakes when its pulse really takes HP (a `hit`), no longer on the pulse itself
+const pulse = (kind: string, pulseIndex: number, actionId = 5, more: object = {}) => ({ t: 'hit', target: 3, amount: 5, x: 0, z: 0, crit: false, byPlayer: true, sourceActionKind: kind, sourceActionId: actionId, pulseIndex, ...more }) as SimEvent;
 const o = { x: 0, y: 0 };
 const peak = (s: ScreenShake, start: number, ticks: number, k = 1) => { s.offset(start + 0.12 * ticks, k, o); return Math.hypot(o.x, o.y); };
 
@@ -14,7 +15,9 @@ describe('DES-030 screen shake', () => {
     expect(shakeWave(0.72)).toBeCloseTo(-0.25, 6); expect(shakeWave(0.06)).toBeCloseTo(0.5, 6);
     expect(shakeWave(0)).toBe(0); expect(shakeWave(1)).toBe(0); expect(shakeWave(-1)).toBe(0); expect(shakeWave(2)).toBe(0);
   });
-  it('the table: skills ask on their pulse even when nothing is hit', () => {
+  it('the table: skills ask when a pulse really hits; the pulse alone (a miss) and a 0-damage hit ask nothing', () => {
+    expect(shakeOf({ t: 'attack-pulse', actionId: 5, kind: 'resonant_knot', pulseIndex: 0, tick: 10, x: 0, z: 0, fx: 0, fz: 1 } as SimEvent, ctx())).toBeNull();
+    expect(shakeOf(pulse('resonant_knot', 0, 5, { amount: 0 }), ctx())).toBeNull();
     expect(shakeOf(pulse('attack', 0), ctx(0))).toBeNull(); expect(shakeOf(pulse('attack', 0), ctx(1))).toBeNull();
     expect(shakeOf(pulse('attack', 0), ctx(2))).toMatchObject({ a: 4, ticks: 4, dir: 'D' });
     expect(shakeOf(pulse('spin_slash', 0), ctx())).toMatchObject({ a: 5, ticks: 5, dir: 'D' });
@@ -27,11 +30,12 @@ describe('DES-030 screen shake', () => {
     expect(shakeOf(pulse('lumen_loom', 2), ctx())).toMatchObject({ ticks: 9, dir: 'D' });
     expect(shakeOf(pulse('dodge', 0), ctx())).toBeNull();
   });
-  it('hits: only a crit of the basic attack, and the player being hit; boss events; nothing for the rest', () => {
+  it('hits: a crit of the basic attack, and the player being hit; boss events; nothing for the rest', () => {
     const hit = (more: object) => ({ t: 'hit', target: 3, amount: 5, x: 0, z: 0, crit: false, byPlayer: true, ...more }) as SimEvent;
     expect(shakeOf(hit({ sourceActionKind: 'attack', sourceActionId: 4 }), ctx())).toBeNull();
     expect(shakeOf(hit({ crit: true, sourceActionKind: 'attack', sourceActionId: 4 }), ctx())).toMatchObject({ a: 5, ticks: 5, dir: 'D' });
-    expect(shakeOf(hit({ crit: true, sourceActionKind: 'resonant_knot', sourceActionId: 4 }), ctx())).toBeNull();
+    expect(shakeOf(hit({ crit: true, sourceActionKind: 'resonant_knot', sourceActionId: 4 }), ctx())).toMatchObject({ a: 7, ticks: 6 }); // a skill keeps its own row
+    expect(shakeOf(hit({}), ctx())).toBeNull(); // no source action (a field, a mark)
     expect(shakeOf(hit({ byPlayer: false, target: 1 }), ctx())).toMatchObject({ a: 8, ticks: 7, dir: 'V', urgent: true });
     expect(shakeOf(hit({ byPlayer: false, target: 2 }), ctx())).toBeNull();
     expect(shakeOf({ t: 'perfect', x: 0, z: 0 }, ctx())).toMatchObject({ a: 4, ticks: 4, dir: 'H' });
@@ -44,9 +48,9 @@ describe('DES-030 screen shake', () => {
     expect(shakeOf({ t: 'death', id: 3 }, ctx())).toBeNull();
     for (const t of ['dodge', 'potion', 'heal', 'field-spawn', 'action-start', 'skill-hit']) expect(shakeOf({ t } as unknown as SimEvent, ctx()), t).toBeNull();
   });
-  it('one tick: the largest A wins, then the longest; a pulse counts once; several targets hit = the same as a miss', () => {
+  it('one tick: the largest A wins, then the longest; a pulse counts once; several targets hit = one shake', () => {
     const s = new ScreenShake();
-    s.tick(100, [shakeOf(pulse('resonant_knot', 0), ctx()), shakeOf({ t: 'perfect', x: 0, z: 0 }, ctx()), shakeOf(pulse('resonant_knot', 0), ctx())]);
+    s.tick(100, [shakeOf(pulse('resonant_knot', 0), ctx()), shakeOf({ t: 'perfect', x: 0, z: 0 }, ctx()), shakeOf(pulse('resonant_knot', 0, 5, { target: 4 }), ctx())]);
     expect(peak(s, 100, 6)).toBeCloseTo(7, 6);
     const again = new ScreenShake(); again.tick(100, [shakeOf(pulse('resonant_knot', 0), ctx())]); again.tick(110, [shakeOf(pulse('resonant_knot', 0), ctx())]);
     expect(peak(again, 110, 6)).toBe(0); // the same (actionId, pulseIndex) never shakes twice

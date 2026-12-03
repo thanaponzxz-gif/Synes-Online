@@ -1,0 +1,72 @@
+// DES-032 stage 1 (team A): feedback only for a hit that really took HP. A spark at the hit point and a 6 degree flinch of common
+// monsters (picture only: the body's root and the AI are untouched; it stops the moment the monster starts a warning). Nothing on a miss.
+// Kenney Particle Pack sprite (CC0, docs/ASSETS.md); lumen / white / gold only, never the reserved warning orange / red.
+import { AdditiveBlending, Color, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader } from 'three';
+import type { SimEvent, World } from '../../shared/sim/world.ts';
+import type { View } from '../render/view.ts';
+import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
+
+const lin = (hex: number) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
+export const HIT_FEEL = {
+  spark: { y: 1.0, w: [0.45, 0.55, 0.8], ticks: [3, 3, 4], alpha: 0.6, hdr: 1.5 },
+  flinch: { deg: 6, inTicks: 1, outTicks: 3 },
+  max: 16,
+} as const;
+const WHITE = lin(0xc7faf6), GOLD = lin(0xffc857);
+interface Spark { x: number; z: number; t0: number; life: number; w: number; col: number[] }
+
+export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
+  const tex = new TextureLoader().load(`${import.meta.env.BASE_URL}assets/fx/kenney/fx_kenney_star_06.png`); tex.colorSpace = SRGBColorSpace;
+  const geo = new PlaneGeometry(1, 1), pool: Mesh[] = [];
+  for (let i = 0; i < HIT_FEEL.max; i++) {
+    const m = new Mesh(geo, new MeshBasicMaterial({ map: tex, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false }));
+    m.visible = false; m.frustumCulled = false; m.renderOrder = 7; m.name = 'hit-spark'; view.scene.add(m); pool.push(m);
+  }
+  let sparks: Spark[] = [], t = 0;
+  const steps = new Map<number, number>(), dirs = new Map<number, [number, number]>();
+  const flinch = new Map<number, { t0: number; dx: number; dz: number }>();
+  const F = HIT_FEEL.flinch, ANG = (F.deg * Math.PI) / 180, out = { x: 0, z: 0 };
+  view.flinchOf = (id, state) => {
+    const f = flinch.get(id); if (!f) return null;
+    const age = t - f.t0;
+    if (state === 'windup' || age >= F.inTicks + F.outTicks) { flinch.delete(id); return null; }
+    const k = age < 0 ? 0 : age < F.inTicks ? age / F.inTicks : 1 - (age - F.inTicks) / F.outTicks;
+    out.x = f.dx * ANG * k; out.z = f.dz * ANG * k; return out;
+  };
+  function observe(w: World, events: readonly SimEvent[]) {
+    const now = w.tick - 1;
+    for (const e of events) {
+      if (e.t === 'action-start') { steps.set(e.id, e.step); dirs.set(e.id, [e.fx, e.fz]); if (steps.size > 16) { const k = steps.keys().next().value!; steps.delete(k); dirs.delete(k); } }
+      else if (e.t === 'hit' && e.byPlayer && e.amount > 0) {
+        const step = e.sourceActionKind === 'attack' ? steps.get(e.sourceActionId ?? -1) ?? 0 : 2, S = HIT_FEEL.spark;
+        if (sparks.length >= HIT_FEEL.max) sparks.shift();
+        sparks.push({ x: e.x, z: e.z, t0: now, life: S.ticks[step], w: S.w[step], col: e.counterApplied ? GOLD : WHITE });
+        const a = w.actors.find((x) => x.id === e.target);
+        if (a && a.kind !== 'prismback' && a.state !== 'windup') {
+          const d = dirs.get(e.sourceActionId ?? -1); let dx = a.x - w.player.x, dz = a.z - w.player.z; const l = Math.hypot(dx, dz);
+          if (l > 1e-3) { dx /= l; dz /= l; } else if (d) { dx = d[0]; dz = d[1]; } else { dx = 0; dz = 1; }
+          flinch.set(a.id, { t0: now, dx, dz });
+        }
+      } else if (e.t === 'respawn') { sparks = []; flinch.clear(); }
+    }
+  }
+  function draw() {
+    const hdr = (view as unknown as { post?: unknown }).post ? HIT_FEEL.spark.hdr : 1;
+    sparks = sparks.filter((s) => t - s.t0 <= s.life);
+    let n = 0;
+    for (const s of sparks) {
+      const age = t - s.t0; if (age < 0 || n >= pool.length) continue;
+      const k = age / s.life, m = pool[n++], mat = m.material as MeshBasicMaterial, size = s.w * (1 + 0.6 * k);
+      mat.color.setRGB(s.col[0] * hdr, s.col[1] * hdr, s.col[2] * hdr); mat.opacity = HIT_FEEL.spark.alpha * (1 - k * k);
+      m.position.set(s.x, HIT_FEEL.spark.y, s.z); m.quaternion.copy(view.camera.quaternion); m.scale.set(size, size, 1); m.visible = true;
+    }
+    for (let i = n; i < pool.length; i++) pool[i].visible = false;
+  }
+  return {
+    blade: () => inner.blade?.() ?? null,
+    look: () => inner.look?.() ?? null,
+    onRun(w: World) { sparks = []; flinch.clear(); steps.clear(); dirs.clear(); inner.onRun(w); },
+    afterStep(w: World, events: readonly SimEvent[]) { inner.afterStep(w, events); observe(w, events); },
+    beforeRender(w: World, alpha: number, dt: number) { t = w.tick - 2 + alpha; inner.beforeRender(w, alpha, dt); draw(); },
+  };
+}

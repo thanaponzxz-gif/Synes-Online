@@ -36,21 +36,18 @@ const at = <T,>(list: readonly T[], i: number) => list[Math.min(list.length - 1,
 /** what one sim event asks for (null = no shake): the table of DES-030 */
 export function shakeOf(e: SimEvent, c: ShakeCtx): ShakeAsk | null {
   switch (e.t) {
-    case 'attack-pulse': {
-      const k: NinjaActionKind = e.kind, i = e.pulseIndex, id = { actionId: e.actionId, key: `p${e.actionId}:${i}` };
-      if (k === 'attack') return ask(at(SHAKE.combo, c.stepOf(e.actionId) ?? 0), 'D', id);
+    case 'hit': {
+      if (!e.byPlayer) return e.target === c.playerId ? ask(SHAKE.hurt, 'V', { urgent: true }) : null;
+      // DES-032 stage 1: an attack shakes only when it really hits (a miss is silent); one shake per (action, pulse) however many targets
+      const k = e.sourceActionKind as NinjaActionKind | undefined, i = e.pulseIndex ?? 0, aid = e.sourceActionId ?? -1, id = { actionId: aid, key: `p${aid}:${i}` };
+      if (!k || !(e.amount > 0)) return null;
+      if (k === 'attack') return e.crit ? ask(SHAKE.crit, 'D', { actionId: aid, key: `c${aid}` }) : ask(at(SHAKE.combo, c.stepOf(aid) ?? 0), 'D', id);
       if (k === 'spin_slash') { const s = at(SHAKE.spin, i); return ask([s[0], s[1]], s[2], id); }
       if (k === 'resonant_knot') return ask(SHAKE.knot, 'D', id);
       if (k === 'chime_storm') return ask(i <= 0 ? SHAKE.storm.first : i >= SHAKE.storm.lastIndex ? SHAKE.storm.last : SHAKE.storm.mid, 'V', id);
       if (k === 'lumen_loom') return ask(at(SHAKE.loom, i), 'D', id);
       return null;
     }
-    case 'hit':
-      if (!e.byPlayer) return e.target === c.playerId ? ask(SHAKE.hurt, 'V', { urgent: true }) : null;
-      if (e.sourceActionKind !== 'attack') return null;
-      if (e.crit) return ask(SHAKE.crit, 'D', { actionId: e.sourceActionId, key: `c${e.sourceActionId}` });
-      // DES-031: the mage's bolt has no pulse, so its third step shakes when it lands (a melee third step already shook on its pulse)
-      return c.stepOf(e.sourceActionId ?? -1) === 2 ? ask(at(SHAKE.combo, 2), 'D', { actionId: e.sourceActionId, key: `p${e.sourceActionId}:0` }) : null;
     case 'perfect': return ask(SHAKE.perfect, 'H');
     case 'pillar-break': return ask(SHAKE.pillar, 'V', { urgent: true });
     case 'stun': return e.id === c.bossId ? ask(SHAKE.bossStun, 'V') : null;

@@ -656,6 +656,8 @@ export class View {
   fxOwner: 'ninja' | null = null;
   /** the owner's camera impulse this frame, CSS px, horizontal; applied to the projection so numbers and warnings use the same camera */
   impulsePx = 0;
+  /** DES-032 stage 1: a small tilt (rad, world x / z of the push) of a common monster that was just hit; picture only */
+  flinchOf: ((id: number, state: string) => { x: number; z: number } | null) | null = null;
   /** the same, vertical (DES-030: the shake has a direction in the screen plane; + = picture moves down) */
   impulsePy = 0;
   private impulseShown = 0; private impulseShownY = 0;
@@ -864,6 +866,7 @@ export class View {
     v.flash = Math.max(0, v.flash - dt);
     const hit = v.flash > 0 && !this.fxOwner ? 1 + v.flash * 0.9 : 1; // (the owner's profile has no hit bounce: answers round 2, item 7)
     v.model.position.set(0, 0, 0); v.model.rotation.x = 0; v.model.rotation.z = 0; v.model.scale.set(hit, hit, hit);
+    if (a.kind !== 'player' && a.kind !== 'prismback') { const fl = this.flinchOf?.(a.id, a.state) ?? null; v.root.rotation.x = fl ? fl.z : 0; v.root.rotation.z = fl ? -fl.x : 0; } // DES-032 stage 1: picture-only flinch
     v.stars.visible = false;
     if (v.lib && (a.alive || v.deathT < 0.9)) v.lib.update(a.alive, a.state, v.flash, dt); // ?dense experiment: clips follow the same states
     if (!a.alive) {
