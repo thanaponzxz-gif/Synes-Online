@@ -191,7 +191,7 @@ export class View {
       const ms = lt.shadowMap;
       if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
       this.sun.shadow.radius = lt.shadowRadius; this.sun.shadow.blurSamples = 8; this.sun.shadow.normalBias = 0.02;
-      this.post?.dispose(); this.post = lt.post && this.flags.get('post') !== '0' ? new PostChain(this.renderer, this.scene, this.camera, lt.msaa) : null;
+      this.post?.dispose(); this.post = lt.post && this.flags.get('post') !== '0' ? new PostChain(this.renderer, this.scene, this.camera, lt.msaa, this.q.tier === 'high') : null;
     }
     this.resize();
   }

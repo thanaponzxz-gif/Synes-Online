@@ -430,7 +430,11 @@ export class MageGrandPlan {
   }
 }
 
-export const PUNCH = { w: 2.4, a: 2 };
+// DES-029 (team A): with the bloom on, the pillars go back to their DES-028 width; the glow comes from HDR colour instead.
+// No post chain (Low tier, ?post=0): the wider / stronger stage gain stays, since nothing blooms there.
+export const PUNCH = { w: 2.4, a: 2 }, PUNCH_HDR = { w: 1.2, a: 1 };
+/** linear RGB gain into the HDR target (DES-029 par.1): white cores 3.0, violet / lumen 1.8, debris 1.5; the dark ground is never boosted */
+export const HDR = { W: 2, VL: 1.6, debris: 1.5 }; // W 3 -> 2: at 3 the ult (5 pillars) was one white wall (the DES-029 fallback step)
 
 /** per-piece masks (team B lean mode: per piece / segment instead of DES-028's per-fragment screen mask): alpha after the
  *  enemy-warning mask and the near-centre cap round the player / a target (<= 0.12, halos 0, hit flashes <= 0.45) */
@@ -521,6 +525,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     for (const f of plan.recentTargets(t)) { const a = w.actors.find((e) => e.id === f.target); centres.push(a ? [a.x, a.z] : [f.x, f.z]); }
     const tele = w.tele;
     const inTele = (x: number, z: number) => { for (let i = 0; i < tele.length; i++) if (w.insideTele(tele[i], x, z, 0.15)) return true; return false; };
+    const hdrOn = !!(view as unknown as { post?: unknown }).post, PN = hdrOn ? PUNCH_HDR : PUNCH, col = [0, 0, 0];
     const shade = (p: Piece, x: number, z: number, flags: { halo?: boolean; flash?: boolean } = p) => Math.min(1, maskAlpha(p.alpha, x, z, flags, inTele, centres));
     const step = TAU / (o.low ? DES.segs.low : DES.segs.medium);
     // D: overlapping dark grounds keep the strongest one (max, not a sum): a weaker disc whose centre lies in a stronger one is skipped
@@ -529,7 +534,9 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     discs.sort((p, q) => q.a - p.a);
 
     for (const p of pieces) {
-      const B = batches[p.layer], col = RGB[p.hue], s = p.shape;
+      const B = batches[p.layer], c0 = RGB[p.hue], s = p.shape;
+      const hg = !hdrOn || p.hue === 'D' ? 1 : p.debris ? HDR.debris : p.hue === 'W' ? HDR.W : HDR.VL;
+      col[0] = c0[0] * hg; col[1] = c0[1] * hg; col[2] = c0[2] * hg;
       switch (s.s) {
         case 'arc': {
           const n = Math.max(1, Math.ceil((s.a1 - s.a0) / step - 1e-6)), da = (s.a1 - s.a0) / n, ro = s.r, ri = Math.max(0, s.r - s.w), rm = (ro + ri) / 2;
@@ -589,7 +596,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
         case 'upright': {
           // team B stage gain (ADR-020, for team A's review): at the 47 deg camera in daylight the DES-028 widths read as thin streaks, so the
           // drawn pillar is PUNCH.w times wider and its sheath / halo PUNCH.a times stronger. Heights, timings and the plan's numbers are unchanged.
-          const al = Math.min(1, shade(p, s.x, s.z) * (p.layer === 'pillar' ? PUNCH.a : 1)), hw = (s.w * PUNCH.w) / 2;
+          const al = Math.min(1, shade(p, s.x, s.z) * (p.layer === 'pillar' ? PN.a : 1)), hw = (s.w * PN.w) / 2;
           if (al <= 0.003 || s.y1 - s.y0 < 0.01 || !B.quad(col[0], col[1], col[2], al)) break;
           if (p.layer === 'pillar') { // pillar texture: u across, v up
             B.vert(s.x - rx * hw, s.y0, s.z - rz * hw, 0, 0); B.vert(s.x + rx * hw, s.y0, s.z + rz * hw, 1, 0); B.vert(s.x + rx * hw, s.y1, s.z + rz * hw, 1, 1); B.vert(s.x - rx * hw, s.y1, s.z - rz * hw, 0, 1);

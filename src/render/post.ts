@@ -33,14 +33,16 @@ export class PostChain {
   readonly composer: EffectComposer;
   private bloom: UnrealBloomPass;
   private grade: ShaderPass;
-  constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera, msaa: number) {
+  private base: number = LOOK.bloom.strength;
+  constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera, msaa: number, high = false) {
     const size = renderer.getDrawingBufferSize(new Vector2());
     const rt = new WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { type: HalfFloatType, samples: msaa });
     rt.texture.name = 'look.rt';
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, camera));
     const b = LOOK.bloom;
-    this.bloom = new UnrealBloomPass(new Vector2(size.x, size.y), b.strength, b.radius, b.threshold);
+    this.base = high ? b.high.strength : b.strength;
+    this.bloom = new UnrealBloomPass(new Vector2(size.x, size.y), this.base, high ? b.high.radius : b.radius, b.threshold);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(new ShaderMaterial({ ...GRADE_SHADER, uniforms: structuredCloneUniforms() }));
@@ -52,7 +54,7 @@ export class PostChain {
     (this.grade.material as ShaderMaterial).uniforms.uAspect.value = w / Math.max(1, h);
   }
   /** bloom fades with the arena weight (the boss arena has its own glow pass) */
-  setBloom(k: number) { this.bloom.strength = LOOK.bloom.strength * k; }
+  setBloom(k: number) { this.bloom.strength = this.base * k; }
   render(dt: number) { this.composer.render(dt); }
   dispose() { this.composer.renderTarget1.dispose(); this.composer.renderTarget2.dispose(); this.bloom.dispose(); this.grade.material.dispose(); }
 }

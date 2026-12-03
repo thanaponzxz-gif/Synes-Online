@@ -35,7 +35,8 @@ export const LOOK = {
   sun: [12, 14, 5] as [number, number, number],
   /** blob shadow strength under actors when real shadows are on (contact shadow only) */
   blobWithShadows: 0.5,
-  bloom: { strength: 0.28, radius: 0.45, threshold: 0.88 },
+  // DES-029 (team A, 2026-12-03): the bloom is for magic. Threshold 1.10 keeps the lit scene out; the mage effects feed HDR colour (mageGrandFx HDR).
+  bloom: { strength: 0.85, radius: 0.35, threshold: 1.1, high: { strength: 1.15, radius: 0.45 } },
   /** grade in display space: saturation, contrast, warm lift (rgb multiplier), vignette strength */
   grade: { sat: 1.02, contrast: 1.12, warm: [1.035, 1.0, 0.955] as [number, number, number], vignette: 0.22 },
   exposure: 1.0,
