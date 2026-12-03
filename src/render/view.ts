@@ -415,6 +415,7 @@ export class View {
       if (this.frost) { iceArenaFloor(this.arenaFloor.material.map!, arena.r, seed); this.iceRuins(this.arenaRuins); }
     }
     const outer = new Mesh(new PlaneGeometry(400, 400), new MeshLambertMaterial({ color: t.grassA }));
+    if (this.windleafHere) (outer.material as MeshLambertMaterial).color.multiply(TMP_C.setRGB(...WINDLEAF.floor, SRGBColorSpace)); // the woods' floor tint past the map edge
     outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; this.env.add(outer);
     if (this.v2) { // P-D: far backdrop (+1 call), field shafts (Medium/High, +1 call in the meadow), character rim (not Low)
       const vt = V2_TIERS[this.q.tier];

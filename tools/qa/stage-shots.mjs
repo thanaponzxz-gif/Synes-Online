@@ -41,7 +41,7 @@ async function shots(base, tier) {
       }
       return out;
     }, !!process.env.BREAKDOWN);
-    res[name] = { ...r, png: await page.screenshot() };
+    res[name] = { ...r, png: await page.screenshot(), jpg: process.env.JPG ? await page.screenshot({ type: 'jpeg', quality: 82 }) : null }; // env JPG=1: also a small JPEG copy (for the docs)
   }
   const prof = await page.evaluate(() => ({ ...window.__synes.view.envProf, buildMs: Math.round(window.__synes.view.buildMs) }));
   await page.close();
@@ -68,7 +68,10 @@ for (const tier of tiersArg.split(',')) {
   const b = B ? await shots(B.base, tier) : null;
   for (const [name] of SPOTS) {
     fs.writeFileSync(path.join(out, `s${stage}-${tier}-${name}.png`), a.res[name].png);
+    if (a.res[name].jpg) fs.writeFileSync(path.join(out, `s${stage}-${tier}-${name}.jpg`), a.res[name].jpg);
+    if (b?.res[name].jpg) fs.writeFileSync(path.join(out, `before-s${stage}-${tier}-${name}.jpg`), b.res[name].jpg);
     t.spots[name] = { calls: a.res[name].calls, tris: a.res[name].tris, ...(a.res[name].top ? { top: a.res[name].top } : {}) };
+    if (b) fs.writeFileSync(path.join(out, `before-s${stage}-${tier}-${name}.png`), b.res[name].png);
     if (b) Object.assign(t.spots[name], { cmpCalls: b.res[name].calls, cmpTris: b.res[name].tris, pixelsChanged: await diff(b.res[name].png, a.res[name].png, path.join(out, `diff-s${stage}-${tier}-${name}.png`)) });
     console.log(tier, name, JSON.stringify(t.spots[name]));
   }
