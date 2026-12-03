@@ -20,7 +20,7 @@ import type { View } from '../render/view.ts';
 import { FxBuf, Facing, star } from '../render/vfxskill.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { NINJA } from '../../shared/data/tuning.ts';
-import { LOOKS, lookOf, ground, type FxLook, type Hue } from './kaykitFx.ts';
+import { LOOKS, lookOf, grandLook, ground, type FxLook, type Hue } from './kaykitFx.ts';
 
 type V3 = [number, number, number];
 type C4 = [number, number, number, number];
@@ -456,7 +456,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   view.scene.onBeforeRender = (...args) => {
     before.apply(view.scene, args);
     buf.begin();
-    if (world && on) {
+    if (world && on && !grandLook(inner.look?.())) {
       F.from(view.camera); low = view.q.tier === 'low'; still = reduced.matches; look = lookOf(inner.look?.());
       if (knot) drawKnot();
       if (loom) drawLoom();

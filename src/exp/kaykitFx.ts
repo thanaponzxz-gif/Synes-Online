@@ -70,5 +70,10 @@ export const LOOKS: Readonly<Record<string, FxLook>> = {
   },
 };
 
+/** bodies whose skill pictures another module draws (DES-026: the mage's grand effects): the older batches leave the combo trail,
+ *  the knot, the spin, the ult and the field out for them, and keep the feedback every body shares (sparks, mark, perfect, groove) */
+export const GRAND_LOOKS = new Set<string>();
+export const grandLook = (id: string | null | undefined) => !!id && GRAND_LOOKS.has(id);
+
 /** the look of a body (`SeyrinHero.look()`): a KayKit adventurer's id; anything else, Seyrin's */
 export const lookOf = (id: string | null | undefined): FxLook => (id && Object.hasOwn(LOOKS, id) ? LOOKS[id] : LOOKS.seyrin);

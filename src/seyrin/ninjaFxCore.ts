@@ -104,6 +104,8 @@ export class NinjaFxCore {
   private pal: FxPal;
   /** the character's look (DES-021 §4.2, kaykitFx.ts), set before each draw; Seyrin's by default */
   look: FxLook = LOOKS.seyrin;
+  /** another module draws this body's skill pictures (kaykitFx.ts GRAND_LOOKS): the trail, knot, spin and ult are left out here */
+  quiet = false;
   private hue(h: Hue): V3 {
     const P = this.pal;
     return h === 'lumen' ? P.lumen : h === 'hi' ? P.white : h === 'violet' ? P.violet : h === 'gold' ? P.gold : h === 'teal' ? P.teal ?? P.lumen : h === 'blossom' ? P.blossom ?? P.violet : P.orchid ?? P.violet;
@@ -244,7 +246,7 @@ export class NinjaFxCore {
     while (S.length && t - S[0].t >= FX.trail.fadeTicks && (S.length < 2 || t - S[1].t >= FX.trail.fadeTicks)) S.shift();
     for (let i = 0; i + 1 < S.length; i++) {
       const a = S[i], b = S[i + 1];
-      if (b.t > t) break;
+      if (b.t > t || this.quiet) break;
       const peak = this.low ? FX.trail.alphaLow : FX.trail.alpha, fa = fade(t - a.t, FX.trail.fadeTicks) * peak, fb = fade(t - b.t, FX.trail.fadeTicks) * peak;
       if (fa <= 0 && fb <= 0) continue;
       band(a.b, a.p, b.b, b.p, fa, fb);
@@ -402,7 +404,8 @@ export class NinjaFxCore {
     }
 
     // ---- resonant knot: threads gather during the prep, one edge at the hit
-    const K = FX.knot, kn = this.knot;
+    const K = FX.knot, kn = this.quiet ? null : this.knot;
+    if (this.quiet) { this.knot = null; this.spin = null; this.loom = null; }
     if (kn && t >= kn.start) {
       const R = NINJA.knot.range, cosH = NINJA.knot.cosHalf;
       if (t >= kn.hit) {

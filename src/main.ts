@@ -214,6 +214,10 @@ const qaLog: { t: number; e: string }[] = [];
     if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
     if (seyrin && Q.get('fx') === 'v2') { const v2 = await import('./exp/fxV2.ts'); seyrin = await v2.withFxV2(view, seyrin, v2.optionsFrom(Q)); } // P-AB prototype (flag only, NOT APPROVED): replaces the REQ-016 batch below
     else if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
+    if (seyrin && Q.get('magefx') !== '0') { // DES-026: the mage's grand skill effects (only drawn for the mage; ?magefx=0 = the older ones)
+      const [g, tx, kf] = await Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')]);
+      kf.GRAND_LOOKS.add('mage'); seyrin = g.withMageGrandFx(view, seyrin, tx.createMageGrandTextures());
+    }
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
     btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
   }

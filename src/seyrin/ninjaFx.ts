@@ -13,7 +13,7 @@ import { FxBuf, Facing } from '../render/vfxskill.ts';
 import type { Sfx } from '../audio.ts';
 import type { SeyrinHero } from './ninjaHero.ts';
 import { NinjaFxCore, type V3 } from './ninjaFxCore.ts';
-import { lookOf } from '../exp/kaykitFx.ts';
+import { lookOf, grandLook } from '../exp/kaykitFx.ts';
 import type { NinjaWorld } from '../../shared/sim/ninjaWorld.ts';
 import { CamImpulse, impulseOf } from './camImpulse.ts';
 import { liveScreenS } from './screenFactor.ts';
@@ -63,6 +63,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
     before.apply(view.scene, args);
     buf.begin(); noteBuf.begin();
     if (world && on) {
+      core.quiet = grandLook(hero?.look?.());
       core.look = lookOf(hero?.look?.()); // DES-021 §4.2: the look of the body on screen (Seyrin's by default)
       const sockets = hero?.blade?.();
       if (sockets) {
