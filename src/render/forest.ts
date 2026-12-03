@@ -10,7 +10,7 @@
 // `?forest=0` = the picture before. Values below are team B's picks (ADR-020 item 3), for team A to review afterwards.
 import {
   Group, InstancedMesh, Matrix4, Quaternion, Euler, Vector3, Color, Box3, type BufferGeometry, type Material, type Mesh, type Object3D,
-  MeshLambertMaterial, PlaneGeometry,
+  MeshLambertMaterial, PlaneGeometry, BufferGeometry as BG, BufferAttribute, ShaderMaterial, AdditiveBlending, Points,
 } from 'three';
 import { loadAsset } from './models.ts';
 import { prng, type Caster } from './envArt.ts';
@@ -36,6 +36,8 @@ export const FOREST = {
   fleck: 0xfff0b8,
   /** forest floor multiply (0..1 rgb) at full depth under the woods */
   floor: [0.5, 0.66, 0.6],
+  /** lumen wisps (sRGB): the palette teal-blue, kept cool (no orange/red) */
+  wisp: 0x7fe8ff,
 } as const;
 
 // model set (file names in forest_v1); kinds group them for placement
@@ -112,6 +114,8 @@ export function forestPaths(L: LevelDef): Shape[] {
 
 // ------------------------------------------------------------------ placement
 type Sdf = (x: number, z: number) => number;
+/** Low tier: the heavier small plants swap for lighter ones (grass tuft 516 tris -> fern 160, blue clump 620 -> purple 136) */
+const LOW_SWAP: Record<string, string> = { grass_t: 'fern_b', fl_blue: 'fl_purple' };
 interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number }
 export interface ForestBuild { group: Group; casters: Caster[]; items: number; update(time: number): void; dispose(): void }
 
@@ -126,7 +130,7 @@ export function buildForest(o: {
   const { set, L, field, path } = o, rnd = prng(o.seed * 7477 + 11), zc = FOREST.zCut;
   const items: Item[] = [];
   const H = (k: string) => set.dims.get(k)!.h;
-  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
+  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (o.low) k = LOW_SWAP[k] ?? k; const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
   const waters = L.obstacles.filter((b) => b.kind === 'water');
   const solid = L.obstacles.filter((b) => b.kind !== 'water');
   const inWater = (x: number, z: number, pad: number) => waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + pad);
@@ -149,7 +153,7 @@ export function buildForest(o: {
   // rows behind are taller; nothing past 14 m (fog / off screen)
   for (let z = 15.5; z > zc; z -= 0.9) for (let x = -31; x < 31; x += 0.9) {
     const jx = x + (rnd() - 0.5) * 0.8, jz = z + (rnd() - 0.5) * 0.8, d = field(jx, jz), r = rnd();
-    if (d < 0.7 || d > 14 || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0)) continue;
+    if (d < 0.7 || d > (o.low ? 6 : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0)) continue;
     // a tree on the camera side of a meadow (toward +z) or south of the camp stands between the camera and the player: keep it low
     const camSide = jz > southZ || (field(jx, jz - 1.2) < d - 0.6 && d < 6);
     const g = d < 2.6 ? 2.0 : d < 8 ? 2.5 : 3.2;
@@ -232,10 +236,32 @@ export function buildForest(o: {
       group.add(im);
     }
   }
+  // lumen wisps: soft blue-teal motes drifting at the wood's edge and over the pond (1 draw call, additive, never on the ground)
+  const wp: number[] = [];
+  for (let i = 0; i < 2400 && wp.length < (o.low ? 70 : 160) * 4; i++) {
+    const x = -26 + rnd() * 52, z = zc + rnd() * (14 - zc), d = field(x, z);
+    if (!(inWater(x, z, 0.6) || (d > -1.5 && d < 4))) continue;
+    wp.push(x, 0.6 + rnd() * 2.6, z, rnd() * 6.283);
+  }
+  const wg = new BG(), wPos = new Float32Array(wp.length / 4 * 3), wPh = new Float32Array(wp.length / 4);
+  for (let i = 0; i < wp.length / 4; i++) { wPos.set([wp[i * 4], wp[i * 4 + 1], wp[i * 4 + 2]], i * 3); wPh[i] = wp[i * 4 + 3]; }
+  wg.setAttribute('position', new BufferAttribute(wPos, 3)); wg.setAttribute('aPh', new BufferAttribute(wPh, 1));
+  const wm = new ShaderMaterial({
+    uniforms: { uT, uC: { value: new Color(FOREST.wisp) } }, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    vertexShader: `attribute float aPh; uniform float uT; varying float vA;
+      void main() { vec3 p = position; p.x += sin( uT * 0.5 + aPh ) * 0.35; p.y += sin( uT * 0.8 + aPh * 1.7 ) * 0.25; p.z += cos( uT * 0.45 + aPh ) * 0.35;
+        vec4 mv = modelViewMatrix * vec4( p, 1.0 ); gl_Position = projectionMatrix * mv;
+        vA = 0.55 + 0.45 * sin( uT * 1.6 + aPh * 3.0 ); gl_PointSize = 240.0 / -mv.z; }`,
+    fragmentShader: `uniform vec3 uC; varying float vA;
+      void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; float a = smoothstep( 1.0, 0.0, r ); a = a * a * vA;
+        gl_FragColor = vec4( uC * ( a * 1.3 + smoothstep( 0.3, 0.0, r ) * vA * 2.2 ), 1.0 ); }`,
+  });
+  const wisps = new Points(wg, wm); wisps.name = 'forest_wisps'; wisps.frustumCulled = false; wisps.renderOrder = 2;
+  group.add(wisps);
   return {
     group, casters, items: items.length,
     update(time: number) { uT.value = time; },
-    dispose() { for (const m of matCache.values()) m.dispose(); group.traverse((x) => (x as InstancedMesh).isInstancedMesh && (x as InstancedMesh).dispose()); },
+    dispose() { for (const m of matCache.values()) m.dispose(); wg.dispose(); wm.dispose(); group.traverse((x) => (x as InstancedMesh).isInstancedMesh && (x as InstancedMesh).dispose()); },
   };
 }
 
