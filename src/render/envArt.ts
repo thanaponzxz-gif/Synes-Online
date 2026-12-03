@@ -373,6 +373,7 @@ export function buildGrass(opts: {
   q: QualitySettings; art: EnvArt; tone: Tone; seed: number; bounds: { x0: number; x1: number; z0: number; z1: number };
   sdf: (x: number, z: number) => number; casters: Caster[]; avoid: { x: number; z: number; r: number }[];
   /** more grass clumps (forest stage); 1 = the old count */ mult?: number;
+  /** blade height multiplier (forest stage: taller grass, owner 2026-12-03); 1 = the old height */ tall?: number;
 }): GrassField {
   // r3 (R2, E18): low keeps 65% of the clump/flower attempts (build time on the slowest phones; the low tier is the 760x360 one)
   const { q, tone: t, bounds: B, sdf } = opts, rnd = prng(opts.seed * 65537 + 11), dens = q.decoDensity * (q.tier === 'low' ? 0.65 : 1);
@@ -386,7 +387,8 @@ export function buildGrass(opts: {
   let tufts = 0, flowers = 0;
   const tuft = (x: number, z: number, h: number) => { if (blocked(x, z)) return; addTuft(b, rnd, x, z, h, baseD, tips[Math.floor(rnd() * 3)], libT); tufts++; };
   const flower = (x: number, z: number, h: number, col: Color, centre: Color) => { if (blocked(x, z) || sdf(x, z) < 0.15) return; addFlower(b, rnd, x, z, h, col, stem, centre, libF); flowers++; };
-  const heightAt = (d: number) => d < 0 ? 0.08 + rnd() * 0.04 : d < 0.9 ? 0.13 + rnd() * 0.07 : 0.2 + rnd() * 0.12;
+  const tall = opts.tall ?? 1;
+  const heightAt = (d: number) => (d < 0 ? 0.08 + rnd() * 0.04 : d < 0.9 ? 0.13 + rnd() * 0.07 : 0.2 + rnd() * 0.12) * (d < 0 ? Math.min(tall, 1.2) : tall); // (blades on the trail itself stay short)
   const rx = () => B.x0 + rnd() * (B.x1 - B.x0), rz = () => B.z0 + rnd() * (B.z1 - B.z0);
   // path-edge clumps: 2-4 tufts close together, in the band -0.4 .. 1.8 m from the walkable edge
   for (let i = 0, n = Math.round(3400 * dens * (opts.mult ?? 1)); i < n; i++) {

@@ -31,7 +31,7 @@ import { patchGroundDark } from './groundDark.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
 import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS } from './look.ts';
 import { PostChain } from './post.ts';
-import { forestFromQuery, forestPaths, buildForest, paintForestGround, patchForestWater, FOREST, type ForestSet, type ForestBuild } from './forest.ts';
+import { FOREST_GRASS_H, forestFromQuery, forestPaths, buildForest, paintForestGround, patchForestWater, FOREST, type ForestSet, type ForestBuild } from './forest.ts';
 import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
@@ -543,7 +543,7 @@ export class View {
       if (!this.realShadows) bakeContactShadows(gctx, casters, env.sun);
       paintUnderTrees(gctx, casters);
       this.envProf.bake = performance.now() - t0;
-      if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid, mult: this.forestHere ? 3 : 1 }); this.env.add(this.grass.mesh); }
+      if (this.flags.get('envgrass') !== '0') { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid, mult: this.forestHere ? 3 : 1, tall: this.forestHere ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh); }
       this.envProf.grass = performance.now() - t0 - this.envProf.bake; this.envProf.tufts = this.grass?.tufts ?? 0; this.envProf.flowers = this.grass?.flowers ?? 0;
     }
     this.envGen++;

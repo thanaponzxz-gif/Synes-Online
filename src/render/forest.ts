@@ -114,6 +114,8 @@ function trail(id: string, pts: [number, number][], r: number, sub = 4): Shape[]
 /** Proof week day 3 (team B's picks, ADR-020 item 3): a stream from the pond across the trail's end, a wooden bridge over it and a
  *  mossy stone arch with a blue lumen veil at the mouth of the clearing. Render only, except the two arch pillars, which have
  *  collision props in shared/data/ninjaStage.ts. */
+/** owner 2026-12-03 "เพิ่มความสูงของหญ้า": every grass tuft of the forest stage this many times taller (team B number; ?grassh=1 = before) */
+export const FOREST_GRASS_H = typeof location !== 'undefined' && new URLSearchParams(location.search).get('grassh') ? Math.max(0.5, Math.min(3, +new URLSearchParams(location.search).get('grassh')!)) || 1.6 : 1.6;
 export const GLADE = {
   stream: [[-9.4, -31.4], [-5.5, -30.5], [-1, -30], [3, -29.7], [7, -30.2], [11, -29.3], [15.5, -28.3], [21, -27.6], [30, -27]] as [number, number][],
   /** lumen wells: glowing blue rings on the ground with a soft light column [x, z, radius] (decoration, walk-through) */
@@ -165,7 +167,7 @@ export function buildForest(o: {
   const { set, L, field, path } = o, rnd = prng(o.seed * 7477 + 11), zc = FOREST.zCut;
   const items: Item[] = [];
   const H = (k: string) => set.dims.get(k)!.h;
-  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (o.low) k = LOW_SWAP[k] ?? k; if (h !== null && k.startsWith('fern')) h *= 0.62; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
+  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (o.low) k = LOW_SWAP[k] ?? k; if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
   const waters = L.obstacles.filter((b) => b.kind === 'water');
   const solid = L.obstacles.filter((b) => b.kind !== 'water');
   const inWater = (x: number, z: number, pad: number) => waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + pad);
