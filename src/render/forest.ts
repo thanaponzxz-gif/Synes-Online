@@ -162,10 +162,10 @@ export const FOREST_SOUTH = {
    *  each of these takes the look of a close cousin in the set (small rocks go to the lightest one, rock_a ~240 tris) */
   swap: { birch: 'tree_b', tree_c: 'tree_b', pine_w: 'pine', bush_lf: 'bush_rf', bush_low: 'bush_rf', bush_r: 'bush_rf', fern_a: 'fern_b', grass_t: 'grass_s',
     fl_blue: 'fl_purple', rock_b: 'rock_a', rock_c: 'rock_a', mush_t: 'mush_g' } as Record<string, string>,
-  /** the corridor past the clearing exit (z below this) is seen together with the whole arena: two trees, two rocks, two flowers */
-  corridorZ: -54.5, corridorSwap: { tree_s: 'tree_b', pine: 'tree_b', rock_k: 'rock_t', fl_white: 'fl_pink' } as Record<string, string>,
-  /** stepping stones on the trail only up to the spring (z) */
-  stonesTo: -51,
+  /** from the spring on (z below this) the view takes in the whole arena too: two trees, two rocks, two flowers */
+  corridorZ: -50.5, corridorSwap: { tree_s: 'tree_b', pine: 'tree_b', rock_k: 'rock_t', fl_white: 'fl_pink' } as Record<string, string>,
+  /** stepping stones on the trail only up to the spring's trodden ground (z) */
+  stonesTo: -49,
   /** Low: trees no farther than this from the walkable edge here (the camp part keeps 6) */
   lowWoodsD: 4.6,
 } as const;
