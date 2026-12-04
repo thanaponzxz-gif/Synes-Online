@@ -5,5 +5,5 @@ import { BOSS_RULESET } from './spec.ts';
 
 export type BossPicture = 'crab' | 'prismback';
 export function bossPictureFor(ruleset: string, hasFile: boolean, query: URLSearchParams): BossPicture {
-  return hasFile && (ruleset === BOSS_RULESET || ruleset === 'ninja-stage2-1' || ruleset === 'ninja-stage2-2' || ruleset === 'ninja-stage3-1' || ruleset === 'ninja-stage4-1' || ruleset === 'ninja-stage5-1' || ruleset === 'ninja-windleaf-1') && query.get('boss') !== 'old' ? 'crab' : 'prismback';
+  return hasFile && (ruleset === BOSS_RULESET || ruleset === 'ninja-stage2-1' || ruleset === 'ninja-stage2-2' || ruleset === 'ninja-stage3-1' || ruleset === 'ninja-stage4-1' || ruleset === 'ninja-stage5-1' || ruleset === 'ninja-windleaf-1' || ruleset === 'ninja-roam-2') && query.get('boss') !== 'old' ? 'crab' : 'prismback';
 }

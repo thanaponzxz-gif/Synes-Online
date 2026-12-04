@@ -213,3 +213,9 @@ export const HYMAR = {
   },
 };
 export type HymarMove = keyof typeof HYMAR.attacks;
+
+/** DES-038 (owner 2026-12-04 "มอนเตอร์น้อยไป เพิ่มในป่าสักนิดนึง ... ต้องเคลียมอนที่เกิดเรื่อยๆ เช่น 30ตัว เพื่อไปตีบอสได้"; numbers by
+ *  team B in team A's place, ADR-016): ruleset `ninja-roam-2` only. The way to the boss opens after `need` enemy kills (any field enemy);
+ *  until then a fallen enemy stands up again at its own spot `respawnTicks` later, once the player is at least `respawnMinDist` m away
+ *  from that spot (it never pops up in front of you). After the gate opens nothing comes back. */
+export const NINJA_HUNT = { need: 30, respawnTicks: 600, respawnMinDist: 15 } as const;

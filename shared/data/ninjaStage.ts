@@ -2,7 +2,7 @@
 // base fc1ada5 (tests/fixtures/ruleset-golden.json "implementationBase"). Later edits to roam.ts or ENEMIES never reach this ruleset; (Since 2026-12-03 the stage has 18 extra trail-side trees, by owner decision.)
 // tests/ninja.test.ts checks both fingerprints against the ones recorded at that base. Change the ninja stage here only, with team A.
 import type { LevelDef } from './level.ts';
-import type { EnemyTable } from './tuning.ts';
+import { NINJA_HUNT, type EnemyTable } from './tuning.ts';
 
 export const NINJA_LEVEL: LevelDef = {
   "id": "dewlight-glade-roam",
@@ -113,6 +113,30 @@ export const NINJA_LEVEL: LevelDef = {
     {"x":4.2,"z":-81.5,"r":0.85},
   ],
   "autoZones": [{"id":"field","nameTh":"ทุ่งหญ้า","shapes":["camp","meadowS","meadowE","meadowW","meadowC","clearing","meadowEE","meadowSW","meadowN"]},{"id":"exit","nameTh":"ทางไปลานบอส","shapes":["approach"]}],
+};
+
+/** DES-038 (owner 2026-12-04 "มอนเตอร์น้อยไป เพิ่มในป่าสักนิดนึง ... เคลียมอนที่เกิดเรื่อยๆ เช่น 30ตัว เพื่อไปตีบอสได้"; ruleset
+ *  `ninja-roam-2`, team B in team A's place, ADR-016): the same glade (same id, so the same forest picture) with four forest groups of
+ *  three (the `?dense=2` places on meadowS / meadowE / meadowW / meadowN, so the gap rules hold; the east group is thornlings) on top
+ *  of the six guards, 18 in all, and the hunt rule: 30 kills open the clearing exit, fallen enemies come back until then. */
+export const NINJA_HUNT_LEVEL: LevelDef = {
+  ...NINJA_LEVEL,
+  spawns: [
+    ...NINJA_LEVEL.spawns,
+    {"kind":"puffcap","x":0.27,"z":-7.88,"group":"forest-meadowS"},
+    {"kind":"puffcap","x":-1.45,"z":-6.88,"group":"forest-meadowS"},
+    {"kind":"puffcap","x":-1.45,"z":-8.87,"group":"forest-meadowS"},
+    {"kind":"thornling","x":9.53,"z":-14.16,"group":"forest-meadowE"},
+    {"kind":"thornling","x":9.14,"z":-16.11,"group":"forest-meadowE"},
+    {"kind":"thornling","x":11.03,"z":-15.47,"group":"forest-meadowE"},
+    {"kind":"puffcap","x":-14.58,"z":-24.1,"group":"forest-meadowW"},
+    {"kind":"puffcap","x":-12.6,"z":-23.83,"group":"forest-meadowW"},
+    {"kind":"puffcap","x":-13.82,"z":-22.26,"group":"forest-meadowW"},
+    {"kind":"puffcap","x":-2.27,"z":-46.12,"group":"forest-meadowN"},
+    {"kind":"puffcap","x":-4.22,"z":-46.54,"group":"forest-meadowN"},
+    {"kind":"puffcap","x":-2.88,"z":-48.01,"group":"forest-meadowN"},
+  ],
+  hunt: { gate: 'clearingExit', ...NINJA_HUNT },
 };
 
 export const NINJA_ENEMIES: EnemyTable = {

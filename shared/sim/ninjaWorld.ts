@@ -382,6 +382,12 @@ export class NinjaWorld extends World {
     }
   }
 
+  /** DES-038: a revived common monster starts with no attack round in flight */
+  protected override revive(e: Actor) {
+    this.mobT0.delete(e.id); this.mobStun.delete(e.id); this.basicTok.delete(e.id);
+    super.revive(e);
+  }
+
   protected override kill(e: Actor) {
     super.kill(e);
     if (this.victory && this.run.end < 0) this.run.end = this.tick;

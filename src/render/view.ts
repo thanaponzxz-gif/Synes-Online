@@ -268,7 +268,7 @@ export class View {
   private get canyon() { return this.L === NINJA_STAGE3_LEVEL; }
   /** DES-023 stage 2 frost lake (ruleset ninja-stage2-2) */
   private get frost() { return this.L === NINJA_STAGE2_FROST_LEVEL; }
-  private get worn() { return this.L === NINJA_LEVEL && !!this.envArt && this.flags.get('worn') !== '0'; }
+  private get worn() { return this.L.id === NINJA_LEVEL.id && !!this.envArt && this.flags.get('worn') !== '0'; }
   /** ground canvas height (px). The forest stage paints at twice the tier's size on Medium/High: at the 47 degree camera the old 9 px/m read as blur. */
   private get groundPx() { return (this.forestHere || this.windleafHere) && this.q.tier !== 'low' ? this.q.groundRes * 2 : this.q.groundRes; }
   private groundKey(seed: number) { return `${seed}|${this.groundPx}|${JSON.stringify(this.tone)}|${this.opening ? 1 : 0}|${this.L.paths === LEVEL.walkable ? 'trail' : this.L.id}|${this.worn ? 'w' : ''}|${this.forestHere ? 'forest' : ''}${this.windleafHere ? 'windleaf' : ''}`; }
@@ -999,6 +999,8 @@ export class View {
 
   private animateActor(v: ActorView, world: World, alpha: number, dt: number) {
     const a = v.a, T = this.time;
+    // DES-038 (ninja-roam-2): a fallen enemy stood up again at its own spot: fresh death clock and shadow, and no slide from where it fell
+    if (a.alive && v.deathT > 0) { v.deathT = 0; v.shadow.visible = true; v.px = a.x; v.pz = a.z; }
     const x = v.px + (a.x - v.px) * alpha, z = v.pz + (a.z - v.pz) * alpha;
     v.root.position.set(x, 0, z);
     const yaw = Math.atan2(a.fx, a.fz);

@@ -4,7 +4,7 @@
 import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, type EnemyTable } from '../data/tuning.ts';
 import { LEVEL, type LevelDef } from '../data/level.ts';
 import { ROAM_LEVEL } from '../data/roam.ts';
-import { NINJA_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
+import { NINJA_LEVEL, NINJA_HUNT_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
 import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL } from '../data/ninjaStage2.ts';
 import { NINJA_STAGE3_LEVEL } from '../data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../data/ninjaStage4.ts';
@@ -31,7 +31,10 @@ export const NINJA_STAGE2_FROST_RULESET = 'ninja-stage2-2' as const;
 /** `ninja-windleaf-1` (ADR-022, owner 2026-12-04 "ร่างผังใหม่"): "ป่าใบลมผลึก", the owner's stage 3, on its own layout (the frost lake took
  *  the DES-017 graybox layout). Same NinjaWorld sim and enemy numbers; a new version, so `ninja-stage2-1` replays exactly as before. In review. */
 export const NINJA_WINDLEAF_RULESET = 'ninja-windleaf-1' as const;
-export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET] as const;
+/** `ninja-roam-2` (DES-038, owner 2026-12-04 "เคลียมอนที่เกิดเรื่อยๆ เช่น 30ตัว เพื่อไปตีบอสได้"): stage 1 with forest groups, fallen enemies
+ *  coming back and 30 kills to open the way to the boss. A new version, so `ninja-roam-1` and its logs replay exactly as before. */
+export const NINJA_HUNT_RULESET = 'ninja-roam-2' as const;
+export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, NINJA_HUNT_RULESET] as const;
 export type NinjaRuleset = (typeof NINJA_RULESETS)[number];
 export const ALL_RULESETS = [...RULESETS, ...NINJA_RULESETS] as const;
 export type Ruleset = (typeof ALL_RULESETS)[number];
@@ -56,7 +59,7 @@ export function rulesetFromQuery(q: URLSearchParams): Ruleset {
   return q.get('roam') === '0' ? CLIENT_DEFAULT_RULESET : CLIENT_DEFAULT_ROAM;
 }
 /** The level a ruleset plays on. */
-export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : r === NINJA_STAGE2_RULESET ? NINJA_STAGE2_LEVEL : r === NINJA_STAGE2_FROST_RULESET ? NINJA_STAGE2_FROST_LEVEL : r === NINJA_WINDLEAF_RULESET ? NINJA_WINDLEAF_LEVEL : r === NINJA_STAGE3_RULESET ? NINJA_STAGE3_LEVEL : r === NINJA_STAGE4_RULESET ? NINJA_STAGE4_LEVEL : r === NINJA_STAGE5_RULESET ? NINJA_STAGE5_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
+export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : r === NINJA_STAGE2_RULESET ? NINJA_STAGE2_LEVEL : r === NINJA_STAGE2_FROST_RULESET ? NINJA_STAGE2_FROST_LEVEL : r === NINJA_WINDLEAF_RULESET ? NINJA_WINDLEAF_LEVEL : r === NINJA_STAGE3_RULESET ? NINJA_STAGE3_LEVEL : r === NINJA_STAGE4_RULESET ? NINJA_STAGE4_LEVEL : r === NINJA_STAGE5_RULESET ? NINJA_STAGE5_LEVEL : r === NINJA_HUNT_RULESET ? NINJA_HUNT_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
 /** The enemy numbers a ruleset plays with. */
 export const enemiesFor = (r: Ruleset): EnemyTable => (isNinja(r) ? NINJA_ENEMIES : ENEMIES);
 

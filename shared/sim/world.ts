@@ -31,6 +31,8 @@ export type SimEvent =
   /** DES-035: the knight's spin began pulling these common monsters toward (x,z) */
   | { t: 'pull'; actionId: number; ids: number[]; x: number; z: number }
   | { t: 'death'; id: number }
+  /** DES-038 (ninja-roam-2 only): a fallen enemy stood up again at its own spot */
+  | { t: 'revive'; id: number }
   | { t: 'hint'; id: string }
   | { t: 'gate'; id: string; open: boolean }
   | { t: 'boss-start' } | { t: 'boss-phase' } | { t: 'boss-roar' }
@@ -114,6 +116,10 @@ export class World {
   bossNext: string | null = null;
   protected p2Moves = 0;
   clearingTriggered = false;
+  /** field enemies the player has felled this run (every ruleset counts; only a level with `hunt`, DES-038, acts on it) */
+  kills = 0;
+  /** DES-038: fallen enemies waiting to stand up again (actor id -> the first tick it may), in the order they fell */
+  protected reviveAt = new Map<number, number>();
   checkpoint: { id: string; x: number; z: number };
   finished = false;
   victory = false;
@@ -409,6 +415,18 @@ export class World {
     this.tele = this.tele.filter((t) => t.owner !== e.id);
     this.events.push({ t: 'death', id: e.id });
     if (e.kind === 'prismback') { this.victory = true; this.finished = true; this.events.push({ t: 'victory' }); }
+    else if (e.kind !== 'player') {
+      this.kills++;
+      const H = this.level.hunt; // DES-038: until the way opens, a fallen enemy comes back
+      if (H && !this.gates[H.gate]) this.reviveAt.set(e.id, this.tick + H.respawnTicks);
+    }
+  }
+
+  /** DES-038: stand a fallen enemy up again at its own spot, fresh (full HP, idle, not yet aggroed) */
+  protected revive(e: Actor) {
+    e.alive = true; e.hp = e.maxHp; e.x = e.sx; e.z = e.sz; e.fx = 0; e.fz = 1;
+    e.state = 'idle'; e.st = 0; e.active = false; e.flinch = 0; e.deadT = 0; e.atk = ''; e.hitDone = false; e.travel = 0;
+    this.events.push({ t: 'revive', id: e.id });
   }
 
   protected interrupt(e: Actor) {
@@ -766,8 +784,19 @@ export class World {
       for (const e of this.actors) if (e.group === 'clearing' && e.alive) { e.active = true; e.state = 'approach'; e.st = 0; }
       this.hint('skill');
     }
-    if (!this.gates.clearingExit && !this.actors.some((e) => e.group === 'clearing' && e.alive)) {
+    const H = L.hunt;
+    if (!H && !this.gates.clearingExit && !this.actors.some((e) => e.group === 'clearing' && e.alive)) {
       this.gates.clearingExit = true; this.events.push({ t: 'gate', id: 'clearingExit', open: true });
+    }
+    if (H) { // DES-038: the kill count opens the way; until then fallen enemies come back, out of the player's sight range
+      if (!this.gates[H.gate] && this.kills >= H.need) { this.gates[H.gate] = true; this.reviveAt.clear(); this.events.push({ t: 'gate', id: H.gate, open: true }); }
+      for (const [id, due] of this.reviveAt) {
+        if (this.tick < due) continue;
+        const e = this.actors.find((a) => a.id === id);
+        if (!e || e.alive) { this.reviveAt.delete(id); continue; }
+        if (dist(p.x, p.z, e.sx, e.sz) < H.respawnMinDist) continue; // waits until the player has moved on
+        this.reviveAt.delete(id); this.revive(e);
+      }
     }
     if (dist(p.x, p.z, L.spring.x, L.spring.z) < L.spring.r) {
       if (this.checkpoint.id !== 'spring') { this.checkpoint = { id: 'spring', x: L.spring.x, z: L.spring.z + 1.2 }; this.events.push({ t: 'checkpoint', id: 'spring' }); this.hint('spring'); }
@@ -785,11 +814,13 @@ export class World {
 
   /** DES-036 par.C: where the stage stands, read from the state only (no clock, no camera): camp -> clearing (n of `of` guards down)
    *  -> gate (the clearing exit is open) -> arena (the spring was reached) -> boss -> victory */
-  objective(): { id: 'camp' | 'clearing' | 'gate' | 'arena' | 'boss' | 'victory'; n: number; of: number } {
+  objective(): { id: 'camp' | 'clearing' | 'hunt' | 'gate' | 'arena' | 'boss' | 'victory'; n: number; of: number } {
     if (this.victory) return { id: 'victory', n: 0, of: 0 };
     if (this.bossStarted) return { id: 'boss', n: 0, of: 0 };
     if (this.checkpoint.id === 'spring') return { id: 'arena', n: 0, of: 0 };
     if (this.gates.clearingExit) return { id: 'gate', n: 0, of: 0 };
+    const H = this.level.hunt; // DES-038: kills so far of the number that opens the way
+    if (H && !this.gates[H.gate]) return { id: 'hunt', n: Math.min(this.kills, H.need), of: H.need };
     if (this.clearingTriggered) {
       let n = 0, of = 0;
       for (const e of this.actors) if (e.group === 'clearing') { of++; if (!e.alive) n++; }

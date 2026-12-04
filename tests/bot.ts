@@ -52,6 +52,8 @@ function prisonEscape(t: Tele, x: number, z: number): [number, number] {
 
 export class Bot {
   wp = -1; t = 0; skill: number; useSkills: boolean; route?: [number, number][];
+  /** DES-038 hunt: the enemy it walks to, where it stood 2 s ago, and enemies it could not reach (id -> skip until tick) */
+  preyId = 0; huntX = 0; huntZ = 0; skip = new Map<number, number>();
   /** skill<1 = slower reactions. useSkills (default off) also fires slots 2-3 when a target is inside their hit area (demo clips). */
   /** route overrides the level's default route (e.g. the east fork of stage 5) */
   constructor(skill = 1, opts: { useSkills?: boolean; route?: [number, number][] } = {}) { this.skill = skill; this.useSkills = !!opts.useSkills; this.route = opts.route; }
@@ -110,6 +112,16 @@ export class Bot {
         const [wx, wz] = WAYPOINTS[Math.min(this.wp, WAYPOINTS.length - 1)];
         if (len(wx - p.x, wz - p.z) < 1.5 && this.wp < WAYPOINTS.length - 1) this.wp++;
         [mx, mz] = norm(wx - p.x, wz - p.z);
+        // DES-038 hunt (ninja-roam-2): while the way to the boss is still shut, go and find the nearest standing enemy
+        const hunt = w.level.hunt;
+        if (hunt && !w.gates[hunt.gate]) {
+          // it walks straight, so a tree or rock can stop it: no headway for 2 s = skip that enemy for 10 s (a player walks round)
+          if (this.t % 60 === 0) { if (this.preyId && len(p.x - this.huntX, p.z - this.huntZ) < 0.5) this.skip.set(this.preyId, this.t + 300); this.huntX = p.x; this.huntZ = p.z; }
+          let prey = null as null | (typeof w.actors)[number], pd = 1e9;
+          for (const e of w.actors) if (e.alive && e.kind !== 'player' && e.kind !== 'prismback' && (this.skip.get(e.id) ?? 0) <= this.t) { const d = len(e.x - p.x, e.z - p.z); if (d < pd) { pd = d; prey = e; } }
+          this.preyId = prey?.id ?? 0;
+          if (prey) [mx, mz] = norm(prey.x - p.x, prey.z - p.z);
+        }
       }
     }
     if (p.hp < 45 && ps.potions > 0 && !threat) b |= BTN.POTION;

@@ -28,6 +28,9 @@ export interface LevelDef {
   boss: { kind: EnemyKind; x: number; z: number; trigger: { x: number; z: number; r: number } };
   pillars: { x: number; z: number; r: number }[];
   autoZones: { id: string; nameTh: string; shapes: string[] }[];
+  /** DES-038 (`ninja-roam-2` only): `gate` opens after `need` enemy kills instead of when the clearing guards fall; until then fallen
+   *  enemies come back (shared/data/tuning.ts NINJA_HUNT). Absent on every other level, which keep their old rule exactly. */
+  hunt?: { gate: string; need: number; respawnTicks: number; respawnMinDist: number };
 }
 
 const PATH_SHAPES: Shape[] = [

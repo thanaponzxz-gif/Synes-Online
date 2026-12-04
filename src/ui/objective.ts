@@ -11,6 +11,7 @@ export function objectiveText(o: ReturnType<World['objective']>): string {
   switch (o.id) {
     case 'camp': return 'ตามทางไปลานโล่ง';
     case 'clearing': return `กำจัดผู้เฝ้าลาน ${o.n}/${o.of}`;
+    case 'hunt': return `ล้มมอน ${o.n}/${o.of} เพื่อเปิดทางไปบอส`; // DES-038 (ninja-roam-2)
     case 'gate': return 'ผ่านประตู · เติมยาที่น้ำพุ';
     case 'arena': return 'เข้าลานปริซึมแบ็ก';
     case 'boss': return 'หลบพุ่งให้ชนเสา แล้วสวน';
