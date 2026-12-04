@@ -1,0 +1,1 @@
+import{an as r,aA as A,aB as T,aC as N,aD as _,ah as i,aE as F}from"./index-DZn7EH2X.js";function R(n,E=r,a=A,o=null){return a===T?new N(n,E,a,o):F(a)?new _(n,E,a,o):new i(n,E,a)}export{R as createWorld};
