@@ -160,6 +160,11 @@
   <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button></div>
 </div></div>
 
+<script>
+  // start-flow 1d (2026-12-05): the game's code never arrived (connection lost right after this page): after 30 s the start button
+  // offers a reload instead of "กำลังโหลด…" forever. main.ts clears this as soon as it runs.
+  window.__synesWatch = setTimeout(function () { if (window.__synesBooted) return; var b = document.getElementById('btn-start'); if (!b) return; b.disabled = false; b.textContent = 'โหลดไม่สำเร็จ · แตะเพื่อลองใหม่'; b.onclick = function () { location.reload(); }; }, 30000);
+</script>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

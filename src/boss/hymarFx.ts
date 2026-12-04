@@ -47,7 +47,7 @@ export function withHymarFx(view: View, inner: SeyrinHero | null): SeyrinHero {
     shards.count = n; shards.visible = n > 0;
     if (n) { shards.instanceMatrix.needsUpdate = true; if (shards.instanceColor) shards.instanceColor.needsUpdate = true; }
   };
-  addEventListener('pagehide', () => { lines.dispose(); shards.removeFromParent(); geo.dispose(); mat.dispose(); });
+  addEventListener('pagehide', (e) => { if (e.persisted) return; lines.dispose(); shards.removeFromParent(); geo.dispose(); mat.dispose(); });
   const api: SeyrinHero = {
     blade: () => inner?.blade?.() ?? null,
     look: () => inner?.look?.() ?? null,

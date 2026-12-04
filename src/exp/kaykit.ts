@@ -158,7 +158,7 @@ function gearModel(name: string): Promise<Object3D | null> {
   if (!gearP.has(name)) gearP.set(name, loader.loadAsync(`${BASE}gear/${name}.glb`).then((g) => {
     g.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
     return g.scene;
-  }).catch(() => null));
+  }).catch(() => { gearP.delete(name); return null; })); // start-flow 1b: a failed load is asked again next time, not remembered as missing
   return gearP.get(name)!;
 }
 /** the weapons in the hands (before the copies are made, so every copy carries them); each gets two empty markers at its grip and
@@ -188,6 +188,7 @@ export function kayKitClips(ranged = false): Promise<Map<string, AnimationClip>>
       catch { /* not on this machine */ }
     }));
     prepClips(out);
+    if (!out.size) clipsP = null; // start-flow 1b: nothing arrived (offline?): asked again next time
     return out;
   })();
   if (!ranged) return clipsP;
@@ -212,7 +213,7 @@ export function kayKitModel(dir: 'adv' | 'skel', name: string): Promise<KKModel 
       mergeSkinned(g.scene);
       await attachGear(g.scene, name); // after the height is measured: a staff must not shrink its holder
       return { name, scene: g.scene, height };
-    } catch { return null; }
+    } catch { charP.delete(key); return null; } // start-flow 1b: a failed load is asked again next time
   })());
   return charP.get(key)!;
 }

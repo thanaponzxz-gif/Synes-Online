@@ -200,7 +200,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
     }
     sprites?.end();
   };
-  addEventListener('pagehide', () => { sprites?.dispose(); for (const m of [rocks, bits]) { m.removeFromParent(); m.geometry.dispose(); (m.material as MeshLambertMaterial).dispose(); m.dispose(); } tex?.dispose(); });
+  addEventListener('pagehide', (e) => { if (e.persisted) return; sprites?.dispose(); for (const m of [rocks, bits]) { m.removeFromParent(); m.geometry.dispose(); (m.material as MeshLambertMaterial).dispose(); m.dispose(); } tex?.dispose(); });
   (window as unknown as Record<string, unknown>).__rockBurst = {
     last: () => ({ ...core.last, tier: core.tier }),
     total: () => core.total,

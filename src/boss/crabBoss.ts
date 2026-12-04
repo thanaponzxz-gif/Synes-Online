@@ -43,7 +43,10 @@ export async function withCrabBoss(view: View, inner: SeyrinHero | null): Promis
   const hud = reviewHud(), say = (text: string, fallback = false) => hud.boss(text, fallback); // §11.4: a line of the pause menu, not a label over the boss HP
   let asset: BossAsset;
   try {
-    const [glb, manifest] = await Promise.all([fetch(FILES + 'boss.glb', { cache: 'no-store' }), fetch(FILES + 'boss.manifest.json', { cache: 'no-store' })]);
+    // start-flow 1c: the public build's file is fixed per deploy, so the browser cache may keep it (no-store re-downloaded 1.45 MB on every open); the dev
+    // server's inbox file changes while working, so it stays no-store there
+    const cache: RequestCache = __SEYRIN_PUBLIC__ ? 'default' : 'no-store';
+    const [glb, manifest] = await Promise.all([fetch(FILES + 'boss.glb', { cache }), fetch(FILES + 'boss.manifest.json', { cache })]);
     if (!glb.ok || !manifest.ok) { say('บอส: ปริซึมแบ็กเดิม (สำรอง) · ไม่พบไฟล์ปู C1 ใน inbox', true); return inner; }
     asset = await loadBoss(await glb.arrayBuffer(), await manifest.text(), 'combat');
   } catch (err) {
@@ -82,7 +85,7 @@ export async function withCrabBoss(view: View, inner: SeyrinHero | null): Promis
   };
   const cpu: number[] = []; // ms per frame spent in the boss controller + mixer (DES-010 §5.3 item 7)
   const free = () => { boss?.dispose(); boss = null; holder?.removeFromParent(); holder = null; bones = []; if (bossId >= 0) { view.starsAt.delete(bossId); view.actorBox.delete(bossId); view.actorTopM.delete(bossId); } };
-  addEventListener('pagehide', () => { free(); asset.dispose(); lines.dispose(); shards.removeFromParent(); shardGeo.dispose(); shardMat.dispose(); });
+  addEventListener('pagehide', (e) => { if (e.persisted) return; free(); asset.dispose(); lines.dispose(); shards.removeFromParent(); shardGeo.dispose(); shardMat.dispose(); });
 
   const before = view.scene.onBeforeRender;
   view.scene.onBeforeRender = (...args) => {

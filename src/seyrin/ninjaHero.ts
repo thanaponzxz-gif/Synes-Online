@@ -54,7 +54,7 @@ export async function loadSeyrinHero(view: View, say: (text: string, fallback?: 
   let hero: HeroInstance | null = null, holder: Group | null = null, have = new Set<string>(), fall = 0;
   let blade: readonly [Object3D, Object3D] | null = null;
   const used = new Set<string>();
-  addEventListener('pagehide', () => { hero?.dispose(); hero = null; asset.dispose(); });
+  addEventListener('pagehide', (e) => { if (e.persisted) return; hero?.dispose(); hero = null; asset.dispose(); });
 
   const api: SeyrinHero = {
     blade: () => (holder?.parent ? blade : null),

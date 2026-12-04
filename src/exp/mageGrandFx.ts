@@ -655,7 +655,7 @@ export function withMageGrandFx(view: View, inner: SeyrinHero, tex: MageGrandTex
     for (const b of all) { b.end(); if (b.n > 0) calls++; quads += b.n; }
     lastStats = { calls, tris: quads * 2, pieces: pieces.length };
   };
-  addEventListener('pagehide', () => { for (const b of all) b.dispose(); tex.dispose(); });
+  addEventListener('pagehide', (e) => { if (e.persisted) return; for (const b of all) b.dispose(); tex.dispose(); });
   (window as unknown as Record<string, unknown>).__mageFx = {
     snapshot: () => ({ ...lastStats, mage: isMage(), t, batches: Object.fromEntries(Object.entries(batches).map(([k, b]) => [k, b.n])), tier: view.q.tier, reduced: !!reducedQ?.matches }),
   };
