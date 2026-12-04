@@ -1,4 +1,4 @@
-// Real combat sounds (owner 2026-12-05: "การฟันทำไมเป็นเสียงโน้ต"; ADR-026 in docs/DECISIONS.md). Recorded sounds from a licensed pack
+// Real combat sounds (owner 2026-12-05: "การฟันทำไมเป็นเสียงโน้ต"; ADR-027 in docs/DECISIONS.md). Recorded sounds from a licensed pack
 // (Ovani Sound, Sound FX Starter Pack Vol. 1) replace the synthesized combat notes: the swing, a blow landing, the player being hit, the
 // dodge, skills 1-3, the mage's bolt, and the ult (fire rushing down + three impacts, the last the heaviest).
 // The files are not in this public repo: a build carries them only when it was made with SYNES_SFX_DIR (tools/dev/realSfx.ts); no
