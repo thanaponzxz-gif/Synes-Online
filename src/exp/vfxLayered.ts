@@ -20,7 +20,7 @@ import type { View } from '../render/view.ts';
 import { FxBuf, Facing, star } from '../render/vfxskill.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { NINJA } from '../../shared/data/tuning.ts';
-import { LOOKS, lookOf, grandLook, ground, type FxLook, type Hue } from './kaykitFx.ts';
+import { LOOKS, lookOf, grandLook, fireUltLook, ground, type FxLook, type Hue } from './kaykitFx.ts';
 
 type V3 = [number, number, number];
 type C4 = [number, number, number, number];
@@ -459,7 +459,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     if (world && on && !grandLook(inner.look?.())) {
       F.from(view.camera); low = view.q.tier === 'low'; still = reduced.matches; look = lookOf(inner.look?.());
       if (knot) drawKnot();
-      if (loom) drawLoom();
+      if (loom && !fireUltLook(inner.look?.())) drawLoom(); // DES-040 §1: the red fire ult draws it
       if (segs.length) drawShadow();
       if (cast || storm) drawStorm();
       if (needles.size || launches.length || impacts.length) drawNeedles();

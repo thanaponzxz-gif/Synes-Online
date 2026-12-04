@@ -106,6 +106,8 @@ export class NinjaFxCore {
   look: FxLook = LOOKS.seyrin;
   /** another module draws this body's skill pictures (kaykitFx.ts GRAND_LOOKS): the trail, knot, spin and ult are left out here */
   quiet = false;
+  /** DES-040 §1: the red fire ult (src/render/fireUltFx.ts) draws this body's ult: the ribbons are left out here */
+  noUlt = false;
   private hue(h: Hue): V3 {
     const P = this.pal;
     return h === 'lumen' ? P.lumen : h === 'hi' ? P.white : h === 'violet' ? P.violet : h === 'gold' ? P.gold : h === 'teal' ? P.teal ?? P.lumen : h === 'blossom' ? P.blossom ?? P.violet : P.orchid ?? P.violet;
@@ -445,7 +447,8 @@ export class NinjaFxCore {
 
     // ---- the ult: one ribbon + edge per pulse the sim made, all fading together after the last
     const L = FX.loom, lm = this.loom;
-    if (lm) {
+    if (lm && this.noUlt) this.loom = null;
+    else if (lm) {
       const a = t < lm.end ? 1 : fade(t - lm.end, L.fadeTicks);
       if (a <= 0) this.loom = null;
       else {
