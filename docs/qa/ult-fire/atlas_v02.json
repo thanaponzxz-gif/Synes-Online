@@ -1,0 +1,151 @@
+{
+ "atlas": "public/assets/fx/kenney/fx_fire_ult_atlas_v02.png",
+ "sha256": "6dd6c11b493dbccfb0d41abaad5351db0f2e9c0d831da1d029650b62c929ec3b",
+ "bytes": 156030,
+ "w": 1024,
+ "h": 640,
+ "use": "fire ult VFX (src/render/fireUltFx.ts): 8 Kenney cells (256 px, rows 0-1) + 8 projectile frames (128 px, row 2)",
+ "kenney": {
+  "name": "Kenney Particle Pack 1.1",
+  "zipSha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",
+  "license": "CC0 1.0 (License.txt in the zip)",
+  "frames": [
+   {
+    "index": 0,
+    "frame": "flame_05",
+    "cell": [
+     0,
+     0
+    ],
+    "alphaCurve": [
+     0.03,
+     0.7
+    ],
+    "source": "PNG (Black background)/flame_05.png",
+    "sha256": "3c3dcda87c882027e268cc7dbae9aa121eb6af6ef24a51b140a794a7212d183a",
+    "bytes": 11404
+   },
+   {
+    "index": 1,
+    "frame": "flame_06",
+    "cell": [
+     1,
+     0
+    ],
+    "alphaCurve": [
+     0.03,
+     0.7
+    ],
+    "source": "PNG (Black background)/flame_06.png",
+    "sha256": "174a44ab516a969b1b4bf4dfa75d9bb370de5b567bf8fb64966bf89862d6a45f",
+    "bytes": 13722
+   },
+   {
+    "index": 2,
+    "frame": "muzzle_01",
+    "cell": [
+     2,
+     0
+    ],
+    "alphaCurve": [
+     0.04,
+     0.75
+    ],
+    "source": "PNG (Black background)/muzzle_01.png",
+    "sha256": "93bc6bad029daf7a67f4933f3ece8c306a0ab62cafc454cad25bcf512bd0a7a4",
+    "bytes": 80802
+   },
+   {
+    "index": 3,
+    "frame": "muzzle_03",
+    "cell": [
+     3,
+     0
+    ],
+    "alphaCurve": [
+     0.04,
+     0.75
+    ],
+    "source": "PNG (Black background)/muzzle_03.png",
+    "sha256": "8ba49dd9cf63449496fcaecf8d552f15e7704c243714bf80309c9a6512fcd9f6",
+    "bytes": 58467
+   },
+   {
+    "index": 4,
+    "frame": "fire_01",
+    "cell": [
+     0,
+     1
+    ],
+    "alphaCurve": [
+     0.04,
+     0.8
+    ],
+    "source": "PNG (Black background)/fire_01.png",
+    "sha256": "35fc73c16895d11e6782aba8d4a9b374cd09fad914429cef12d1f6612a38851b",
+    "bytes": 96339
+   },
+   {
+    "index": 5,
+    "frame": "smoke_05",
+    "cell": [
+     1,
+     1
+    ],
+    "alphaCurve": [
+     0.04,
+     0.9
+    ],
+    "source": "PNG (Black background)/smoke_05.png",
+    "sha256": "d45c9fb99de978e0558492e0a3517ca5f3d8fb4530724c22b1ede6c2f85b16b2",
+    "bytes": 67943
+   },
+   {
+    "index": 6,
+    "frame": "trace_04",
+    "cell": [
+     2,
+     1
+    ],
+    "alphaCurve": [
+     0.05,
+     0.7
+    ],
+    "source": "PNG (Black background)/trace_04.png",
+    "sha256": "a7c0e60352eebe0cdbb7a02e98b14c4558097bda5c86a7a2ae58eede56798143",
+    "bytes": 24865
+   },
+   {
+    "index": 7,
+    "frame": "flare_01",
+    "cell": [
+     3,
+     1
+    ],
+    "alphaCurve": [
+     0.02,
+     0.6
+    ],
+    "source": "PNG (Black background)/flare_01.png",
+    "sha256": "439a58c4e3486031996af880a841067961218cb7f7cc513ded25dc480f50f840",
+    "bytes": 17953
+   }
+  ]
+ },
+ "projectile": {
+  "pack": "Elemental Magic VFX LITE (FREE), walrussoundqueen (itch.io)",
+  "zipSha256": "670e3bb7a2b0d1ff (Elemental_Magic_VFX_LITE.zip, as in docs/ASSETS.md)",
+  "license": "README in the pack: free in commercial and non-commercial games, edits allowed, no resale / redistribution as standalone assets; owner approved this pack in this repo 2026-12-03",
+  "source": "Fire/fire_projectile/fire_projectile_sheet_192px_8f.png",
+  "sha256": "77a5b4e962349d39857c3e24f88104e485eeaafe97a9d4c973d580184c49da9e",
+  "bytes": 102961,
+  "frames": 8,
+  "cellPx": 128,
+  "y": 512,
+  "edit": "recoloured to a white luminance mask (alpha = smoothstep(lo, hi, luminance x alpha)), 192 -> 128 px",
+  "alphaCurve": [
+   0.06,
+   0.8
+  ]
+ }
+}
