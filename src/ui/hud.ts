@@ -249,6 +249,7 @@ export class Hud {
       el.querySelector('.slots')!.innerHTML = `<div class="vtagrow"><span class="vtag">ดาเมจตามทักษะ</span><span class="vsum">รวม ${Math.round(total)} · DPS ${dps.toFixed(1)}</span></div>`
         + `<div class="vrows${rows.length > 3 ? ' two' : ''}">${rows.map(([ico, n, v]) => `<div class="vrow" title="${total > 0 ? Math.round((v / total) * 100) : 0}%">${ico}<span>${esc(n)}</span><b>${Math.round(v)}</b></div>`).join('') || '<div class="vrow"><span>ยังไม่มีดาเมจ</span></div>'}</div>`;
     } else el.querySelector('.slots')!.innerHTML = '';
+    el.querySelector('.rankinfo')!.classList.toggle('quit', !!more.quit);
     el.querySelector('.rankinfo')!.innerHTML = more.quit ? '<div>ออกก่อนชนะบอส: ได้ของเฉพาะมอนที่กำจัดแล้ว ไม่มีของบอสและอันดับ</div>' : rankInfo(rank, s);
     el.querySelector('.reward')!.innerHTML = more.offline ? `<b>ผลฝึก · ไม่บันทึกอันดับหรือรางวัล</b><br><small>อันดับ ${rank} คำนวณตามสูตรเดิม แสดงให้ดูเท่านั้น</small>` : '<span class="pending">กำลังบันทึกผล…</span>';
     this.floaters.resultScreen(w); // DES-008 §14.7: no number of the run is painted over (or beside) its result screen

@@ -47,6 +47,11 @@ for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]
     r.font = await fontState(page);
     r.title = await page.evaluate(() => { const t = document.querySelector('.ptitle'); if (!t) return null; const b = t.getBoundingClientRect(), cs = getComputedStyle(t); return { text: t.textContent, display: cs.display, font: cs.fontFamily.split(',')[0], box: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)] }; });
     await page.screenshot({ path: path.join(out, `${tag}-${orient}-hud.png`) });
+    r.titleCovered = await page.evaluate(() => document.querySelector('.ptitle')?.classList.contains('covered') ?? null);
+    if (r.titleCovered) { // the plaque fades while enemies stand under it (as at this start): one reference shot with it held clear
+      await page.evaluate(() => { const t = document.querySelector('.ptitle'); t.style.transition = 'none'; t.style.setProperty('opacity', '1', 'important'); }); await page.waitForTimeout(100);
+      await page.screenshot({ path: path.join(out, `${tag}-${orient}-hud-titleclear.png`) });
+    }
     // flip the setting through the pause menu, as a player would
     const sel = await page.$('#sel-dmgnum');
     if (sel) {
