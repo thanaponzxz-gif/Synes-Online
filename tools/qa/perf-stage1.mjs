@@ -16,12 +16,21 @@ const srv = http.createServer((req, res) => { let p = decodeURIComponent(new URL
 if (!remote) await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 const base = remote ? build.replace(/\/?$/, '/') : `http://127.0.0.1:${srv.address().port}/`;
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
+// --autoplay-policy: the game's sound really runs (a headless page otherwise keeps the AudioContext suspended, hiding its cost)
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const report = { build: remote ? build : path.basename(build), class: cls, note: 'Edge + SwiftShader: GPU time / FPS not a phone; calls, triangles, passes, JS/DOM per frame and growth transfer', tiers: {} };
 
 for (const tier of tiersArg.split(',')) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
-  await ctx.addInitScript((c) => { try { localStorage.setItem('synes.player', c); } catch {} window.__frames = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { window.__frames++; f(t); }); }, cls);
+  await ctx.addInitScript((c) => {
+    try { localStorage.setItem('synes.player', c); } catch {} window.__frames = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { window.__frames++; f(t); });
+    // 2026-12-04 (owner: "เล่นไปสักพัก มีกระตุก และเครื่องร้อน"): count every Web Audio node made, and sources still playing
+    window.__audioMade = 0; window.__audioLive = 0; const B = (window.BaseAudioContext || window.AudioContext)?.prototype;
+    if (B) for (const k of Object.getOwnPropertyNames(B).filter((n) => n.startsWith('create'))) {
+      const f = B[k]; if (typeof f !== 'function') continue;
+      B[k] = function (...a) { const n = f.apply(this, a); window.__audioMade++; if (n && 'onended' in n && typeof n.start === 'function') { window.__audioLive++; n.addEventListener('ended', () => window.__audioLive--); } return n; };
+    }
+  }, cls);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable');
   await page.goto(`${base}?offline&q=${tier}&bot=1&seed=3&skin=A${process.env.PERF_Q ?? ''}`);
@@ -35,7 +44,9 @@ for (const tier of tiersArg.split(',')) {
       const v = window.__synes.view, info = v.renderer.info, w = window.__synes.world;
       return { frames: window.__frames, tick: w.tick, victory: w.victory, objective: w.objective?.().id ?? '-', enemies: w.actors.filter((a) => a.kind !== 'player').length, calls: info.render.calls, tris: info.render.triangles,
         geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs?.length ?? 0,
-        heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, dom: document.getElementsByTagName('*').length, px: v.pixelRatio };
+        heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, dom: document.getElementsByTagName('*').length, px: v.pixelRatio,
+        sceneObjs: (() => { let n = 0; v.scene?.traverse?.(() => n++); return n; })(),
+        audioMade: window.__audioMade, audioLive: window.__audioLive, lane: window.__soundLane?.report?.().stats ?? null };
     });
     const df = Math.max(1, s.frames - prevFrames), per = (k) => +(((m[k] - prev[k]) * 1000) / df).toFixed(2);
     samples.push({ sec: Math.round((Date.now() - t0) / 1000), ...s, framesInWindow: df, msPerFrame: { script: per('ScriptDuration'), style: per('RecalcStyleDuration'), layout: per('LayoutDuration'), task: per('TaskDuration') } });
@@ -44,7 +55,8 @@ for (const tier of tiersArg.split(',')) {
     if (s.victory || (Date.now() - t0) / 1000 > +maxSecArg) break;
   }
   const first = samples[0], last = samples.at(-1);
-  report.tiers[tier] = { errors, samples, growth: { geometries: last.geometries - first.geometries, textures: last.textures - first.textures, programs: last.programs - first.programs, heapMB: +(last.heapMB - first.heapMB).toFixed(1), dom: last.dom - first.dom },
+  report.tiers[tier] = { errors, samples, growth: { geometries: last.geometries - first.geometries, textures: last.textures - first.textures, programs: last.programs - first.programs, heapMB: +(last.heapMB - first.heapMB).toFixed(1), dom: last.dom - first.dom,
+    sceneObjs: last.sceneObjs - first.sceneObjs, audioMade: last.audioMade - first.audioMade, audioLive: last.audioLive - first.audioLive },
     maxCalls: Math.max(...samples.map((x) => x.calls)), maxTris: Math.max(...samples.map((x) => x.tris)) };
   await ctx.close();
 }
