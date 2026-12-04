@@ -583,6 +583,14 @@ body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
 .rar[data-shape="pentagon"] { clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); box-shadow: none; }
 .rar[data-shape="hexagon"] { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: none; }
 .v-slot .rar { position: absolute; left: 30%; top: 16%; width: 40%; height: 40%; }
+/* DES-039 step B: junk = a slate price tag in a dashed slot (not a rarity shape / colour; never the warning orange / red) */
+.junk { display: inline-block; flex: none; width: 1.1em; height: 0.8em; vertical-align: -0.05em; background: #8FA3B8; clip-path: polygon(0 0, 66% 0, 100% 50%, 66% 100%, 0 100%); }
+.v-slot .junk { position: absolute; left: 26%; top: 20%; width: 48%; height: 32%; }
+#vault .v-slot.junk-slot { border-style: dashed; background: #2E4256; }
+#vault .v-slot.junk-slot.on { background: var(--vy); }
+#vault .junk-name { color: #C9D4DE; }
+#vault .v-a1.armed { background: #BAA5EA; }
+#vault .v-a1.wide { width: calc(416 * var(--vu)); } /* sell-all: the second button is hidden, so it takes both places (388..804) */
 .rar-name { color: var(--rc); font-weight: 900; margin-left: 4px; text-shadow: 0 0 2px #101C28, 0 0 2px #101C28; }
 
 /* ---------- HUD look A "Prismatic" (owner reference 2026-12-03, body.hud3.skinP; look B = the Bold Toon rules above). Gold-rimmed

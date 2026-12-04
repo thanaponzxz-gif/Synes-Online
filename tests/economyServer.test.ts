@@ -2,6 +2,7 @@
 // Step A (bug of DES-037 on the DES-038 hunt stage): one drop right per monster FALL (a monster that stands up again and falls again
 // gives again), the 45-fall cap and the monster-weapon cap per run, an operation id that comes back with another move is refused, and
 // the journal keeps what each priced move did so a replay rebuilds the same vault whatever the tables say later.
+// Step B: junk by the kind of each fall, and selling junk (only junk) as a server move.
 import { describe, it, expect, afterEach } from 'vitest';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -14,10 +15,11 @@ import { FileJournal, LootService, MemoryJournal, type Rec } from '../server/loo
 import { createWorld } from '../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import { InputLog } from '../shared/sim/input.ts';
-import { NINJA_HUNT_RULESET, NINJA_RULESET, tuningHash, type Ruleset } from '../shared/sim/ruleset.ts';
+import { NINJA_HUNT_RULESET, NINJA_RULESET, levelFor, tuningHash, type Ruleset } from '../shared/sim/ruleset.ts';
 import { parseLoadout } from '../shared/sim/loadout.ts';
-import { LOOT_CAPS, MOB_WEAPON_TABLE, pickWeighted, type LootItem } from '../shared/rules/loot.ts';
-import { matCount, vaultOk, type Vault } from '../shared/rules/vault.ts';
+import { JUNK_TABLE, KIND_JUNK, LOOT_CAPS, MOB_WEAPON_TABLE, pickWeighted, type LootItem } from '../shared/rules/loot.ts';
+import { allJunkLines, junkCount, matCount, vaultOk, type Vault } from '../shared/rules/vault.ts';
+import { PRICES, PRICE_VER } from '../shared/rules/economy.ts';
 import { TICK } from '../shared/data/tuning.ts';
 import { Bot } from './bot.ts';
 
@@ -215,5 +217,84 @@ describe('DES-039 step A: the journal keeps what a priced move did', () => {
     const again = new LootService(Object.assign(new FixedJournal(), { recs: j.recs.slice() }));
     expect(again.view(pid).vault).toEqual(live);
     again.close();
+  });
+});
+
+describe('DES-039 step B: junk from the hunt and selling through the server', () => {
+  const pid = pidOf(TOKEN);
+  const stockRecs = (): Rec[] => [
+    { t: 'open', pid, runId: 'seed-run', seed: 1, variant: variant() as never, ruleset: NINJA_RULESET, tuning: tuningHash(NINJA_RULESET), classId: 'knight', loadout: { weapon: null }, starter: true, at: 0 },
+    { t: 'close', pid, runId: 'seed-run', at: 0, verified: true, reward: { rank: 'B', gold: 10, exp: 0 }, items: [{ k: 'mat', id: 'dewlight_shard', n: 5 }, { k: 'junk', id: 'faint_spore', n: 20 }, { k: 'junk', id: 'dull_thorn', n: 4 }, { k: 'junk', id: 'chipped_bell', n: 2 }] },
+  ];
+  const sell = (r: Rig, id: string | number, lines: unknown, priceVer: unknown = PRICE_VER, extra: Record<string, unknown> = {}) => call(r, '/api/vault/op', { opId: opId(id), op: { kind: 'sell', lines, priceVer, ...extra } });
+
+  it('a hunt run gives junk by the kind of each fall, rolled per fall with its own key; the dewlight shard is still one per fall', async () => {
+    const r = await rig();
+    const s = await start(r);
+    const { log, falls } = play(s.body);
+    const f = await finish(r, s.body.runId, log);
+    const items = f.body.items as LootItem[], kills = (f.body.kills as string[]).filter((k) => k !== 'boss').slice(0, LOOT_CAPS.killsPerRun);
+    expect(items[0]).toEqual({ k: 'mat', id: 'dewlight_shard', n: Math.min(falls.length, LOOT_CAPS.killsPerRun) });
+    const spawns = levelFor(NINJA_HUNT_RULESET).spawns, want = new Map<string, number>();
+    for (const k of kills) {
+      const j = pickWeighted(JUNK_TABLE, hmac(`loot|${pid}|${s.body.runId}|${k}|junk`) % 10000);
+      const id = j === 'kind' ? KIND_JUNK[spawns[Number(/^s(\d+)/.exec(k)![1])].kind] : j;
+      if (id) want.set(id, (want.get(id) ?? 0) + 1);
+    }
+    const got = new Map(items.filter((i) => i.k === 'junk').map((i) => [(i as { id: string }).id, (i as { n: number }).n]));
+    expect(got).toEqual(want);
+    expect([...got.values()].reduce((a, b) => a + b, 0)).toBeGreaterThan(5); // ~half of the falls give junk
+  }, 120_000);
+
+  it('sell: the server works the gold out from its own price list; the junk leaves the bag; the record keeps lines, gold and version', async () => {
+    const j = new FixedJournal(); j.recs = stockRecs();
+    const r = await rig(j);
+    const lines = [{ id: 'faint_spore', n: 20 }, { id: 'dull_thorn', n: 4 }, { id: 'chipped_bell', n: 2 }];
+    const want = 20 * PRICES.sell.faint_spore + 4 * PRICES.sell.dull_thorn + 2 * PRICES.sell.chipped_bell;
+    const res = await sell(r, 1, lines, PRICE_VER, { gold: 99999, price: 1000 }); // a price / gold from the client is ignored
+    expect(res.status).toBe(200);
+    expect(res.body.result).toEqual({ ok: true, kind: 'sell', lines, gold: want });
+    expect(res.body.vault.gold).toBe(10 + want);
+    expect(allJunkLines(res.body.vault)).toEqual([]);
+    expect(matCount(res.body.vault, 'dewlight_shard')).toBe(5);
+    expect(j.recs.at(-1)).toMatchObject({ t: 'op', op: { kind: 'sell', lines, priceVer: PRICE_VER }, ver: PRICE_VER, fx: { k: 'sell', lines, gold: want } });
+    const again = await sell(r, 1, lines);
+    expect(again.body).toMatchObject({ repeat: true, result: res.body.result });
+    expect(again.body.vault.gold).toBe(10 + want); // not paid twice
+  });
+
+  it('refused, nothing changed: a material or a weapon (slice 1 sells junk only), more than held, a stale price version, a bad shape', async () => {
+    const j = new FixedJournal(); j.recs = stockRecs();
+    const r = await rig(j);
+    const v0 = await vaultOf(r), wuid = v0.equipped.knight!;
+    expect((await sell(r, 2, [{ id: 'dewlight_shard', n: 1 }])).body.result).toEqual({ ok: false, error: 'not-for-sale' });
+    expect((await sell(r, 3, [{ id: wuid, n: 1 }])).body.result).toEqual({ ok: false, error: 'not-for-sale' });
+    expect((await sell(r, 4, [{ id: 'faint_spore', n: 21 }])).body.result).toEqual({ ok: false, error: 'not-enough' });
+    expect((await sell(r, 5, [{ id: 'faint_spore', n: 1 }], PRICE_VER + 1)).body.result).toEqual({ ok: false, error: 'stale-price' });
+    expect((await sell(r, 6, [{ id: 'faint_spore', n: -3 }])).status).toBe(422);
+    expect((await sell(r, 7, [{ id: 'faint_spore', n: 1 }], '1')).status).toBe(422);
+    expect((await sell(r, 8, 'all')).status).toBe(422);
+    expect(await vaultOf(r)).toEqual(v0);
+    expect(j.recs.length).toBe(2);
+  });
+
+  it('no selling while a run is open (409); after the run closes it works', async () => {
+    const j = new FixedJournal(); j.recs = stockRecs();
+    const r = await rig(j);
+    const s = await start(r);
+    const blocked = await sell(r, 9, [{ id: 'chipped_bell', n: 1 }]);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error).toBe('run-open');
+    await finish(r, s.body.runId, new InputLog());
+    expect((await sell(r, 9, [{ id: 'chipped_bell', n: 1 }])).body.result).toMatchObject({ ok: true, gold: PRICES.sell.chipped_bell });
+  });
+
+  it('a replay pays what the record says, not today\'s price list', async () => {
+    const j = new FixedJournal();
+    j.recs = [...stockRecs(), { t: 'op', pid, opId: opId(1), op: { kind: 'sell', lines: [{ id: 'faint_spore', n: 10 }], priceVer: 77 }, ver: 77, fx: { k: 'sell', lines: [{ id: 'faint_spore', n: 10 }], gold: 3 }, at: 0 }];
+    const r = await rig(j);
+    const v = await vaultOf(r);
+    expect(v.gold).toBe(13);
+    expect(junkCount(v, 'faint_spore')).toBe(10);
   });
 });

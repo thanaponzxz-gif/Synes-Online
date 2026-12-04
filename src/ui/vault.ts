@@ -3,8 +3,9 @@
 // Positions are DES-037 par.H's 844x390 design px, scaled by --vu from the safe area. The page covers the field and the HUD and opens only
 // when no run is open; nothing it shows decides anything: every move goes to the server with an operation id, and a lost answer is
 // asked for again with the SAME id (never a new roll).
-import { MATS, RARITY, WEAPON_TH, MAX_PLUS, UPGRADE_VER, upgradeChance, upgradeRow, weaponBonusPct, PITY_FAILS, type ClassId, type MatId, type RarityId } from '../../shared/rules/loot.ts';
-import { BAG_SLOTS, matCount, weaponLabel, type Mail, type Vault, type Weapon } from '../../shared/rules/vault.ts';
+import { JUNK, MATS, RARITY, WEAPON_TH, MAX_PLUS, UPGRADE_VER, upgradeChance, upgradeRow, weaponBonusPct, PITY_FAILS, type ClassId, type JunkId, type MatId, type RarityId } from '../../shared/rules/loot.ts';
+import { BAG_SLOTS, allJunkLines, junkCount, matCount, sellTotal, weaponLabel, type Mail, type Vault, type Weapon } from '../../shared/rules/vault.ts';
+import { PRICE_VER, PRICES } from '../../shared/rules/economy.ts';
 import type { World } from '../../shared/sim/world.ts';
 import { newOpId, type Net, type VaultView } from '../net.ts';
 import { SceneGuard } from './objective.ts';
@@ -20,6 +21,14 @@ export function rarityMark(r: RarityId, withName = true): string {
   return `<i class="rar" data-shape="${d.shape}" style="--rc:${d.color}" aria-hidden="true"></i>${withName ? `<span class="rar-name" style="--rc:${d.color}">${d.nameTh} · ชั้น${d.tier}</span>` : ''}`;
 }
 const matShort: Record<MatId, string> = { dewlight_shard: 'น้ำค้าง', prism_horn_fragment: 'เขา' }; // a 48 px slot: the full name is in the detail panel
+/** DES-039 step B: junk is drawn as a slate price tag in a dashed slot (never a rarity shape or colour, never orange / red), with
+ *  the words "ขยะ · ขายได้อย่างเดียว" in the detail panel. A CSS shape until the icon brief `ui_junk_*` is made and approved. */
+export const junkMark = (): string => '<i class="junk" aria-hidden="true"></i>';
+/** "ขายขยะทั้งหมด · +NN ทอง" and its confirm, from the shared price list (the server works the gold out again) */
+export function sellAllText(v: Vault, armed: boolean): string {
+  const lines = allJunkLines(v), n = lines.reduce((a, l) => a + l.n, 0), g = sellTotal(lines, PRICES.sell);
+  return armed ? `ยืนยันขาย ${n} ชิ้น · +${g} ทอง?` : `ขายขยะทั้งหมด · +${g} ทอง`;
+}
 
 export class LootUi {
   private net: Net;
@@ -113,13 +122,14 @@ export class LootUi {
   private say(res: any, repeat: boolean): string {
     const pre = repeat ? 'ผลเดิม: ' : '';
     if (!res) return '';
-    const ERR: Record<string, string | undefined> = { 'no-room': 'กระเป๋าไม่พอ · รายการยังอยู่ในจดหมาย', 'not-enough': 'วัสดุหรือทองไม่พอ · ไม่หักอะไร', stale: 'ข้อมูลอาวุธเปลี่ยนแล้ว · โหลดใหม่', max: 'ถึง +6 แล้ว', missing: 'ไม่พบของชิ้นนี้', 'stale-price': 'ราคาเปลี่ยนแล้ว · ไม่หักอะไร · โหลดเกมใหม่' };
+    const ERR: Record<string, string | undefined> = { 'no-room': 'กระเป๋าไม่พอ · รายการยังอยู่ในจดหมาย', 'not-enough': 'ของหรือทองไม่พอ · ไม่หักอะไร', stale: 'ข้อมูลอาวุธเปลี่ยนแล้ว · โหลดใหม่', max: 'ถึง +6 แล้ว', missing: 'ไม่พบของชิ้นนี้', 'stale-price': 'ราคาเปลี่ยนแล้ว · ไม่หักอะไร · โหลดเกมใหม่', 'not-for-sale': 'ขายได้เฉพาะขยะ' };
     if (res.ok === false) return pre + (ERR[res.error] ?? `ทำไม่ได้ (${res.error})`);
     switch (res.kind) {
       case 'claim': return pre + 'รับเข้ากระเป๋าแล้ว';
       case 'claimFitting': return pre + `รับแล้ว ${res.claimed.length} รายการ${res.skipped.length ? ` · ใส่ไม่พอ ${res.skipped.length} รายการยังอยู่` : ''}`;
       case 'equip': return pre + 'สวมแล้ว · ใช้ตั้งแต่รันถัดไป';
       case 'unequip': return pre + (res.mailed ? 'ถอดแล้ว · กระเป๋าเต็มจึงส่งเข้าจดหมาย' : 'ถอดแล้ว');
+      case 'sell': return pre + `ขายแล้ว ${(res.lines as { n: number }[]).reduce((a, l) => a + l.n, 0)} ชิ้น · +${res.gold} ทอง`;
       case 'upgrade': return pre + (res.success ? `สำเร็จ! +${res.from} → +${res.plus}` : `พลาด · ขั้นคง +${res.plus} อาวุธไม่พัง (พลาดติด ${res.fails}/${PITY_FAILS})`);
     }
     return '';
@@ -130,6 +140,7 @@ export class LootUi {
     const v = this.view.vault, s = this.sel;
     if (this.tab === 'bag') {
       const w = this.selWeapon();
+      if (n === 1 && !w) { this.sellAll(); return; }
       if (n === 1 && w) { if (s?.k === 'eq') void this.send(newOpId(), { kind: 'unequip', classId: s.c }); else void this.send(newOpId(), { kind: 'equip', uid: w.uid }); }
       if (n === 2 && w) { this.tab = 'up'; this.sel = { k: 'wpn', uid: w.uid }; this.render(); }
     } else if (this.tab === 'mail') {
@@ -142,6 +153,14 @@ export class LootUi {
       this.armed = false;
       void this.send(newOpId(), { kind: 'upgrade', uid: w.uid, plus: w.plus, ver: UPGRADE_VER });
     }
+  }
+  /** DES-039 step B: one press arms, the second sells every junk stack in the bag (the server works the gold out itself) */
+  private sellAll() {
+    const v = this.view?.vault, lines = v ? allJunkLines(v) : [];
+    if (!lines.length) return;
+    if (!this.armed) { this.armed = true; this.render(); return; }
+    this.armed = false; this.sel = null; // the junk slots empty out: nothing stays picked
+    void this.send(newOpId(), { kind: 'sell', lines, priceVer: PRICE_VER });
   }
   private selWeapon(): Weapon | null {
     const v = this.view?.vault, s = this.sel;
@@ -161,6 +180,7 @@ export class LootUi {
     this.$('.v-note').textContent = this.note;
     const a1 = this.$('.v-a1') as HTMLButtonElement, a2 = this.$('.v-a2') as HTMLButtonElement;
     if (!v) { this.$('.v-list').innerHTML = ''; this.$('.v-detail').innerHTML = this.note ? '' : 'โหลดคลังไม่ได้'; a1.hidden = a2.hidden = true; return; }
+    a1.classList.remove('armed', 'wide');
     if (this.tab === 'bag') this.drawBag(v, a1, a2); else if (this.tab === 'mail') this.drawMail(v, a1, a2); else this.drawUp(v, a1, a2);
     a1.disabled ||= this.busy; a2.disabled ||= this.busy;
   }
@@ -169,6 +189,7 @@ export class LootUi {
     const s = v.bag[i], on = this.sel?.k === 'slot' && this.sel.i === i;
     if (!s) return `<button type="button" class="v-slot empty${on ? ' on' : ''}" data-sel="slot:${i}" aria-label="ช่องว่าง ${i + 1}"></button>`;
     if (s.k === 'mat') return `<button type="button" class="v-slot${on ? ' on' : ''}" data-sel="slot:${i}" aria-label="${MATS[s.id].nameTh} ${s.n}">${rarityMark(MATS[s.id].rarity, false)}<span class="nm">${matShort[s.id]}</span><b class="n">${s.n}</b></button>`;
+    if (s.k === 'junk') return `<button type="button" class="v-slot junk-slot${on ? ' on' : ''}" data-sel="slot:${i}" aria-label="ขยะ ${JUNK[s.id].nameTh} ${s.n}">${junkMark()}<span class="nm">${JUNK[s.id].shortTh}</span><b class="n">${s.n}</b></button>`;
     const w = v.weapons[s.uid];
     return `<button type="button" class="v-slot${on ? ' on' : ''}" data-sel="slot:${i}" aria-label="${esc(weaponLabel(w))}">${rarityMark(w.rarity, false)}<span class="nm">${WEAPON_TH[w.classId].shortTh}</span>${w.plus ? `<b class="n">+${w.plus}</b>` : ''}</button>`;
   }
@@ -184,7 +205,9 @@ export class LootUi {
     this.$('.v-list').innerHTML = h + '</div>';
     const s = this.sel, w = this.selWeapon();
     let d = '';
-    if (s?.k === 'slot' && v.bag[s.i]?.k === 'mat') { const m = v.bag[s.i] as { id: MatId; n: number }; d = `<h3>${MATS[m.id].nameTh}</h3><p>${rarityMark(MATS[m.id].rarity)}</p><p>ช่องนี้ ${m.n} / 99 · รวมในกระเป๋า ${matCount(v, m.id)}</p><p class="fine">ใช้ตีบวกอาวุธ · ${m.id === 'dewlight_shard' ? 'ได้จากมอนทุกตัว ตัวละ 1' : 'ได้จากบอสเมื่อชนะ ครั้งละ 3'}</p>`; }
+    const slot = s?.k === 'slot' ? v.bag[s.i] : null;
+    if (slot?.k === 'junk') d = this.junkDetail(v, slot.id, slot.n);
+    else if (s?.k === 'slot' && v.bag[s.i]?.k === 'mat') { const m = v.bag[s.i] as { id: MatId; n: number }; d = `<h3>${MATS[m.id].nameTh}</h3><p>${rarityMark(MATS[m.id].rarity)}</p><p>ช่องนี้ ${m.n} / 99 · รวมในกระเป๋า ${matCount(v, m.id)}</p><p class="fine">ใช้ตีบวกอาวุธ · ${m.id === 'dewlight_shard' ? 'ได้จากมอนทุกตัว ตัวละ 1' : 'ได้จากบอสเมื่อชนะ ครั้งละ 3'}</p>`; }
     else if (w) d = this.weaponDetail(w, s?.k === 'eq' ? 'สวมอยู่ (ช่องแยก ไม่นับ 24 ช่อง)' : 'ในกระเป๋า');
     else {
       const eq = (Object.keys(v.equipped) as ClassId[]);
@@ -193,9 +216,19 @@ export class LootUi {
     this.$('.v-detail').innerHTML = d;
     a1.hidden = a2.hidden = !w; a1.disabled = a2.disabled = !w;
     a1.textContent = s?.k === 'eq' ? 'ถอด' : 'สวม'; a2.textContent = 'ไปตีบวก';
+    a1.classList.remove('armed', 'wide');
+    if (!w && allJunkLines(v).length) { // DES-039 step B: nothing worn picked -> the first button sells all junk (confirm once)
+      a1.hidden = false; a1.disabled = false; a1.textContent = sellAllText(v, this.armed); a1.classList.toggle('armed', this.armed); a1.classList.add('wide');
+    }
+  }
+  private junkDetail(v: Vault, id: JunkId, n: number): string {
+    return `<h3>${JUNK[id].nameTh}</h3><p>${junkMark()} <span class="junk-name">ขยะ · ขายได้อย่างเดียว</span></p>
+      <p>ช่องนี้ ${n} / 99 · รวมในกระเป๋า ${junkCount(v, id)} · ขายชิ้นละ <b>${PRICES.sell[id]}</b> ทอง</p>
+      <p class="fine">ได้จาก${JUNK[id].fromTh} · ใช้ตีบวกไม่ได้ · ขายแล้วได้ทองไว้ตีบวก</p>`;
   }
   private mailText(m: Mail, v: Vault): string {
     if (m.item.k === 'mat') return `${rarityMark(MATS[m.item.id].rarity, false)}<span>${MATS[m.item.id].nameTh} ×${m.item.n}</span>`;
+    if (m.item.k === 'junk') return `${junkMark()}<span>${JUNK[m.item.id].nameTh} ×${m.item.n} <small>(ขยะ)</small></span>`;
     const w = v.weapons[m.item.uid]; return `${rarityMark(w.rarity, false)}<span>${esc(weaponLabel(w))}</span>`;
   }
   private drawMail(v: Vault, a1: HTMLButtonElement, a2: HTMLButtonElement) {

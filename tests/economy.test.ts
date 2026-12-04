@@ -1,12 +1,14 @@
 // DES-039 (team B for team A, economy meeting 2026-12-04): the pure rules of the economy (shared/, no server).
-// Step A: the fall log of the sim, killsOf per ruleset, the 45-fall cap and the monster-weapon cap.
+// Step A: the fall log of the sim, killsOf per ruleset, the 45-fall cap and the monster-weapon cap. Step B: junk and selling.
 import { describe, it, expect } from 'vitest';
 import { createWorld } from '../shared/sim/createWorld.ts';
 import { NO_INPUT, InputLog } from '../shared/sim/input.ts';
 import type { World, Actor } from '../shared/sim/world.ts';
 import { killsOf, replayRun } from '../shared/rules/validate.ts';
 import { NINJA_HUNT } from '../shared/data/tuning.ts';
-import { LOOT_CAPS, MOB_WEAPON_TABLE, dropRights, lootFor, tableTotal, type DropRight, type RarityId } from '../shared/rules/loot.ts';
+import { JUNK, JUNK_IDS, JUNK_TABLE, KIND_JUNK, LOOT_CAPS, MATS, MOB_WEAPON_TABLE, dropRights, isJunk, lootFor, pickWeighted, tableTotal, type DropRight, type RarityId } from '../shared/rules/loot.ts';
+import { BAG_SLOTS, allJunkLines, applyGrant, applySell, claimMail, emptyVault, junkCount, matCount, planSell, sellTotal, vaultOk, type Vault } from '../shared/rules/vault.ts';
+import { PRICES, PRICE_LISTS, PRICE_VER } from '../shared/rules/economy.ts';
 import { Bot } from './bot.ts';
 
 const field = (w: World) => w.actors.filter((a) => a.kind !== 'player' && a.kind !== 'prismback');
@@ -101,5 +103,106 @@ describe('DES-039 step A: what one run can give at most', () => {
       expect(items.filter((i) => i.k === 'wpn').length).toBeLessThanOrEqual(7);
       expect(items[0]).toEqual({ k: 'mat', id: 'dewlight_shard', n: 6 });
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------- step B: junk and selling
+
+describe('DES-039 step B: junk is extra, sells only, stacks to 99', () => {
+  it('three kinds of junk with names; a fall with a kind rolls once on none / its kind / the chipped bell; the shard is always given too', () => {
+    expect(JUNK_IDS.length).toBe(3);
+    for (const id of JUNK_IDS) { expect(JUNK[id].nameTh.length).toBeGreaterThan(2); expect(isJunk(id)).toBe(true); expect(Object.keys(MATS)).not.toContain(id); }
+    expect(tableTotal(JUNK_TABLE)).toBe(10000);
+    expect(KIND_JUNK).toEqual({ puffcap: 'faint_spore', thornling: 'dull_thorn' });
+    const rights: DropRight[] = [{ spawn: 's0#1', table: 'mob', kind: 'puffcap' }, { spawn: 's5#1', table: 'mob', kind: 'thornling' }, { spawn: 's0#2', table: 'mob', kind: 'puffcap' }, { spawn: 's1#1', table: 'mob', kind: 'puffcap' }];
+    const junkRoll: Record<string, number> = { 's0#1': 5000, 's5#1': 9000, 's0#2': 9800, 's1#1': 4999 }; // kind / kind / bell / none
+    const items = lootFor(rights, 'knight', (r, t) => (t === 'junk' ? junkRoll[r.spawn] : 0));
+    expect(items).toEqual([{ k: 'mat', id: 'dewlight_shard', n: 4 }, { k: 'junk', id: 'faint_spore', n: 1 }, { k: 'junk', id: 'dull_thorn', n: 1 }, { k: 'junk', id: 'chipped_bell', n: 1 }]);
+    expect(pickWeighted(JUNK_TABLE, 4999)).toBe(null); expect(pickWeighted(JUNK_TABLE, 5000)).toBe('kind'); expect(pickWeighted(JUNK_TABLE, 9800)).toBe('chipped_bell');
+  });
+
+  it('a right without a kind (the old callers) rolls no junk: the loot is exactly what it was', () => {
+    const rights: DropRight[] = [{ spawn: 's0', table: 'mob' }, { spawn: 's1', table: 'mob' }];
+    let junkCalls = 0;
+    const items = lootFor(rights, 'knight', (_r, t) => { if (t === 'junk') junkCalls++; return 0; });
+    expect(junkCalls).toBe(0);
+    expect(items).toEqual([{ k: 'mat', id: 'dewlight_shard', n: 2 }]);
+  });
+
+  it('junk fills its own stacks (99), a full bag mails the rest, a claim brings it back; the vault stays whole', () => {
+    const v = emptyVault();
+    applyGrant(v, Array.from({ length: BAG_SLOTS - 2 }, () => ({ k: 'wpn' as const, classId: 'knight' as const, rarity: 'common' as const })), 0, 0, 'r1');
+    const g = applyGrant(v, [{ k: 'mat', id: 'dewlight_shard', n: 10 }, { k: 'junk', id: 'faint_spore', n: 150 }], 0, 0, 'r2');
+    expect(g.bag).toEqual([{ k: 'mat', id: 'dewlight_shard', n: 10 }, { k: 'junk', id: 'faint_spore', n: 99 }]);
+    expect(g.mailed).toEqual([{ k: 'junk', id: 'faint_spore', n: 51 }]);
+    expect(junkCount(v, 'faint_spore')).toBe(99); expect(matCount(v, 'dewlight_shard')).toBe(10);
+    expect(vaultOk(v)).toBe(true);
+    // sell the bag's spores, then the mailed ones fit
+    const s = planSell(v, [{ id: 'faint_spore', n: 99 }], PRICES.sell);
+    expect(s.ok && applySell(v, s.fx).ok).toBe(true);
+    expect(claimMail(v, v.mail[0].mid)).toBe('ok');
+    expect(junkCount(v, 'faint_spore')).toBe(51);
+    expect(vaultOk(v)).toBe(true);
+  });
+});
+
+describe('DES-039 step B: selling (shared rule, the server decides)', () => {
+  const stocked = (): Vault => {
+    const v = emptyVault();
+    applyGrant(v, [{ k: 'mat', id: 'dewlight_shard', n: 20 }, { k: 'junk', id: 'faint_spore', n: 12 }, { k: 'junk', id: 'dull_thorn', n: 3 }, { k: 'junk', id: 'chipped_bell', n: 1 }, { k: 'wpn', classId: 'mage', rarity: 'rare' }], 50, 0, 'r1');
+    return v;
+  };
+  it('prices are whole gold, versioned, and only junk has a sell price', () => {
+    expect(PRICES).toBe(PRICE_LISTS[PRICE_VER]);
+    for (const id of JUNK_IDS) { expect(Number.isInteger(PRICES.sell[id])).toBe(true); expect(PRICES.sell[id]).toBeGreaterThan(0); }
+    expect(Object.keys(PRICES.sell).sort()).toEqual([...JUNK_IDS].sort());
+  });
+  it('sell all: every junk stack, gold = sum of price x count, junk gone, materials and weapons untouched', () => {
+    const v = stocked(), lines = allJunkLines(v);
+    expect(lines).toEqual([{ id: 'faint_spore', n: 12 }, { id: 'dull_thorn', n: 3 }, { id: 'chipped_bell', n: 1 }]);
+    const want = 12 * PRICES.sell.faint_spore + 3 * PRICES.sell.dull_thorn + PRICES.sell.chipped_bell;
+    expect(sellTotal(lines, PRICES.sell)).toBe(want);
+    const p = planSell(v, lines, PRICES.sell);
+    expect(p).toEqual({ ok: true, fx: { lines, gold: want } });
+    if (!p.ok) throw new Error('plan failed');
+    const r = applySell(v, p.fx);
+    expect(r).toEqual({ ok: true, lines, gold: want });
+    expect(v.gold).toBe(50 + want);
+    expect(allJunkLines(v)).toEqual([]);
+    expect(matCount(v, 'dewlight_shard')).toBe(20);
+    expect(Object.keys(v.weapons).length).toBe(1);
+    expect(vaultOk(v)).toBe(true);
+  });
+  it('refuses with nothing changed: a material / weapon / unknown id (not for sale), more than held, a repeated id, zero or a fraction', () => {
+    const v = stocked(), before = JSON.stringify(v);
+    expect(planSell(v, [{ id: 'dewlight_shard' as never, n: 1 }], PRICES.sell)).toEqual({ ok: false, error: 'not-for-sale' });
+    expect(planSell(v, [{ id: 'w1' as never, n: 1 }], PRICES.sell)).toEqual({ ok: false, error: 'not-for-sale' });
+    expect(planSell(v, [{ id: 'faint_spore', n: 13 }], PRICES.sell)).toEqual({ ok: false, error: 'not-enough' });
+    expect(planSell(v, [{ id: 'faint_spore', n: 1 }, { id: 'faint_spore', n: 1 }], PRICES.sell)).toEqual({ ok: false, error: 'bad-op' });
+    expect(planSell(v, [{ id: 'faint_spore', n: 0 }], PRICES.sell)).toEqual({ ok: false, error: 'bad-op' });
+    expect(planSell(v, [{ id: 'faint_spore', n: 1.5 }], PRICES.sell)).toEqual({ ok: false, error: 'bad-op' });
+    expect(planSell(v, [], PRICES.sell)).toEqual({ ok: false, error: 'bad-op' });
+    expect(applySell(v, { lines: [{ id: 'chipped_bell', n: 2 }], gold: 60 })).toEqual({ ok: false, error: 'not-enough' });
+    expect(JSON.stringify(v)).toBe(before);
+  });
+  it('junk in the mailbox does not count: claim it first', () => {
+    const v = emptyVault();
+    v.mail.push({ mid: 1, item: { k: 'junk', id: 'chipped_bell', n: 2 }, src: 'r1' }); v.seq = 1;
+    expect(planSell(v, [{ id: 'chipped_bell', n: 1 }], PRICES.sell)).toEqual({ ok: false, error: 'not-enough' });
+  });
+  it('the sell-all button text: total and confirm from the same prices', async () => {
+    const { sellAllText } = await import('../src/ui/vault.ts');
+    const v = stocked(), g = sellTotal(allJunkLines(v), PRICES.sell);
+    expect(sellAllText(v, false)).toBe(`ขายขยะทั้งหมด · +${g} ทอง`);
+    expect(sellAllText(v, true)).toBe(`ยืนยันขาย 16 ชิ้น · +${g} ทอง?`);
+  });
+});
+
+describe('DES-039 step B: junk never uses the warning colours', () => {
+  it('the junk mark CSS has no #FF7A1A / #FF3355', async () => {
+    const fs = await import('node:fs');
+    const css = fs.readFileSync('src/style.css', 'utf8'), block = css.slice(css.indexOf('DES-039 step B'), css.indexOf('DES-039 step B') + 900);
+    expect(block).toContain('.junk');
+    expect(block.toUpperCase()).not.toMatch(/FF7A1A|FF3355/);
   });
 });

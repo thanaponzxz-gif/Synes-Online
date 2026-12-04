@@ -1,10 +1,10 @@
 // What the victory screen says about the server's verdict on a finished run. A ruleset that is still in review (DES-009, server
 // started with SYNES_REVIEW_RULESETS=1) comes back verified with `review: true` and no reward: it is never shown as saved.
 export const REVIEW_TEXT = 'ทดสอบเพื่อตรวจรับ · ไม่บันทึกผล/ไม่ได้รับรางวัล';
-import { LOOT_CAPS, MATS, RARITY, WEAPON_TH, weaponBonusPct, type ClassId, type MatId, type RarityId } from '../shared/rules/loot.ts';
+import { JUNK, LOOT_CAPS, MATS, RARITY, WEAPON_TH, weaponBonusPct, type ClassId, type JunkId, type MatId, type RarityId } from '../shared/rules/loot.ts';
 
 interface Reward { rank: string; gold: number; exp: number; drop?: { rarity: string; nameTh: string } | null }
-type Out = { k: 'mat'; id: MatId; n: number } | { k: 'wpn'; classId: ClassId; rarity: RarityId; uid?: string };
+type Out = { k: 'mat'; id: MatId; n: number } | { k: 'junk'; id: JunkId; n: number } | { k: 'wpn'; classId: ClassId; rarity: RarityId; uid?: string };
 export interface FinishVerdict {
   verified?: boolean; review?: boolean; reward?: Reward | null; error?: unknown;
   /** DES-037: a farming run */
@@ -13,7 +13,7 @@ export interface FinishVerdict {
   cut?: { falls: number; weapons: number };
   loadout?: { weapon: { classId: ClassId; rarity: RarityId; plus: number } | null } | null;
 }
-const itemText = (i: Out) => (i.k === 'mat' ? `${MATS[i.id].nameTh} ×${i.n}` : `<span class="rar-name" style="--rc:${RARITY[i.rarity].color}">${WEAPON_TH[i.classId].nameTh} · ${RARITY[i.rarity].nameTh} ชั้น${RARITY[i.rarity].tier}</span>`);
+const itemText = (i: Out) => (i.k === 'mat' ? `${MATS[i.id].nameTh} ×${i.n}` : i.k === 'junk' ? `${JUNK[i.id].nameTh} ×${i.n} <small>(ขยะ ขายได้)</small>` : `<span class="rar-name" style="--rc:${RARITY[i.rarity].color}">${WEAPON_TH[i.classId].nameTh} · ${RARITY[i.rarity].nameTh} ชั้น${RARITY[i.rarity].tier}</span>`);
 const count = (l?: Out[]) => (l ?? []).length;
 
 /** DES-037 par.H: the result card's items (the scroll area of the card): what was given, what went to the mailbox, the run's weapon */
