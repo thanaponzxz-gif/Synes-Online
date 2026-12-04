@@ -2,6 +2,23 @@
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
 
+## สาย 🔵 หน้าเริ่มเกม: ตรวจ flow + mockup 2 แบบ · 2026-12-05 (ทีม B · Claude Opus 5.5) · `lane/start-flow-audit` (ในเครื่อง ไม่ push ตามบรีฟเจ้าของ)
+
+- **บรีฟเจ้าของ:** ตรวจของจริงตั้งแต่เปิดจนควบคุมได้ + เตรียมข้อเสนอ ยังไม่เปลี่ยนดีไซน์/รื้อระบบ · ห้าม push / merge / deploy · ผลงานอยู่นอก repo ที่ `C:/SYNES_ASSETS/review/start-flow-2026-12-04/` (`REPORT.md` = รายงานเต็ม) · หน้าสรุปมือถือ (Artifact ส่วนตัว) อยู่ในรายงาน
+- **บิลด์ที่ตรวจ:** /seyrin/ = main `6785819` (gh-pages `aba2b54`, ไฟล์ตรงกับเว็บจริง) · ระหว่างตรวจ /seyrin/ ถูกอัปเดตเป็น `54ac68d` (gh-pages `8957ff2`): โค้ดหน้าเริ่มไม่เปลี่ยน รันยืนยันแล้วผลเท่ากัน
+- **ข้อค้นพบหลัก (PC จำลองมือถือ, SwiftShader):**
+  - P0 หลังแตะ HUD ขึ้นบนจอว่าง 2.0–3.4 s (4G+CPU×4: 5.4–5.7 s) เพราะซ่อนการ์ดก่อน `newRun` (`main.ts:308-309`) และโหลดมอนหลังแตะ (`main.ts:337`)
+  - P0 โหลดไม่สำเร็จ (chunk JS/เน็ตหลุด) ค้าง "กำลังโหลด…" ไม่มีข้อความ/ลองใหม่ (บูตไม่มี try/catch)
+  - P0 **ฉาก 3D กะพริบหาย 1 เฟรมทุกครั้งที่ความละเอียดอัตโนมัติปรับ** (`main.ts:406` เรียก `setPixelRatio` หลัง render) ยืนยัน: ปรับ 3 ครั้ง = ว่าง 3 เฟรม, ตั้ง "ต่ำ" เอง = 0 · น่าจะเป็นสาเหตุ "ฉากหายทั้งจอ" ที่เคยยังไม่ทราบ
+  - P0 หน้าเริ่มไม่มีเอกลักษณ์โลก (ทีม A + เจ้าของเลือก mockup A ภาพปกนิ่ง / B ตัวละครนำ)
+  - P1 บอสปู 1.45 MB `cache:'no-store'` (`crabBoss.ts:46`) โหลดก่อนปุ่มพร้อมทุกครั้งที่เปิด · `pagehide(persisted)` ทิ้ง asset (`crabBoss.ts:85` ฯลฯ) แล้วเริ่มเกมไม่ได้ ("boss asset already disposed") · หน้าผลลัพธ์ยังวาดฉากเต็มทุกเฟรม (`StillFrame` ใช้เฉพาะตอนหยุด) · แถบโหลดเต็มก่อนปุ่มพร้อม (5.6 s บน 4G+CPU×4) · โหลดโค้ด ~15 ชิ้นทีละชิ้น
+  - ต้นทุนเมนูต่ำ: 0 draw call, loop เดียว, ไม่มีเสียงก่อนแตะ · แต่ 99 ไฟล์ 9.28 MB ก่อนปุ่มพร้อม · เมนูหยุด/สลับแอป (จำลอง visibilitychange)/เริ่มใหม่: loop เดียว ไม่โหลดซ้ำ GPU object คงที่
+- **เครื่องมือ (commit นี้, ไม่แตะโค้ดเกม):** `tools/qa/start-flow-audit.mjs` (โหมด timing / film / cost / fail / layout / flicker / still; เวลาเป็น mark ในหน้า) · `serve-pages-like.mjs` (cache แบบ GitHub Pages + `/_reval/`) · `class-portraits.mjs` (รูปอาชีพจากโมเดล KayKit เดิม) · `render-mockups.mjs` · `start-double-tap.mjs` (ฝ่าย QA) · Playwright มาจาก `NODE_PATH=<worktree ที่มี node_modules/playwright>`
+- **ข้อควรรู้ของเครื่องมือ:** headless ซ่อนแท็บจริงไม่ได้ (แท็บอื่นทับ/CDP freeze ไม่หยุด rAF) จึงจำลองด้วย visibilitychange · mark `playing` อาจตกเฟรมที่ 30fps cap ข้าม ใช้ `perf.firstPlayFrameMs` เป็นเฟรมแรก · `start-flow-shots.mjs` เดิมจับเวลารวมการถ่ายภาพ (ตัวเลข 5–7 s เดิมจึงสูงเกินจริง)
+- **ทดสอบ:** ไม่ได้แก้โค้ดเกม จึงไม่ได้รัน `npm test`/typecheck/lifecycle รอบนี้ (worktree นี้ไม่มี node_modules) · Android: NOT TESTED · iPhone: NOT TESTED
+- **งานค้าง (รอเจ้าของ/ทีม A):** เลือก mockup A/B · ทีม A ตรวจศิลป์ · เจ้าของเจนภาพปก/โลโก้ตาม `prompts/PROMPTS.md` · PM ตัดสินลำดับงานแก้ขั้น 1 (ทีม B ทำได้โดยไม่เปลี่ยนหน้าตา) ตาม `REPORT.md` ข้อ 7
+- **โมเดลถัดไป:** Opus ตรวจภาพ/ใบขอทีม A/วาง layout · Sonnet แก้บั๊กขั้น 1 + QA · ไม่ต้องใช้ Fable
+
 ## สาย 🔵 ขยะ ขาย ร้าน เลเวล (slice 1) · 2026-12-04 (ทีม B · Claude Opus 5.5) · `lane/economy` (push แล้ว ยังไม่ merge)
 
 - **อ่านก่อน:** `docs/design/DES-039-junk-shop-level.md` (ทีม B ออกแบบแทนทีม A ตาม ADR-016 · ค่าที่เลือกเอง B1–B10 · รายการตรวจของฝ่ายความปลอดภัย → เทสต์) · ผลบอท `docs/qa/economy/bot-5x3.md` · PENDING_QUEUE P10
