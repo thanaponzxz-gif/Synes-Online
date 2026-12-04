@@ -1,83 +1,98 @@
-// Builds the real combat sounds (owner 2026-12-05) from a licensed pack into a folder OUTSIDE this public repo.
-//   node tools/sfx/build-real-sfx.mjs <pack.zip> <outDir>
-// Reads tools/sfx/real-sfx-spec.json (which slice of which file becomes which game sound), pulls only those WAVs out of the zip
-// (python's stdlib zipfile, into <outDir>/_src), then in headless Edge (WebCodecs needs a secure page: a routed https URL, no server):
-// decode -> cut [start, end] -> mono -> fade in / out -> peak-normalise -> AAC-LC 96 kbps -> a small .m4a written here (no ffmpeg on
-// this PC) -> decoded back to check it plays and to measure it. Writes <id>.m4a, manifest.json and PROVENANCE.md.
-// The audio files never go into git (license check 2026-12-05: raw / edited files stay out of the public repo, builds only).
+// Builds the real combat / UI sounds and the optional stage music (owner 2026-12-05) into a folder OUTSIDE this public repo.
+//   node tools/sfx/build-real-sfx.mjs <assetLibraryDir> <outDir>        (library = C:/SYNES_ASSETS/ASSET_LIBRARY/Audio)
+// Reads tools/sfx/real-sfx-spec.json. `src` is a file under the library, or `zip:<zip>!<member>` (pulled out with python's stdlib
+// zipfile into <outDir>/_src). In headless Edge (WebCodecs needs a secure page: a routed https URL, no server): decode -> cut ->
+// fades -> peak-normalise -> AAC-LC .m4a written by hand (no ffmpeg on this PC) -> decoded back to check. Sounds are mono 96 kbps;
+// music is stereo when the encoder takes it, and carries `xfade` seconds past its loop so the game can crossfade each repeat.
+// Writes <id>.m4a (or <id>_<n>.m4a per variant), manifest.json, PROVENANCE.md. No audio ever goes into git (ADR-027).
 import { chromium } from '../qa/pw.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const [zip, outArg] = process.argv.slice(2);
-if (!zip || !outArg) { console.error('usage: node tools/sfx/build-real-sfx.mjs <pack.zip> <outDir>'); process.exit(2); }
-const out = path.resolve(outArg), srcDir = path.join(out, '_src');
+const [libArg, outArg] = process.argv.slice(2);
+if (!libArg || !outArg) { console.error('usage: node tools/sfx/build-real-sfx.mjs <assetLibraryDir> <outDir>'); process.exit(2); }
+const lib = path.resolve(libArg), out = path.resolve(outArg), srcDir = path.join(out, '_src');
 const spec = JSON.parse(fs.readFileSync(new URL('./real-sfx-spec.json', import.meta.url), 'utf8'));
 fs.mkdirSync(srcDir, { recursive: true });
-const wanted = [...new Set(spec.sounds.map((s) => s.src))];
-const PY = "import zipfile,sys,os\nz=zipfile.ZipFile(sys.argv[1])\nwant=set(sys.argv[3:])\nfor n in z.namelist():\n  if '__MACOSX' in n: continue\n  k=n.split('/',1)[-1]\n  if k in want:\n    open(os.path.join(sys.argv[2],k.replace('/','__')),'wb').write(z.read(n))\n";
-execFileSync('python', ['-I', '-c', PY, path.resolve(zip), srcDir, ...wanted], { stdio: 'inherit' });
+const PY = "import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1])\nopen(sys.argv[3],'wb').write(z.read([n for n in z.namelist() if n.endswith('/'+sys.argv[2]) and '__MACOSX' not in n][0]))\n";
+/** the bytes of a spec source */
+function readSrc(src) {
+  if (!src.startsWith('zip:')) return fs.readFileSync(path.join(lib, src));
+  const [zip, member] = src.slice(4).split('!'), tmp = path.join(srcDir, member.replace(/[\\/]/g, '__'));
+  if (!fs.existsSync(tmp)) execFileSync('python', ['-I', '-c', PY, path.join(lib, zip), member, tmp], { stdio: 'inherit' });
+  return fs.readFileSync(tmp);
+}
 
-/** runs in the page: one sound in, one m4a out (base64) + numbers */
-async function buildOne({ b64, s, sr, bitrate, peakDb }) {
+/** runs in the page: one clip in, one m4a out (base64) + numbers. o.loop > 0: keep loop + xfade seconds; o.wrap: append the head (a seamless loop file) */
+async function buildOne({ b64, s, sr, bitrates, channels, peakDb }) {
   const u8 = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  const src = await new OfflineAudioContext(1, 1, sr).decodeAudioData(u8.buffer);
-  const D = s.end - s.start, len = Math.round(D * sr), oc = new OfflineAudioContext(1, len, sr);
-  const b = oc.createBufferSource(), g = oc.createGain(), fi = s.fadeIn ?? 0.003, fo = s.fadeOut ?? 0.05;
-  b.buffer = src; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, fi); g.gain.setValueAtTime(1, Math.max(fi, D - fo)); g.gain.linearRampToValueAtTime(0, D);
-  b.connect(g); g.connect(oc.destination); b.start(0, s.start); // a stereo source into a mono destination = 0.5 (L + R)
-  const d = (await oc.startRendering()).getChannelData(0);
-  let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
-  const k = 10 ** (peakDb / 20) / Math.max(pk, 1e-6); for (let i = 0; i < d.length; i++) d[i] *= k;
-  // ---- AAC-LC through WebCodecs
+  const src = await new OfflineAudioContext(channels, 1, sr).decodeAudioData(u8.buffer);
+  const st = s.start ?? 0, full = src.duration - st;
+  let D = s.loop > 0 ? s.loop + (s.xfade ?? 0) : Math.min(s.end !== undefined ? s.end - st : full, 2.0);
+  if (!(s.loop > 0) && s.wrap) D = full + s.wrap;
+  const len = Math.round(D * sr), oc = new OfflineAudioContext(channels, len, sr), g = oc.createGain();
+  const fi = s.fadeIn ?? (s.loop || s.wrap ? 0 : 0.003), fo = s.fadeOut ?? (s.loop || s.wrap ? 0 : 0.05);
+  if (fi) { g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, fi); }
+  if (fo) { g.gain.setValueAtTime(1, Math.max(fi, D - fo)); g.gain.linearRampToValueAtTime(0, D); }
+  g.connect(oc.destination);
+  const play = (at, off, dur) => { const b = oc.createBufferSource(); b.buffer = src; b.connect(g); b.start(at, off, dur); };
+  if (s.wrap) { play(0, st, full); play(full, st, s.wrap); } else play(0, st);
+  const r = await oc.startRendering(), chs = Array.from({ length: channels }, (_, k) => r.getChannelData(k));
+  let pk = 0; for (const d of chs) for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+  const k = 10 ** (peakDb / 20) / Math.max(pk, 1e-6); for (const d of chs) for (let i = 0; i < d.length; i++) d[i] *= k;
+  // ---- AAC-LC through WebCodecs (the first bitrate this encoder takes)
+  let bitrate = 0; for (const br of bitrates) { const ok = await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: channels, bitrate: br }); if (ok.supported) { bitrate = br; break; } }
+  if (!bitrate) return { error: `no AAC ${channels} ch at ${bitrates}` };
   const frames = []; let asc = null;
   const enc = new AudioEncoder({ output: (c, m) => { const x = new Uint8Array(c.byteLength); c.copyTo(x); frames.push(x); if (m?.decoderConfig?.description) asc = new Uint8Array(m.decoderConfig.description); }, error: (e) => { throw e; } });
-  enc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 1, bitrate });
-  for (let i = 0; i < d.length; i += 1024) {
-    const n = Math.min(1024, d.length - i);
-    enc.encode(new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 1, timestamp: Math.round((i / sr) * 1e6), data: d.slice(i, i + n) }));
+  enc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: channels, bitrate });
+  const N = chs[0].length;
+  for (let i = 0; i < N; i += 1024) {
+    const n = Math.min(1024, N - i), buf = new Float32Array(n * channels);
+    for (let c = 0; c < channels; c++) buf.set(chs[c].subarray(i, i + n), c * n);
+    enc.encode(new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: channels, timestamp: Math.round((i / sr) * 1e6), data: buf }));
   }
   await enc.flush(); enc.close();
   const SRI = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000].indexOf(sr);
-  if (!asc) asc = new Uint8Array([(2 << 3) | (SRI >> 1), ((SRI & 1) << 7) | (1 << 3)]); // AAC-LC, the rate index, mono
+  if (!asc) asc = new Uint8Array([(2 << 3) | (SRI >> 1), ((SRI & 1) << 7) | (channels << 3)]); // AAC-LC, the rate index, the channels
   // ---- a minimal .m4a: ftyp, moov (one audio track: mp4a + esds, stts / stsc / stsz / stco), mdat
   const be = (n, bytes) => { const a = []; for (let i = bytes - 1; i >= 0; i--) a.push((n / 2 ** (8 * i)) & 255); return a; };
   const str = (t) => [...t].map((c) => c.charCodeAt(0));
   const box = (type, ...parts) => { const body = parts.flat(); return [...be(body.length + 8, 4), ...str(type), ...body]; };
-  const full = (type, v, flags, ...parts) => box(type, [v, ...be(flags, 3)], ...parts);
+  const fullb = (type, v, flags, ...parts) => box(type, [v, ...be(flags, 3)], ...parts);
   const desc = (tag, body) => [tag, 0x80, 0x80, 0x80, body.length, ...body];
   const total = frames.length * 1024, durMs = Math.round((total / sr) * 1000);
   const matrix = [...be(0x10000, 4), 0, 0, 0, 0, 0, 0, 0, 0, ...be(0, 4), ...be(0x10000, 4), ...be(0, 4), 0, 0, 0, 0, 0, 0, 0, 0, ...be(0x40000000, 4)];
-  const esds = full('esds', 0, 0, desc(3, [0, 0, 0, ...desc(4, [0x40, 0x15, 0, 0x18, 0, ...be(bitrate, 4), ...be(bitrate, 4), ...desc(5, [...asc])]), ...desc(6, [2])]));
-  const mp4a = box('mp4a', [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, ...be(1, 2), ...be(16, 2), 0, 0, 0, 0, ...be(sr * 65536, 4)], esds);
+  const esds = fullb('esds', 0, 0, desc(3, [0, 0, 0, ...desc(4, [0x40, 0x15, 0, 0x18, 0, ...be(bitrate, 4), ...be(bitrate, 4), ...desc(5, [...asc])]), ...desc(6, [2])]));
+  const mp4a = box('mp4a', [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, ...be(channels, 2), ...be(16, 2), 0, 0, 0, 0, ...be(sr * 65536, 4)], esds);
   const ftyp = box('ftyp', str('M4A '), be(0, 4), str('M4A '), str('isom'), str('mp42'));
   const moovFor = (off) => box('moov',
-    full('mvhd', 0, 0, be(0, 4), be(0, 4), be(1000, 4), be(durMs, 4), be(0x10000, 4), be(0x100, 2), be(0, 10), matrix, be(0, 24), be(2, 4)),
+    fullb('mvhd', 0, 0, be(0, 4), be(0, 4), be(1000, 4), be(durMs, 4), be(0x10000, 4), be(0x100, 2), be(0, 10), matrix, be(0, 24), be(2, 4)),
     box('trak',
-      full('tkhd', 0, 3, be(0, 4), be(0, 4), be(1, 4), be(0, 4), be(durMs, 4), be(0, 8), be(0, 2), be(0, 2), be(0x100, 2), be(0, 2), matrix, be(0, 4), be(0, 4)),
+      fullb('tkhd', 0, 3, be(0, 4), be(0, 4), be(1, 4), be(0, 4), be(durMs, 4), be(0, 8), be(0, 2), be(0, 2), be(0x100, 2), be(0, 2), matrix, be(0, 4), be(0, 4)),
       box('mdia',
-        full('mdhd', 0, 0, be(0, 4), be(0, 4), be(sr, 4), be(total, 4), be(0x55c4, 2), be(0, 2)),
-        full('hdlr', 0, 0, be(0, 4), str('soun'), be(0, 12), str('SoundHandler'), [0]),
+        fullb('mdhd', 0, 0, be(0, 4), be(0, 4), be(sr, 4), be(total, 4), be(0x55c4, 2), be(0, 2)),
+        fullb('hdlr', 0, 0, be(0, 4), str('soun'), be(0, 12), str('SoundHandler'), [0]),
         box('minf',
-          full('smhd', 0, 0, be(0, 2), be(0, 2)),
-          box('dinf', full('dref', 0, 0, be(1, 4), full('url ', 0, 1))),
+          fullb('smhd', 0, 0, be(0, 2), be(0, 2)),
+          box('dinf', fullb('dref', 0, 0, be(1, 4), fullb('url ', 0, 1))),
           box('stbl',
-            full('stsd', 0, 0, be(1, 4), mp4a),
-            full('stts', 0, 0, be(1, 4), be(frames.length, 4), be(1024, 4)),
-            full('stsc', 0, 0, be(1, 4), be(1, 4), be(frames.length, 4), be(1, 4)),
-            full('stsz', 0, 0, be(0, 4), be(frames.length, 4), ...frames.map((f) => be(f.length, 4))),
-            full('stco', 0, 0, be(1, 4), be(off, 4)))))));
+            fullb('stsd', 0, 0, be(1, 4), mp4a),
+            fullb('stts', 0, 0, be(1, 4), be(frames.length, 4), be(1024, 4)),
+            fullb('stsc', 0, 0, be(1, 4), be(1, 4), be(frames.length, 4), be(1, 4)),
+            fullb('stsz', 0, 0, be(0, 4), be(frames.length, 4), ...frames.map((f) => be(f.length, 4))),
+            fullb('stco', 0, 0, be(1, 4), be(off, 4)))))));
   const moovLen = moovFor(0).length, dataLen = frames.reduce((n, f) => n + f.length, 0);
   const head = [...ftyp, ...moovFor(ftyp.length + moovLen + 8), ...be(dataLen + 8, 4), ...str('mdat')];
   const file = new Uint8Array(head.length + dataLen); file.set(head, 0); let at = head.length; for (const f of frames) { file.set(f, at); at += f.length; }
   // ---- decode it back: it must play, and how much encoder delay sits in front of the sound
-  const back = await new OfflineAudioContext(1, 1, sr).decodeAudioData(file.slice().buffer), bd = back.getChannelData(0);
+  const back = await new OfflineAudioContext(channels, 1, sr).decodeAudioData(file.slice().buffer), bd = back.getChannelData(0);
   let lead = 0; while (lead < bd.length && Math.abs(bd[lead]) < 1e-3) lead++;
   let bp = 0, sq = 0; for (let i = 0; i < bd.length; i++) { bp = Math.max(bp, Math.abs(bd[i])); sq += bd[i] * bd[i]; }
   let s64 = ''; for (let i = 0; i < file.length; i += 0x8000) s64 += String.fromCharCode(...file.subarray(i, i + 0x8000));
-  return { m4a: btoa(s64), bytes: file.length, frames: frames.length, srcPeakDb: +(20 * Math.log10(pk)).toFixed(2), durS: +D.toFixed(3), decodedS: +(bd.length / sr).toFixed(3), leadS: +(lead / sr).toFixed(4),
-    decodedPeakDb: +(20 * Math.log10(bp)).toFixed(2), decodedRmsDb: +(10 * Math.log10(sq / bd.length)).toFixed(2), asc: [...asc].map((x) => x.toString(16)).join(' ') };
+  return { m4a: btoa(s64), bytes: file.length, channels, bitrate, durS: +D.toFixed(3), decodedS: +(bd.length / sr).toFixed(3), leadS: +(lead / sr).toFixed(4),
+    decodedPeakDb: +(20 * Math.log10(bp)).toFixed(2), decodedRmsDb: +(10 * Math.log10(sq / bd.length)).toFixed(2) };
 }
 
 const b = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
@@ -85,18 +100,30 @@ const p = await b.newPage(); const errs = []; p.on('pageerror', (e) => errs.push
 await p.route('https://sfx.local/', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>sfx build</title>' }));
 await p.goto('https://sfx.local/');
 await p.addScriptTag({ content: `window.__buildOne = ${buildOne.toString()};` });
-const manifest = { version: spec.version, pack: spec.pack, sampleRate: spec.sampleRate, sounds: {} }, rows = [];
+const manifest = { version: spec.version, packs: spec.packs, sampleRate: spec.sampleRate, sounds: {}, music: {} }, rows = [];
+const run = async (item, srcPath, fileName, o) => {
+  const r = await p.evaluate((a) => window.__buildOne(a), { b64: readSrc(srcPath).toString('base64'), s: item, sr: spec.sampleRate, peakDb: spec.peakDb, ...o });
+  if (r.error) throw new Error(`${fileName}: ${r.error}`);
+  fs.writeFileSync(path.join(out, fileName), Buffer.from(r.m4a, 'base64')); const { m4a, ...m } = r;
+  rows.push({ file: fileName, id: item.id, pack: item.pack, src: srcPath, cut: item.loop > 0 ? `${item.start ?? 0}+${item.loop}+${item.xfade}` : `${item.start ?? 0}-${item.end ?? 'end'}`, ...m });
+  console.log(`${fileName.padEnd(18)} ${String(m.bytes).padStart(7)} B ${m.channels}ch ${m.bitrate / 1000}k ${m.durS}s lead ${m.leadS}s peak ${m.decodedPeakDb} rms ${m.decodedRmsDb}  (${srcPath})`);
+  return m;
+};
 for (const s of spec.sounds) {
-  const wav = fs.readFileSync(path.join(srcDir, s.src.replace('/', '__')));
-  const r = await p.evaluate((a) => window.__buildOne(a), { b64: wav.toString('base64'), s, sr: spec.sampleRate, bitrate: spec.bitrate, peakDb: spec.peakDb });
-  fs.writeFileSync(path.join(out, `${s.id}.m4a`), Buffer.from(r.m4a, 'base64'));
-  const { m4a, ...m } = r; manifest.sounds[s.id] = { file: `${s.id}.m4a`, ...m }; rows.push({ id: s.id, src: s.src, start: s.start, end: s.end, ...m });
-  console.log(`${s.id.padEnd(10)} ${String(m.bytes).padStart(6)} B  ${m.durS}s -> decoded ${m.decodedS}s lead ${m.leadS}s peak ${m.decodedPeakDb} rms ${m.decodedRmsDb}  (${s.src})`);
+  const srcs = s.variants ?? [s.src], files = [];
+  for (let i = 0; i < srcs.length; i++) { const f = srcs.length > 1 ? `${s.id}_${i}.m4a` : `${s.id}.m4a`; await run(s, srcs[i], f, { channels: 1, bitrates: [spec.bitrate] }); files.push(f); }
+  manifest.sounds[s.id] = { files, pack: s.pack };
+}
+for (const m of spec.music ?? []) {
+  const item = { ...m, wrap: m.loop > 0 ? 0 : m.xfade || 2 }; if (!(m.loop > 0)) item.xfade = item.wrap;
+  const r = await run(item, m.src, `music_${m.id}.m4a`, { channels: 2, bitrates: [96000, 128000] });
+  manifest.music[m.id] = { file: `music_${m.id}.m4a`, pack: m.pack, loopS: +(r.durS - (item.xfade ?? 0)).toFixed(3), xfadeS: item.xfade ?? 0 };
 }
 fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 1));
-fs.writeFileSync(path.join(out, 'PROVENANCE.md'), [`# ${spec.version}: real combat sounds for Synes Online (NOT for the public repo)`, '', `Pack: ${spec.pack}`,
-  `Built ${new Date().toISOString()} by tools/sfx/build-real-sfx.mjs from tools/sfx/real-sfx-spec.json: cut, mono, fades, peak ${spec.peakDb} dBFS, AAC-LC ${spec.bitrate / 1000} kbps ${spec.sampleRate} Hz .m4a.`,
-  'License check 2026-12-05 (license-legal-checker): game use and edits allowed; keep raw / edited files out of the public repo; builds OK; credit appreciated; no AI training; non-transferable.', '',
-  '| id | source file | cut (s) | bytes |', '|---|---|---|---|', ...rows.map((r) => `| ${r.id} | ${r.src} | ${r.start}-${r.end} | ${r.bytes} |`), ''].join('\n'));
-console.log('total bytes', rows.reduce((n, r) => n + r.bytes, 0), 'errors', errs);
+fs.writeFileSync(path.join(out, 'PROVENANCE.md'), [`# ${spec.version}: real sounds + stage music for Synes Online (NOT for the public repo)`, '',
+  ...Object.entries(spec.packs).map(([k, v]) => `- ${k}: ${v}`), '',
+  `Built ${new Date().toISOString()} by tools/sfx/build-real-sfx.mjs from tools/sfx/real-sfx-spec.json: cut, fades, peak ${spec.peakDb} dBFS, AAC-LC .m4a ${spec.sampleRate} Hz.`,
+  'License checks 2026-12-05 (license-legal-checker): Ovani = builds only, not in the repo, no AI training; Kenney, HydroGene = CC0.', '',
+  '| file | id | pack | source | cut (s) | bytes |', '|---|---|---|---|---|---|', ...rows.map((r) => `| ${r.file} | ${r.id} | ${r.pack} | ${r.src} | ${r.cut} | ${r.bytes} |`), ''].join('\n'));
+console.log('total bytes', rows.reduce((n, r) => n + r.bytes, 0), 'sounds', rows.filter((r) => !r.file.startsWith('music_')).reduce((n, r) => n + r.bytes, 0), 'errors', errs);
 await b.close();

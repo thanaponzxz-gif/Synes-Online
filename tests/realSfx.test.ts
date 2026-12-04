@@ -2,7 +2,7 @@
 // loading (nothing before the files are fetched, nothing in a build without them), and the player on a fake AudioContext
 // (ducked side of the lane bus, every node disconnected when the sound ends, the cap).
 import { describe, expect, it } from 'vitest';
-import { CueMapper, RealSfx, REAL_IDS, REAL_CAP, realWanted, type Cue } from '../src/sound/realSfx.ts';
+import { CueMapper, RealSfx, REAL_IDS, REAL_CAP, realWanted, CLASS_VOICE, voiceOf, type Cue } from '../src/sound/realSfx.ts';
 import { laneBus } from '../src/sound/laneEngine.ts';
 import { ninjaTones, REAL_REPLACES } from '../src/seyrin/ninjaSfx.ts';
 import spec from '../tools/sfx/real-sfx-spec.json';
@@ -68,6 +68,34 @@ describe('cue mapping (sim event -> real sound)', () => {
   });
 });
 
+describe('per class', () => {
+  it('the ranger: a bow shot per step (no blade swing), arrows landing, a two-arrow scatter on skill 2 whose hits still sound', () => {
+    const m = new CueMapper();
+    expect(ids(m.map([start(1, 'attack', 0)], 'ranger', 1))).toEqual([]);
+    expect(ids(m.map([{ t: 'needle-spawn', id: 3, actionId: 1, tick: 1, x: 0, z: 0, dx: 0, dz: -1, bolt: true, step: 0 } as any], 'ranger', 1))).toEqual(['bow']);
+    expect(ids(m.map([hit(1)], 'ranger', 5))).toEqual(['arrow']);
+    m.map([start(2, 'resonant_knot')], 'ranger', 6);
+    expect(ids(m.map([pulse(2, 'resonant_knot', 0)], 'ranger', 10))).toEqual(['bow', 'bow']);
+    expect(ids(m.map([hit(2)], 'ranger', 10))).toEqual(['arrow']);
+  });
+  it('the barbarian: a lower, heavier swing, every blow heavy, the crystal split = slam + glass', () => {
+    const m = new CueMapper(), s = m.map([start(1, 'attack', 0)], 'barbarian', 1);
+    expect(s[0].rate).toBeCloseTo(0.85); expect(ids(m.map([hit(1)], 'barbarian', 2))).toEqual(['hit_heavy']);
+    m.map([start(2, 'resonant_knot')], 'barbarian', 3);
+    expect(ids(m.map([pulse(2, 'resonant_knot', 0), hit(2)], 'barbarian', 7))).toEqual(['slam', 'glass']);
+  });
+  it('the rogue: quick light swings and dagger hits, a double cut on skill 2', () => {
+    const m = new CueMapper(), s = m.map([start(1, 'attack', 1)], 'rogue', 1);
+    expect(s[0].rate!).toBeGreaterThan(1.25); expect(ids(m.map([hit(1)], 'rogue', 2))).toEqual(['hit_light']);
+    m.map([start(2, 'resonant_knot')], 'rogue', 3);
+    const k = m.map([pulse(2, 'resonant_knot', 0)], 'rogue', 6); expect(ids(k)).toEqual(['swing', 'swing']); expect(k[1].delay).toBeGreaterThan(0);
+  });
+  it('every class has a voice; unknown looks fall back to the knight', () => {
+    for (const c of ['knight', 'barbarian', 'rogue', 'rogue_hooded', 'ranger', 'mage']) expect(CLASS_VOICE[c]).toBeTruthy();
+    expect(voiceOf('somebody')).toBe(CLASS_VOICE.knight); expect(voiceOf(null)).toBe(CLASS_VOICE.knight);
+  });
+});
+
 describe('the synthesized sounds they replace', () => {
   it('with the real sounds in, ninja hit / bolt / spin / ult tones are gone; the monster wind-up, the mark and the perfect chime stay', () => {
     const ev = [start(50, 'attack', 0), hit(50), { t: 'mob-tell', id: 2, tick: 1, hit: 12, dx: 0, dz: 1 } as any, { t: 'perfect', x: 0, z: 0 } as any, pulse(51, 'spin_slash', 0), pulse(52, 'lumen_loom', 1), { t: 'mark-consume', target: 3, tick: 1, actionId: 1 } as any];
@@ -78,7 +106,12 @@ describe('the synthesized sounds they replace', () => {
   it('?sfx=synth and ?sfx=v1 keep the old sounds', () => { expect(realWanted('?sfx=synth')).toBe(false); expect(realWanted('?sfx=v1')).toBe(false); expect(realWanted('')).toBe(true); expect(realWanted('?stage=2')).toBe(true); });
   it('the spec names every sound the game asks for, each cut short and inside the pack', () => {
     expect(spec.sounds.map((s) => s.id).sort()).toEqual([...REAL_IDS].sort());
-    for (const s of spec.sounds) { expect(s.end).toBeGreaterThan(s.start); expect(s.end - s.start).toBeLessThanOrEqual(1.7); expect(s.src).toMatch(/\.wav$/); }
+    for (const s of spec.sounds as { start?: number; end?: number; src?: string; variants?: string[]; pack: string }[]) {
+      if (s.end !== undefined) { expect(s.end).toBeGreaterThan(s.start ?? 0); expect(s.end - (s.start ?? 0)).toBeLessThanOrEqual(1.7); }
+      for (const f of s.variants ?? [s.src!]) expect(f).toMatch(/\.(wav|ogg)$/);
+      expect(Object.keys(spec.packs)).toContain(s.pack);
+    }
+    for (const m of spec.music) expect(['meadow', 'frost', 'windleaf', 'boss']).toContain(m.id);
   });
 });
 
@@ -101,8 +134,8 @@ const fakeFetch = (files: Record<string, unknown>) => (async (url: string) => {
   const k = url.split('/').pop()!; if (!(k in files)) return { ok: false, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(0) };
   return { ok: true, json: async () => files[k], arrayBuffer: async () => new ArrayBuffer(16) };
 }) as unknown as typeof fetch;
-const manifest = { version: 'real-v01', sounds: Object.fromEntries(REAL_IDS.map((id) => [id, { file: `${id}.m4a` }])) };
-const allFiles = { 'manifest.json': manifest, ...Object.fromEntries(REAL_IDS.map((id) => [`${id}.m4a`, 1])) };
+const manifest = { version: 'real-v02', sounds: { ...Object.fromEntries(REAL_IDS.map((id) => [id, { file: `${id}.m4a` }])), hit: { files: ['hit_0.m4a', 'hit_1.m4a', 'hit_2.m4a'] } } };
+const allFiles = { 'manifest.json': manifest, ...Object.fromEntries(REAL_IDS.map((id) => [`${id}.m4a`, 1])), 'hit_0.m4a': 1, 'hit_1.m4a': 1, 'hit_2.m4a': 1 };
 
 describe('RealSfx loading and playing', () => {
   it('a build without the files (no manifest) = none: nothing to play, the synth sounds stay', async () => {
@@ -122,6 +155,13 @@ describe('RealSfx loading and playing', () => {
     const made = c.nodes.slice(before); expect(made.some((n) => n.outs.has(bus.real))).toBe(true);
     expect(r.stats.live).toBe(2); c.endAll(); expect(r.stats.live).toBe(0); expect(bus.stats.liveNodes).toBe(0);
     for (const n of made) expect(n.outs.size).toBe(0);
+  });
+  it('variants are played in turn (repeated hits differ)', async () => {
+    const r = new RealSfx(); await r.fetchAll('./sfx/', fakeFetch(allFiles)); const c = new Fake(); await r.decode(c as unknown as BaseAudioContext);
+    expect(r.variants('hit')).toBe(3); expect(r.variants('slam')).toBe(1);
+    const bus = laneBus(c as unknown as BaseAudioContext, c.createGain()), used: unknown[] = [];
+    for (let i = 0; i < 4; i++) { r.play(bus, { id: 'hit', gain: 1 }, i); used.push(c.srcs.at(-1).buffer); }
+    expect(used[0]).not.toBe(used[1]); expect(used[1]).not.toBe(used[2]); expect(used[3]).toBe(used[0]);
   });
   it('the cap: past REAL_CAP sounds at once the rest are dropped', async () => {
     const r = new RealSfx(); await r.fetchAll('./sfx/', fakeFetch(allFiles)); const c = new Fake(); await r.decode(c as unknown as BaseAudioContext);
