@@ -38,6 +38,8 @@ import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS, PORTRAIT_CAM } from 
 import { PostChain } from './post.ts';
 import { PuppetCuller } from './puppetCull.ts';
 import { InstanceCuller } from './instanceCull.ts';
+import { bakeCards, buildCards, FarFade, CARD_KINDS, CARD_PX, type CardAtlas, type BakeLight } from './impostor.ts';
+import { farRule } from './farLod.ts';
 import { FOREST_GRASS_H, forestFromQuery, forestSouthFromQuery, forestPaths, forestCovers, buildForest, paintForestGround, paintForestSouthTrail, patchForestWater, type ForestSet, type ForestBuild } from './forest.ts';
 import { WINDLEAF, WINDLEAF_GRASS, windleafPaths, buildWindleaf, paintWindleafGround, paintCrystalGlow, type WindleafBuild } from './windleaf.ts';
 import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
@@ -185,6 +187,8 @@ export class View {
   /** owner 2026-11-30: the player turns (camYaw, radians, about the player) and zooms (camZoom, 1 = the designed framing) the camera
    *  by dragging / pinching empty screen (ui/camGesture.ts). Both 0 / 1 by default, so the designed framing is unchanged until touched. */
   camYaw = 0; camZoom = 1; private viewTarget = new Vector3();
+  /** eye distance of the camera set in use over the default set's, in the same moment (1 = the default set; `?cam=wide` sets it) */
+  private fogRatio = 1;
   /** DES-040 §5 (src/seyrin/ultFeel.ts): the ult's push-in, a share of the eye's distance (0..0.04); it gives way to the warning pull-back */
   camPush = 0;
   private camBase = new Vector3(); private camPull = 0; private camPullHold = 0; private noPull = /[?&]nopull\b/.test(location.search); /* QA only: ?nopull = the pre-pull-back camera, for before/after */
@@ -300,6 +304,23 @@ export class View {
     };
   }
 
+  /** Wide camera plan step 2 (the latent bug): three.js fog is measured from the eye, so a camera that backs off (the player's pinch
+   *  zoom, `?cam=wide`) fogged the hero and everything around them. The fog now moves back by the eye's extra distance over the
+   *  designed framing (`fogShift`, worked out in updateCamera: 0 at zoom 1 on the default camera, so that picture is as before).
+   *  `?fogfix=0` = the fog as before (QA). */
+  private fogNear0 = 22; private fogFar0 = 60; private fogShift = 0;
+  private readonly fogFix = this.flags.get('fogfix') !== '0';
+  private applyFog() {
+    const fog = this.scene.fog as Fog | null; if (!fog) return;
+    const s = this.fogFix ? this.fogShift : 0, near = this.fogNear0 + s, far = this.fogFar0 + s;
+    if (Math.abs(fog.near - near) > 0.005 || Math.abs(fog.far - far) > 0.005) { fog.near = near; fog.far = far; }
+    // Perf only, no visible change: anything deeper than fog.far is drawn in pure fog colour (= background), so cull it.
+    // +2 m keeps fog-free halos of crystals that sit right at the fog edge. Whole metres (rounded up): the far plane, and so the
+    // projection the instance culler watches, changes only in steps while the fog drifts with the camera.
+    const camFar = Math.ceil(fog.far + 2);
+    if (this.camera.far !== camFar) { this.camera.far = camFar; this.camera.updateProjectionMatrix(); }
+  }
+
   /** Blend the tone (meadow) toward the arena atmosphere by w (0..1). Only writes when w moves. */
   private applyAtmosphere(w: number) {
     if (!this.atmosOn) w = 0;
@@ -309,10 +330,8 @@ export class View {
     fog.color.set(t.fog).lerp(TMP_C.set(A.fog), w);
     (this.scene.background as Color).copy(fog.color);
     this.v2Sky?.setFog(fog.color, 1 - w); // P-D: the backdrop ends at the fog colour below the horizon and fades to it in the arena
-    fog.near = t.fogNear + (A.fogNear - t.fogNear) * w; fog.far = t.fogFar + (A.fogFar - t.fogFar) * w;
-    // Perf only, no visible change: anything deeper than fog.far is drawn in pure fog colour (= background), so cull it.
-    // +2 m keeps fog-free halos of crystals that sit right at the fog edge.
-    if (this.camera.far !== fog.far + 2) { this.camera.far = fog.far + 2; this.camera.updateProjectionMatrix(); }
+    this.fogNear0 = t.fogNear + (A.fogNear - t.fogNear) * w; this.fogFar0 = t.fogFar + (A.fogFar - t.fogFar) * w;
+    this.applyFog();
     this.hemi.color.set(t.hemiSky).lerp(TMP_C.set(A.hemiSky), w);
     this.hemi.groundColor.set(t.hemiGround).lerp(TMP_C.set(A.hemiGround), w);
     this.hemi.intensity = t.hemiI + (A.hemiI - t.hemiI) * w;
@@ -340,12 +359,34 @@ export class View {
     return out;
   }
 
+  /** wide camera plan steps 2-3 (farLod.ts): distance rules on the forest's instanced meshes; `?far=0` = view culling only (before) */
+  private readonly farOn = this.flags.get('far') !== '0';
+  /** step 3 (impostor.ts): far trees as cards baked from the forest's own models at load; `?cards=0` = models at every distance */
+  private readonly cardsOn = this.flags.get('cards') === '1' && this.flags.get('far') !== '0'; // (off until step 3: `?cards=1` to try)
+  private cardAtlas: CardAtlas | null = null; private farFade: FarFade | null = null; private cardsBuilt = false;
+  private forestCuller(group: Group) {
+    const ims = group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh), cards = this.cardsBuilt;
+    return new InstanceCuller(ims, 2, this.farOn ? (im) => farRule(im, cards) : () => null);
+  }
+  /** bake the card atlas from the forest's tree models (their own patched materials) and add one card per tree to `group` */
+  private addFarCards(set: ForestSet, group: Group, prefix: string) {
+    this.cardsBuilt = false;
+    if (!this.cardsOn || !this.cullOn) return;
+    const ff = (this.farFade ??= new FarFade()), byKind = (k: string) => group.children.filter((o) => o.name === prefix + k) as InstancedMesh[];
+    for (const k of CARD_KINDS) for (const im of byKind(k)) ff.patch(im.material as Material);
+    const light: BakeLight = { hemiSky: this.hemi.color.clone(), hemiGround: this.hemi.groundColor.clone(), hemiI: this.hemi.intensity, sun: this.sun.color.clone(), sunI: this.sun.intensity, sunDir: this.fieldSun().clone().normalize() };
+    this.cardAtlas = ff.bake(() => bakeCards(this.renderer, set, (k, i) => byKind(k)[i]?.material as Material | undefined, light, CARD_PX[this.q.tier]));
+    const cards = buildCards(this.cardAtlas, set, group, prefix);
+    if (cards) { group.add(cards); this.cardsBuilt = true; }
+  }
+
   buildLevel(world: World, seed = 1) {
     const buildT0 = performance.now();
     const stale = this.envResources(); // D3-B: what the old level drew; whatever the new one does not reuse is disposed at the end
     this.L = world.level;
     this.paths = this.forestHere ? forestPaths(this.L) : this.windleafHere ? windleafPaths(this.L) : this.L.paths;
     this.forestB?.dispose(); this.forestB = null; this.forestWater = null; this.forestCull = null;
+    this.cardAtlas?.dispose(); this.cardAtlas = null;
     this.windB?.dispose(); this.windB = null;
     this.fire?.dispose(); this.fire = null;
     const L = this.L, roam = L.roam;
@@ -612,13 +653,15 @@ export class View {
       this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', south: this.forestSouth, gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.forestB.group); this.envProf.forestItems = this.forestB.items;
       this.forestB.group.updateMatrixWorld(true);
-      if (this.cullOn) this.forestCull = new InstanceCuller(this.forestB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
+      this.addFarCards(fset, this.forestB.group, 'forest_');
+      if (this.cullOn) this.forestCull = this.forestCuller(this.forestB.group);
     }
     if (wset) {
       this.windB = buildWindleaf({ set: wset, L, field: this.fieldSDF, path: this.pathSDF, seed, low: this.q.tier === 'low', tier: this.q.tier, glintTex: this.q.tier === 'low' ? null : this.windGlintTex(), gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.windB.group); this.envProf.forestItems = this.windB.items;
       this.windB.group.updateMatrixWorld(true);
-      if (this.cullOn) this.forestCull = new InstanceCuller(this.windB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
+      this.addFarCards(wset, this.windB.group, 'windleaf_');
+      if (this.cullOn) this.forestCull = this.forestCuller(this.windB.group);
     }
     if (env && gctx) {
       const kitCasters = (pl: Record<string, Matrix4[]>) => {
@@ -910,7 +953,7 @@ export class View {
       const fight = world.bossStarted && world.boss.alive;
       if (this.forestB.group.visible === fight) { this.forestB.group.visible = !fight; for (const im of this.fightKit) im.visible = fight; }
     }
-    if (this.forestB?.group.visible !== false) this.forestCull?.update(this.camera, this.renderer.shadowMap.enabled && this.sun.castShadow ? this.sun.shadow.camera : null);
+    if (this.forestB?.group.visible !== false) this.forestCull?.update(this.camera, this.renderer.shadowMap.enabled && this.sun.castShadow ? this.sun.shadow.camera : null, this.nearFadeU.value);
     if (this.frostFx) { // DES-023: phase 2 = a storm (picture only): darker sky, stronger aurora, heavier snow
       const f = this.frostFx, target = world.bossStarted && world.boss.alive && world.phase >= 2 ? 1 : 0;
       this.frostStorm += (target - this.frostStorm) * Math.min(1, dt * 0.9);
@@ -1190,6 +1233,11 @@ export class View {
     this.place(this.camPos, this.camTarget, px, pz, CAM_P, this.viewTarget);
     this.camera.position.set(CAM_P.x + this.shakeX, CAM_P.y + this.shakeY, CAM_P.z);
     this.camera.lookAt(this.viewTarget);
+    { // fog follows the eye's extra distance over the designed framing (applyFog): the zoom, and the wider camera set (fogRatio)
+      const D = Math.hypot(CAM_P.x - px, CAM_P.y - 1, CAM_P.z - pz), k = this.camZoom * this.fogRatio;
+      this.fogShift = k > 1 ? D * (1 - 1 / k) : 0;
+      this.applyFog();
+    }
     this.nearFadeU.value = Math.hypot(CAM_P.y, Math.hypot(CAM_P.x - this.viewTarget.x, CAM_P.z - this.viewTarget.z)) * (tall ? PORTRAIT_CAM.nearFade : this.look && this.camHigh ? LOOK.cam.nearFade : 0.72);
     const so = this.sunOffset;
     if (this.realShadows) { this.sun.position.set(this.viewTarget.x + so.x, so.y, this.viewTarget.z + so.z); this.sun.target.position.set(this.viewTarget.x, 0, this.viewTarget.z); }
