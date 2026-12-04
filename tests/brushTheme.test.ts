@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { loadNumStyle, saveNumStyle, BRUSH_FONTS } from '../src/ui/brush.ts';
-import { tornClip, SWASH_SVG, BRUSH, BRUSH_ICONS } from '../src/ui/brushCard.ts';
+import { tornClip, SWASH_SVG, BRUSH, BRUSH_ICONS, inkStrokeSvg } from '../src/ui/brushCard.ts';
 
 const RESERVED = ['#ff7a1a', '#ff3355'];
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -38,7 +38,8 @@ describe('BRUSH HERO: shapes and colours', () => {
       expect(g).toBeGreaterThanOrEqual(0x11); expect(g).toBeLessThanOrEqual(0x13);
       expect(b).toBeGreaterThanOrEqual(0x26); expect(b).toBeLessThanOrEqual(0x2f);
     }
-    const all = (SWASH_SVG + Object.values(BRUSH_ICONS).join('')).toLowerCase();
+    const all = (SWASH_SVG + inkStrokeSvg(5, 260, 64, true) + Object.values(BRUSH_ICONS).join('')).toLowerCase();
+    expect(inkStrokeSvg(5, 260, 64, true)).toBe(inkStrokeSvg(5, 260, 64, true));
     for (const r of RESERVED) expect(all).not.toContain(r);
   });
   it('the BRUSH HERO CSS block uses no reserved warning colour', () => {

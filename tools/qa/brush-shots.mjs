@@ -25,10 +25,14 @@ async function open(vw, vh, q) {
   return { ctx, page, errors };
 }
 const fontState = (page) => page.evaluate(() => ({ fonts: [...document.fonts].filter((f) => /Synes/.test(f.family)).map((f) => `${f.family}:${f.status}`), htmlBrushThai: document.documentElement.classList.contains('brush-thai'), layerBrush: document.querySelector('#floaters')?.classList.contains('brush') ?? null, sel: document.querySelector('#sel-dmgnum')?.value ?? null, saved: localStorage.getItem('synes.dmgnum') }));
+/** the samples go where the game would put them: 120 on the nearest enemy, the gold total over the next one, −18 on the hero
+ *  (Low allows one number per body at a time, so each sits on its own body), then 3 ticks (~100 ms, just after the pop) */
 const samples = (page) => page.evaluate(() => {
-  const w = window.__synes.world, qa = window.__synesQA;
+  const w = window.__synes.world, qa = window.__synesQA, p = w.player;
+  const foes = w.actors.filter((a) => a.kind !== 'player' && a.alive).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   qa.floatClear();
-  qa.floatSample([{ kind: 'damage', amount: 120 }, { kind: 'total', amount: 839 }, { kind: 'hurt', amount: 18 }]);
+  qa.floatSample([{ kind: 'damage', amount: 120, actor: foes[0]?.id ?? p.id }, { kind: 'total', amount: 839, actor: foes[1]?.id ?? foes[0]?.id ?? p.id }, { kind: 'hurt', amount: 18 }]);
+  qa.stepTicks(3);
 });
 
 for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]) {
@@ -39,7 +43,7 @@ for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]
     await page.waitForTimeout(1500);
     await page.evaluate(() => window.__synesQA.stepTicks(45)); // 0:01.5 like the mockup's 0:02
     await page.waitForFunction(() => [...document.fonts].filter((f) => /Synes/.test(f.family)).every((f) => f.status !== 'loading'), null, { timeout: 20000 }).catch(() => {});
-    await samples(page); await page.evaluate(() => window.__synesQA.floatAdvance(140)); await page.waitForTimeout(250);
+    await samples(page); await page.waitForTimeout(250);
     r.font = await fontState(page);
     r.title = await page.evaluate(() => { const t = document.querySelector('.ptitle'); if (!t) return null; const b = t.getBoundingClientRect(), cs = getComputedStyle(t); return { text: t.textContent, display: cs.display, font: cs.fontFamily.split(',')[0], box: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)] }; });
     await page.screenshot({ path: path.join(out, `${tag}-${orient}-hud.png`) });
@@ -48,7 +52,7 @@ for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]
     if (sel) {
       for (const v of ['classic', 'brush']) {
         await page.evaluate((v) => { const s = document.querySelector('#sel-dmgnum'); s.value = v; s.dispatchEvent(new Event('change')); }, v);
-        await samples(page); await page.evaluate(() => window.__synesQA.floatAdvance(140)); await page.waitForTimeout(200);
+        await samples(page); await page.waitForTimeout(200);
         r[`after-${v}`] = await fontState(page);
         await page.screenshot({ path: path.join(out, `${tag}-${orient}-dmg-${v}.png`) });
       }

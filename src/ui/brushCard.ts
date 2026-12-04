@@ -50,7 +50,7 @@ export const SWASH_SVG = (() => {
       `<path d="M${X(w * 0.1)} ${y + 10} C${X(w * 0.4)} ${y + 4} ${X(w * 0.65)} ${y} ${X(w * 0.84)} ${y - 4}" stroke="${d}" stroke-width="2.2" fill="none"/>` +
       `<circle cx="${X(w * 1.04)}" cy="${y - 17}" r="1.6" fill="${c}"/><circle cx="${X(w * 1.09)}" cy="${y - 13}" r="0.9" fill="${c}"/>`;
   };
-  const body = stroke(4, 26, 92, false) + stroke(396, 22, 92, true);
+  const body = stroke(114, 26, 110, true) + stroke(286, 22, 110, false); // thick ends under the strip, tails out to the sides
   return `<svg class="vswash" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">${body}</svg>`;
 })();
 
@@ -65,23 +65,51 @@ export function decorateCard(card: HTMLElement) {
   const paper = card.querySelector<HTMLElement>('.vpaper');
   if (paper) {
     paper.innerHTML = '<i class="ink"></i><i class="pp"></i>';
-    (paper.firstElementChild as HTMLElement).style.clipPath = tornClip(7, 7, 3.2, 0.18);
-    (paper.lastElementChild as HTMLElement).style.clipPath = tornClip(11, 4, 2.6, 0.1);
+    (paper.firstElementChild as HTMLElement).style.clipPath = tornClip(7, 4.5, 2.4, 0.1);
+    (paper.lastElementChild as HTMLElement).style.clipPath = tornClip(11, 2.6, 2.2, 0.06);
   }
   const head = card.querySelector<HTMLElement>('.vhead');
   if (head && !head.querySelector('.vswash')) {
     head.insertAdjacentHTML('afterbegin', SWASH_SVG + '<i class="vstrip ink"></i><i class="vstrip pp"></i>');
-    (head.querySelector('.vstrip.ink') as HTMLElement).style.clipPath = tornClip(23, 5, 2.2, 0.2);
-    (head.querySelector('.vstrip.pp') as HTMLElement).style.clipPath = tornClip(29, 3, 2.2, 0.08);
+    (head.querySelector('.vstrip.ink') as HTMLElement).style.clipPath = tornClip(23, 3.4, 2, 0.12);
+    (head.querySelector('.vstrip.pp') as HTMLElement).style.clipPath = tornClip(29, 2, 2, 0.05);
   }
 }
 
-/** the stage-title plaque of look A (hudPrismatic .ptitle): paper + ink edge layers, once */
+/** a dry-brush ink stroke (viewBox 0 0 W H): wavy top and bottom, ragged bristle ends, a few dry gaps (even-odd holes) and lighter
+ *  bristle streaks. `under` = a crimson copy offset down-right (the red ink edge of mockup 13's title). Fixed seed: same every time. */
+export function inkStrokeSvg(seed: number, W = 240, H = 64, under = false, padY = 4, tilt = 0): string {
+  const r = lcg(seed), t = H * 0.16, b = H * 0.84, pts: string[] = [], f = (v: number) => v.toFixed(1);
+  for (let x = 16; x <= W - 18; x += 14 + r() * 10) pts.push(`${f(x)} ${f(t + (r() - 0.5) * H * 0.08 + Math.min(x, W - x) * -0.01)}`);
+  for (let y = t + 2, k = 0; y < b - 2; y += H * (0.07 + r() * 0.05), k++) pts.push(`${f(W - 2 - r() * 14 - (k % 2 ? 9 : 0))} ${f(y)}`); // right bristles
+  for (let x = W - 18; x >= 16; x -= 14 + r() * 10) pts.push(`${f(x)} ${f(b + (r() - 0.5) * H * 0.08)}`);
+  for (let y = b - 2, k = 0; y > t + 2; y -= H * (0.06 + r() * 0.05), k++) pts.push(`${f(2 + r() * 12 + (k % 2 ? 10 : 0))} ${f(y)}`); // left bristles
+  const body = `M${pts.join(' L')} Z`;
+  let holes = ''; // dry-brush gaps near the ends (cut out by even-odd)
+  for (let i = 0; i < 5; i++) { const y = t + 4 + r() * (b - t - 8), x0 = r() < 0.5 ? 8 + r() * 30 : W * 0.62 + r() * W * 0.2, len = W * (0.12 + r() * 0.22), h = 0.7 + r() * 1.1;
+    holes += ` M${f(x0)} ${f(y)} L${f(Math.min(W - 6, x0 + len))} ${f(y - h * 0.4)} L${f(Math.min(W - 6, x0 + len))} ${f(y + h * 0.4)} L${f(x0)} ${f(y + h)} Z`; }
+  let streaks = '';
+  for (let i = 0; i < 4; i++) { const y = t + 5 + r() * (b - t - 10); streaks += `<path d="M${f(24 + r() * 30)} ${f(y)} Q${f(W / 2)} ${f(y + (r() - 0.5) * 4)} ${f(W - 30 - r() * 30)} ${f(y + (r() - 0.5) * 3)}" stroke="#3B322B" stroke-width="${f(0.6 + r() * 0.8)}" opacity="0.7" fill="none"/>`; }
+  const red = under ? `<path d="${body}" transform="translate(4 3)" fill="${BRUSH.crimsonDeep}" fill-rule="evenodd"/><path d="${body}" transform="translate(-3 -2)" fill="${BRUSH.crimson}" opacity="0.8" fill-rule="evenodd"/>` : '';
+  const g = tilt ? ` transform="rotate(${tilt} ${W / 2} ${H / 2})"` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 ${-padY} ${W + 12} ${H + 2 * padY}" preserveAspectRatio="none"><g${g}>${red}<path d="${body}${holes}" fill="${BRUSH.ink}" fill-rule="evenodd"/>${streaks}</g></svg>`;
+}
+const dataUri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+/** the CSS custom property with the title's ink stroke (crimson under-edge), set once on <html> */
+export function installInkVars(root: HTMLElement = document.documentElement) {
+  if (root.dataset.brushInk) return;
+  root.dataset.brushInk = '1';
+  root.style.setProperty('--brush-ink-title', dataUri(inkStrokeSvg(5, 260, 64, true)));
+}
+
+/** the stage-title plaque of look A (hudPrismatic .ptitle): an ink stroke behind pale-gold brush lettering (mockup 13), once.
+ *  Two text layers: the dark outline under the gradient fill (a stroke drawn over a clipped gradient would eat the letters). */
 export function decoratePlaque(el: HTMLElement) {
   if (el.dataset.brush) return;
   el.dataset.brush = '1';
   el.classList.add('brush');
-  el.insertAdjacentHTML('afterbegin', '<i class="pl ink" aria-hidden="true"></i><i class="pl pp" aria-hidden="true"></i><span class="pt"></span>');
-  (el.querySelector('.pl.ink') as HTMLElement).style.clipPath = tornClip(41, 3.5, 3, 0.12);
-  (el.querySelector('.pl.pp') as HTMLElement).style.clipPath = tornClip(43, 2.2, 3, 0.06);
+  installInkVars();
+  el.insertAdjacentHTML('afterbegin', '<span class="pt"></span><span class="pf" aria-hidden="true"></span>');
 }
+/** the plaque's text (both layers) */
+export function setPlaqueText(el: HTMLElement, t: string) { el.querySelectorAll('.pt, .pf').forEach((s) => { s.textContent = t; }); }

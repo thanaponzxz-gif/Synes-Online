@@ -4,7 +4,7 @@
 // on, so look B (Bold Toon) is untouched. Frames + dodge / potion pictures = the owner-approved DES-013 set; the class skill art =
 // tools/art/skill-icons (CC0 Kenney sprites + CC0 KayKit weapons). Same buttons, ids, hit boxes and sim data as every look.
 import type { World } from '../../shared/sim/world.ts';
-import { decoratePlaque } from './brushCard.ts';
+import { decoratePlaque, setPlaqueText } from './brushCard.ts';
 
 const SLOTS: [sel: string, key: string][] = [['#btn-attack', 'atk'], ['#btn-skill', 's1'], ['#btn-skill2', 's2'], ['#btn-skill3', 's3'], ['#btn-ult', 'ult'], ['#btn-dodge', 'dodge'], ['#btn-potion', 'potion']];
 const CLASSES = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded'] as const;
@@ -24,7 +24,7 @@ export const skillIconUrl = (cls: string, key: string, base = '/'): string => {
 export class HudPrismatic {
   private imgs = new Map<string, HTMLImageElement>();
   private ult: HTMLElement | null; private last = -1; private cls = ''; private base: string; private title: HTMLElement | null = null; private titleText = '';
-  private titleSpan: HTMLElement | null = null; private guardTick = 0; private covered = false;
+  private guardTick = 0; private covered = false;
   /** main.ts: does this box cover the hero, a living enemy or a warning (objective.ts SceneGuard) */
   guard: ((el: HTMLElement, w: World) => boolean) | null = null;
   constructor(base = import.meta.env.BASE_URL) {
@@ -46,8 +46,8 @@ export class HudPrismatic {
     if (stick) { const g = el('span', 'pgems'); for (const d of ['n', 'e', 's', 'w']) g.append(el('i', d)); stick.prepend(g); }
     document.querySelector('#top-left')?.append(el('span', 'pgem'), el('span', 'pgem b'));
     const hud = document.querySelector('#hud');
-    // the stage name (top centre): BRUSH HERO plaque (owner mockup 13, 2026-12-05) = black brush lettering on a torn paper plaque
-    if (hud) { this.title = el('div', 'ptitle'); hud.append(this.title); decoratePlaque(this.title); this.titleSpan = this.title.querySelector('.pt'); }
+    // the stage name (top centre): BRUSH HERO plaque (owner mockup 13, 2026-12-05) = pale-gold brush lettering on a black ink stroke
+    if (hud) { this.title = el('div', 'ptitle'); hud.append(this.title); decoratePlaque(this.title); }
     this.setClass('knight');
   }
   /** the picked class's art on the attack / skill / ult buttons (dodge and potion are the same for everyone) */
@@ -59,7 +59,7 @@ export class HudPrismatic {
   /** the ult arc follows the sim's meter (0-100, earned by fighting) */
   update(w: World) {
     const t = w.level.nameTh ?? '';
-    if (this.title && t !== this.titleText) { this.titleText = t; (this.titleSpan ?? this.title).textContent = t; }
+    if (this.title && t !== this.titleText) { this.titleText = t; setPlaqueText(this.title, t); }
     // the plaque is bigger than the old gold line: like the objective box it steps aside (fades) while the hero, an enemy or a
     // warning is under it. Checked 5 times a second (one layout read each), only while it is on screen.
     if (this.title && this.guard && ++this.guardTick % 6 === 0) {
