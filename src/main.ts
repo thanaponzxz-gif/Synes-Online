@@ -394,9 +394,10 @@ function frame(now: number) {
     if (steps === 8) acc = 0; // spiral-of-death guard on very slow frames
   }
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
-  // DES-040 §5: the ult's heavy blow holds the picture 70 ms (the sim above keeps stepping; nothing is drawn, the canvas keeps its frame)
-  if (!holding(now) && stillFrame.shouldDraw(state === 'paused' && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`))
-    renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
+  // DES-040 §4: the ult's heavy blow stops the picture's clock 70 ms (bodies, mixers and particles get dt 0; the sim above keeps stepping).
+  // Every frame is still drawn: skipping the draw let the browser show an empty WebGL buffer (a blank flash) on the post-processed tiers.
+  if (stillFrame.shouldDraw(state === 'paused' && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`))
+    renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoAllowedHere(world), autoNote(world));
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';

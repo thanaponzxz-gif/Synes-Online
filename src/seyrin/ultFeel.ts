@@ -1,7 +1,8 @@
 // DES-040 §5 (team meeting 2026-12-04, owner "Use team picks"): the ult reads stronger than skill 3 through its timing, not its size.
 // Picture only (ADR-002): the sim runs 30 Hz throughout; this reads the sim's events after each step and never writes the sim.
 //   push-in  the camera comes 4 % closer over 150 ms from the ult's start and stays there
-//   hold     when the heavy blow becomes visible the canvas holds its frame 70 ms (main.ts draws nothing then; the sim keeps stepping)
+//   hold     when the heavy blow becomes visible the picture's clock stops 70 ms: main.ts still draws every frame but passes dt 0, so
+//            bodies, mixers and particles freeze (not drawing at all let the browser show an empty WebGL buffer); the sim keeps stepping
 //   release  then the camera eases back over 250 ms (a cancelled ult eases back from the cancel, with no hold)
 //   shake    the heavy blow's shake is 12 px over 9 ticks, vertical (screenShake.ts SHAKE.loom)
 // None of it on Low or with prefers-reduced-motion. The push yields to the warning pull-back (view.ts): a warning always fits on screen.
@@ -39,7 +40,7 @@ export class UltFeel {
   takeHold(on = true): { ms: number; afterMs: number } | null { const h = this.hold; this.hold = null; return on ? h : null; }
 }
 
-/** main.ts reads this every frame: draw nothing while from <= now < until (performance.now() ms) */
+/** main.ts reads this every frame: the picture's dt is 0 while from <= now < until (performance.now() ms) */
 export const ultHold = { from: 0, until: 0 };
 export function holding(now: number): boolean { return now >= ultHold.from && now < ultHold.until; }
 
