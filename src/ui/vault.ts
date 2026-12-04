@@ -3,7 +3,7 @@
 // Positions are DES-037 par.H's 844x390 design px, scaled by --vu from the safe area. The page covers the field and the HUD and opens only
 // when no run is open; nothing it shows decides anything: every move goes to the server with an operation id, and a lost answer is
 // asked for again with the SAME id (never a new roll).
-import { MATS, RARITY, WEAPON_TH, MAX_PLUS, upgradeChance, upgradeRow, weaponBonusPct, PITY_FAILS, type ClassId, type MatId, type RarityId } from '../../shared/rules/loot.ts';
+import { MATS, RARITY, WEAPON_TH, MAX_PLUS, UPGRADE_VER, upgradeChance, upgradeRow, weaponBonusPct, PITY_FAILS, type ClassId, type MatId, type RarityId } from '../../shared/rules/loot.ts';
 import { BAG_SLOTS, matCount, weaponLabel, type Mail, type Vault, type Weapon } from '../../shared/rules/vault.ts';
 import type { World } from '../../shared/sim/world.ts';
 import { newOpId, type Net, type VaultView } from '../net.ts';
@@ -103,7 +103,7 @@ export class LootUi {
       try { localStorage.removeItem(PENDING); } catch { /* */ }
       this.busy = false; this.retry = 0;
       if (r.vault) { this.view = { vault: r.vault, openRun: r.openRun, store: r.store }; this.drawBadge(); }
-      this.note = r.error ? (r.error === 'run-open' ? 'มีรันค้างอยู่ · จบรันก่อนจึงใช้คลังได้' : `ทำไม่ได้: ${r.error}`) : this.say(r.result, !!r.repeat);
+      this.note = r.error ? (r.error === 'run-open' ? 'มีรันค้างอยู่ · จบรันก่อนจึงใช้คลังได้' : r.error === 'op-id-reused' ? 'รายการนี้ส่งไปแล้วด้วยคำสั่งอื่น · โหลดคลังใหม่' : `ทำไม่ได้: ${r.error}`) : this.say(r.result, !!r.repeat);
       this.render();
       return r;
     }
@@ -113,7 +113,7 @@ export class LootUi {
   private say(res: any, repeat: boolean): string {
     const pre = repeat ? 'ผลเดิม: ' : '';
     if (!res) return '';
-    const ERR: Record<string, string | undefined> = { 'no-room': 'กระเป๋าไม่พอ · รายการยังอยู่ในจดหมาย', 'not-enough': 'วัสดุหรือทองไม่พอ · ไม่หักอะไร', stale: 'ข้อมูลอาวุธเปลี่ยนแล้ว · โหลดใหม่', max: 'ถึง +6 แล้ว', missing: 'ไม่พบของชิ้นนี้' };
+    const ERR: Record<string, string | undefined> = { 'no-room': 'กระเป๋าไม่พอ · รายการยังอยู่ในจดหมาย', 'not-enough': 'วัสดุหรือทองไม่พอ · ไม่หักอะไร', stale: 'ข้อมูลอาวุธเปลี่ยนแล้ว · โหลดใหม่', max: 'ถึง +6 แล้ว', missing: 'ไม่พบของชิ้นนี้', 'stale-price': 'ราคาเปลี่ยนแล้ว · ไม่หักอะไร · โหลดเกมใหม่' };
     if (res.ok === false) return pre + (ERR[res.error] ?? `ทำไม่ได้ (${res.error})`);
     switch (res.kind) {
       case 'claim': return pre + 'รับเข้ากระเป๋าแล้ว';
@@ -140,7 +140,7 @@ export class LootUi {
       if (!w || w.plus >= MAX_PLUS) return;
       if (!this.armed) { this.armed = true; this.render(); return; } // confirm once (DES-037 par.H)
       this.armed = false;
-      void this.send(newOpId(), { kind: 'upgrade', uid: w.uid, plus: w.plus });
+      void this.send(newOpId(), { kind: 'upgrade', uid: w.uid, plus: w.plus, ver: UPGRADE_VER });
     }
   }
   private selWeapon(): Weapon | null {

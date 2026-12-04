@@ -79,22 +79,35 @@ export const UPGRADE_TABLE: readonly UpgradeRow[] = [
   { to: 5, dew: 15, horn: 3, gold: 80, okW: 70 },
   { to: 6, dew: 18, horn: 4, gold: 100, okW: 60 },
 ];
+/** DES-039 step A: the table has a version. A client sends the version it showed the player (a different one = refused, nothing paid)
+ *  and the server writes what a try cost into its journal, so a later table change never rewrites an old vault on replay.
+ *  Change a number = add a new version here and point UPGRADE_VER at it; never edit a version that was ever served. */
+export const UPGRADE_VER = 1;
+export const UPGRADE_TABLES: Readonly<Record<number, readonly UpgradeRow[]>> = { 1: UPGRADE_TABLE };
 export const UPGRADE_ROLL_TOTAL = 100;
 export const PITY_FAILS = 2;
-export const upgradeRow = (plus: number): UpgradeRow | null => UPGRADE_TABLE[plus] ?? null;
+export const upgradeRow = (plus: number, table: readonly UpgradeRow[] = UPGRADE_TABLE): UpgradeRow | null => table[plus] ?? null;
 /** the chance (out of 100) the next try succeeds, counting the pity */
-export const upgradeChance = (plus: number, fails: number): number => { const r = upgradeRow(plus); return !r ? 0 : fails >= PITY_FAILS ? 100 : r.okW; };
+export const upgradeChance = (plus: number, fails: number, table: readonly UpgradeRow[] = UPGRADE_TABLE): number => { const r = upgradeRow(plus, table); return !r ? 0 : fails >= PITY_FAILS ? 100 : r.okW; };
 /** roll ∈ [0, 100) from the server */
-export function upgradeSucceeds(plus: number, fails: number, roll: number): boolean {
+export function upgradeSucceeds(plus: number, fails: number, roll: number, table: readonly UpgradeRow[] = UPGRADE_TABLE): boolean {
   if (!Number.isInteger(roll) || roll < 0 || roll >= UPGRADE_ROLL_TOTAL) throw new Error(`roll ${roll} outside [0, 100)`);
-  return roll < upgradeChance(plus, fails);
+  return roll < upgradeChance(plus, fails, table);
 }
 
-/** One drop right: (player, run, spawn, table). The server rolls each right once with its secret and keeps the result. */
+/** DES-039 step A (meeting 2026-12-04, owner approved the 45): what one run can give at most.
+ *  - killsPerRun: only the first 45 monster falls of a run carry a drop right (the hunt stage brings monsters back; a run that felled
+ *    more still counts them for the gate, they just give nothing more). `ninja-roam-1` has 6 monsters, so it never reaches it.
+ *  - mobWeaponsPerRun (team B, DES-039): the weapons rolled from monsters in one run are cut to the 6 of the highest tier (earlier fall
+ *    first on a tie) = the most the 6-monster stage of DES-037 could give; the boss's weapon on a win comes on top, never cut. */
+export const LOOT_CAPS = { killsPerRun: 45, mobWeaponsPerRun: 6 } as const;
+
+/** One drop right: (player, run, spawn, table). The server rolls each right once with its secret and keeps the result.
+ *  `spawn` is 's<i>' (one per dead spawn) or, on the hunt stage, 's<i>#<n>' = the n-th fall of spawn i (DES-039 step A). */
 export interface DropRight { spawn: string; table: LootTable }
-/** The rights a replayed run earned: every common monster that really died, and the boss on a win only (§B). */
-export function dropRights(kills: readonly string[], victory: boolean): DropRight[] {
-  const out: DropRight[] = kills.filter((k) => k !== 'boss').map((spawn) => ({ spawn, table: 'mob' as const }));
+/** The rights a replayed run earned: every common monster that really died (the first `cap` falls), and the boss on a win only (§B). */
+export function dropRights(kills: readonly string[], victory: boolean, cap: number = LOOT_CAPS.killsPerRun): DropRight[] {
+  const out: DropRight[] = kills.filter((k) => k !== 'boss').slice(0, cap).map((spawn) => ({ spawn, table: 'mob' as const }));
   if (victory) out.push({ spawn: 'boss', table: 'boss' });
   return out;
 }
@@ -102,19 +115,27 @@ export function dropRights(kills: readonly string[], victory: boolean): DropRigh
 export type LootItem = { k: 'mat'; id: MatId; n: number } | { k: 'wpn'; classId: ClassId; rarity: RarityId };
 /** The items of the rights, in order: materials first (summed), then the weapons in right order. `roll(right)` returns the server's
  *  integer roll for that right's table. */
-export function lootFor(rights: readonly DropRight[], classId: ClassId | null, roll: (r: DropRight) => number): LootItem[] {
+export function lootFor(rights: readonly DropRight[], classId: ClassId | null, roll: (r: DropRight) => number, cut?: { weapons: number }): LootItem[] {
   let dew = 0, horn = 0;
-  const wpn: LootItem[] = [];
+  const mobW: { rarity: RarityId; at: number }[] = [], bossW: LootItem[] = [];
   for (const r of rights) {
     if (r.table === 'mob') {
       dew += MOB_SHARDS;
       const rar = pickWeighted(MOB_WEAPON_TABLE, roll(r));
-      if (rar && classId) wpn.push({ k: 'wpn', classId, rarity: rar });
+      if (rar && classId) mobW.push({ rarity: rar, at: mobW.length });
     } else {
       horn += BOSS_FRAGMENTS;
       const rar = pickWeighted(BOSS_WEAPON_TABLE, roll(r));
-      if (classId) wpn.push({ k: 'wpn', classId, rarity: rar });
+      if (classId) bossW.push({ k: 'wpn', classId, rarity: rar });
     }
   }
-  return [...(dew ? [{ k: 'mat' as const, id: 'dewlight_shard' as const, n: dew }] : []), ...(horn ? [{ k: 'mat' as const, id: 'prism_horn_fragment' as const, n: horn }] : []), ...wpn];
+  const kept = keepBestWeapons(mobW, LOOT_CAPS.mobWeaponsPerRun);
+  if (cut) cut.weapons = mobW.length - kept.length;
+  return [...(dew ? [{ k: 'mat' as const, id: 'dewlight_shard' as const, n: dew }] : []), ...(horn ? [{ k: 'mat' as const, id: 'prism_horn_fragment' as const, n: horn }] : []),
+    ...kept.map((w) => ({ k: 'wpn' as const, classId: classId!, rarity: w.rarity })), ...bossW];
+}
+/** the `cap` weapons of the highest tier (earlier first on a tie), back in the order they dropped */
+function keepBestWeapons<T extends { rarity: RarityId; at: number }>(ws: readonly T[], cap: number): T[] {
+  if (ws.length <= cap) return ws.slice();
+  return ws.slice().sort((a, b) => RARITY[b.rarity].tier - RARITY[a.rarity].tier || a.at - b.at).slice(0, cap).sort((a, b) => a.at - b.at);
 }

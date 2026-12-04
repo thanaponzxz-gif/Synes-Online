@@ -1,7 +1,7 @@
 // DES-037 slice 1 §C/§D/§E: one player's vault (bag of 24, mailbox, weapons, gold) as plain data and the pure moves on it.
 // Deterministic: the same moves on the same vault give the same vault (the server's journal replays them after a restart). The caller
 // (server/loot/service.ts) owns the rolls, the operation ids and persistence; nothing here reads a clock or makes a random number.
-import { MATS, MAX_PLUS, RARITY, WEAPON_TH, isClassId, upgradeRow, upgradeSucceeds, weaponBonusPct, type ClassId, type LootItem, type MatId, type RarityId } from './loot.ts';
+import { MATS, MAX_PLUS, RARITY, UPGRADE_TABLE, WEAPON_TH, isClassId, upgradeRow, upgradeSucceeds, weaponBonusPct, type ClassId, type LootItem, type MatId, type RarityId, type UpgradeRow } from './loot.ts';
 
 export const BAG_SLOTS = 24, STACK_MAX = 99;
 
@@ -146,19 +146,38 @@ function takeMat(v: Vault, id: MatId, n: number) {
 }
 
 export type UpgradeOutcome = { ok: true; success: boolean; uid: string; from: number; plus: number; fails: number; cost: { dew: number; horn: number; gold: number } } | { ok: false; error: VaultError };
+/** DES-039 step A: what one try does, worked out once from the table and the roll and then written into the server's journal, so a
+ *  replay applies the same cost and the same outcome whatever the table says later. */
+export interface UpgradeFx { uid: string; from: number; success: boolean; cost: { dew: number; horn: number; gold: number } }
 /** §E: one try on a weapon in the bag or worn (not in the mailbox). `expectPlus` = the plus the player saw (the server's version lock):
- *  a mismatch changes nothing. Not enough materials / gold: nothing is taken and no failure is counted. Costs come from the bag only. */
-export function upgrade(v: Vault, uid: string, expectPlus: number, roll: number): UpgradeOutcome {
+ *  a mismatch changes nothing. Not enough materials / gold: nothing is taken and no failure is counted. Costs come from the bag only.
+ *  Works out the try without changing the vault (see applyUpgrade). */
+export function planUpgrade(v: Vault, uid: string, expectPlus: number, roll: number, table: readonly UpgradeRow[] = UPGRADE_TABLE): { ok: true; fx: UpgradeFx } | { ok: false; error: VaultError } {
   const w = v.weapons[uid], place = weaponPlace(v, uid);
   if (!w || (place !== 'bag' && place !== 'equipped')) return { ok: false, error: 'missing' };
   if (w.plus !== expectPlus) return { ok: false, error: 'stale' };
-  const row = upgradeRow(w.plus);
+  const row = upgradeRow(w.plus, table);
   if (!row || w.plus >= MAX_PLUS) return { ok: false, error: 'max' };
   if (matCount(v, 'dewlight_shard') < row.dew || matCount(v, 'prism_horn_fragment') < row.horn || v.gold < row.gold) return { ok: false, error: 'not-enough' };
-  const success = upgradeSucceeds(w.plus, w.fails, roll), from = w.plus;
-  takeMat(v, 'dewlight_shard', row.dew); takeMat(v, 'prism_horn_fragment', row.horn); v.gold -= row.gold;
-  if (success) { w.plus++; w.fails = 0; } else w.fails++;
-  return { ok: true, success, uid, from, plus: w.plus, fails: w.fails, cost: { dew: row.dew, horn: row.horn, gold: row.gold } };
+  return { ok: true, fx: { uid, from: w.plus, success: upgradeSucceeds(w.plus, w.fails, roll, table), cost: { dew: row.dew, horn: row.horn, gold: row.gold } } };
+}
+/** Applies a worked-out try (from planUpgrade now, or from the journal on replay). Refuses, changing nothing, when the vault does not
+ *  match it (the weapon moved, its plus changed, too little left): a journal can never push a vault below zero. */
+export function applyUpgrade(v: Vault, fx: UpgradeFx): UpgradeOutcome {
+  const w = v.weapons[fx.uid], place = weaponPlace(v, fx.uid);
+  if (!w || (place !== 'bag' && place !== 'equipped')) return { ok: false, error: 'missing' };
+  if (w.plus !== fx.from) return { ok: false, error: 'stale' };
+  if (w.plus >= MAX_PLUS) return { ok: false, error: 'max' };
+  const c = fx.cost;
+  if (matCount(v, 'dewlight_shard') < c.dew || matCount(v, 'prism_horn_fragment') < c.horn || v.gold < c.gold) return { ok: false, error: 'not-enough' };
+  takeMat(v, 'dewlight_shard', c.dew); takeMat(v, 'prism_horn_fragment', c.horn); v.gold -= c.gold;
+  if (fx.success) { w.plus++; w.fails = 0; } else w.fails++;
+  return { ok: true, success: fx.success, uid: fx.uid, from: fx.from, plus: w.plus, fails: w.fails, cost: { dew: c.dew, horn: c.horn, gold: c.gold } };
+}
+/** plan + apply in one go (the table of the current version unless given) */
+export function upgrade(v: Vault, uid: string, expectPlus: number, roll: number, table: readonly UpgradeRow[] = UPGRADE_TABLE): UpgradeOutcome {
+  const p = planUpgrade(v, uid, expectPlus, roll, table);
+  return p.ok ? applyUpgrade(v, p.fx) : p;
 }
 
 /** §D: what a run of this class fights with: the worn weapon (or nothing = +0 %). Read once when the run starts. */
