@@ -1,7 +1,7 @@
 // DES-037 slice 1 §C/§D/§E: one player's vault (bag of 24, mailbox, weapons, gold) as plain data and the pure moves on it.
 // Deterministic: the same moves on the same vault give the same vault (the server's journal replays them after a restart). The caller
 // (server/loot/service.ts) owns the rolls, the operation ids and persistence; nothing here reads a clock or makes a random number.
-import { JUNK, JUNK_IDS, MATS, MAX_PLUS, RARITY, UPGRADE_TABLE, WEAPON_TH, isClassId, isJunk, upgradeRow, upgradeSucceeds, weaponBonusPct, type ClassId, type JunkId, type LootItem, type MatId, type RarityId, type UpgradeRow } from './loot.ts';
+import { JUNK, JUNK_IDS, MATS, MAX_PLUS, RARITY, UPGRADE_TABLE, WEAPON_TH, isClassId, isJunk, isMat, upgradeRow, upgradeSucceeds, weaponBonusPct, type ClassId, type JunkId, type LootItem, type MatId, type RarityId, type UpgradeRow } from './loot.ts';
 
 export const BAG_SLOTS = 24, STACK_MAX = 99;
 
@@ -220,6 +220,31 @@ export function applySell(v: Vault, fx: SellFx): SellOutcome {
   v.gold += fx.gold;
   return { ok: true, lines: fx.lines.map((l) => ({ id: l.id, n: l.n })), gold: fx.gold };
 }
+// ------------------------------------------------------------------ DES-039 step D: buying in the shop
+export interface BuyFx { id: MatId; n: number; gold: number }
+export type BuyOutcome = { ok: true; id: MatId; n: number; gold: number } | { ok: false; error: VaultError };
+/** Works out a purchase of n of material `id` without changing the vault. `row` = the shop's price + unlock level for it (none = not
+ *  sold), `lv` = the player's level as the server works it out. Refused, nothing taken: not sold ('not-for-sale'), level too low
+ *  ('locked'), too little gold ('not-enough'), no room in the bag ('no-room': a purchase never goes to the mailbox). */
+export function planBuy(v: Vault, id: string, n: number, row: { gold: number; lv: number } | undefined, lv: number, max = STACK_MAX): { ok: true; fx: BuyFx } | { ok: false; error: VaultError } {
+  if (!Number.isInteger(n) || n < 1 || n > max) return { ok: false, error: 'bad-op' };
+  if (!row || !isMat(id) || !Number.isInteger(row.gold) || row.gold < 1) return { ok: false, error: 'not-for-sale' };
+  if (lv < row.lv) return { ok: false, error: 'locked' };
+  const gold = row.gold * n;
+  if (v.gold < gold) return { ok: false, error: 'not-enough' };
+  if (stackRoom(v, 'mat', id as MatId) < n) return { ok: false, error: 'no-room' };
+  return { ok: true, fx: { id: id as MatId, n, gold } };
+}
+/** Applies a worked-out purchase (now, or from the journal on replay); refuses, changing nothing, when it no longer fits */
+export function applyBuy(v: Vault, fx: BuyFx): BuyOutcome {
+  if (!isMat(fx.id) || !Number.isInteger(fx.n) || fx.n < 1 || !Number.isInteger(fx.gold) || fx.gold < 0) return { ok: false, error: 'bad-op' };
+  if (v.gold < fx.gold) return { ok: false, error: 'not-enough' };
+  if (stackRoom(v, 'mat', fx.id) < fx.n) return { ok: false, error: 'no-room' };
+  v.gold -= fx.gold;
+  putStack(v, 'mat', fx.id, fx.n);
+  return { ok: true, id: fx.id, n: fx.n, gold: fx.gold };
+}
+
 /** "ขายขยะทั้งหมด": every junk stack in the bag, one line per kind (JUNK_IDS order); empty when there is none */
 export const allJunkLines = (v: Vault): SellLine[] => JUNK_IDS.map((id) => ({ id, n: junkCount(v, id) })).filter((l) => l.n > 0);
 export const sellTotal = (lines: readonly SellLine[], sell: Readonly<Record<JunkId, number>>): number => lines.reduce((g, l) => g + sell[l.id] * l.n, 0);

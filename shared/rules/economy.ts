@@ -1,7 +1,7 @@
 // DES-039 (team B for team A, ADR-016/020; economy meeting 2026-12-04, owner "Use recommendations"): the numbers of selling junk, the
 // shop and the level. Pure and deterministic (no engine/DOM, no Math.random/Date). The server decides every sale / purchase / level from
 // these tables; the client only shows them and sends {id, n} with the price version it showed.
-import type { JunkId } from './loot.ts';
+import type { JunkId, MatId } from './loot.ts';
 
 /** A price list has a version. The client sends the version it showed; a sale / purchase against another version is refused with
  *  nothing changed, and the gold a move paid or earned is written into the server's journal, so a later change of a price never
@@ -9,14 +9,21 @@ import type { JunkId } from './loot.ts';
 export interface PriceList {
   /** whole gold for one piece of junk (slice 1: only junk sells, owner 2026-12-04) */
   sell: Readonly<Record<JunkId, number>>;
+  /** step D, the shop: whole gold for one piece and the level that opens it. Only enhancement materials: no potion (it changes how
+   *  hard the boss is) and no weapon (it would take away the hope of a drop) — meeting 2026-12-04, all four agreed. */
+  buy: Readonly<Partial<Record<MatId, { gold: number; lv: number }>>>;
 }
 export const PRICE_VER = 1;
 export const PRICE_LISTS: Readonly<Record<number, PriceList>> = {
   1: {
     sell: { faint_spore: 5, dull_thorn: 8, chipped_bell: 30 },
+    buy: { dewlight_shard: { gold: 8, lv: 1 }, prism_horn_fragment: { gold: 60, lv: 3 } },
   },
 };
 export const PRICES: PriceList = PRICE_LISTS[PRICE_VER];
+/** the shop's shelf, in order; one purchase takes at most a stack (99) */
+export const SHOP_IDS: readonly MatId[] = ['dewlight_shard', 'prism_horn_fragment'];
+export const BUY_MAX = 99;
 
 // ------------------------------------------------------------------ step C: the level (owner 2026-12-04: gives no power, unlocks only)
 /** The EXP a player needs in all to reach Lv1..Lv5 (team B, DES-039: slice 1 stops at 5). EXP is the one the vault already keeps

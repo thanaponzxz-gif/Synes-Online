@@ -2,7 +2,7 @@
 // Step A (bug of DES-037 on the DES-038 hunt stage): one drop right per monster FALL (a monster that stands up again and falls again
 // gives again), the 45-fall cap and the monster-weapon cap per run, an operation id that comes back with another move is refused, and
 // the journal keeps what each priced move did so a replay rebuilds the same vault whatever the tables say later.
-// Step B: junk by the kind of each fall, and selling junk (only junk) as a server move. Step C: the level (no power, server-side).
+// Step B: junk by the kind of each fall, and selling junk (only junk) as a server move. Step C: the level (no power, server-side). Step D: the shop (buy materials only, level-gated by the server).
 import { describe, it, expect, afterEach } from 'vitest';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ import { NINJA_HUNT_RULESET, NINJA_RULESET, levelFor, tuningHash, type Ruleset }
 import { parseLoadout } from '../shared/sim/loadout.ts';
 import { JUNK_TABLE, KIND_JUNK, LOOT_CAPS, MOB_WEAPON_TABLE, pickWeighted, type LootItem } from '../shared/rules/loot.ts';
 import { allJunkLines, junkCount, matCount, vaultOk, type Vault } from '../shared/rules/vault.ts';
-import { PRICES, PRICE_VER, levelOf } from '../shared/rules/economy.ts';
+import { LEVEL_EXP, PRICES, PRICE_VER, levelOf } from '../shared/rules/economy.ts';
 import { TICK } from '../shared/data/tuning.ts';
 import { Bot } from './bot.ts';
 
@@ -358,4 +358,66 @@ describe('DES-039 step C: the level, worked out by the server', () => {
     expect(fa.body.summary).toEqual(fb.body.summary);
     void pidB;
   }, 120_000);
+});
+
+describe('DES-039 step D: buying in the shop through the server', () => {
+  const pid = pidOf(TOKEN);
+  const recs = (gold: number, exp: number): Rec[] => [
+    { t: 'open', pid, runId: 'seed-run', seed: 1, variant: variant() as never, ruleset: NINJA_RULESET, tuning: tuningHash(NINJA_RULESET), classId: 'knight', loadout: { weapon: null }, starter: true, at: 0 },
+    { t: 'close', pid, runId: 'seed-run', at: 0, verified: true, reward: { rank: 'B', gold, exp }, items: [{ k: 'junk', id: 'faint_spore', n: 4 }] },
+  ];
+  const buy = (r: Rig, id: string | number, what: string, n: unknown, priceVer: unknown = PRICE_VER, extra: Record<string, unknown> = {}) => call(r, '/api/vault/op', { opId: opId(id), op: { kind: 'buy', id: what, n, priceVer, ...extra } });
+
+  it('the server takes its own price (a price / gold / level from the client counts for nothing); the record keeps it', async () => {
+    const j = new FixedJournal(); j.recs = recs(100, 0);
+    const r = await rig(j);
+    const res = await buy(r, 1, 'dewlight_shard', 5, PRICE_VER, { gold: 0, price: 0, level: 5, total: 1 });
+    const cost = 5 * PRICES.buy.dewlight_shard!.gold;
+    expect(res.body.result).toEqual({ ok: true, kind: 'buy', id: 'dewlight_shard', n: 5, gold: cost });
+    expect(res.body.vault.gold).toBe(100 - cost);
+    expect(matCount(res.body.vault, 'dewlight_shard')).toBe(5);
+    expect(j.recs.at(-1)).toMatchObject({ t: 'op', op: { kind: 'buy', id: 'dewlight_shard', n: 5, priceVer: PRICE_VER }, ver: PRICE_VER, fx: { k: 'buy', id: 'dewlight_shard', n: 5, gold: cost } });
+    expect((await buy(r, 1, 'dewlight_shard', 5)).body).toMatchObject({ repeat: true, vault: { gold: 100 - cost } }); // not twice
+    expect((await buy(r, 1, 'dewlight_shard', 6)).status).toBe(409); // same id, another count
+  });
+
+  it('the level that opens an item is the server\'s, from the vault EXP: Lv1 cannot buy the horn fragment, Lv3 can', async () => {
+    const lv = PRICES.buy.prism_horn_fragment!.lv;
+    const r1 = await rig(Object.assign(new FixedJournal(), { recs: recs(500, LEVEL_EXP[lv - 1] - 1) }));
+    expect((await buy(r1, 2, 'prism_horn_fragment', 1)).body.result).toEqual({ ok: false, error: 'locked' });
+    expect((await vaultOf(r1)).gold).toBe(500);
+    await drop(r1);
+    const r3 = await rig(Object.assign(new FixedJournal(), { recs: recs(500, LEVEL_EXP[lv - 1]) }));
+    expect((await buy(r3, 2, 'prism_horn_fragment', 1)).body.result).toMatchObject({ ok: true, gold: PRICES.buy.prism_horn_fragment!.gold });
+  });
+
+  it('refused, nothing changed: junk / weapons / potions / prototype names are not sold, too little gold, a full bag, a stale price list, bad counts', async () => {
+    const j = new FixedJournal(); j.recs = recs(20, 0);
+    const r = await rig(j);
+    const v0 = await vaultOf(r);
+    for (const what of ['faint_spore', v0.equipped.knight!, 'potion', 'toString', '__proto__', 'constructor']) expect((await buy(r, 'x' + what.length + what.slice(0, 3), what, 1)).body.result).toEqual({ ok: false, error: 'not-for-sale' });
+    expect((await buy(r, 3, 'dewlight_shard', 3)).body.result).toEqual({ ok: false, error: 'not-enough' }); // 24 > 20
+    expect((await buy(r, 4, 'dewlight_shard', 1, PRICE_VER + 1)).body.result).toEqual({ ok: false, error: 'stale-price' });
+    for (const n of [0, 100, 1.5, '3', null]) expect((await buy(r, 'n' + String(n).replace('.', '_'), 'dewlight_shard', n)).status).toBe(422);
+    expect(await vaultOf(r)).toEqual(v0);
+    expect(j.recs.length).toBe(2);
+    const full = new FixedJournal(); full.recs = [recs(1000, 0)[0], { ...recs(1000, 0)[1], items: Array.from({ length: 24 }, () => ({ k: 'wpn' as const, classId: 'knight' as const, rarity: 'common' as const })) } as Rec];
+    const rf = await rig(full);
+    expect((await buy(rf, 5, 'dewlight_shard', 1)).body.result).toEqual({ ok: false, error: 'no-room' });
+  });
+
+  it('no buying while a run is open (409)', async () => {
+    const r = await rig(Object.assign(new FixedJournal(), { recs: recs(100, 0) }));
+    await start(r);
+    const b = await buy(r, 6, 'dewlight_shard', 1);
+    expect(b.status).toBe(409);
+    expect(b.body.error).toBe('run-open');
+  });
+
+  it('a replay pays what the record says (a later price change rewrites no vault)', async () => {
+    const j = new FixedJournal();
+    j.recs = [...recs(100, 0), { t: 'op', pid, opId: opId(1), op: { kind: 'buy', id: 'dewlight_shard', n: 4, priceVer: 9 }, ver: 9, fx: { k: 'buy', id: 'dewlight_shard', n: 4, gold: 2 }, at: 0 }];
+    const v = await vaultOf(await rig(j));
+    expect(v.gold).toBe(98); expect(matCount(v, 'dewlight_shard')).toBe(4);
+  });
 });

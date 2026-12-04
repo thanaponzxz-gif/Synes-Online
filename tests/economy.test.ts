@@ -1,5 +1,5 @@
 // DES-039 (team B for team A, economy meeting 2026-12-04): the pure rules of the economy (shared/, no server).
-// Step A: the fall log of the sim, killsOf per ruleset, the 45-fall cap and the monster-weapon cap. Step B: junk and selling. Step C: the level.
+// Step A: the fall log of the sim, killsOf per ruleset, the 45-fall cap and the monster-weapon cap. Step B: junk and selling. Step C: the level. Step D: the shop.
 import { describe, it, expect } from 'vitest';
 import { createWorld } from '../shared/sim/createWorld.ts';
 import { NO_INPUT, InputLog } from '../shared/sim/input.ts';
@@ -7,8 +7,8 @@ import type { World, Actor } from '../shared/sim/world.ts';
 import { killsOf, replayRun } from '../shared/rules/validate.ts';
 import { NINJA_HUNT } from '../shared/data/tuning.ts';
 import { JUNK, JUNK_IDS, JUNK_TABLE, KIND_JUNK, LOOT_CAPS, MATS, MOB_WEAPON_TABLE, dropRights, isJunk, lootFor, pickWeighted, tableTotal, type DropRight, type RarityId } from '../shared/rules/loot.ts';
-import { BAG_SLOTS, allJunkLines, applyGrant, applySell, claimMail, emptyVault, junkCount, matCount, planSell, sellTotal, vaultOk, type Vault } from '../shared/rules/vault.ts';
-import { LEVEL_EXP, LOSS_EXP, MAX_LEVEL, PRICES, PRICE_LISTS, PRICE_VER, levelOf, runExp } from '../shared/rules/economy.ts';
+import { BAG_SLOTS, allJunkLines, applyBuy, applyGrant, applySell, claimMail, emptyVault, junkCount, matCount, planBuy, planSell, sellTotal, vaultOk, type Vault } from '../shared/rules/vault.ts';
+import { LEVEL_EXP, LOSS_EXP, MAX_LEVEL, PRICES, PRICE_LISTS, PRICE_VER, SHOP_IDS, levelOf, runExp } from '../shared/rules/economy.ts';
 import { Bot } from './bot.ts';
 
 const field = (w: World) => w.actors.filter((a) => a.kind !== 'player' && a.kind !== 'prismback');
@@ -245,5 +245,58 @@ describe('DES-039 step C: the level from the EXP the vault keeps', () => {
     const base = { verified: true, loot: true, reward: { rank: 'B', gold: 164, exp: 360 }, items: [], bag: [], mailed: [] };
     expect(lootHtml({ ...base, level: { from: 1, to: 2 } })).toContain('เลเวลอัป');
     expect(lootHtml({ ...base, level: { from: 2, to: 2 } })).not.toContain('เลเวลอัป');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------- step D: the shop
+describe('DES-039 step D: the shop sells enhancement materials only, priced in whole gold', () => {
+  it('the shelf: materials only (no potion, no weapon, no junk); every price a whole number; Lv1 can buy something', () => {
+    for (const ver of Object.keys(PRICE_LISTS)) {
+      const L = PRICE_LISTS[+ver];
+      for (const [id, row] of Object.entries(L.buy)) {
+        expect(Object.keys(MATS)).toContain(id);
+        expect(Number.isInteger(row!.gold) && row!.gold > 0).toBe(true);
+        expect(Number.isInteger(row!.lv) && row!.lv >= 1 && row!.lv <= MAX_LEVEL).toBe(true);
+      }
+      for (const id of JUNK_IDS) expect(L.buy).not.toHaveProperty(id);
+      for (const p of Object.values(L.sell)) expect(Number.isInteger(p)).toBe(true);
+    }
+    expect(SHOP_IDS).toEqual(['dewlight_shard', 'prism_horn_fragment']);
+    expect(SHOP_IDS.some((id) => PRICES.buy[id]!.lv === 1)).toBe(true);
+  });
+  it('a sell price is never above the buy price of the same thing (in every price list version)', () => {
+    for (const ver of Object.keys(PRICE_LISTS)) {
+      const L = PRICE_LISTS[+ver] as { sell: Record<string, number>; buy: Record<string, { gold: number } | undefined> };
+      for (const id of Object.keys(L.sell)) if (L.buy[id]) expect(L.sell[id]).toBeLessThanOrEqual(L.buy[id]!.gold);
+    }
+  });
+  it('buying: gold out, materials into the bag; refused with nothing changed when locked / poor / full / not sold / a bad count', () => {
+    const v = emptyVault(); v.gold = 200;
+    const dew = PRICES.buy.dewlight_shard!, horn = PRICES.buy.prism_horn_fragment!;
+    const ok = planBuy(v, 'dewlight_shard', 10, dew, 1);
+    expect(ok).toEqual({ ok: true, fx: { id: 'dewlight_shard', n: 10, gold: 10 * dew.gold } });
+    if (!ok.ok) throw new Error('plan');
+    expect(applyBuy(v, ok.fx)).toEqual({ ok: true, id: 'dewlight_shard', n: 10, gold: 10 * dew.gold });
+    expect(v.gold).toBe(200 - 10 * dew.gold); expect(matCount(v, 'dewlight_shard')).toBe(10);
+    const before = JSON.stringify(v);
+    expect(planBuy(v, 'prism_horn_fragment', 1, horn, horn.lv - 1)).toEqual({ ok: false, error: 'locked' });
+    expect(planBuy(v, 'prism_horn_fragment', 3, horn, horn.lv)).toEqual({ ok: false, error: 'not-enough' });
+    for (const n of [0, -1, 1.5, 100]) expect(planBuy(v, 'dewlight_shard', n, dew, 1)).toEqual({ ok: false, error: 'bad-op' });
+    for (const id of ['faint_spore', 'w1', 'toString', '__proto__', 'potion']) expect(planBuy(v, id, 1, undefined, 5)).toEqual({ ok: false, error: 'not-for-sale' });
+    expect(planBuy(v, 'faint_spore', 1, { gold: 1, lv: 1 }, 5)).toEqual({ ok: false, error: 'not-for-sale' }); // even with a row: junk is not a material
+    expect(JSON.stringify(v)).toBe(before);
+    const full = emptyVault(); full.gold = 10_000;
+    applyGrant(full, Array.from({ length: BAG_SLOTS }, () => ({ k: 'wpn' as const, classId: 'knight' as const, rarity: 'common' as const })), 0, 0, 'r');
+    expect(planBuy(full, 'dewlight_shard', 1, dew, 1)).toEqual({ ok: false, error: 'no-room' }); // a purchase never goes to the mailbox
+  });
+  it('the shop panel preview agrees with the rule and says why it cannot', async () => {
+    const { shopState, shopUnlockText } = await import('../src/ui/vault.ts');
+    const v = emptyVault(); v.gold = 100;
+    expect(shopState(v, levelOf(0), 'dewlight_shard', 5)).toMatchObject({ ok: true, n: 5, gold: 5 * PRICES.buy.dewlight_shard!.gold, max: Math.floor(100 / PRICES.buy.dewlight_shard!.gold) });
+    expect(shopState(v, levelOf(0), 'prism_horn_fragment', 1)).toMatchObject({ ok: false, why: `ปลดที่ Lv ${PRICES.buy.prism_horn_fragment!.lv}` });
+    expect(shopState(v, levelOf(900), 'prism_horn_fragment', 2)).toMatchObject({ ok: false, why: 'ทองไม่พอ' });
+    expect(shopState(v, levelOf(900), 'prism_horn_fragment', 1)).toMatchObject({ ok: true, gold: PRICES.buy.prism_horn_fragment!.gold });
+    expect(shopUnlockText()).toContain('Lv 1: เศษน้ำค้างแสง');
+    expect(shopUnlockText()).toContain('Lv 3: เศษเขาปริซึม');
   });
 });

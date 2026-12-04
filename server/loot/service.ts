@@ -14,8 +14,8 @@ import os from 'node:os';
 import { replayRun } from '../../shared/rules/validate.ts';
 import { rewardFor, type Rank } from '../../shared/rules/reward.ts';
 import { dropRights, lootFor, tableTotal, LOOT_CAPS, LOOT_TABLES, UPGRADE_ROLL_TOTAL, UPGRADE_TABLES, UPGRADE_VER, isClassId, type ClassId, type DropRight, type LootItem, type RollTable } from '../../shared/rules/loot.ts';
-import { applyGrant, applySell, applyUpgrade, claimFitting, claimMail, cloneVault, emptyVault, ensureStarter, equip, planSell, planUpgrade, unequip, weaponSnapshot, type LootItemOut, type SellFx, type SellLine, type UpgradeFx, type Vault } from '../../shared/rules/vault.ts';
-import { PRICE_LISTS, PRICE_VER, levelOf, runExp, type LevelInfo } from '../../shared/rules/economy.ts';
+import { applyBuy, applyGrant, applySell, applyUpgrade, claimFitting, claimMail, cloneVault, emptyVault, ensureStarter, equip, planBuy, planSell, planUpgrade, unequip, weaponSnapshot, type BuyFx, type LootItemOut, type SellFx, type SellLine, type UpgradeFx, type Vault } from '../../shared/rules/vault.ts';
+import { BUY_MAX, PRICE_LISTS, PRICE_VER, levelOf, runExp, type LevelInfo, type PriceList } from '../../shared/rules/economy.ts';
 import { levelFor } from '../../shared/sim/ruleset.ts';
 import { loadoutHash, type Loadout } from '../../shared/sim/loadout.ts';
 import type { RunVariant } from '../../shared/sim/variant.ts';
@@ -24,10 +24,12 @@ import type { Ruleset } from '../../shared/sim/ruleset.ts';
 /** `ver` on upgrade (DES-039 step A): the table version the player was shown; absent = an older client (the current table is used). */
 export type VaultOp = { kind: 'claim'; mid: number } | { kind: 'claimFitting' } | { kind: 'equip'; uid: string } | { kind: 'unequip'; classId: ClassId } | { kind: 'upgrade'; uid: string; plus: number; ver?: number }
   /** DES-039 step B: sell junk from the bag; the client sends only ids, counts and the price version it showed (never a price) */
-  | { kind: 'sell'; lines: SellLine[]; priceVer: number };
+  | { kind: 'sell'; lines: SellLine[]; priceVer: number }
+  /** DES-039 step D: buy n of a shop material; again only {id, n} and the price version (never a price, never gold) */
+  | { kind: 'buy'; id: string; n: number; priceVer: number };
 /** DES-039 step A: what a priced move did, worked out once when it was taken and written into its journal record. A replay applies
  *  this, never the tables of the day, so changing a price or a table later cannot change any vault that already exists. */
-export type OpFx = ({ k: 'upgrade' } & UpgradeFx) | ({ k: 'sell' } & SellFx);
+export type OpFx = ({ k: 'upgrade' } & UpgradeFx) | ({ k: 'sell' } & SellFx) | ({ k: 'buy' } & BuyFx);
 export interface CloseInput {
   verified: boolean; reason?: string; summary?: unknown; kills?: string[]; runDmg?: Record<string, number>;
   reward: { rank: Rank; gold: number; exp: number }; items: LootItem[];
@@ -275,6 +277,11 @@ export class LootService {
       const r = planSell(v, o.lines, PRICE_LISTS[PRICE_VER].sell);
       return r.ok ? { fx: { k: 'sell', ...r.fx }, ver: PRICE_VER } : { error: r.error };
     }
+    if (o.kind === 'buy') { // the level is the server's own, from the vault's EXP
+      if (o.priceVer !== PRICE_VER) return { error: 'stale-price' };
+      const r = planBuy(v, o.id, o.n, shopRow(PRICE_LISTS[PRICE_VER].buy, o.id), levelOf(v.exp).lv, BUY_MAX);
+      return r.ok ? { fx: { k: 'buy', ...r.fx }, ver: PRICE_VER } : { error: r.error };
+    }
     const dry = runOp(cloneVault(v), o, 0) as { ok?: boolean; error?: string };
     return dry.ok === false ? { error: dry.error ?? 'bad-op' } : {};
   }
@@ -309,9 +316,14 @@ function parseOp(x: unknown): VaultOp | null {
       }
       return { kind: 'sell', lines, priceVer: o.priceVer as number };
     }
+    case 'buy':
+      if (typeof o.id !== 'string' || o.id.length > 40 || !Number.isInteger(o.n) || (o.n as number) < 1 || (o.n as number) > BUY_MAX || !Number.isInteger(o.priceVer)) return null;
+      return { kind: 'buy', id: o.id, n: o.n as number, priceVer: o.priceVer as number };
     default: return null;
   }
 }
+/** the shop row of an id the client sent: own keys only (never 'toString' / '__proto__' from the prototype) */
+const shopRow = (buy: PriceList['buy'], id: string) => (Object.hasOwn(buy, id) ? buy[id as keyof PriceList['buy']] : undefined);
 /** a move as a fixed string (parseOp builds every field in one order), to tell "the same move again" from "another move, same id" */
 const opKey = (o: VaultOp): string => JSON.stringify(o);
 /** The pure move; the answer always has `ok`. `fx` = the effect recorded in the journal (DES-039): applied as it is. A record from
@@ -333,6 +345,12 @@ function runOp(v: Vault, op: VaultOp, roll: number, fx?: OpFx, ver?: number): un
       if (!f) { const p = planSell(v, op.lines, (PRICE_LISTS[ver ?? op.priceVer] ?? PRICE_LISTS[PRICE_VER]).sell); if (!p.ok) return p; f = p.fx; }
       const r = applySell(v, f);
       return r.ok ? { ...r, kind: 'sell' } : r;
+    }
+    case 'buy': {
+      let f: BuyFx | null = fx?.k === 'buy' ? fx : null;
+      if (!f) { const p = planBuy(v, op.id, op.n, shopRow((PRICE_LISTS[ver ?? op.priceVer] ?? PRICE_LISTS[PRICE_VER]).buy, op.id), levelOf(v.exp).lv, BUY_MAX); if (!p.ok) return p; f = p.fx; }
+      const r = applyBuy(v, f);
+      return r.ok ? { ...r, kind: 'buy' } : r;
     }
   }
 }
