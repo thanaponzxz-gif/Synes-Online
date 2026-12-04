@@ -15,6 +15,7 @@ import type { World, SimEvent, NinjaActionKind } from '../../shared/sim/world.ts
 import type { View } from '../render/view.ts';
 import { groundDark, setGroundDark, type DarkArea } from '../render/groundDark.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
+import { fireUltLook } from './kaykitFx.ts';
 
 export interface MageGrandTex { step: Texture; band: Texture; glow: Texture; chip: Texture; pillar: Texture; dispose(): void }
 
@@ -148,7 +149,7 @@ export class MageGrandPlan {
       switch (e.t) {
         case 'action-start':
           if (!MAGE_KINDS.has(e.kind)) break;
-          this.acts.set(e.id, { id: e.id, kind: e.kind, step: e.step, start: e.startTick, x: e.x, z: e.z, th: Math.atan2(e.fz, e.fx), cancel: Infinity, pulses: [] });
+          this.acts.set(e.id, { id: e.id, kind: e.kind, step: e.step, start: e.startTick, x: e.tx ?? e.x, z: e.tz ?? e.z, th: Math.atan2(e.fz, e.fx), cancel: Infinity, pulses: [] }); // DES-040 §3: an aimed circle is cast where the sim lays it
           for (const [k, a] of this.acts) if (tick - a.start > 60) this.acts.delete(k);
           break;
         case 'action-cancel': { const a = this.acts.get(e.id); if (a) a.cancel = Math.min(a.cancel, e.tick); break; }
@@ -182,7 +183,7 @@ export class MageGrandPlan {
       else if (a.kind === 'spin_slash') this.spin(a, c);
       else if (a.kind === 'resonant_knot') this.knot(a, c);
       else if (a.kind === 'chime_storm') this.cast(a, c);
-      else this.loom(a, c);
+      else if (!fireUltLook('mage')) this.loom(a, c); // DES-040 §1: the red fire ult draws the mage's ult
     }
     for (const f of this.fields.values()) {
       const cf = f.end === Infinity || t < f.end ? 1 : Math.max(0, 1 - (t - f.end) / 3);

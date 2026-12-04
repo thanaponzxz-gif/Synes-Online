@@ -1,7 +1,7 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { SceneFire } from './sceneFire.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
-import { TargetRing, ringTarget } from './targetRing.ts';
+import { TargetRing, ringFor } from './targetRing.ts';
 import { NINJA_WINDLEAF_LEVEL } from '../../shared/data/ninjaWindleaf.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
@@ -185,6 +185,8 @@ export class View {
   /** owner 2026-11-30: the player turns (camYaw, radians, about the player) and zooms (camZoom, 1 = the designed framing) the camera
    *  by dragging / pinching empty screen (ui/camGesture.ts). Both 0 / 1 by default, so the designed framing is unchanged until touched. */
   camYaw = 0; camZoom = 1; private viewTarget = new Vector3();
+  /** DES-040 §5 (src/seyrin/ultFeel.ts): the ult's push-in, a share of the eye's distance (0..0.04); it gives way to the warning pull-back */
+  camPush = 0;
   private camBase = new Vector3(); private camPull = 0; private camPullHold = 0; private noPull = /[?&]nopull\b/.test(location.search); /* QA only: ?nopull = the pre-pull-back camera, for before/after */
   /** ?cam=high (owner 2026-12-01 "ทำกล้องสูงไว้เทียบ", team B in team A's place, ADR-016): a high 3/4 view in landscape for a
    *  side-by-side look against the low over-the-shoulder camera the owner chose on 2026-11-21. Comparison only: the default is
@@ -871,8 +873,7 @@ export class View {
     // actors
     for (const v of this.actors.values()) this.animateActor(v, world, alpha, dt);
     if (this.targetRing) { // target ring (owner 2026-12-04, gold): reads the same aim the attack uses, never writes
-      const aim = (world as unknown as { aimTargetId?: () => number }).aimTargetId?.() ?? 0;
-      let id = world.ps.down ? 0 : ringTarget(aim, this.lastHitId, this.time - this.lastHitT);
+      let id = world.ps.down ? 0 : ringFor(world as unknown as Parameters<typeof ringFor>[0], this.lastHitId, this.time - this.lastHitT); // DES-040 §3: the sim's skill lock where skills aim
       const tv = id ? this.actors.get(id) : undefined; if (!tv || !tv.a.alive || tv.a.kind === 'player') id = 0;
       const pv = this.actors.get(world.player.id);
       this.targetRing.update(id, tv && id ? { x: tv.root.position.x, z: tv.root.position.z, r: tv.a.r } : null, pv?.root.position.x ?? 0, pv?.root.position.z ?? 0, dt, this.scene);
@@ -1176,7 +1177,8 @@ export class View {
     else if (need > 0.01) this.camPullHold = Math.max(this.camPullHold, 0.35);
     else if ((this.camPullHold -= dt) <= 0) this.camPull = Math.max(0, this.camPull - dt * 0.9);
     if (this.camPull < 0.002) this.camPull = 0;
-    this.camPos.copy(this.camBase).sub(this.camTarget).multiplyScalar(1 + this.camPull).add(this.camTarget);
+    const push = this.camPush * Math.max(0, 1 - this.camPull * 25); // a warning that needs room always wins over the ult's push-in
+    this.camPos.copy(this.camBase).sub(this.camTarget).multiplyScalar((1 + this.camPull) * (1 - push)).add(this.camTarget);
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const s = this.fxOwner ? 0 : this.shake * this.shake * 0.6; // (the owner's impulse replaces the random shake)
     if (this.impulsePx !== this.impulseShown || this.impulsePy !== this.impulseShownY) {

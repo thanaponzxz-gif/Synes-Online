@@ -8,7 +8,7 @@
 // the UI frame time once the world is finished (the winning hit's number still fades out).
 import type { World, SimEvent, Telegraph } from '../../shared/sim/world.ts';
 import {
-  FloatBook, STYLE, NUMERIC, CAPS, SPARK, scaleAt, opacityAt, pathPoints, bezier, sparkSpots, grow, overlapArea,
+  FloatBook, STYLE, NUMERIC, CAPS, SPARK, TOTAL, scaleOf, opacityAt, pathPoints, bezier, sparkSpots, grow, overlapArea,
   type FKind, type FIn, type FQuality, type GlyphBox, type Geo, type Label, type Rect, type Attempt,
 } from './floatCore.ts';
 
@@ -84,6 +84,8 @@ export class Floaters {
   private debug: HTMLCanvasElement | null = null;
   /** batches waiting for the frame that paints them */
   private queue: Batch[] = [];
+  /** DES-040 §4: the enemy each skill press's total sits over (the gold ring's lock at the press; the player when none), by action id */
+  private anchors = new Map<number, number>();
   /** the run the labels belong to: a new world or a retry starts a new one, and batches of an older one are never placed */
   private run = 0;
   /** QA: how far QA has moved this run's clock beyond its ticks (added to sim event times too, so both stay on one clock) */
@@ -147,7 +149,7 @@ export class Floaters {
   /** the labels follow one run at a time: a new world drops the old one's labels and batches and starts its clock at 0 */
   private attach(w: World) {
     if (w === this.world) return;
-    this.clear('run');
+    this.clear('run'); this.anchors.clear(); // DES-040 §4: action ids start again in a new run
     this.world = w; this.qaOffset = 0; this.finished = false;
     this.book.resync(0);
     this.trace?.push({ resync: 0 });
@@ -274,7 +276,7 @@ export class Floaters {
     if (this.measures.has(key)) return this.measures.get(key)!;
     this.curMeasures++; this.curFlags |= FF.measure;
     const st = STYLE[kind], num = NUMERIC[kind], S = this.S;
-    const maxW = (num ? 180 : 170) * S, minSize = num ? 24 : 18;
+    const maxW = (num ? 180 : 170) * S, minSize = kind === 'total' ? 44 : num ? 24 : 18; // DES-040 §4: the total stays 44-52 px
     let size = Math.max(minSize, st.size * S), out: GlyphBox | null = null;
     const badge = num && count > 1 ? this.text(`รวม ${count}`, 700, 14 * S) : null;
     const badgeW = badge ? badge.w + 2 * S : 0, badgeH = badge ? 14 * S * 1.3 + 2 * S : 0;
@@ -301,7 +303,13 @@ export class Floaters {
   /** one sim tick's events, read right after its step (its cost is added to the next frame's CPU sample) */
   take(w: World, evts: readonly SimEvent[], earlyOk: (e: SimEvent) => boolean) {
     const t0 = performance.now();
-    const list = Floaters.fromEvents(w, evts, earlyOk);
+    this.attach(w); // a new run first (it forgets the old run's anchors)
+    for (const e of evts) if (e.t === 'action-start' && (TOTAL.from as readonly string[]).includes(e.kind)) { // DES-040 §4
+      const g = w as unknown as { skillAim?: boolean; skillTargetId?: () => number; aimTargetId?: () => number };
+      this.anchors.set(e.id, (g.skillAim ? g.skillTargetId?.() : g.aimTargetId?.()) || w.player.id);
+      if (this.anchors.size > 32) this.anchors.delete(this.anchors.keys().next().value as number);
+    }
+    const list = Floaters.fromEvents(w, evts, earlyOk, (src) => this.anchors.get(src));
     this.attach(w);
     this.enqueue(w.tick, w.tick * TICK_MS + this.qaOffset, list);
     this.cur.intake += performance.now() - t0;
@@ -325,13 +333,18 @@ export class Floaters {
     }
     return out;
   }
-  static fromEvents(w: World, evts: readonly SimEvent[], earlyOk: (e: SimEvent) => boolean): FIn[] {
+  /** anchorOf (DES-040 §4): the enemy a press's total sits over; a player hit carries its press so the book can add it up */
+  static fromEvents(w: World, evts: readonly SimEvent[], earlyOk: (e: SimEvent) => boolean, anchorOf: (src: number) => number | undefined = () => undefined): FIn[] {
     /** DES-037 par.E: a weapon hit has decimals in the sim (10.2); the number on screen is rounded, never below 1 for a real hit */
     const shown = (x: number) => (Number.isInteger(x) ? x : x > 0 ? Math.max(1, Math.round(x)) : x);
     const out: FIn[] = [], p = w.player;
     const d = (id: number) => { const a = w.actors.find((x) => x.id === id); return a ? Math.hypot(a.x - p.x, a.z - p.z) : 1e9; };
     evts.forEach((e, order) => {
-      if (e.t === 'hit') out.push({ kind: e.byPlayer ? (e.crit || e.counterApplied ? 'bonus' : 'damage') : 'hurt' /* DES-032 stage 1: a counter hit reads as the gold number */, actor: e.target, amount: shown(e.amount), dist: d(e.target), order });
+      if (e.t === 'hit') {
+        const fi: FIn = { kind: e.byPlayer ? (e.crit || e.counterApplied ? 'bonus' : 'damage') : 'hurt' /* DES-032 stage 1: a counter hit reads as the gold number */, actor: e.target, amount: shown(e.amount), dist: d(e.target), order };
+        if (e.byPlayer && e.sourceActionId !== undefined) { fi.src = e.sourceActionId; fi.srcKind = e.sourceActionKind; fi.anchor = anchorOf(e.sourceActionId) ?? p.id; fi.self = p.id; }
+        out.push(fi);
+      }
       else if (e.t === 'heal') out.push({ kind: 'heal', actor: p.id, amount: e.amount, dist: 0, order });
       else if (e.t === 'perfect') out.push({ kind: 'perfect', actor: p.id, amount: 0, dist: 0, order });
       else if (e.t === 'dodge-early' && earlyOk(e)) out.push({ kind: 'early', actor: p.id, amount: 0, dist: 0, order });
@@ -450,7 +463,7 @@ export class Floaters {
       const el = this.bind(l); if (!el) continue;
       const age = book.age(l), u = Math.min(1, age / l.life);
       pathPoints(l.kind, l.s, S, q, R, this.path); bezier(this.path, u, this.bz);
-      const sc = scaleAt(l.kind, age, q, R), op = opacityAt(l.kind, age, l.life, R);
+      const sc = scaleOf(l, book.clock, q, R), op = opacityAt(l.kind, age, l.life, R); // a total pops again on every number (DES-040 §4)
       const x = l.ax + this.bz.x, y = l.ay + this.bz.y;
       if (el.text !== l.text) { el.text = l.text; this.fill(el, l); }
       el.root.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${sc.toFixed(3)})`;

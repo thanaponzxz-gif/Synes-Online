@@ -7,6 +7,7 @@ import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, S
 import type { SimEvent, World } from '../../shared/sim/world.ts';
 import type { View } from '../render/view.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
+import { fireUltLook } from './kaykitFx.ts';
 
 // Animated sheets of Elemental Magic VFX LITE (walrussoundqueen.itch.io; free for games, not for resale as assets; the owner approved its use
 // in this repo on 2026-12-03): 8 columns x 2 rows of 192 px, played once over the sprite's life. They keep their own violet / blue / teal.
@@ -78,7 +79,7 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
           } else if (e.kind === 'resonant_knot') { // the seal gathers in front while the knot is tied
             add({ tex: 'arcane', mode: 'flat', col: ONE, t0: T, life: 26, x: e.x + e.fx * 1.8, z: e.z + e.fz * 1.8, y: 0.1, s0: 5.4, a: 1.7, fadeIn: 1, fadeOut: 2 });
             add({ tex: 'magic_02', mode: 'flat', col: L, t0: T + 4, life: 20, x: e.x + e.fx * 1.8, z: e.z + e.fz * 1.8, y: 0.08, s0: 3.4, s1: 3.4, spin: -0.09, a: 0.8, fadeIn: 6, fadeOut: 6 });
-          } else if (e.kind === 'lumen_loom') {
+          } else if (e.kind === 'lumen_loom' && !fireUltLook('mage')) { // DES-040 §1: with the red fire ult this is left out
             const cx = e.x + e.fx * 2, cz = e.z + e.fz * 2;
             add({ tex: 'magic_03', mode: 'flat', col: L, t0: T, life: 33, x: cx, z: cz, s0: 3, s1: 7.4, spin: 0.06, fadeIn: 5, fadeOut: 8 });
             add({ tex: 'arcane', mode: 'flat', col: ONE, t0: T, life: 34, x: cx, z: cz, y: 0.1, s0: 7.6, a: 1.7, fadeIn: 1, fadeOut: 2 });
@@ -115,7 +116,7 @@ export function withMageSprites(view: View, inner: SeyrinHero): SeyrinHero {
             add({ tex: 'zap', mode: 'flat', col: ONE, t0: T, life: 9, x: e.x, z: e.z, y: 0.22, s0: 9.6, a: 1.5, fadeIn: 1, fadeOut: 2 });
             for (let i = 0; i < 6; i++) { const an = ((60 * i + 17 * e.pulseIndex) * Math.PI) / 180; bolt(e.x + Math.cos(an) * 3, e.z + Math.sin(an) * 3, 5.5, T + (i % 3), i % 2 ? V : L, 1.4); }
             if (last) { bolt(e.x, e.z, 7, T, W, 2.6); add({ tex: 'star_09', mode: 'face', col: W, t0: T, life: 9, x: e.x, z: e.z, y: 2, s0: 3, s1: 8, a: 1, fadeIn: 1, fadeOut: 7 }); }
-          } else if (e.kind === 'lumen_loom') {
+          } else if (e.kind === 'lumen_loom' && !fireUltLook('mage')) { // DES-040 §1: with the red fire ult this is left out
             const k = e.pulseIndex, fin = k >= 2, px = -fz, pz = fx, cx = e.x + fx * 2, cz = e.z + fz * 2;
             const fan = fin ? [-1.3, -0.65, 0, 0.65, 1.3] : [-0.9, 0, 0.9], hs = fin ? [6, 7, 8, 7, 6] : k ? [5.5, 5.5, 5.5] : [4.5, 4.5, 4.5];
             fan.forEach((o, i) => bolt(cx + px * o, cz + pz * o, hs[i], T + (i % 2), i % 2 ? V : L, fin ? 2.1 : 1.6));

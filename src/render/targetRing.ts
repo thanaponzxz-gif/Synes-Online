@@ -25,6 +25,14 @@ export function ringTarget(aimId: number, lastHitId: number, sinceHitS: number, 
   return lastHitId && sinceHitS <= linger ? lastHitId : 0;
 }
 
+/** the ring's enemy for a world: on a skill-aim ruleset (DES-040 §3) the sim's own skill lock, so the ring is exactly where skills
+ *  1-3 and the ult will go (same rule: the aimed enemy, else the last one hit for 1.5 s, counted in sim ticks); elsewhere the
+ *  picture rule above with the view's last hit */
+export function ringFor(w: { aimTargetId?: () => number; skillAim?: boolean; skillTargetId?: () => number }, lastHitId: number, sinceHitS: number): number {
+  if (w.skillAim && w.skillTargetId) return w.skillTargetId();
+  return ringTarget(w.aimTargetId?.() ?? 0, lastHitId, sinceHitS);
+}
+
 /** an open ring (gap centred on local +Z) plus a chevron outside the gap pointing at +Z, flat on the ground, for one radius */
 export function ringGeometry(radius: number, R = TARGET_RING): BufferGeometry {
   const pos: number[] = [], seg = 56, w = R.width / 2, a0 = R.gapHalf, a1 = Math.PI * 2 - R.gapHalf;

@@ -1,0 +1,140 @@
+{
+ "atlas": "public/assets/fx/kenney/fx_fire_ult_atlas_v01.png",
+ "sha256": "f82abcb73ba3fed19019fe791430562a08391afd2913dae8b3da75de566d68cb",
+ "bytes": 137288,
+ "w": 1024,
+ "h": 512,
+ "cell": 256,
+ "cols": 4,
+ "rows": 2,
+ "use": "fire ult VFX (src/render/fireUltFx.ts): tongue, tongue 2, eruption, eruption 2, fireball, smoke, ember, flash",
+ "source": "Kenney Particle Pack 1.1, \"PNG (Black background)\" variant, 512->256; RGB white, alpha = smoothstep(lo, hi, luminance), 2 px clear border",
+ "pack": {
+  "name": "Kenney Particle Pack 1.1",
+  "zipSha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",
+  "license": "CC0 1.0 (License.txt in the zip)",
+  "url": "https://kenney.nl/assets/particle-pack"
+ },
+ "frames": [
+  {
+   "index": 0,
+   "frame": "flame_05",
+   "cell": [
+    0,
+    0
+   ],
+   "alphaCurve": [
+    0.03,
+    0.7
+   ],
+   "source": "PNG (Black background)/flame_05.png",
+   "sha256": "3c3dcda87c882027e268cc7dbae9aa121eb6af6ef24a51b140a794a7212d183a",
+   "bytes": 11404
+  },
+  {
+   "index": 1,
+   "frame": "flame_06",
+   "cell": [
+    1,
+    0
+   ],
+   "alphaCurve": [
+    0.03,
+    0.7
+   ],
+   "source": "PNG (Black background)/flame_06.png",
+   "sha256": "174a44ab516a969b1b4bf4dfa75d9bb370de5b567bf8fb64966bf89862d6a45f",
+   "bytes": 13722
+  },
+  {
+   "index": 2,
+   "frame": "muzzle_01",
+   "cell": [
+    2,
+    0
+   ],
+   "alphaCurve": [
+    0.04,
+    0.75
+   ],
+   "source": "PNG (Black background)/muzzle_01.png",
+   "sha256": "93bc6bad029daf7a67f4933f3ece8c306a0ab62cafc454cad25bcf512bd0a7a4",
+   "bytes": 80802
+  },
+  {
+   "index": 3,
+   "frame": "muzzle_03",
+   "cell": [
+    3,
+    0
+   ],
+   "alphaCurve": [
+    0.04,
+    0.75
+   ],
+   "source": "PNG (Black background)/muzzle_03.png",
+   "sha256": "8ba49dd9cf63449496fcaecf8d552f15e7704c243714bf80309c9a6512fcd9f6",
+   "bytes": 58467
+  },
+  {
+   "index": 4,
+   "frame": "fire_01",
+   "cell": [
+    0,
+    1
+   ],
+   "alphaCurve": [
+    0.04,
+    0.8
+   ],
+   "source": "PNG (Black background)/fire_01.png",
+   "sha256": "35fc73c16895d11e6782aba8d4a9b374cd09fad914429cef12d1f6612a38851b",
+   "bytes": 96339
+  },
+  {
+   "index": 5,
+   "frame": "smoke_05",
+   "cell": [
+    1,
+    1
+   ],
+   "alphaCurve": [
+    0.04,
+    0.9
+   ],
+   "source": "PNG (Black background)/smoke_05.png",
+   "sha256": "d45c9fb99de978e0558492e0a3517ca5f3d8fb4530724c22b1ede6c2f85b16b2",
+   "bytes": 67943
+  },
+  {
+   "index": 6,
+   "frame": "trace_04",
+   "cell": [
+    2,
+    1
+   ],
+   "alphaCurve": [
+    0.05,
+    0.7
+   ],
+   "source": "PNG (Black background)/trace_04.png",
+   "sha256": "a7c0e60352eebe0cdbb7a02e98b14c4558097bda5c86a7a2ae58eede56798143",
+   "bytes": 24865
+  },
+  {
+   "index": 7,
+   "frame": "flare_01",
+   "cell": [
+    3,
+    1
+   ],
+   "alphaCurve": [
+    0.02,
+    0.6
+   ],
+   "source": "PNG (Black background)/flare_01.png",
+   "sha256": "439a58c4e3486031996af880a841067961218cb7f7cc513ded25dc480f50f840",
+   "bytes": 17953
+  }
+ ]
+}

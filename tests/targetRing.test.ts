@@ -1,7 +1,7 @@
 // Target ring (owner 2026-12-04: a ring under the enemy we hit, facing us; owner picked gold over red so red / orange stay the warning
 // colours): picture only, reads the same aim the attack uses, never changes the sim.
 import { describe, it, expect } from 'vitest';
-import { ringTarget, ringGeometry, TARGET_RING, TargetRing } from '../src/render/targetRing.ts';
+import { ringTarget, ringFor, ringGeometry, TARGET_RING, TargetRing } from '../src/render/targetRing.ts';
 import { createWorld } from '../shared/sim/createWorld.ts';
 import { NO_INPUT } from '../shared/sim/input.ts';
 import type { World, Actor } from '../shared/sim/world.ts';
@@ -23,6 +23,21 @@ describe('which enemy gets the ring', () => {
     expect(w.aimTargetId()).toBe(e.id);
     expect(JSON.stringify(w.actors.map((a) => [a.id, a.x, a.z, a.hp, a.state, a.active]))).toBe(snap);
     w.step(NO_INPUT); // still steps normally
+  });
+});
+
+describe('DES-040 §3: on a skill-aim ruleset the ring is exactly where skills go', () => {
+  it('ninja-roam-2: the sim lock (lingering on the last enemy hit, in ticks); ninja-roam-1: the old picture rule', () => {
+    const w = createWorld(3, undefined, 'ninja-roam-2' as never) as World & { aimTargetId(): number; skillTargetId(): number; skillAim: boolean };
+    const e = w.actors.find((a) => a.kind === 'puffcap') as Actor;
+    e.x = w.player.x + 1.5; e.z = w.player.z; e.active = true; e.state = 'approach';
+    expect(ringFor(w, 0, 99)).toBe(e.id);
+    // the view's own last-hit memory is not used there: the sim decides (no hit yet -> 0 once it is out of reach)
+    e.x = w.player.x + 9;
+    expect(ringFor(w, e.id, 0.1)).toBe(w.skillTargetId());
+    const old = createWorld(3, undefined, 'ninja-roam-1' as never) as World & { aimTargetId(): number };
+    expect(ringFor(old, 5, 0.2)).toBe(ringTarget(old.aimTargetId(), 5, 0.2));
+    expect(ringFor(old, 5, 2)).toBe(ringTarget(old.aimTargetId(), 5, 2));
   });
 });
 

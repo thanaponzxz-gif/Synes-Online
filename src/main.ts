@@ -1,6 +1,7 @@
 // Synes Online client bootstrap: start screen → run loop → results. Lifecycle: app switch, offline, context loss.
 import './style.css';
 import { loadShakeStrength, saveShakeStrength, type ShakeStrength } from './seyrin/screenShake.ts';
+import { withUltFeel, holding } from './seyrin/ultFeel.ts';
 import { World, type SimEvent } from '../shared/sim/world.ts';
 import { InputLog } from '../shared/sim/input.ts';
 import { TICK } from '../shared/data/tuning.ts';
@@ -287,6 +288,8 @@ const qaLog: { t: number; e: string }[] = [];
       if (Q.get('hitfeel') !== '0') seyrin = (await import('./exp/hitFeel.ts')).withHitFeel(view, seyrin); // DES-032 stage 1
       if (Q.get('knightsprites') !== '0') seyrin = (await import('./exp/knightSprites.ts')).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
+    if (seyrin && Q.get('ultfeel') !== '0') seyrin = withUltFeel(view, seyrin); // DES-040 §5: push-in, 70 ms hold, longer shake (not on Low / reduced motion; ?ultfeel=0 = off)
+    if (seyrin && Q.get('fireult') !== '0') seyrin = await (await import('./render/fireUltFx.ts')).withFireUlt(view, seyrin); // DES-040 §1 (owner 2026-12-04): the ult is a red fire for every class (?fireult=0 = the older ult pictures)
     if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
     if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await import('./boss/hymarFx.ts')).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
     if (Q.get('rock') !== '0') seyrin = await (await import('./render/rockBurstFx.ts')).withRockBurst(view, seyrin, { ruleset }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
@@ -391,8 +394,10 @@ function frame(now: number) {
     if (steps === 8) acc = 0; // spiral-of-death guard on very slow frames
   }
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
+  // DES-040 §4: the ult's heavy blow stops the picture's clock 70 ms (bodies, mixers and particles get dt 0; the sim above keeps stepping).
+  // Every frame is still drawn: skipping the draw let the browser show an empty WebGL buffer (a blank flash) on the post-processed tiers.
   if (stillFrame.shouldDraw(state === 'paused' && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`))
-    renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
+    renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoAllowedHere(world), autoNote(world));
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';

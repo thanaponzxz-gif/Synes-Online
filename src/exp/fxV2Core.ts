@@ -122,7 +122,7 @@ export class FxV2Core {
             const d = this.slot(this.dodges, 'start');
             d.on = true; d.id = e.id; d.start = e.startTick; d.end = Infinity; d.x0 = e.x; d.z0 = e.z; d.fx = e.fx; d.fz = e.fz; d.n = 1; d.px[0] = e.x; d.pz[0] = e.z; d.pt[0] = e.startTick; d.seed = this.seedN++;
           } else if (e.kind === 'echo_needle') Object.assign(this.needleCast, { on: true, start: e.startTick, x: e.x, z: e.z, fx: e.fx, fz: e.fz });
-          else if (e.kind === 'chime_storm') Object.assign(this.cast, { on: true, id: e.id, start: e.startTick, x: e.x, z: e.z });
+          else if (e.kind === 'chime_storm') Object.assign(this.cast, { on: true, id: e.id, start: e.startTick, x: e.tx ?? e.x, z: e.tz ?? e.z });
           else if (e.kind === 'resonant_knot') { Object.assign(this.knot, { on: true, id: e.id, start: e.startTick, hit: Infinity, cancel: Infinity, x: e.x, z: e.z, fx: e.fx, fz: e.fz }); Object.assign(this.knot.P, { x: e.x, z: e.z, face: Math.atan2(e.fz, e.fx), seed: this.seedN++ }); Object.assign(this.knot.V, { x: e.x, z: e.z }); }
           else if (e.kind === 'lumen_loom') { Object.assign(this.loom, { on: true, id: e.id, start: e.startTick, x: e.x, z: e.z, fx: e.fx, fz: e.fz, end: Infinity }); this.loom.pulses.fill(Infinity); for (const P of this.loom.P) Object.assign(P, { x: e.x, z: e.z, face: Math.atan2(e.fz, e.fx), seed: this.seedN++ }); }
           break;

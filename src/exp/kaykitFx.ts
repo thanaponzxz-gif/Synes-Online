@@ -75,5 +75,10 @@ export const LOOKS: Readonly<Record<string, FxLook>> = {
 export const GRAND_LOOKS = new Set<string>();
 export const grandLook = (id: string | null | undefined) => !!id && GRAND_LOOKS.has(id);
 
+/** DES-040 §1 (owner 2026-12-04): bodies whose ult is the red fire (src/render/fireUltFx.ts adds them unless ?fireult=0). Every older
+ *  layer leaves only its own ult picture out for them (ninjaFx, the layered batch, the knight / mage sprites, the mage's grand effects). */
+export const FIRE_ULT_LOOKS = new Set<string>();
+export const fireUltLook = (id: string | null | undefined) => !!id && FIRE_ULT_LOOKS.has(id);
+
 /** the look of a body (`SeyrinHero.look()`): a KayKit adventurer's id; anything else, Seyrin's */
 export const lookOf = (id: string | null | undefined): FxLook => (id && Object.hasOwn(LOOKS, id) ? LOOKS[id] : LOOKS.seyrin);
