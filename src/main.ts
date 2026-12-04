@@ -42,6 +42,10 @@ declare const __BUILD__: string;
 declare const __SEYRIN_LAN__: boolean; // dev server started with SYNES_SEYRIN_LAN=1 (home Wi-Fi playtest)
 declare const __SEYRIN_PUBLIC__: boolean; // built with SYNES_SEYRIN_PUBLIC=1: the owner's public Seyrin test page (2026-11-28)
 const NINJA_OK = import.meta.env.DEV || __SEYRIN_PUBLIC__; // false in the normal published build: its bundle carries no ninja code
+{ // start-flow 1d: the code arrived: the page's own watchdog (index.html) stands down; if it already fired, its reload tap is taken back
+  const w = window as unknown as { __synesBooted?: boolean; __synesWatch?: number }; w.__synesBooted = true; clearTimeout(w.__synesWatch);
+  const b = document.querySelector<HTMLButtonElement>('#btn-start'); if (b?.onclick) { b.onclick = null; b.disabled = true; b.textContent = 'กำลังโหลด…'; }
+}
 const Q = new URLSearchParams(location.search);
 // ?combo=A|B|C, ?combo=1 = old combat-1 (default combat-2 = owner pick A); ?ruleset=ninja-roam-1 = dev server on this machine only
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
@@ -180,9 +184,54 @@ const qaLog: { t: number; e: string }[] = [];
 };
 
 // ------------------------------------------------------------------ boot
+// start-flow fixes 2026-12-05 (owner "Start fixes", none of them changes what the game looks like):
+/** 1c: the wrappers the title card does not need (crab boss, Hymar's ice, rock shatter) finish after the start button is ready;
+ *  startGame waits for them. Same wrappers, same order, so the game is the same. */
+let bootRest: Promise<void> | null = null;
+/** 1b: the monster pictures load while the title card waits (before: only after the tap, behind an empty screen) */
+let monlibReady: Promise<{ lib: typeof import('./render/monlib.ts'); ok: number }> | null = null;
+function monlibLoad() {
+  return (monlibReady ??= import('./render/monlib.ts').then(async (lib) => {
+    const ok = await lib.loadMonlib(undefined, Q.get('kkmon') !== '0', ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_FILES : []); // (the frost lake's own species: its Yetis)
+    if (!ok) monlibReady = null; // nothing came (offline?): the next run asks again
+    return { lib, ok };
+  }, (err) => { monlibReady = null; throw err; }));
+}
+/** 1d: a load that failed or stalls ends on the start button of the same card (short text, no new screen): a tap reloads the page */
+let bootFailed = false, starting = false;
+function showRetry(err: unknown, text = 'โหลดไม่สำเร็จ · แตะเพื่อลองใหม่') {
+  console.error(err);
+  bootFailed = true;
+  $('#hud').classList.add('hidden'); $('#start').classList.remove('hidden');
+  const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = false; btn.textContent = text;
+}
+/** 1f: a chunk asked for early and awaited later; its failure is reported where it is awaited */
+const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (and reported) by the chain below */ }); return p; };
 (async () => {
   const bar = $('#load-bar');
   $('#chip-q').textContent = `กราฟิก: ${tierLabel(tierName)}${pref === 'auto' ? ' (อัตโนมัติ)' : ''}`;
+  // 1d: still loading after 30 s: the button offers a reload (the load goes on; when it ends, the button is the normal start again)
+  const stall = setTimeout(() => { const b = $<HTMLButtonElement>('#btn-start'); if (b.disabled && !starting) showRetry('load still running after 30 s', 'ยังโหลดอยู่ · แตะเพื่อลองใหม่'); }, 30000);
+  // 1f: every chunk of the ninja chain below asked for at once (it was ~15 round trips one after another, after the kit); the chain
+  // still applies the wrappers one by one in the same order, so what it builds is the same
+  const hud3 = !hudSkin2 && Q.get('hud') !== '2' && Q.get('hud') !== '1', mageFx = Q.get('magefx') !== '0';
+  const crabBoss = bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab';
+  const pre = NINJA_OK && isNinja(ruleset) ? {
+    qa: early(import('./seyrin/ninjaQa.ts')),
+    hud3: hud3 ? early(import('./ui/hudSkin3.ts')) : null,
+    prism: hud3 ? early(Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')])) : null,
+    kk: early(import('./exp/kaykit.ts')),
+    label: early(import('./seyrin/reviewLabel.ts')),
+    nfx: Q.get('nfx') !== '0' ? early(import('./seyrin/ninjaFx.ts')) : null,
+    mage: mageFx ? early(Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')])) : null,
+    mageSprites: mageFx && Q.get('magesprites') !== '0' ? early(import('./exp/mageSprites.ts')) : null,
+    bolt: mageFx ? early(import('./exp/mageBolt.ts')) : null,
+    hitFeel: mageFx && Q.get('hitfeel') !== '0' ? early(import('./exp/hitFeel.ts')) : null,
+    knight: mageFx && Q.get('knightsprites') !== '0' ? early(import('./exp/knightSprites.ts')) : null,
+    crab: crabBoss ? early(import('./boss/crabBoss.ts')) : null,
+    hymar: ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0' ? early(import('./boss/hymarFx.ts')) : null,
+    rock: Q.get('rock') !== '0' ? early(import('./render/rockBurstFx.ts')) : null,
+  } : null;
   const [mode] = await Promise.all([
     net.detect(),
     Q.has('nokit') ? Promise.resolve(false) : loadKit((window as any).__SYNES_KIT_URL || './assets/models/synes_kit.glb', (f) => (bar.style.width = `${10 + f * 85}%`))
@@ -217,11 +266,11 @@ const qaLog: { t: number; e: string }[] = [];
   }
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
     btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
-    const say = (await import('./seyrin/ninjaQa.ts')).attachNinjaQa(input, $('#btn-ult'));
+    const say = (await (pre?.qa ?? import('./seyrin/ninjaQa.ts'))).attachNinjaQa(input, $('#btn-ult'));
     if (!hudSkin2 && Q.get('hud') === '2') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=2 = the bronze DES-013 skin, ?hud=1 = the DES-002 buttons (before/after)
-    else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await import('./ui/hudSkin3.ts')).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
+    else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await (pre?.hud3 ?? import('./ui/hudSkin3.ts'))).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
-      const [{ HudPrismatic }, sk, { HudPortrait }] = await Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')]);
+      const [{ HudPrismatic }, sk, { HudPortrait }] = await (pre?.prism ?? Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')]));
       hudP = new HudPrismatic(); hudPortrait = new HudPortrait();
       const cur = sk.loadHudSkin(Q); sk.applyHudSkin(cur);
       const sel = $<HTMLSelectElement>('#sel-hudskin');
@@ -231,7 +280,7 @@ const qaLog: { t: number; e: string }[] = [];
     }
     { // owner 2026-12-01: pick the character on the title card (Seyrin or a KayKit CC0 adventurer; ?player= presets it) + 2 KayKit
       // companions (off since 2026-12-03; ?party=2 = on). The wrappers below hold one slot; the picker swaps the body inside it before the first round.
-      const kk = await import('./exp/kaykit.ts');
+      const kk = await (pre?.kk ?? import('./exp/kaykit.ts'));
       const bodies = new Map<string, Promise<SeyrinHero | null>>();
       const bodyFor = (id: string): Promise<SeyrinHero | null> => {
         if (Q.has('placeholder')) return Promise.resolve(null);
@@ -247,7 +296,7 @@ const qaLog: { t: number; e: string }[] = [];
         blade: () => body?.blade?.() ?? null, look: () => body?.look?.() ?? null,
         onRun: (w) => body?.onRun(w), afterStep: (w, e) => body?.afterStep(w, e), beforeRender: (w, a, dt) => body?.beforeRender(w, a, dt),
       };
-      const nameRow = (await import('./seyrin/reviewLabel.ts')).reviewHud();
+      const nameRow = (await (pre?.label ?? import('./seyrin/reviewLabel.ts'))).reviewHud();
       pickedMage = () => pickId === 'mage' && Q.get('magebolt') !== '0';
       pickedKnight = () => pickId === 'knight' && Q.get('pull') !== '0';
       pickedClass = () => Q.get('cls') === '0' ? undefined : (['barbarian', 'ranger', 'rogue', 'rogue_hooded'] as const).find((c) => c === pickId); // DES-035 par.B; ?cls=0 = the shared base numbers
@@ -276,39 +325,54 @@ const qaLog: { t: number; e: string }[] = [];
       const partyN = Math.max(0, Math.min(3, +(Q.get('party') ?? 0) || 0)); // owner 2026-12-03: no companions by default; ?party=1..3 brings them back
       if (partyN > 0) seyrin = kk.withKayKitParty(view, seyrin, () => kk.playerChoice(pickId), partyN);
     }
-    if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await import('./seyrin/ninjaFx.ts')).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
+    if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await (pre?.nfx ?? import('./seyrin/ninjaFx.ts'))).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
     if (seyrin && Q.get('fx') === 'v2') { const v2 = await import('./exp/fxV2.ts'); seyrin = await v2.withFxV2(view, seyrin, v2.optionsFrom(Q)); } // P-AB prototype (flag only, NOT APPROVED): replaces the REQ-016 batch below
     else if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
-    if (seyrin && Q.get('magefx') !== '0') { // DES-026: the mage's grand skill effects (only drawn for the mage; ?magefx=0 = the older ones)
-      const [g, tx, kf] = await Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')]);
+    if (seyrin && mageFx) { // DES-026: the mage's grand skill effects (only drawn for the mage; ?magefx=0 = the older ones)
+      const [g, tx, kf] = await (pre?.mage ?? Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')]));
       kf.GRAND_LOOKS.add('mage'); seyrin = g.withMageGrandFx(view, seyrin, tx.createMageGrandTextures());
-      if (Q.get('magesprites') !== '0') seyrin = (await import('./exp/mageSprites.ts')).withMageSprites(view, seyrin);
-      seyrin = (await import('./exp/mageBolt.ts')).withMageBolt(view, seyrin); // DES-031
-      if (Q.get('hitfeel') !== '0') seyrin = (await import('./exp/hitFeel.ts')).withHitFeel(view, seyrin); // DES-032 stage 1
-      if (Q.get('knightsprites') !== '0') seyrin = (await import('./exp/knightSprites.ts')).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
+      if (Q.get('magesprites') !== '0') seyrin = (await (pre?.mageSprites ?? import('./exp/mageSprites.ts'))).withMageSprites(view, seyrin);
+      seyrin = (await (pre?.bolt ?? import('./exp/mageBolt.ts'))).withMageBolt(view, seyrin); // DES-031
+      if (Q.get('hitfeel') !== '0') seyrin = (await (pre?.hitFeel ?? import('./exp/hitFeel.ts'))).withHitFeel(view, seyrin); // DES-032 stage 1
+      if (Q.get('knightsprites') !== '0') seyrin = (await (pre?.knight ?? import('./exp/knightSprites.ts'))).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
-    if (bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab') seyrin = await (await import('./boss/crabBoss.ts')).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
-    if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await import('./boss/hymarFx.ts')).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
-    if (Q.get('rock') !== '0') seyrin = await (await import('./render/rockBurstFx.ts')).withRockBurst(view, seyrin, { ruleset }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
+    // 1c: the card is usable from here; the boss and stage wrappers below go on in the background and the tap waits for them
+    clearTimeout(stall); bootFailed = false;
     btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
+    bootRest = (async () => {
+      if (crabBoss) seyrin = await (await (pre?.crab ?? import('./boss/crabBoss.ts'))).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
+      if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await (pre?.hymar ?? import('./boss/hymarFx.ts'))).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
+      if (Q.get('rock') !== '0') seyrin = await (await (pre?.rock ?? import('./render/rockBurstFx.ts'))).withRockBurst(view, seyrin, { ruleset }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
+    })();
+    bootRest.catch((err) => { if (!starting) showRetry(err); }); // (a tap already waiting reports it itself)
+    if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
   }
-  if (Q.has('bot') || Q.has('autostart')) startGame();
-})();
+  clearTimeout(stall);
+  if (Q.has('bot') || Q.has('autostart')) void startGame();
+})().catch((err) => showRetry(err)); // 1d: a chunk or file that could not load no longer leaves "กำลังโหลด…" forever
 
-$('#btn-start').addEventListener('click', () => startGame());
+$('#btn-start').addEventListener('click', () => { if (bootFailed) { location.reload(); return; } void startGame(); });
 
 async function startGame() {
-  sfx.unlock(); sfx.tap();
-  const el = document.documentElement as any;
-  if (matchMedia('(pointer: coarse)').matches && !Q.has('bot')) {
-    try { await (el.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()); } catch { /* iOS Safari / in-app browsers */ }
-    try { await (screen.orientation as any)?.lock?.(heldOrientation()); } catch { /* unsupported */ } // portrait play (2026-12-04): keep the way the phone is held
-  }
-  if (heroReady) { const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = true; btn.textContent = 'กำลังโหลดตัวละคร…'; await heroReady(); heroReady = null; }
-  $('#start').classList.add('hidden');
-  $('#hud').classList.remove('hidden');
-  if (Q.has('debug')) $('#debug').style.display = 'block';
-  await newRun();
+  if (starting) return; // 1d: one start: a second tap during the fullscreen switch started a second run
+  starting = true;
+  const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = true;
+  try {
+    sfx.unlock(); sfx.tap();
+    const el = document.documentElement as any;
+    if (matchMedia('(pointer: coarse)').matches && !Q.has('bot')) {
+      try { await (el.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()); } catch { /* iOS Safari / in-app browsers */ }
+      try { await (screen.orientation as any)?.lock?.(heldOrientation()); } catch { /* unsupported */ } // portrait play (2026-12-04): keep the way the phone is held
+    }
+    if (bootRest) { btn.textContent = 'กำลังโหลด…'; await bootRest; bootRest = null; } // 1c
+    // 1b: the monster pictures started on the card; a tap before they are in waits on the card too (not on an empty screen behind the HUD)
+    if (monlibReady) { btn.textContent = 'กำลังโหลด…'; await Promise.race([monlibReady.catch(() => null), new Promise((r) => setTimeout(r, 45000))]); }
+    if (heroReady) { btn.textContent = 'กำลังโหลดตัวละคร…'; await heroReady(); heroReady = null; }
+    $('#start').classList.add('hidden');
+    $('#hud').classList.remove('hidden');
+    if (Q.has('debug')) $('#debug').style.display = 'block';
+    await newRun();
+  } catch (err) { showRetry(err); } // 1d: back on the card with a reload instead of an empty screen
 }
 
 async function newRun() {
@@ -334,10 +398,13 @@ async function newRun() {
   if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(w, dense);
   if ((!ticket && dense > 0) || (NINJA_OK && isNinja(ruleset))) { // the same monster pictures online (DES-037 farming runs) and offline
     if (Q.get('monlib') !== '0') { // ?monlib=0 = the current models
-      const lib = await import('./render/monlib.ts'), ok = await lib.loadMonlib(undefined, Q.get('kkmon') !== '0', ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_FILES : []); // (the frost lake's own species: its Yetis)
+      // 1b: usually loaded already while the card waited · 1d: a load stalled for 45 s plays with the current models (as a missing
+      // file always did) instead of an endless empty screen
+      const got = await Promise.race([monlibLoad(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]);
+      const lib = got?.lib, ok = got?.ok ?? 0;
       // DES-023 §2: on the frost lake only the library monsters that suit it (white / blue / violet; no red)
-      const only = ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
-      view.monlibPick = ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
+      const only = lib && ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
+      view.monlibPick = lib && ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
     }
   } // EXPERIMENT REQ-015: offline only, off by default
   world = w; // no await from here to the end of the run's setup
@@ -355,6 +422,7 @@ async function newRun() {
   handleEvents(world.events.splice(0));
   state = 'playing'; acc = 0; last = performance.now();
   (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };
+  if (document.hidden) pause('hidden'); // 1e: the app was switched away while the run loaded: back = "แตะเพื่อเล่นต่อ" (it started on its own)
 }
 function showResultOf(res: any) { hud.setReward(rewardHtml(res, net.loot)); }
 
@@ -375,11 +443,17 @@ function renderFrame(alpha: number, dt: number) {
   try { seyrin?.beforeRender(w, alpha, dt); view.render(w, alpha, dt); }
   catch (err) { if (qaLog.length < 400) qaLog.push({ t: +(w.tick / 30).toFixed(1), e: 'render-error ' + String((err as Error)?.message || err) }); console.error(err); }
 }
+/** canvas size of the last drawn frame: a resize clears the canvas, so a frame the 30 fps cap would skip is drawn when it changed */
+let drawnSize = '';
 function frame(now: number) {
   requestAnimationFrame(frame);
-  if (!frameCap.allow(now)) return; // phone 30 fps cap: a skipped frame does nothing, the next one's dt covers it
+  // phone 30 fps cap: a skipped frame does nothing, the next one's dt covers it (a resized = cleared canvas is drawn at once)
+  if (!frameCap.allow(now) && !(world && `${canvas.width}x${canvas.height}` !== drawnSize)) return;
   const dt =Math.max(0, Math.min(0.25, (now - last) / 1000)); last = now;
   if (!world) return;
+  // 1a: the auto resolution step resizes the canvas (= clears it), so it comes BEFORE this frame's draw; after the draw, the cleared
+  // canvas was what the screen showed until the next frame: one blank 3D frame per step (start-flow audit 2026-12-05)
+  if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (state === 'playing' && !qaFrozen) {
     acc += dt;
     let steps = 0;
@@ -391,8 +465,11 @@ function frame(now: number) {
     if (steps === 8) acc = 0; // spiral-of-death guard on very slow frames
   }
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
-  if (stillFrame.shouldDraw(state === 'paused' && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`))
+  // 1e: the result card (state 'done': the sim has stopped) is drawn once like the pause menu, not 30-60 times a second
+  if (stillFrame.shouldDraw((state === 'paused' || state === 'done') && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`)) {
     renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen ? 0 : dt);
+    drawnSize = `${canvas.width}x${canvas.height}`;
+  }
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoAllowedHere(world), autoNote(world));
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
@@ -403,7 +480,6 @@ function frame(now: number) {
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
   hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
-  if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
     $('#debug').textContent = `fps ${adaptive.fps.toFixed(0)}${frameCap.fps ? ' (cap ' + frameCap.fps + ')' : ''}  tier ${tierName}  px ${view.pixelRatio.toFixed(2)}\ncalls ${info.render.calls}  tris ${info.render.triangles}\nkit ${perf.kit ? 'glb' : 'procedural'}  heap ${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`;
@@ -523,7 +599,12 @@ $<HTMLInputElement>('#chk-sound').addEventListener('change', (e) => sfx.setMuted
 }
 
 // back from the background: the next frame's dt starts now (time spent hidden adds no age to anything on screen)
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause('hidden'); else { last = performance.now(); stillFrame.invalidate(); } }); // (a phone may drop the canvas while away)
+// 1e: away from the result card or a loading start, the sound stops too (pause() only acts while playing; the paused game resumes its
+// sound on the "แตะเพื่อเล่นต่อ" tap)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pause('hidden'); if (state !== 'paused') sfx.suspend(); }
+  else { last = performance.now(); stillFrame.invalidate(); if (state !== 'paused') sfx.resume(); } // (a phone may drop the canvas while away)
+});
 addEventListener('pagehide', () => pause('hidden'));
 addEventListener('blur', () => { if (matchMedia('(pointer: coarse)').matches) return; });
 addEventListener('offline', () => { hud.netChip.textContent = ticket ? 'ออนไลน์ (สัญญาณหลุด รอส่งผล)' : 'ออฟไลน์'; });

@@ -7,6 +7,8 @@
 //          film    screencast filmstrip of cold + reopen, frame brightness (black / blank frames), contact sheet
 //          cost    menu idle cost, app switch in the menu and in play, pause menu -> resume, restart (loops, draws, reloads, GPU objects)
 //          fail    load failures (blocked files) and what the player sees
+//          layout  the real start card on small screens · flicker  blank frames vs the auto resolution step
+//          still   one clean stage frame (HUD hidden) · same  seeded, tick-stepped canvas shots to compare two builds (tools/qa/pixeldiff.mjs)
 // Phone emulation on a PC (SwiftShader, no GPU): numbers are for comparing builds, NOT phone numbers.
 import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
@@ -305,8 +307,11 @@ async function modeFail() {
       after = { playing, btn: await page.evaluate(() => document.querySelector('#btn-start')?.textContent.trim()), startHidden: await page.evaluate(() => document.querySelector('#start').classList.contains('hidden')), draws: await page.evaluate(() => window.__audit.gl.draws) };
       await page.screenshot({ path: path.join(out, `fail-${id}-2-after-tap.png`) });
     }
-    res.push({ id, what, blockedRequests: blocked, readyWithin20s: ready, seen: seen1, afterTap: after, retryButton: /ลองใหม่|retry/i.test(seen1.card ?? ''), errors: errors.slice(0, 8) });
-    console.log(id, 'ready', ready, 'btn', seen1.btn, 'afterTap', JSON.stringify(after));
+    // not ready: look again after 32 s (the 30 s stall notice / the page watchdog when no code arrived)
+    let seen2 = null;
+    if (!ready) { await sleep(12500); seen2 = await page.evaluate(() => ({ btn: document.querySelector('#btn-start')?.textContent.trim(), disabled: document.querySelector('#btn-start')?.disabled })); await page.screenshot({ path: path.join(out, `fail-${id}-3-at-32s.png`) }); }
+    res.push({ id, what, blockedRequests: blocked, readyWithin20s: ready, seen: seen1, seenAt32s: seen2, afterTap: after, retryButton: /ลองใหม่|retry/i.test((seen1.card ?? '') + (seen2?.btn ?? '')), errors: errors.slice(0, 8) });
+    console.log(id, 'ready', ready, 'btn', seen1.btn, 'at32s', JSON.stringify(seen2), 'afterTap', JSON.stringify(after));
     await ctx.close();
   }
   fs.writeFileSync(path.join(out, 'fail.json'), JSON.stringify(res, null, 1));
@@ -389,7 +394,27 @@ async function modeFlicker() {
   await evalCtx.close();
 }
 
+/** the same picture before / after a change: renderer Math.random seeded, sim frozen (?qafreeze) and stepped by ticks, the 3D canvas only
+ *  (the HUD is DOM with real-time CSS fades). Compare two outDirs with tools/qa/pixeldiff.mjs. Scenes: stage 1 camp, stage 1 boss, stage 2 */
+async function modeSame() {
+  const scenes = [['camp', ''], ['boss', '&start=boss'], ['frost', '&stage=2']];
+  for (const orient of orients) for (const [name, extra] of scenes) {
+    const ctx = await newCtx(orient);
+    await ctx.addInitScript(() => { let a = 12345; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
+    const page = await ctx.newPage();
+    await page.goto(`${base.replace(/\/?$/, '/')}?offline&seed=1&autostart&qafreeze&party=0&player=knight${extra}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__synes?.state === 'playing', null, { timeout: 240000, polling: 100 });
+    await page.evaluate(() => window.__synesQA.stepTicks(0)); await sleep(300);
+    for (const [k, n] of [['a', 30], ['b', 90]]) {
+      await page.evaluate((m) => { for (let i = 0; i < m; i++) window.__synesQA.stepTicks(1, false); window.__synesQA.stepTicks(0); }, n);
+      await sleep(250);
+      await page.locator('canvas').first().screenshot({ path: path.join(out, `${orient}-${name}-${k}.png`) });
+    }
+    console.log('same', orient, name); await ctx.close();
+  }
+}
+
 try {
-  if (mode === 'flicker') await modeFlicker(); else if (mode === 'still') await modeStill(); else if (mode === 'layout') await modeLayout(); else if (mode === 'timing') await modeTiming(); else if (mode === 'film') await modeFilm(); else if (mode === 'cost') await modeCost(); else if (mode === 'fail') await modeFail();
+  if (mode === 'same') await modeSame(); else if (mode === 'flicker') await modeFlicker(); else if (mode === 'still') await modeStill(); else if (mode === 'layout') await modeLayout(); else if (mode === 'timing') await modeTiming(); else if (mode === 'film') await modeFilm(); else if (mode === 'cost') await modeCost(); else if (mode === 'fail') await modeFail();
   else throw new Error('mode? timing | film | cost | fail');
 } finally { await browser.close(); }

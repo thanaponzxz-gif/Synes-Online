@@ -27,23 +27,32 @@ export interface Species { name: string; cat: keyof typeof CLIPS; scene: Object3
 const species: Species[] = [];
 /** stage-only species (FROST_FILES): never in the shared pool, so the other stages keep their exact picks */
 const extra: Species[] = [];
-let loaded = false;
-const extraLoaded = new Set<string>();
+/** start-flow 1b (2026-12-05): the shared load as one promise, so a second call (the title card's early load, then the run) waits for
+ *  the same result instead of returning early with what had arrived so far; a load that found nothing at all is asked again next time */
+let baseLoad: Promise<void> | null = null;
+const extraLoad = new Map<string, Promise<void>>();
 
 /** Loads whatever files are present, once. Never throws. Returns how many species are usable. `more` = stage-only files
  *  (FROST_FILES) loaded into their own list: only a makeMonlib() call whose `only` names them draws them. */
 export async function loadMonlib(base = './assets/models/monlib/', skeletons = true, more: readonly string[] = []): Promise<number> {
-  const add = more.filter((f) => !extraLoaded.has(f));
-  for (const f of add) extraLoaded.add(f);
   const loader = new GLTFLoader();
+  const add = more.filter((f) => !extraLoad.has(f));
   if (add.length) {
-    const got: Species[] = [];
-    await Promise.all(add.map(async (f) => { const s = await loadOne(loader, base, f); if (s) got.push(s); }));
-    got.sort((a, b) => more.indexOf(a.name) - more.indexOf(b.name));
-    extra.push(...got);
+    const p = (async () => {
+      const got: Species[] = [];
+      await Promise.all(add.map(async (f) => { const s = await loadOne(loader, base, f); if (s) got.push(s); }));
+      got.sort((a, b) => more.indexOf(a.name) - more.indexOf(b.name));
+      extra.push(...got);
+    })();
+    for (const f of add) extraLoad.set(f, p);
+    await p;
   }
-  if (loaded) return species.length + extra.length;
-  loaded = true;
+  await Promise.all(more.map((f) => extraLoad.get(f)));
+  baseLoad ??= loadBase(loader, base, skeletons).then(() => { if (!species.length) baseLoad = null; });
+  await baseLoad;
+  return species.length + extra.length;
+}
+async function loadBase(loader: GLTFLoader, base: string, skeletons: boolean) {
   await Promise.all(FILES.map(async (f) => { const s = await loadOne(loader, base, f); if (s) species.push(s); }));
   if (skeletons) { // owner 2026-12-01: the KayKit skeletons join the pool (?kkmon=0 = without them)
     const clips = await kayKitClips();
@@ -57,7 +66,6 @@ export async function loadMonlib(base = './assets/models/monlib/', skeletons = t
   }
   const order = [...FILES, ...SKELETONS] as string[];
   species.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)); // same pick for the same enemy id on every run
-  return species.length + extra.length;
 }
 /** one Quaternius file as a species, or null (not on this machine, no idle clip, empty) */
 async function loadOne(loader: GLTFLoader, base: string, f: string): Promise<Species | null> {

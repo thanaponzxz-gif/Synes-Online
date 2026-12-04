@@ -9,7 +9,7 @@ export function masterLimiterCurve(n = 4097): Float32Array<ArrayBuffer> {
 export class Sfx {
   ctx: AudioContext | null = null; master: GainNode | null = null; muted = false;
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume(); return; } // (iOS: 'interrupted' after a call / lock)
     try {
       const AC = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new AC();
       this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.5;
@@ -19,7 +19,7 @@ export class Sfx {
   }
   setMuted(m: boolean) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.5; }
   suspend() { this.ctx?.suspend().catch(() => {}); }
-  resume() { if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }
+  resume() { const s = this.ctx?.state as string | undefined; if (this.ctx && s !== 'running' && s !== 'closed') this.ctx.resume().catch(() => {}); } // start-flow 1e: also iOS 'interrupted'
   private tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.3, slide = 0, delay = 0) {
     const c = this.ctx, m = this.master; if (!c || !m || this.muted) return;
     const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
