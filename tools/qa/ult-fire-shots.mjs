@@ -1,7 +1,9 @@
 // DES-040 (owner 2026-12-04): the red fire ult vs the old ult picture vs skill 3, as frames at 844x390 (landscape), and the numbers
 // that say "bigger and longer": how much of the screen the effect changes at each moment (against the same moment with nothing
 // pressed), draw calls + triangles, and the warning-colour pixels (near #FF7A1A / #FF3355) with and without the effect.
-//   node tools/qa/ult-fire-shots.mjs <static build dir (SYNES_SEYRIN_PUBLIC=1)> [outDir=docs/qa/ult-fire] [tiers=low,medium] [--classes]
+//   node tools/qa/ult-fire-shots.mjs <static build dir (SYNES_SEYRIN_PUBLIC=1)> [outDir=docs/qa/ult-fire] [tiers=low,medium] [--classes] [--tag before|after]
+// --tag names the files (before = a build of main without DES-040, after = this lane). "red" = the share of the screen that turned
+// red-dominant (R > 80, R > 1.8 G, R > 1.4 B) against the no-press control: the colour study's guide is <= ~15 %.
 // Same seed and ticks every run: ?offline&seed=3&q=<tier>&autostart&qafreeze&party=0&ult=1&player=<class>; the sim only advances through
 // __synesQA.stepTicks. Three forest monsters are put 2-3.4 m in front of the player, resting (they never attack), so the ult has
 // something to hit and the locked target is straight ahead. Keys: 3 = skill 3, 4 = ult (the game's own keys).
@@ -10,7 +12,9 @@ import fs from 'node:fs'; import path from 'node:path'; import http from 'node:h
 import { chromium } from './pw.mjs';
 
 const args = process.argv.slice(2), pos = args.filter((a) => !a.startsWith('--'));
-const [build, out = 'docs/qa/ult-fire', tiersArg = 'low,medium'] = pos, withClasses = args.includes('--classes');
+const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const tag = opt('tag', 'after'), pos2 = pos.filter((a) => a !== tag);
+const [build, out = 'docs/qa/ult-fire', tiersArg = 'low,medium'] = pos2, withClasses = args.includes('--classes');
 if (!build || !fs.existsSync(build)) { console.error('usage: ult-fire-shots.mjs <build dir> [outDir] [tiers] [--classes]'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
@@ -71,14 +75,16 @@ async function frame(page) {
   const png = await page.screenshot();
   return { ...info, png };
 }
-/** the share of canvas pixels (0..1) whose colour moved by more than 48 (RGB distance) between two canvas captures */
+/** [changed, red]: the share of canvas pixels (0..1) whose colour moved by more than 48 (RGB distance) between two canvas captures, and
+ *  the share that is red-dominant now and was not in the control */
 async function changed(a, b) {
   const pg = await browser.newPage({ viewport: { width: 200, height: 100 } });
   const k = await pg.evaluate(async ([a, b]) => {
     const load = async (s) => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
-    const A = await load(a), B = await load(b); let n = 0;
-    for (let p = 0; p < A.length; p += 4) if (Math.hypot(A[p] - B[p], A[p + 1] - B[p + 1], A[p + 2] - B[p + 2]) > 48) n++;
-    return n / (A.length / 4);
+    const A = await load(a), B = await load(b); let n = 0, red = 0;
+    const isRed = (r, g, bl) => r > 80 && r > 1.8 * g && r > 1.4 * bl;
+    for (let p = 0; p < A.length; p += 4) { if (Math.hypot(A[p] - B[p], A[p + 1] - B[p + 1], A[p + 2] - B[p + 2]) > 48) { n++; if (isRed(A[p], A[p + 1], A[p + 2]) && !isRed(B[p], B[p + 1], B[p + 2])) red++; } }
+    return [n / (A.length / 4), red / (A.length / 4)];
   }, [a, b]);
   await pg.close();
   return k;
@@ -116,32 +122,31 @@ const label = (t) => (t === 0 ? 'press' : `+${(t / 30).toFixed(2)} s`);
 for (const tier of tiersArg.split(',')) {
   const control = await run(tier, '&player=knight', null);
   const cases = [
-    { name: 'knight-ult-fire', q: '&player=knight', key: '4', what: 'ult, red fire (DES-040)' },
-    { name: 'knight-ult-old', q: '&player=knight&fireult=0', key: '4', what: 'ult, the picture before DES-040 (?fireult=0)' },
-    { name: 'knight-skill3', q: '&player=knight', key: '3', what: 'skill 3 (chime_storm), unchanged picture, laid on the locked enemy' },
+    { name: `${tag}-knight-ult`, q: '&player=knight', key: '4', what: tag === 'before' ? 'ult before DES-040 (main: the cone, lumen picture)' : 'ult (DES-040): fire burst round the locked enemy + damage total' },
+    { name: `${tag}-knight-skill3`, q: '&player=knight', key: '3', what: tag === 'before' ? 'skill 3 before DES-040 (laid under the player)' : 'skill 3 (DES-040): laid on the locked enemy + damage total' },
+    ...(tag === 'after' ? [{ name: 'after-knight-ult-still', q: '&player=knight&ultfeel=0', key: '4', what: 'the same ult with the camera fixed (?ultfeel=0): the screen share of the picture alone' }] : []),
   ];
   for (const c of cases) {
     const fr = await run(tier, c.q, c.key);
-    const cov = []; for (let i = 0; i < fr.length; i++) cov.push(+(await changed(fr[i].canvas, control[i].canvas)).toFixed(4));
-    await strip(`${c.name}-${tier}`, fr.map((f, i) => ({ label: `${label(AT[i])} · ${(cov[i] * 100).toFixed(1)}%`, png: f.png })));
+    const cov = [], red = []; for (let i = 0; i < fr.length; i++) { const [k, r] = await changed(fr[i].canvas, control[i].canvas); cov.push(+k.toFixed(4)); red.push(+r.toFixed(4)); }
+    await strip(`${c.name}-${tier}`, fr.map((f, i) => ({ label: `${label(AT[i])} · ${(cov[i] * 100).toFixed(1)}% · red ${(red[i] * 100).toFixed(1)}%`, png: f.png })));
     for (const i of [3, 6]) await jpg(`${c.name}-${tier}-${label(AT[i]).replace(/[+ ]/g, '').replace('.', '_')}`, fr[i].png);
-    const r = { name: c.name, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),
+    const r = { name: c.name, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, red, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),
       tris: fr.map((f) => f.tris), trisControl: control.map((f) => f.tris), warnPx: fr.map((f) => f.warn), warnPxControl: control.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) };
     report.runs.push(r);
-    console.log(tier, c.name, 'changed', cov.map((x) => (x * 100).toFixed(1)).join(' '), '| calls', r.calls.join(' '), '| ctrl', r.callsControl.join(' '), '| warn', r.warnPx.join(' '));
+    console.log(tier, c.name, 'changed', cov.map((x) => (x * 100).toFixed(1)).join(' '), '| red', red.map((x) => (x * 100).toFixed(1)).join(' '), '| calls', r.calls.join(' '), '| ctrl', r.callsControl.join(' '), '| tris', r.tris.join(' '), '| warn', r.warnPx.join(' '), '| ctrlwarn', r.warnPxControl.join(' '));
   }
 }
 if (withClasses) {
   for (const cls of ['mage', 'barbarian', 'ranger', 'rogue', 'rogue_hooded']) {
-    const fr = await run('medium', `&player=${cls}`, '4'), old = await run('medium', `&player=${cls}&fireult=0`, '4');
-    await strip(`class-${cls}-ult-medium`, [
-      { label: `${cls} fire +0.67 s`, png: fr[3].png }, { label: `fire +2.0 s`, png: fr[5].png }, { label: `fire +4.0 s`, png: fr[7].png },
-      { label: `before (?fireult=0) +0.67 s`, png: old[3].png }, { label: `before +2.0 s`, png: old[5].png },
+    const fr = await run('medium', `&player=${cls}`, '4');
+    await strip(`${tag}-class-${cls}-ult-medium`, [
+      { label: `${cls} +0.20 s`, png: fr[1].png }, { label: `+0.67 s`, png: fr[3].png }, { label: `+1.0 s`, png: fr[4].png }, { label: `+2.0 s`, png: fr[5].png }, { label: `+3.0 s`, png: fr[6].png },
     ]);
-    report.runs.push({ name: `class-${cls}-ult`, tier: 'medium', calls: fr.map((f) => f.calls), callsOld: old.map((f) => f.calls), tris: fr.map((f) => f.tris), trisOld: old.map((f) => f.tris), warnPx: fr.map((f) => f.warn), warnPxOld: old.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) });
-    console.log('class', cls, 'calls', fr.map((f) => f.calls).join(' '), '| old', old.map((f) => f.calls).join(' '));
+    report.runs.push({ name: `${tag}-class-${cls}-ult`, tier: 'medium', calls: fr.map((f) => f.calls), tris: fr.map((f) => f.tris), warnPx: fr.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) });
+    console.log('class', cls, 'calls', fr.map((f) => f.calls).join(' '));
   }
 }
-fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
+fs.writeFileSync(path.join(out, `report-${tag}.json`), JSON.stringify(report, null, 1) + '\n');
 console.log('errors', report.errors.length, report.errors.slice(0, 5));
 await browser.close(); srv.close();

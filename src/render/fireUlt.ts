@@ -24,7 +24,7 @@ import type { SimEvent } from '../../shared/sim/world.ts';
 import { NINJA } from '../../shared/data/tuning.ts';
 
 /** sRGB hex (the team's colour study, 2026-12-04): blood / body / crimson = the flame, core = golden yellow, hot = the white-hot heart,
- *  smoke = near-black red. #FFC857 (palette gold) is not used in the fire: mixed with crimson it comes within 56 of #FF7A1A. */
+ *  smoke = near-black red. #FFC857 (palette gold) is not used in the fire: mixed with crimson it comes within 54.5 of #FF7A1A. */
 export const FIRE_ULT_COLOURS = { blood: 0x7a0e1a, body: 0x8e1126, crimson: 0xb3132f, core: 0xffe9a0, hot: 0xfff6d8, smoke: 0x2a0a12 } as const;
 export type FireCell = 'tongue' | 'tongue2' | 'erupt' | 'erupt2' | 'ball' | 'smoke' | 'ember' | 'flash';
 /** atlas cell index (fx_fire_ult_atlas_v01.png, 4 x 2: tools/exp/fireUlt/build-atlas.mjs) */
