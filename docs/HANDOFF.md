@@ -1416,3 +1416,6 @@ npm install && npm test && npm run build && npm run server
 - **ผลตรวจหลังรวม:** tsc ผ่าน · vitest 1371/1372 (ข้อจับเวลา CPU ตัวเดิม รันเดี่ยวผ่าน) · lifecycle 20/20 · smoke 3 ด่าน + แนวตั้ง ไม่มี error · วงทองขึ้น
 - บิลด์ PC `daily-2026-12-04-main` = `cc89038` · `/seyrin/` ยังไม่อัปเดต (รอเจ้าของ)
 - Android / iPhone: ยังไม่ได้ทดสอบ
+- **`/seyrin/` อัปเดตแล้ว (เจ้าของ "Update /seyrin/" 2026-12-05):** gh-pages `def4da4` = main `47cd6a3`
+  - ลิงก์จริงมี `fireUltFx` · smoke 3 ด่านไม่มี error · มือถือจำลอง Low 30 fps (100 calls / 280k ต่อเฟรม)
+  - ตัวนับมอนขึ้น 70% ของเวลาในแนวนอนและ 95% ในแนวตั้ง · วงทองขึ้น
