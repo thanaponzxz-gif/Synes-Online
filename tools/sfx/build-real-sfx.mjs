@@ -31,13 +31,15 @@ async function buildOne({ b64, s, sr, bitrates, channels, peakDb }) {
   const st = s.start ?? 0, full = src.duration - st;
   let D = s.loop > 0 ? s.loop + (s.xfade ?? 0) : Math.min(s.end !== undefined ? s.end - st : full, 2.0);
   if (!(s.loop > 0) && s.wrap) D = full + s.wrap;
-  const len = Math.round(D * sr), oc = new OfflineAudioContext(channels, len, sr), g = oc.createGain();
-  const fi = s.fadeIn ?? (s.loop || s.wrap ? 0 : 0.003), fo = s.fadeOut ?? (s.loop || s.wrap ? 0 : 0.05);
-  if (fi) { g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, fi); }
-  if (fo) { g.gain.setValueAtTime(1, Math.max(fi, D - fo)); g.gain.linearRampToValueAtTime(0, D); }
+  // a sound gets `pad` s of silence in front: an AAC stream's first frames smear a transient that sits right at its start (measured
+  // 2026-12-05: a click came back 21 dB down). The game skips leading silence (realSfx.ts decode). Music needs none.
+  const pad = s.loop || s.wrap ? 0 : (s.pad ?? 0.05), len = Math.round((D + pad) * sr), oc = new OfflineAudioContext(channels, len, sr), g = oc.createGain();
+  const fi = s.fadeIn ?? (s.loop || s.wrap ? 0 : 0.0005), fo = s.fadeOut ?? (s.loop || s.wrap ? 0 : 0.05);
+  if (fi) { g.gain.setValueAtTime(0, pad); g.gain.linearRampToValueAtTime(1, pad + fi); }
+  if (fo) { g.gain.setValueAtTime(1, pad + Math.max(fi, D - fo)); g.gain.linearRampToValueAtTime(0, pad + D); }
   g.connect(oc.destination);
   const play = (at, off, dur) => { const b = oc.createBufferSource(); b.buffer = src; b.connect(g); b.start(at, off, dur); };
-  if (s.wrap) { play(0, st, full); play(full, st, s.wrap); } else play(0, st);
+  if (s.wrap) { play(0, st, full); play(full, st, s.wrap); } else play(pad, st, D);
   const r = await oc.startRendering(), chs = Array.from({ length: channels }, (_, k) => r.getChannelData(k));
   let pk = 0; for (const d of chs) for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
   const k = 10 ** (peakDb / 20) / Math.max(pk, 1e-6); for (const d of chs) for (let i = 0; i < d.length; i++) d[i] *= k;

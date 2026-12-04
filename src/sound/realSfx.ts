@@ -19,7 +19,7 @@ export interface Cue { id: RealId; gain: number; rate?: number; rateTo?: number;
 
 /** each sound's level (team B's mix, tuned on the offline renders: docs/qa/sfx-real) */
 export const REAL_LEVEL: Readonly<Record<RealId, number>> = {
-  swing: 0.55, spin: 0.75, hit: 0.7, hit_heavy: 0.85, hit_light: 0.7, counter: 0.45, glass: 0.5, hurt: 0.8, slam: 0.9, storm: 0.8, bolt: 0.6, bow: 0.6, arrow: 0.7,
+  swing: 0.55, spin: 0.75, hit: 0.9, hit_heavy: 1, hit_light: 0.8, counter: 0.45, glass: 0.6, hurt: 0.8, slam: 0.9, storm: 0.8, bolt: 0.6, bow: 0.6, arrow: 0.7,
   fire_down: 0.85, ult_hit: 0.9, ult_final: 1, fire_tail: 0.45, ui_tap: 0.5,
 };
 /** the kinds of action that are a skill (the ult is lumen_loom) */
@@ -151,7 +151,7 @@ export class RealSfx {
       for (const a of list) {
         try {
           const b = await ctx.decodeAudioData(a.slice(0)), d = b.getChannelData(0);
-          let lead = 0; const cap = Math.min(d.length, Math.floor(b.sampleRate * 0.05)); while (lead < cap && Math.abs(d[lead]) < 1e-3) lead++;
+          let lead = 0; const cap = Math.min(d.length, Math.floor(b.sampleRate * 0.12)); while (lead < cap && Math.abs(d[lead]) < 1e-3) lead++; // the 50 ms pad + encoder delay
           done.push({ b, lead: lead / b.sampleRate });
         } catch { /* a file this browser cannot decode: that variant stays silent */ }
       }
