@@ -1,7 +1,7 @@
 {
   "schema": "synes.boss-manifest/1",
   "assetId": "boss_crab",
-  "version": "v03",
+  "version": "v04",
   "profileId": "prismback_crab_v01",
   "simKind": "prismback",
   "rulesets": [
@@ -16,9 +16,9 @@
   "rootMotion": 0,
   "status": "REVIEW",
   "output": {
-    "file": "mon_boss_crab_v03.glb",
-    "bytes": 1891588,
-    "sha256": "8ed6f5e570027f261714e44c332a8e6c07fc4633ec014d4b45fa2b7c3acdaae4"
+    "file": "mon_boss_crab_v04.glb",
+    "bytes": 1931468,
+    "sha256": "09175f5d47baa14db8e6f8abcb112d7d6cdb66bed7ab6b59da1bbc867193c01b"
   },
   "clips": [
     {
@@ -426,7 +426,7 @@
     }
   ],
   "measurements": {
-    "bytes": 1891588,
+    "bytes": 1931468,
     "tris": 8988,
     "vertices": 12044,
     "primitives": 1,
@@ -487,7 +487,7 @@
         "name": "idle",
         "seconds": 1.600000023841858,
         "ticks": 48.00000071525574,
-        "loopDifference": 4.2146848510894035e-8,
+        "loopDifference": 4.7650043910607565e-9,
         "holdDifference": 0
       },
       {
@@ -529,7 +529,7 @@
         "name": "walk",
         "seconds": 0.800000011920929,
         "ticks": 24.00000035762787,
-        "loopDifference": 7.300048299977715e-8,
+        "loopDifference": 5.108930023478564e-8,
         "holdDifference": 0
       }
     ]
@@ -542,7 +542,7 @@
   "tools": {
     "blender": "5.3.0",
     "production": "Codex, local headless Blender; no external service",
-    "date": "2026-11-28"
+    "date": "2026-12-04"
   },
   "motionProfile": {
     "fps": 30,
