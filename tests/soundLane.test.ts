@@ -166,6 +166,7 @@ describe('lane engine', () => {
     const amb = (bus.ambDuck.gain as unknown as P).ev, fx = (bus.fxDuck.gain as unknown as P).ev;
     expect(amb).toContainEqual(['target', DUCK.amb, 1, expect.any(Number)]); expect(amb).toContainEqual(['target', 1, 1.9, expect.any(Number)]);
     expect(fx).toContainEqual(['target', DUCK.fx, 1, expect.any(Number)]);
+    const cv = (bus.fxCarve.gain as unknown as P).ev; expect(cv).toContainEqual(['target', -12, 1, expect.any(Number)]); expect(cv).toContainEqual(['target', 0, 1.9, expect.any(Number)]);
     duckLane(bus, 200, 1.2); // a shorter overlapping warning keeps the longer hold
     expect(amb.at(-1)).toEqual(['target', 1, 1.9, expect.any(Number)]);
   });

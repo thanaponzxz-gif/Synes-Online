@@ -16,12 +16,15 @@ export const LANE_TRIM = 0.5;
 export const FX_TRIM = 0.43, AMB_TRIM = 1.8;
 /** real combat samples (peak -1 dBFS each) into the limiter: a single hit stays far under its threshold (linear) */
 export const REAL_TRIM = 0.2;
-/** under a telegraph: ambience x0.3 (-10.5 dB), rock x0.35 (-9 dB); 20 ms down, held for the whole warning, ~150 ms back */
+/** under a telegraph: ambience x0.3 (-10.5 dB), rock + real combat sounds x0.35 (-9 dB) and their warn band (`FX_CARVE`, 200-800 Hz)
+ *  cut a further 12 dB (the real booms are broadband); 20 ms down, held for the whole warning, ~150 ms back */
 export const DUCK = { amb: 0.3, fx: 0.35, down: 0.02, up: 0.15 } as const;
+export const FX_CARVE = { hz: 400, q: 0.6, db: -12 } as const;
 
 export interface LaneStats { calls: number; scheduled: number; dropped: number; liveNodes: number; made: number }
 export interface LaneBus {
   ctx: BaseAudioContext; fx: GainNode; amb: GainNode; /** the real combat sounds (realSfx.ts): ducked with the rocks */ real: GainNode; fxDuck: GainNode; ambDuck: GainNode; carve: BiquadFilterNode;
+  /** the warn-band cut of the fx side, 0 dB except under a warning */ fxCarve: BiquadFilterNode;
   comp: DynamicsCompressorNode; clip: WaveShaperNode; out: GainNode; noise: AudioBuffer;
   active: Interval[]; cap: number; duckUntil: number; stats: LaneStats;
 }
@@ -38,23 +41,24 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
 export function laneBus(ctx: BaseAudioContext, dest: AudioNode, cap = LANE_CAP): LaneBus {
   const hit = buses.get(ctx); if (hit) return hit;
   const fx = ctx.createGain(), amb = ctx.createGain(), real = ctx.createGain(), fxDuck = ctx.createGain(), ambDuck = ctx.createGain(), carve = ctx.createBiquadFilter();
-  const comp = ctx.createDynamicsCompressor(), clip = ctx.createWaveShaper(), out = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor(), clip = ctx.createWaveShaper(), out = ctx.createGain(), fxCarve = ctx.createBiquadFilter();
+  fxCarve.type = 'peaking'; fxCarve.frequency.value = FX_CARVE.hz; fxCarve.Q.value = FX_CARVE.q; fxCarve.gain.value = 0;
   carve.type = 'peaking'; carve.frequency.value = WARN_CARVE.hz; carve.Q.value = WARN_CARVE.q; carve.gain.value = WARN_CARVE.db;
   // a safety limiter only: one sound alone stays under the threshold (no pumping); a pile-up is held down. (The compressor's fixed
   // makeup gain, +3.4 dB here, is part of the calibration.) Then a clip that is exactly linear up to 0.5 and bends toward 1.
   comp.threshold.value = -6; comp.knee.value = 3; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.15;
   const curve = new Float32Array(2049); for (let i = 0; i < curve.length; i++) { const x = i / 1024 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a <= 0.5 ? a : 0.5 + 0.5 * Math.tanh((a - 0.5) / 0.5)); }
   clip.curve = curve; out.gain.value = LANE_TRIM; fx.gain.value = FX_TRIM; amb.gain.value = AMB_TRIM;
-  fx.connect(fxDuck); real.connect(fxDuck); real.gain.value = REAL_TRIM; amb.connect(carve); carve.connect(ambDuck); fxDuck.connect(comp); ambDuck.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
-  const bus: LaneBus = { ctx, fx, amb, real, fxDuck, ambDuck, carve, comp, clip, out, noise: noiseBuffer(ctx), active: [], cap, duckUntil: 0, stats: { calls: 0, scheduled: 0, dropped: 0, liveNodes: 0, made: 0 } };
+  fx.connect(fxDuck); real.connect(fxDuck); real.gain.value = REAL_TRIM; amb.connect(carve); carve.connect(ambDuck); fxDuck.connect(fxCarve); fxCarve.connect(comp); ambDuck.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
+  const bus: LaneBus = { ctx, fx, amb, real, fxDuck, ambDuck, carve, fxCarve, comp, clip, out, noise: noiseBuffer(ctx), active: [], cap, duckUntil: 0, stats: { calls: 0, scheduled: 0, dropped: 0, liveNodes: 0, made: 0 } };
   buses.set(ctx, bus); return bus;
 }
 
 /** pull the lane down for a warning of `ms`; overlapping warnings hold until the latest one ends */
 export function duckLane(bus: LaneBus, ms: number, at = bus.ctx.currentTime) {
   const end = Math.max(at + ms / 1000, bus.duckUntil); bus.duckUntil = end;
-  for (const [g, k] of [[bus.ambDuck.gain, DUCK.amb], [bus.fxDuck.gain, DUCK.fx]] as const) {
-    g.cancelScheduledValues(at); g.setTargetAtTime(k, at, DUCK.down / 3); g.setTargetAtTime(1, end, DUCK.up / 3);
+  for (const [g, k, rest] of [[bus.ambDuck.gain, DUCK.amb, 1], [bus.fxDuck.gain, DUCK.fx, 1], [bus.fxCarve.gain, FX_CARVE.db, 0]] as const) {
+    g.cancelScheduledValues(at); g.setTargetAtTime(k, at, DUCK.down / 3); g.setTargetAtTime(rest, end, DUCK.up / 3);
   }
 }
 
