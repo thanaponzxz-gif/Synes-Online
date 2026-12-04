@@ -54,7 +54,7 @@ export type SimEvent =
   | { t: 'auto-off'; reason: 'boss' | 'down' }
   | { t: 'checkpoint'; id: string } | { t: 'victory' }
   // ---- ninja-roam-1 (DES-007 §8.3): payloads are sim values; ticks are the sim tick the thing happened on
-  | { t: 'action-start'; id: number; kind: NinjaActionKind; step: number; startTick: number; x: number; z: number; fx: number; fz: number }
+  | { t: 'action-start'; id: number; kind: NinjaActionKind; step: number; startTick: number; x: number; z: number; fx: number; fz: number; /** DES-040 §3: skill 3 aimed at a locked enemy: where its circle will be laid */ tx?: number; tz?: number }
   | { t: 'action-cancel'; id: number; kind: NinjaActionKind; tick: number }
   /** a damage moment of an action, sent even when it hits nothing (x,z = origin; shadow_thread: the walked segment x,z -> ex,ez) */
   /** skill 2 chime_storm: its magic circle appeared (centre x,z, radius r) / is gone */

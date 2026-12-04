@@ -219,3 +219,10 @@ export type HymarMove = keyof typeof HYMAR.attacks;
  *  until then a fallen enemy stands up again at its own spot `respawnTicks` later, once the player is at least `respawnMinDist` m away
  *  from that spot (it never pops up in front of you). After the gate opens nothing comes back. */
 export const NINJA_HUNT = { need: 30, respawnTicks: 600, respawnMinDist: 15 } as const;
+
+/** DES-040 §3 (owner 2026-12-04 "ปรับการใช้สกิลให้ใช้ใส่มอนเตอร์ที่เราทาเกตอยู่"; numbers by team B in team A's place, ADR-016): on the
+ *  rulesets listed in SKILL_AIM_RULESETS (shared/sim/ruleset.ts) skills 1-3 and the ult go to the locked enemy (the gold target ring):
+ *  the basic attack's own pick, else the last enemy the player hit, for `lingerTicks` after that hit (= the ring's 1.5 s linger).
+ *  Skill 3's circle is laid on that enemy, at most `castM` m away along the line to it and only over open ground. Kept out of NINJA
+ *  so the tuning hash of every older ninja ruleset stays what it was. */
+export const NINJA_SKILL_AIM = { castM: 6, lingerTicks: 45 } as const;

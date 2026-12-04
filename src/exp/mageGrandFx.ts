@@ -148,7 +148,7 @@ export class MageGrandPlan {
       switch (e.t) {
         case 'action-start':
           if (!MAGE_KINDS.has(e.kind)) break;
-          this.acts.set(e.id, { id: e.id, kind: e.kind, step: e.step, start: e.startTick, x: e.x, z: e.z, th: Math.atan2(e.fz, e.fx), cancel: Infinity, pulses: [] });
+          this.acts.set(e.id, { id: e.id, kind: e.kind, step: e.step, start: e.startTick, x: e.tx ?? e.x, z: e.tz ?? e.z, th: Math.atan2(e.fz, e.fx), cancel: Infinity, pulses: [] }); // DES-040 §3: an aimed circle is cast where the sim lays it
           for (const [k, a] of this.acts) if (tick - a.start > 60) this.acts.delete(k);
           break;
         case 'action-cancel': { const a = this.acts.get(e.id); if (a) a.cancel = Math.min(a.cancel, e.tick); break; }

@@ -9,12 +9,12 @@
 // enemy damage on the player (by source actor id; a source killed this tick does nothing) -> meter, triggers.
 //
 // The fields the renderer / HUD / Auto / test bot already read (`ps`) are mirrored from `ns` at the end of every tick.
-import { NINJA, TICK, type AttackDef } from '../data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM, TICK, type AttackDef } from '../data/tuning.ts';
 import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph } from './world.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
 import { len, norm, dist, dist2 } from './math.ts';
-import { NINJA_RULESET, type NinjaRuleset } from './ruleset.ts';
+import { NINJA_RULESET, skillAimFor, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
 import { classNumbers, type ClassNums } from './ninjaClass.ts';
@@ -37,6 +37,8 @@ export interface NinjaAction {
   stunGain: boolean;
   /** DES-035: the knight's spin: ids picked on tick 0 (ascending) and how far each was pulled so far */
   pull?: { id: number; m: number }[];
+  /** DES-040 §3: skill 3 aimed at a locked enemy: where its circle will be laid (absent = where she stands, the old rule) */
+  tx?: number; tz?: number;
 }
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
 export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
@@ -83,9 +85,14 @@ export class NinjaWorld extends World {
   /** DES-037 par.D/E: the weapon's damage % of this run (rarity % + 2 x plus %), fixed by the server when it opened the run. 0 = the
    *  DES-036 baseline (common +0 or no weapon): every hit is then bit-for-bit what it was. */
   readonly weaponPct: number;
+  /** DES-040 §3: this ruleset sends skills 1-3 and the ult to the locked enemy (skillAimFor) */
+  readonly skillAim: boolean;
+  /** DES-040 §3: the last enemy a player hit landed on, and the tick (only kept on a skill-aim ruleset; not part of `ns`) */
+  protected lastHit = { id: 0, at: -1e9 };
   constructor(seed: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: NinjaRuleset = NINJA_RULESET, loadout: Loadout | null = null) {
     super(seed, variant, ruleset);
     this.weaponPct = loadoutPct(loadout);
+    this.skillAim = skillAimFor(ruleset);
     const p = this.player;
     p.r = N.radius; p.maxHp = N.maxHp; p.hp = N.maxHp;
     this.mirror(-1);
@@ -161,21 +168,24 @@ export class NinjaWorld extends World {
     if (edges & BTN.DODGE && now >= ns.dodgeReadyAt) { this.cancelAction(now); this.startDodge(inp, now); return; }
     if (ns.action) return; // only a dodge or a buffered attack press gets past a running action
     const aim = this.stick(inp) ?? [p.fx, p.fz];
+    // DES-040 §3: on a skill-aim ruleset the skills turn to the locked enemy (it wins over the stick, as for the basic attack)
+    const lock = this.skillAim && edges & (BTN.ULT | BTN.SKILL | BTN.SKILL2 | BTN.SKILL3) ? this.skillLock() : null;
+    const sAim: [number, number] = lock && dist2(lock.x, lock.z, p.x, p.z) > 1e-12 ? norm(lock.x - p.x, lock.z - p.z) : aim;
     if (edges & BTN.POTION && ns.potions > 0 && p.hp < p.maxHp) {
       ns.potions--; this.stats.potionsUsed++; this.events.push({ t: 'potion' });
       this.begin('potion', 0, N.potion.end, p.fx, p.fz, now);
     } else if (edges & BTN.ULT && ns.meter >= N.loom.meterCost) {
       this.setMeter(ns.meter - N.loom.meterCost); this.run.ults++;
-      this.face(aim); this.begin('lumen_loom', 0, N.loom.end, aim[0], aim[1], now);
+      this.face(sAim); this.begin('lumen_loom', 0, N.loom.end, sAim[0], sAim[1], now);
     } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) { // DES-025: slot 3 = the magic circle (manual only: Auto never sends it)
       ns.readyAt[2] = now + this.C.storm.cdTicks;
-      this.face(aim); this.begin('chime_storm', 0, this.C.storm.end, aim[0], aim[1], now);
+      this.face(sAim); this.begin('chime_storm', 0, this.C.storm.end, sAim[0], sAim[1], now, lock ? this.castPoint(lock, sAim) : undefined);
     } else if (edges & BTN.SKILL2 && now >= ns.readyAt[1]) { // slot 2 = the knot
       ns.readyAt[1] = now + this.C.knot.cdTicks;
-      this.face(aim); this.begin('resonant_knot', 0, this.C.knot.end, aim[0], aim[1], now);
+      this.face(sAim); this.begin('resonant_knot', 0, this.C.knot.end, sAim[0], sAim[1], now);
     } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) { // slot 1 = spin slash
       ns.readyAt[0] = now + this.C.spin.cdTicks;
-      this.face(aim); const sp = this.begin('spin_slash', 0, N.spin.end, aim[0], aim[1], now);
+      this.face(sAim); const sp = this.begin('spin_slash', 0, N.spin.end, sAim[0], sAim[1], now);
       if (this.knight) { // DES-035 par.B: picked once, by centre, in the front cone, with open ground between
         const K = N.knightPull, p = this.player;
         sp.pull = this.actors.filter((e) => { if (e.kind === 'player' || e.kind === 'prismback' || !e.alive || !e.active) return false; const dx = e.x - p.x, dz = e.z - p.z, d = Math.sqrt(dx * dx + dz * dz); return d <= K.range && d > 1e-9 && (dx * sp.fx + dz * sp.fz) / d >= K.cosHalf && !this.lineBlocked(p.x, p.z, e.x, e.z, 0); }).sort((x, y) => x.id - y.id).map((e) => ({ id: e.id, m: 0 }));
@@ -194,9 +204,31 @@ export class NinjaWorld extends World {
 
   /** READ ONLY, for the picture (target ring, owner 2026-12-04): the enemy the next basic attack would aim at, the same choice the
    *  attack itself makes (Auto's target while Auto drives, else the bolt / combo pick); 0 = none. Never called by the sim. */
-  aimTargetId(): number {
-    if (this.auto.s.enabled && !this.auto.paused && this.auto.target) { const t = this.actors.find((e) => e.id === this.auto.target); if (t?.alive) return t.id; }
-    return (this.ranged ? this.boltTarget() : this.comboTarget())?.id ?? 0;
+  aimTargetId(): number { return this.aimTarget()?.id ?? 0; }
+  protected aimTarget(): Actor | null {
+    if (this.auto.s.enabled && !this.auto.paused && this.auto.target) { const t = this.actors.find((e) => e.id === this.auto.target); if (t?.alive) return t; }
+    return this.ranged ? this.boltTarget() : this.comboTarget();
+  }
+
+  /** READ ONLY (DES-040 §3): the enemy skills 1-3 and the ult go to on a skill-aim ruleset, 0 = none (they then go where the stick /
+   *  the facing points). Always 0 on the other rulesets. The gold target ring shows this enemy on those rulesets. */
+  skillTargetId(): number { return this.skillLock()?.id ?? 0; }
+  /** the basic attack's own pick (aimTarget), else the last enemy a player hit landed on, while it is hittable and for
+   *  NINJA_SKILL_AIM.lingerTicks after that hit (the ring's 1.5 s linger, in ticks) */
+  protected skillLock(): Actor | null {
+    if (!this.skillAim) return null;
+    const a = this.aimTarget();
+    if (a) return a;
+    const L = this.lastHit;
+    if (!L.id || this.tick - L.at > NINJA_SKILL_AIM.lingerTicks) return null;
+    const e = this.actors.find((x) => x.id === L.id);
+    return e && this.hittable(e) ? e : null;
+  }
+  /** where skill 3's circle goes for a locked enemy: on it, or at most castM m toward it, and no further than open ground reaches */
+  protected castPoint(e: Actor, dir: [number, number]): { x: number; z: number } {
+    const p = this.player, d = dist(p.x, p.z, e.x, e.z), L = Math.min(d, NINJA_SKILL_AIM.castM);
+    const reach = L > 0 ? this.walkLimit(p.x, p.z, dir[0], dir[1], L, 0) : 0;
+    return reach >= d ? { x: e.x, z: e.z } : { x: p.x + dir[0] * reach, z: p.z + dir[1] * reach };
   }
 
   /** nearest active enemy whose edge is within the combo aim range; equal distance -> lowest actor id */
@@ -255,11 +287,15 @@ export class NinjaWorld extends World {
     return best;
   }
 
-  protected begin(kind: NinjaActionKind, step: number, end: number, fx: number, fz: number, now: number): NinjaAction {
+  /** `at` (DES-040 §3, skill 3 aimed at a locked enemy): where the circle will be laid; it rides on the action and its start event */
+  protected begin(kind: NinjaActionKind, step: number, end: number, fx: number, fz: number, now: number, at?: { x: number; z: number }): NinjaAction {
     const p = this.player;
     const a: NinjaAction = { id: this.ns.seq++, kind, step, start: now, end, x: p.x, z: p.z, fx, fz, perfect: false, stunGain: false, auto: this.auto.s.enabled && !this.auto.paused };
+    if (at) { a.tx = at.x; a.tz = at.z; }
     this.ns.action = a;
-    this.events.push({ t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz });
+    this.events.push(at
+      ? { t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz, tx: at.x, tz: at.z }
+      : { t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz });
     return a;
   }
 
@@ -442,7 +478,7 @@ export class NinjaWorld extends World {
         break;
       case 'chime_storm':
         if (k === this.C.storm.spawnTick) {
-          const f: Field = { id: this.ns.seq++, actionId: a.id, x: a.x, z: a.z, at: now, stunGain: false };
+          const f: Field = { id: this.ns.seq++, actionId: a.id, x: a.tx ?? a.x, z: a.tz ?? a.z, at: now, stunGain: false }; // DES-040 §3: on the locked enemy when aimed
           this.ns.fields.push(f);
           this.events.push({ t: 'field-spawn', id: f.id, actionId: a.id, tick: now, x: f.x, z: f.z, r: N.storm.radius });
         }
@@ -541,6 +577,7 @@ export class NinjaWorld extends World {
       if (!e.active && e.kind !== 'prismback') { e.active = true; if (e.state === 'idle') { e.state = 'approach'; e.st = 0; } }
       this.events.push({ t: 'hit', target: e.id, amount: h.amount, x: e.x, z: e.z, crit: h.crit, byPlayer: true,
         sourceActionId: actionId, sourceActionKind: kind, pulseIndex: idx, counterApplied: counter, targetStunnedAtHit: h.stunned, markConsumed: h.markHit });
+      if (this.skillAim) { this.lastHit.id = e.id; this.lastHit.at = now; } // DES-040 §3: the lock's linger (the ring's "last enemy hit")
       if (e.hp <= 0) this.kill(e);
     }
     // DES-028 par.4: one meter gain per (action, pulse) that took HP off at least one enemy; never the ult, never after the owner fell
@@ -652,6 +689,7 @@ export class NinjaWorld extends World {
   protected override respawn() {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
     for (const f of this.ns.fields.slice()) this.removeField(f, 'respawn', this.tick);
+    this.lastHit.id = 0; this.lastHit.at = -1e9;
     super.respawn();
     this.mobNext = 0; this.mobT0.clear(); this.mobStun.clear(); this.basicTok.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
     Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], needleAt: freshNeedles(), lastStep: -1, chainUntil: 0, bufAttack: -1e9 });

@@ -490,7 +490,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
           case 'action-start':
             if (e.kind === 'resonant_knot') knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, cancel: Infinity };
             if (e.kind === 'lumen_loom') loom = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, pulses: [], end: Infinity };
-            if (e.kind === 'chime_storm') cast = { id: e.id, x: e.x, z: e.z, start: e.startTick, end: Infinity };
+            if (e.kind === 'chime_storm') cast = { id: e.id, x: e.tx ?? e.x, z: e.tz ?? e.z, start: e.startTick, end: Infinity }; // DES-040 §3: where the sim will lay it
             break;
           case 'field-spawn': storm = { id: e.id, x: e.x, z: e.z, at: e.tick, end: Infinity, pulses: [] }; break;
           case 'field-end': if (storm && storm.id === e.id && e.reason === 'respawn') storm = null; break;

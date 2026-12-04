@@ -1,7 +1,7 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { SceneFire } from './sceneFire.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
-import { TargetRing, ringTarget } from './targetRing.ts';
+import { TargetRing, ringFor } from './targetRing.ts';
 import { NINJA_WINDLEAF_LEVEL } from '../../shared/data/ninjaWindleaf.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
@@ -871,8 +871,7 @@ export class View {
     // actors
     for (const v of this.actors.values()) this.animateActor(v, world, alpha, dt);
     if (this.targetRing) { // target ring (owner 2026-12-04, gold): reads the same aim the attack uses, never writes
-      const aim = (world as unknown as { aimTargetId?: () => number }).aimTargetId?.() ?? 0;
-      let id = world.ps.down ? 0 : ringTarget(aim, this.lastHitId, this.time - this.lastHitT);
+      let id = world.ps.down ? 0 : ringFor(world as unknown as Parameters<typeof ringFor>[0], this.lastHitId, this.time - this.lastHitT); // DES-040 §3: the sim's skill lock where skills aim
       const tv = id ? this.actors.get(id) : undefined; if (!tv || !tv.a.alive || tv.a.kind === 'player') id = 0;
       const pv = this.actors.get(world.player.id);
       this.targetRing.update(id, tv && id ? { x: tv.root.position.x, z: tv.root.position.z, r: tv.a.r } : null, pv?.root.position.x ?? 0, pv?.root.position.z ?? 0, dt, this.scene);
