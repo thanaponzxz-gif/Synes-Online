@@ -1440,3 +1440,13 @@ npm install && npm test && npm run build && npm run server
 - **`/seyrin/` อัปเดตแล้ว (เจ้าของ "Update /seyrin/" 2026-12-05):** gh-pages `def4da4` = main `47cd6a3`
   - ลิงก์จริงมี `fireUltFx` · smoke 3 ด่านไม่มี error · มือถือจำลอง Low 30 fps (100 calls / 280k ต่อเฟรม)
   - ตัวนับมอนขึ้น 70% ของเวลาในแนวนอนและ 95% ในแนวตั้ง · วงทองขึ้น
+
+## 2026-12-05 รอบ 14 ต่อ 15 (PM): รวม lane/economy-offline (ADR-027 คลังทดลองออฟไลน์)
+- เจ้าของ "Merge it" · `lane/economy-offline` `0ce966a` → merge `3e616bc` ไม่ชน
+- **PM ตรวจ:**
+  - เปิดเฉพาะหน้าที่ไม่มี server (`net.ts`)
+  - ไม่ส่งข้อมูลออกไปที่ใด
+  - ทุกจุดมีป้าย "ทดลองออฟไลน์ · เก็บในเครื่องนี้ ไม่บันทึกที่ server"
+  - ใช้กติกาชุดเดียวกับ server (`shared/rules/vaultOps.ts`, `payout.ts`)
+- **ผลตรวจหลังรวม:** tsc ผ่าน · vitest 1387/1387 · lifecycle 20/20 · smoke 3 ด่าน + แนวตั้ง ไม่มี error
+- บิลด์ PC `daily-2026-12-04-main` = `3e616bc` · `/seyrin/` ยังไม่อัปเดต (รอเจ้าของ) · Android / iPhone: ยังไม่ได้ทดสอบ
