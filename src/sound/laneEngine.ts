@@ -14,12 +14,14 @@ export const BED_SOURCES = 9;
  *  the biggest boss impact peaks just under the legacy warn, a player skill's rock layer ~6 dB under the v2 skill sound) */
 export const LANE_TRIM = 0.5;
 export const FX_TRIM = 0.43, AMB_TRIM = 1.8;
+/** real combat samples (peak -1 dBFS each) into the limiter: a single hit stays far under its threshold (linear) */
+export const REAL_TRIM = 0.2;
 /** under a telegraph: ambience x0.3 (-10.5 dB), rock x0.35 (-9 dB); 20 ms down, held for the whole warning, ~150 ms back */
 export const DUCK = { amb: 0.3, fx: 0.35, down: 0.02, up: 0.15 } as const;
 
 export interface LaneStats { calls: number; scheduled: number; dropped: number; liveNodes: number; made: number }
 export interface LaneBus {
-  ctx: BaseAudioContext; fx: GainNode; amb: GainNode; fxDuck: GainNode; ambDuck: GainNode; carve: BiquadFilterNode;
+  ctx: BaseAudioContext; fx: GainNode; amb: GainNode; /** the real combat sounds (realSfx.ts): ducked with the rocks */ real: GainNode; fxDuck: GainNode; ambDuck: GainNode; carve: BiquadFilterNode;
   comp: DynamicsCompressorNode; clip: WaveShaperNode; out: GainNode; noise: AudioBuffer;
   active: Interval[]; cap: number; duckUntil: number; stats: LaneStats;
 }
@@ -35,7 +37,7 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
 /** the lane bus of a context (made once); dest = the game's master gain, or an offline destination */
 export function laneBus(ctx: BaseAudioContext, dest: AudioNode, cap = LANE_CAP): LaneBus {
   const hit = buses.get(ctx); if (hit) return hit;
-  const fx = ctx.createGain(), amb = ctx.createGain(), fxDuck = ctx.createGain(), ambDuck = ctx.createGain(), carve = ctx.createBiquadFilter();
+  const fx = ctx.createGain(), amb = ctx.createGain(), real = ctx.createGain(), fxDuck = ctx.createGain(), ambDuck = ctx.createGain(), carve = ctx.createBiquadFilter();
   const comp = ctx.createDynamicsCompressor(), clip = ctx.createWaveShaper(), out = ctx.createGain();
   carve.type = 'peaking'; carve.frequency.value = WARN_CARVE.hz; carve.Q.value = WARN_CARVE.q; carve.gain.value = WARN_CARVE.db;
   // a safety limiter only: one sound alone stays under the threshold (no pumping); a pile-up is held down. (The compressor's fixed
@@ -43,8 +45,8 @@ export function laneBus(ctx: BaseAudioContext, dest: AudioNode, cap = LANE_CAP):
   comp.threshold.value = -6; comp.knee.value = 3; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.15;
   const curve = new Float32Array(2049); for (let i = 0; i < curve.length; i++) { const x = i / 1024 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a <= 0.5 ? a : 0.5 + 0.5 * Math.tanh((a - 0.5) / 0.5)); }
   clip.curve = curve; out.gain.value = LANE_TRIM; fx.gain.value = FX_TRIM; amb.gain.value = AMB_TRIM;
-  fx.connect(fxDuck); amb.connect(carve); carve.connect(ambDuck); fxDuck.connect(comp); ambDuck.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
-  const bus: LaneBus = { ctx, fx, amb, fxDuck, ambDuck, carve, comp, clip, out, noise: noiseBuffer(ctx), active: [], cap, duckUntil: 0, stats: { calls: 0, scheduled: 0, dropped: 0, liveNodes: 0, made: 0 } };
+  fx.connect(fxDuck); real.connect(fxDuck); real.gain.value = REAL_TRIM; amb.connect(carve); carve.connect(ambDuck); fxDuck.connect(comp); ambDuck.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
+  const bus: LaneBus = { ctx, fx, amb, real, fxDuck, ambDuck, carve, comp, clip, out, noise: noiseBuffer(ctx), active: [], cap, duckUntil: 0, stats: { calls: 0, scheduled: 0, dropped: 0, liveNodes: 0, made: 0 } };
   buses.set(ctx, bus); return bus;
 }
 

@@ -17,7 +17,7 @@ import { lookOf, grandLook, fireUltLook } from '../exp/kaykitFx.ts';
 import type { NinjaWorld } from '../../shared/sim/ninjaWorld.ts';
 import { ScreenShake, shakeOf, SHAKE, loadShakeStrength, type ShakeStrength, type ShakeAsk } from './screenShake.ts';
 import { liveScreenS } from './screenFactor.ts';
-import { ninjaTones, playTones } from './ninjaSfx.ts';
+import { ninjaTones, playTones, REAL_REPLACES } from './ninjaSfx.ts';
 
 const rgb = (hex: number): V3 => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 /** Synes palette (PROJECT_SYNES §2); #FF7A1A / #FF3355 belong to the warnings and are not here */
@@ -119,7 +119,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null): Seyr
       }
       shakeCtx.playerId = w.player.id; shakeCtx.bossId = w.actors.find((a) => a.kind === 'prismback')?.id ?? null;
       imp.tick(tick, asks, (id) => (id === undefined ? null : dirs.get(id) ?? null)); asks.length = 0;
-      playTones(sfx, ninjaTones(events));
+      playTones(sfx, ninjaTones(events, sfx.realCombat ? REAL_REPLACES : undefined)); // real combat sounds replace the hit / bolt / skill tones
     },
     beforeRender(w, alpha, dt) {
       world = w; t = w.tick - 2 + alpha;
