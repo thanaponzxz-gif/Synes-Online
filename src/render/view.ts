@@ -34,7 +34,7 @@ import { ARENA_ATMOS, BASE_SUN_OFFSET, arenaWeight, makeGlowHalos, makeLightShaf
 import { openingFromQuery, openingTone, openingPathFill, nearGuide, patchGate, patchHeroRim, addOpeningProps } from './opening.ts';
 import { patchGroundDark } from './groundDark.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
-import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS, PORTRAIT_CAM } from './look.ts';
+import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS, PORTRAIT_CAM, DEFAULT_CAM, WIDE, WIDE_CAM } from './look.ts';
 import { PostChain } from './post.ts';
 import { PuppetCuller } from './puppetCull.ts';
 import { InstanceCuller } from './instanceCull.ts';
@@ -1187,11 +1187,13 @@ export class View {
     let oy = 10.5 * dist * (1 - low) + (4.5 + wide + back * 0.42) * low;
     let cz = (tz + 9 * dist) * (1 - low) + (pz + 5.5 + wide + back) * low;
     const tall = portrait && this.camHigh && this.look; // owner 2026-12-04: real portrait play (PORTRAIT_CAM); landscape below is unchanged
+    let fogRatio = 1, pullCap = PULL_MAX; // (?cam=wide only: see LOOK.cam / WIDE in look.ts)
     if (tall) {
       // the landscape pitch and look direction (controls unchanged); the eye scales about the player, so the player stays at the same
       // height on the screen while the view backs off in the boss fight
       const C = PORTRAIT_CAM, pr = (C.pitch * Math.PI) / 180, a = Math.min(0.6, Math.max(0.38, this.camera.aspect));
-      const k = (C.aspect / a) * (boss ? 1 + Math.min(C.bossMax, Math.max(0, bd - C.bossFrom) * C.bossPerM) : 1);
+      const k = (C.aspect / a) * (boss ? 1 + Math.min(C.bossMax, Math.max(0, bd - C.bossFrom) * C.bossPerM) : 1) * (WIDE_CAM ? WIDE.portraitK : 1); // ?cam=wide: x1.3
+      fogRatio = WIDE_CAM ? WIDE.portraitK : 1;
       tx = px + (boss ? bdx * C.leanX : 0); ty = 0.4; tz = pz - C.ahead * k + (boss ? Math.max(0, bdz) * C.leanBack : 0);
       oy = ty + C.dist * k * Math.sin(pr); cz = tz + C.dist * k * Math.cos(pr);
     } else if (this.camHigh && !portrait && this.look) {
@@ -1199,7 +1201,11 @@ export class View {
       // fight the look point leans toward the boss and the eye backs off with the distance (the pull-back below still keeps every
       // warning edge on screen). Only the pitch/distance change: the camera still looks along -z, so the controls are unchanged.
       const C = LOOK.cam, pr = (C.pitch * Math.PI) / 180;
-      const d = boss ? C.bossDist + Math.min(5, Math.max(0, bd - 6) * 0.35) : C.dist;
+      const far = boss ? Math.min(5, Math.max(0, bd - 6) * 0.35) : 0, d = boss ? C.bossDist + far : C.dist;
+      if (WIDE_CAM) { // ?cam=wide (set A): its eye against the default set's in the same moment (the fog, the back-off cap)
+        const d0 = boss ? DEFAULT_CAM.bossDist + far : DEFAULT_CAM.dist;
+        fogRatio = d / d0; pullCap = Math.max(0, (WIDE.backMax * d0) / d - 1);
+      }
       tx = px + (boss ? bdx * C.bossLean : 0); ty = 0.4; tz = pz - C.ahead + (boss ? bdz * C.bossLean : 0);
       oy = ty + d * Math.sin(pr); cz = tz + d * Math.cos(pr);
     } else if (this.camHigh && !portrait) {
@@ -1209,13 +1215,14 @@ export class View {
       tx = px + (boss ? bdx * 0.35 : 0); ty = 0.3; tz = pz - 1 + (boss ? bdz * 0.35 : 0);
       oy = ty + 11 * far; cz = tz + 8.6 * far;
     }
+    this.fogRatio = fogRatio;
     const k = 1 - Math.exp(-dt * 6);
     if (this.camBase.lengthSq() === 0) { this.camTarget.set(tx, ty, tz); this.camBase.set(tx, oy, cz); }
     this.camTarget.lerp(TMP.set(tx, ty, tz), k);
     this.camBase.lerp(TMP.set(tx, oy, cz), k);
     // DES-006 §1: when a warning edge / threatening enemy would be off-screen, back off + rise along the SAME view angle
     // (no rotation, controls unchanged); fast attack, slow release. Portrait is untouched.
-    const need = portrait || this.noPull ? 0 : this.pullNeeded(world, px, pz);
+    const need = portrait || this.noPull ? 0 : Math.min(pullCap, this.pullNeeded(world, px, pz));
     if (need > this.camPull) { this.camPull += (need - this.camPull) * (1 - Math.exp(-dt * 10)); this.camPullHold = 0.7; }
     else if (need > 0.01) this.camPullHold = Math.max(this.camPullHold, 0.35);
     else if ((this.camPullHold -= dt) <= 0) this.camPull = Math.max(0, this.camPull - dt * 0.9);
