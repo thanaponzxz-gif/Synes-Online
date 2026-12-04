@@ -1205,3 +1205,8 @@ npm install && npm test && npm run build && npm run server
 - โมเดลถัดไป:
   - Sonnet: R1b แก้สะโพกโกเลมผ่าน Codex เมื่อเจ้าของสั่ง และนำ asset เข้าเกม
   - Opus: ตรวจผลกับทีม A
+- **`/seyrin/` อัปเดตแล้ว (เจ้าของ "Update /seyrin/" 2026-12-04):**
+  - gh-pages `bf74556` = บิลด์ `SYNES_SEYRIN_PUBLIC=1` จาก main `68a802a`
+  - บอส v04 (1,931,468 ไบต์) · ไม่มี `seyrin-hero` แล้ว (ตัดเซย์รินออกตั้งแต่ `446af2a`) · ตรวจไฟล์ที่ขึ้นแล้ว ไม่มี path เครื่องหรืออีเมล
+  - ลิงก์จริงเสิร์ฟ `index-7DDWLbvK.js` หลัง ~30 วิ · smoke บนลิงก์จริง (SwiftShader, Low): ด่าน 1, `&stage=2`, `&stage=windleaf` และแนวตั้ง 390×844 = playing, pageErrors 0, console error 0, 4xx 0
+  - Android / iPhone ยังไม่ได้ทดสอบ · ระวังป่าด่าน 1 บน Low (ดูข้อบน)
