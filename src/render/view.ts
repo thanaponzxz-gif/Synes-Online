@@ -12,6 +12,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, CanvasTexture,
   Group, Object3D, Vector3, Box3, Fog, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Euler, SRGBColorSpace, MeshLambertMaterial,
   MeshBasicMaterial, LinearMipmapLinearFilter, TextureLoader, type Texture, type Material, PCFShadowMap, NeutralToneMapping, Shape as TShape, ShapeGeometry, RingGeometry, ShaderMaterial,
+  BufferGeometry,
 } from 'three';
 import type { World, Actor, Telegraph, SimEvent } from '../../shared/sim/world.ts';
 import { LEVEL, type LevelDef, type Shape } from '../../shared/data/level.ts';
@@ -36,7 +37,7 @@ import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS, PORTRAIT_CAM } from 
 import { PostChain } from './post.ts';
 import { PuppetCuller } from './puppetCull.ts';
 import { InstanceCuller } from './instanceCull.ts';
-import { FOREST_GRASS_H, forestFromQuery, forestPaths, buildForest, paintForestGround, patchForestWater, FOREST, type ForestSet, type ForestBuild } from './forest.ts';
+import { FOREST_GRASS_H, forestFromQuery, forestSouthFromQuery, forestPaths, forestCovers, buildForest, paintForestGround, paintForestSouthTrail, patchForestWater, type ForestSet, type ForestBuild } from './forest.ts';
 import { WINDLEAF, WINDLEAF_GRASS, windleafPaths, buildWindleaf, paintWindleafGround, paintCrystalGlow, type WindleafBuild } from './windleaf.ts';
 import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
 
@@ -126,6 +127,8 @@ export class View {
   private fadeSets: { attr: InstancedBufferAttribute; pts: Float32Array }[] = [];
   /** env art r2 (E12): batches that got extra env-art instances (count back to the old number in the boss fight) */
   private extraBatches: { im: InstancedMesh; base: number }[] = [];
+  /** lane stage1-forest: kit batches the forest replaced past the clearing, drawn during the boss fight only (the forest hides then) */
+  private fightKit: InstancedMesh[] = [];
   private bossHidden = false;
   private envGen = 0;
   /** env art r3 (load time): the painted ground is independent of the kit, so it is painted while the kit downloads (boot only) and
@@ -151,6 +154,10 @@ export class View {
   /** proof week day 2-5: forest_v1 set (main.ts loads it), `?forest=0` = the old stage-1 picture */
   forest: ForestSet | null = null;
   readonly forestOn = forestFromQuery(this.flags);
+  /** lane stage1-forest: the forest also past the clearing to the arena's edge; `?forest=north` = only camp -> clearing (before) */
+  readonly forestSouth = forestSouthFromQuery(this.flags);
+  /** A/B: `?forestfight=1` keeps the forest drawn during the boss fight (default: hidden, the arena as before) */
+  private readonly forestInFight = this.flags.get('forestfight') === '1';
   private forestB: ForestBuild | null = null;
   /** perf set A (docs/qa/perf-stage1): monster puppets and forest instances off screen are not drawn; the picture is the same */
   private puppetCull = new PuppetCuller(); private forestCull: InstanceCuller | null = null;
@@ -356,7 +363,7 @@ export class View {
     if (this.lookV2) { this.v2Sky?.dispose(); this.v2Shafts?.dispose(); this.v2Sky = null; this.v2Shafts = null; this.v2Water = null; }
     this.arenaDeco?.dispose(); this.arenaDeco = null;
     this.openingFx?.dispose(); this.openingFx = null;
-    this.grass?.dispose(); this.grass = null; this.fadeSets = []; this.extraBatches = []; this.bossHidden = false;
+    this.grass?.dispose(); this.grass = null; this.fadeSets = []; this.extraBatches = []; this.fightKit = []; this.bossHidden = false;
     this.env.clear();
     this.flames = []; this.pillars = []; this.gates.clear(); this.occluders = [];
     // ground canvas texture (paths drawn from the same LEVEL data the sim uses)
@@ -372,6 +379,7 @@ export class View {
     const gctx: GroundCtx | null = env ? this.groundCtx(g, W, H, seed) : null;
     if (gctx) {
       this.building = true; g.drawImage(this.paintedGround(seed), 0, 0); this.building = false; // shadows/leaves go on this copy
+      if (this.forestHere && this.forest && this.forestSouth) paintForestSouthTrail(gctx, L); // the narrow forest trail past the clearing (forest.ts)
       // advance the shared scatter stream exactly as the old ground specks did, so every tree/rock keeps its old spot
       for (let i = 0; i < W * H / 60; i++) { rnd(); rnd(); rnd(); rnd(); rnd(); }
       for (let i = 0; i < W * H / 90; i++) { rnd(); rnd(); }
@@ -532,8 +540,25 @@ export class View {
     if (fset) for (const name of Object.keys(place)) {
       if (!(name.startsWith('tree') || name === 'bush' || name === 'rock_a' || name === 'rock_b' || name === 'flower_patch')) continue;
       const base = baseN.get(name) ?? 0; let cut = 0;
-      place[name] = place[name].filter((m, i) => { const keep = m.elements[14] <= FOREST.zCut; if (!keep && i < base) cut++; return keep; });
+      place[name] = place[name].filter((m, i) => { const keep = !forestCovers(L, m.elements[12], m.elements[14], false); if (!keep && i < base) cut++; return keep; });
       baseN.set(name, base - cut);
+    }
+    // the grass keeps the kit list it had with the camp -> clearing forest: its one random stream runs over the whole map, so the same
+    // casters keep every tuft and flower where it was (past the clearing it rings a few old trunk spots, under the forest)
+    const grassPlace = { ...place };
+    // the kit that stays (round the arena) keeps the tint it had: instanceTint is picked by list index, so remember the old index
+    // the boss fight hides the forest; its pulled-back camera then sees the approach, so the kit it showed there before comes back
+    // for the fight only (`fightKit`: the base items the forest replaced, with their old index for the tint)
+    const tintIdx = new Map<string, number[]>(), fightKit = new Map<string, { mats: Matrix4[]; idx: number[] }>();
+    if (fset && this.forestSouth) for (const name of Object.keys(place)) { // ... and past the clearing to the arena's edge (lane stage1-forest)
+      if (!(name.startsWith('tree') || name === 'bush' || name === 'rock_a' || name === 'rock_b' || name === 'flower_patch')) continue;
+      const base = baseN.get(name) ?? 0, keepIdx: number[] = [], fk = { mats: [] as Matrix4[], idx: [] as number[] }; let cut = 0;
+      place[name] = place[name].filter((m, i) => {
+        const keep = !forestCovers(L, m.elements[12], m.elements[14], true);
+        if (keep) keepIdx.push(i); else if (i < base) { cut++; fk.mats.push(m); fk.idx.push(i); }
+        return keep;
+      });
+      baseN.set(name, base - cut); tintIdx.set(name, keepIdx); if (fk.mats.length && !this.forestInFight) fightKit.set(name, fk);
     }
     // Opaque batches are drawn in material.id order, which decides the winner where two surfaces tie in depth. Before batching,
     // each source material had one near-fade clone, created in order of first use; keep that order: one clone per batch, created
@@ -562,16 +587,26 @@ export class View {
       const im = new InstancedMesh(part.geometry, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, new Matrix4().multiplyMatrices(m, part.matrix)));
       if (env) { // every batch gets an instance colour (white = unchanged) so all of them share one shader program
-        const tk = tintKind(name); mats.forEach((_, i) => { const c = tk ? instanceTint(tk, i, TMP_C) : TMP_C.setRGB(1, 1, 1); if (tk === 'rock' && this.canyon) c.multiply(CANYON_ROCK); if (this.frost) frostTint(name, c); im.setColorAt(i, c); });
+        const tk = tintKind(name), ti = tintIdx.get(name); mats.forEach((_, i) => { const c = tk ? instanceTint(tk, ti ? ti[i] : i, TMP_C) : TMP_C.setRGB(1, 1, 1); if (tk === 'rock' && this.canyon) c.multiply(CANYON_ROCK); if (this.frost) frostTint(name, c); im.setColorAt(i, c); });
         const sa = solidOf.get(name); if (sa) part.geometry.setAttribute('aSolid', sa);
         const base = baseN.get(name) ?? 0; if (base < mats.length) this.extraBatches.push({ im, base });
       }
       if (this.frost) snowCover(mat, name.startsWith('tree') ? 0.85 : name === 'rock_a' || name === 'rock_b' ? 0.9 : name === 'bush' ? 0.8 : name.startsWith('crystal') ? 0.3 : 0.7);
       im.castShadow = name.startsWith('tree') || (this.look && (name.startsWith('rock') || name === 'bush' || name.startsWith('crystal'))); im.computeBoundingSphere();
       this.env.add(im);
+      const fk = fightKit.get(name);
+      if (fk) { // same geometry buffers and material; no aSolid (reads 0: the plain near fade), hidden until the fight starts
+        const g2 = new BufferGeometry(); for (const [k, a] of Object.entries(part.geometry.attributes)) if (k !== 'aSolid') g2.setAttribute(k, a);
+        g2.setIndex(part.geometry.index);
+        const imF = new InstancedMesh(g2, mat, fk.mats.length); imF.name = 'kit_fight';
+        fk.mats.forEach((m, j) => imF.setMatrixAt(j, new Matrix4().multiplyMatrices(m, part.matrix)));
+        if (env) { const tk = tintKind(name); fk.idx.forEach((oi, j) => imF.setColorAt(j, tk ? instanceTint(tk, oi, TMP_C) : TMP_C.setRGB(1, 1, 1))); }
+        imF.castShadow = im.castShadow; imF.computeBoundingSphere(); imF.visible = false;
+        this.env.add(imF); this.fightKit.push(imF);
+      }
     }
     if (fset) {
-      this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
+      this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', south: this.forestSouth, gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.forestB.group); this.envProf.forestItems = this.forestB.items;
       this.forestB.group.updateMatrixWorld(true);
       if (this.cullOn) this.forestCull = new InstanceCuller(this.forestB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
@@ -583,19 +618,25 @@ export class View {
       if (this.cullOn) this.forestCull = new InstanceCuller(this.windB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
     }
     if (env && gctx) {
-      const casters: Caster[] = [...(this.forestB?.casters ?? []), ...(this.windB?.casters ?? [])];
-      for (const [name, mats] of Object.entries(place)) {
-        const kind = name.startsWith('tree') ? 'tree' : name === 'rock_a' ? 'rock' : name === 'bush' ? 'bush' : name === 'crystal_cluster' || name === 'mushroom_glow' ? 'small' : null;
-        if (!kind) continue;
-        const dm = dimsOf.get(name)!;
-        for (const m of mats) { const e = m.elements; casters.push({ x: e[12], z: e[14], s: Math.hypot(e[0], e[1], e[2]), r: dm.r, h: dm.h, kind }); }
-      }
+      const kitCasters = (pl: Record<string, Matrix4[]>) => {
+        const out: Caster[] = [];
+        for (const [name, mats] of Object.entries(pl)) {
+          const kind = name.startsWith('tree') ? 'tree' : name === 'rock_a' ? 'rock' : name === 'bush' ? 'bush' : name === 'crystal_cluster' || name === 'mushroom_glow' ? 'small' : null;
+          if (!kind) continue;
+          const dm = dimsOf.get(name)!;
+          for (const m of mats) { const e = m.elements; out.push({ x: e[12], z: e[14], s: Math.hypot(e[0], e[1], e[2]), r: dm.r, h: dm.h, kind }); }
+        }
+        return out;
+      };
+      const casters: Caster[] = [...(this.forestB?.casters ?? []), ...(this.windB?.casters ?? []), ...kitCasters(place)];
+      // grass: the camp -> clearing forest casters and the kit it had then (grassPlace), so its random stream is the one it had
+      const grassCasters = this.forestB && this.forestSouth ? [...this.forestB.casters.slice(0, this.forestB.northCasters ?? this.forestB.casters.length), ...kitCasters(grassPlace)] : casters;
       // r3 (R4, no pop-in): contact shadows + grass are built here again, before the first frame, onto the canvas before its one upload
       const t0 = performance.now();
       if (!this.realShadows) bakeContactShadows(gctx, casters, env.sun);
       if (!this.frost) paintUnderTrees(gctx, casters); // (frost: no fallen leaves on the snow)
       this.envProf.bake = performance.now() - t0;
-      if (this.flags.get('envgrass') !== '0' && !this.frost) { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters, avoid, mult: this.forestHere ? 3 : this.windB ? WINDLEAF_GRASS[this.q.tier] : 1, tall: this.forestHere || this.windB ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh); }
+      if (this.flags.get('envgrass') !== '0' && !this.frost) { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters: grassCasters, avoid, mult: this.forestHere ? 3 : this.windB ? WINDLEAF_GRASS[this.q.tier] : 1, tall: this.forestHere || this.windB ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh); }
       this.envProf.grass = performance.now() - t0 - this.envProf.bake; this.envProf.tufts = this.grass?.tufts ?? 0; this.envProf.flowers = this.grass?.flowers ?? 0;
     }
     this.envGen++;
@@ -625,7 +666,7 @@ export class View {
       if (this.water) this.forestWater = patchForestWater(this.water.mesh, L);
     }
     if (this.forestHere) { // proof week: clear blue pond, sun flecks under the canopy edge (after the old pond paint)
-      paintForestGround(gctx ?? { g, U, V, sx }, this.forestB?.casters ?? [], L, this.fieldSDF, seed);
+      paintForestGround(gctx ?? { g, U, V, sx }, this.forestB?.casters ?? [], L, this.fieldSDF, seed, !!this.forestB && this.forestSouth);
       if (this.water) this.forestWater = patchForestWater(this.water.mesh, L);
     }
     if (this.frost) { // DES-023: ice instead of water, the sky with the aurora, snowfall, the hot spring's steam, the crystal cave's glow
@@ -850,7 +891,13 @@ export class View {
     // after the camera: what is off screen this frame is hidden (monster puppets: their clips wait; forest: left out of the instances)
     if (this.cullOn) this.puppetCull.update(this.actors.values(), this.camera, dt);
     else for (const v of this.actors.values()) if (v.lib && (v.a.alive || v.deathT < 0.9)) v.lib.update(v.a.alive, v.a.state, v.flash, dt);
-    this.forestCull?.update(this.camera, this.renderer.shadowMap.enabled && this.sun.castShadow ? this.sun.shadow.camera : null);
+    // lane stage1-forest: the forest now reaches the arena's edge; the boss fight still draws none of it but the old kit it replaced
+    // (its pulled-back camera sees up the approach), so the fight looks as before (`?forestfight=1` = the forest stays instead)
+    if (this.forestB && !this.forestInFight) {
+      const fight = world.bossStarted && world.boss.alive;
+      if (this.forestB.group.visible === fight) { this.forestB.group.visible = !fight; for (const im of this.fightKit) im.visible = fight; }
+    }
+    if (this.forestB?.group.visible !== false) this.forestCull?.update(this.camera, this.renderer.shadowMap.enabled && this.sun.castShadow ? this.sun.shadow.camera : null);
     if (this.frostFx) { // DES-023: phase 2 = a storm (picture only): darker sky, stronger aurora, heavier snow
       const f = this.frostFx, target = world.bossStarted && world.boss.alive && world.phase >= 2 ? 1 : 0;
       this.frostStorm += (target - this.frostStorm) * Math.min(1, dt * 0.9);
