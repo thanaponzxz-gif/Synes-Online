@@ -1,6 +1,7 @@
 // What the victory screen says about the server's verdict on a finished run. A ruleset that is still in review (DES-009, server
 // started with SYNES_REVIEW_RULESETS=1) comes back verified with `review: true` and no reward: it is never shown as saved.
 export const REVIEW_TEXT = 'ทดสอบเพื่อตรวจรับ · ไม่บันทึกผล/ไม่ได้รับรางวัล';
+import { OFFLINE_LABEL } from './offlineVault.ts';
 import { JUNK, LOOT_CAPS, MATS, RARITY, WEAPON_TH, weaponBonusPct, type ClassId, type JunkId, type MatId, type RarityId } from '../shared/rules/loot.ts';
 
 interface Reward { rank: string; gold: number; exp: number; drop?: { rarity: string; nameTh: string } | null }
@@ -13,24 +14,30 @@ export interface FinishVerdict {
   cut?: { falls: number; weapons: number };
   /** DES-039 step C: the level before and after the run (the server's) */
   level?: { from: number; to: number };
+  /** ADR-027: closed by the offline trial vault in this browser (no server) */
+  offline?: boolean;
   loadout?: { weapon: { classId: ClassId; rarity: RarityId; plus: number } | null } | null;
 }
 const itemText = (i: Out) => (i.k === 'mat' ? `${MATS[i.id].nameTh} ×${i.n}` : i.k === 'junk' ? `${JUNK[i.id].nameTh} ×${i.n} <small>(ขยะ ขายได้)</small>` : `<span class="rar-name" style="--rc:${RARITY[i.rarity].color}">${WEAPON_TH[i.classId].nameTh} · ${RARITY[i.rarity].nameTh} ชั้น${RARITY[i.rarity].tier}</span>`);
 const count = (l?: Out[]) => (l ?? []).length;
 
 /** DES-037 par.H: the result card's items (the scroll area of the card): what was given, what went to the mailbox, the run's weapon */
-export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | null = null): string {
+/** ADR-027: the words every offline trial item is shown with */
+export const OFFLINE_TEXT = OFFLINE_LABEL;
+export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null): string {
+  const off = res.offline || store === 'offline';
   if (!res.verified) return `⚠ ตรวจผลไม่ผ่าน จึงไม่ได้รับของ <small>(${String(res.reason ?? res.error ?? 'no-reward')})</small>`;
   const r = res.reward!, items = res.items ?? [], w = res.loadout?.weapon;
   const pct = w ? weaponBonusPct(w.rarity, w.plus) : 0;
   return [
-    `✅ บันทึกผลแล้ว${res.repeat ? ' (ผลเดิม)' : ''}: อันดับ <b>${r.rank}</b> · 💰 ${r.gold} ทอง · ✨ ${r.exp} EXP`,
+    off ? `<b class="offline-tag">🧪 ${OFFLINE_TEXT}</b>` : '',
+    `${off ? '🧪 ผลทดลอง' : '✅ บันทึกผลแล้ว'}${res.repeat ? ' (ผลเดิม)' : ''}: อันดับ <b>${r.rank}</b> · 💰 ${r.gold} ทอง · ✨ ${r.exp} EXP`,
     items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
     capText(res.cut),
     levelText(res.level),
     items.length ? `เข้ากระเป๋า ${count(res.bag)} รายการ${count(res.mailed) ? ` · <b>กระเป๋าเต็ม ส่งจดหมาย ${count(res.mailed)} รายการ</b>` : ''} · เปิดดูที่ปุ่มกระเป๋ามุมขวาบน` : '',
     w ? `<small>รันนี้ใช้ ${WEAPON_TH[w.classId].nameTh} ${RARITY[w.rarity].nameTh}${w.plus ? ` +${w.plus}` : ''} · ดาเมจ +${pct}%${pct > 0 ? ' · รันอาวุธอัปเกรด (แยกจากหลักฐาน baseline)' : ''}</small>` : '',
-    store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : store === 'file' ? '<small>บันทึกในเครื่องนี้แล้ว (ปิดเครื่องของยังอยู่) · ใช้เบราว์เซอร์เดิมจึงเจอกระเป๋าเดิม</small>' : '',
+    off ? '<small>ของทดลองนี้อยู่ในเบราว์เซอร์นี้เท่านั้น · ย้ายเข้าคลังจริงของ server ไม่ได้</small>' : store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : store === 'file' ? '<small>บันทึกในเครื่องนี้แล้ว (ปิดเครื่องของยังอยู่) · ใช้เบราว์เซอร์เดิมจึงเจอกระเป๋าเดิม</small>' : '',
   ].filter(Boolean).join('<br>');
 }
 
@@ -46,7 +53,7 @@ export function capText(cut?: { falls: number; weapons: number }): string {
 }
 
 /** text only from team A's review answer or the old screen; a verified run without a reward falls back to the old "not saved" line */
-export function rewardHtml(res: FinishVerdict, store: 'memory' | 'file' | null = null): string {
+export function rewardHtml(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null): string {
   if (res.loot) return lootHtml(res, store);
   if (res.verified && res.review) return REVIEW_TEXT;
   if (res.verified && res.reward) {

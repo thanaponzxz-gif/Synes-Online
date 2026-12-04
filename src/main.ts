@@ -28,6 +28,7 @@ import { Sfx } from './audio.ts';
 import { Net, type RunTicket } from './net.ts';
 import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
+import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
 import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
@@ -139,7 +140,13 @@ let ticket: RunTicket | null = null;
 let finishing: Promise<any> | null = null;
 /** DES-037: false from the start of a farming run until the server closed it (the vault opens only then) */
 let runClosed = true;
+/** ADR-027: the offline trial run of this page (no server): closed by the trial vault in this browser with the world that played it */
+let offRun: { runId: string; pct: number } | null = null;
 function finishCurrent(): Promise<any> {
+  if (!ticket && offRun && net.offline) {
+    if (!finishing) { const r = offRun, w = world!; finishing = Promise.resolve(net.offline.finishRun(r.runId, w)).then((res) => { runClosed = true; void lootUi.refresh(); return res; }); }
+    return finishing;
+  }
   if (!ticket) return Promise.resolve(null);
   if (!finishing) {
     const t = ticket, data = log.data.slice();
@@ -246,7 +253,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
   ]);
   bar.style.width = '100%';
   if (Q.get('bossfx') !== 'v1') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }
-  $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : 'ออฟไลน์: ผลไม่ถูกบันทึก';
+  $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : net.offline ? 'ออฟไลน์ · กระเป๋าทดลองเก็บในเครื่องนี้' : 'ออฟไลน์: ผลไม่ถูกบันทึก'; // ADR-027
   if (net.loot) void lootUi.enable(); // DES-037: the server keeps a vault (memory = the private trial)
   const btn = $<HTMLButtonElement>('#btn-start');
   btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
@@ -381,24 +388,27 @@ async function startGame() {
 
 async function newRun() {
   let prev: any = null;
-  if (ticket?.loot && !runClosed) prev = await finishCurrent(); // DES-037 par.B: leaving a farming run closes it: the monsters that died still count
+  if ((ticket?.loot || offRun) && !runClosed) prev = await finishCurrent(); // DES-037 par.B: leaving a farming run closes it: the monsters that died still count (ADR-027: the offline trial too)
   lootUi.close();
   dpsMeter?.reset();
   variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : pickedClass(); // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
   finishing = null;
   ticket = await net.start(variant, ruleset);
-  runClosed = !ticket?.loot;
-  ($('#btn-endrun') as HTMLButtonElement).hidden = !ticket?.loot;
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
+  const dense = Q.has('dense') ? +Q.get('dense')! : 0; // DES-036 par.A: the 6 base enemies are the stage; ?dense=N stays a test mode
+  // ADR-027: no server -> a stage 1 run with a class is a trial farming run kept in this browser (the same rules; never sent anywhere)
+  const off = !ticket && net.offline && offlineFarm(ruleset, variant, dense) ? net.offline.startRun(variant, ruleset, seed) : null;
+  offRun = off ? { runId: off.runId, pct: off.pct } : null;
+  runClosed = !ticket?.loot && !offRun;
+  ($('#btn-endrun') as HTMLButtonElement).hidden = !ticket?.loot && !offRun;
   // ninja-roam-1 (dev playtest only) loads its own sim lazily, so a published bundle never carries it
   // the new world stays local until its level is built: the frame loop must never draw or step a world whose level is not there yet
   // (the awaits below load the monster pictures: first run = 'reading update' every frame while they load; restart = the new world
   // stepped on the old level, its inputs pushed into the old log)
-  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset, ticket?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run
+  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset, ticket?.loadout ?? off?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run (ADR-027: the trial vault's)
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
   // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures
-  const dense = Q.has('dense') ? +Q.get('dense')! : 0; // DES-036 par.A: the 6 base enemies are the stage; ?dense=N stays a test mode
   if (!ticket && dense > 0) (await import('./exp/denseMonsters.ts')).addDense(w, dense);
   if ((!ticket && dense > 0) || (NINJA_OK && isNinja(ruleset))) { // the same monster pictures online (DES-037 farming runs) and offline
     if (Q.get('monlib') !== '0') { // ?monlib=0 = the current models
@@ -417,8 +427,8 @@ async function newRun() {
   view.buildLevel(world, 7);
   seyrin?.onRun(world); lane?.onRun(world);
   hud.netChip.textContent = ticket ? (ticket.loot && ticket.pct ? `ออนไลน์ · อาวุธ +${ticket.pct}%` : 'ออนไลน์') : 'ออฟไลน์';
-  hud.netChip.title = ticket ? (ticket.loot ? 'รันฟาร์ม: ของจากมอนที่กำจัดจะเข้าคลังหลังจบรัน' : 'ผลและรางวัลจะถูกบันทึก') : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
-  if (net.closedStale) setTimeout(() => hud.showBanner('ปิดรันค้างเดิมแล้ว · ไม่ได้ของจากรันนั้น', 2.6), 400);
+  hud.netChip.title = ticket ? (ticket.loot ? 'รันฟาร์ม: ของจากมอนที่กำจัดจะเข้าคลังหลังจบรัน' : 'ผลและรางวัลจะถูกบันทึก') : offRun ? `โหมดออฟไลน์: ของทดลองเก็บในเครื่องนี้ ไม่บันทึกที่ server${offRun.pct ? ` · อาวุธ +${offRun.pct}%` : ''}` : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
+  if (net.closedStale || (offRun && net.offline?.closedStale)) setTimeout(() => hud.showBanner('ปิดรันค้างเดิมแล้ว · ไม่ได้ของจากรันนั้น', 2.6), 400);
   else if (prev?.loot && prev.verified) { const n = prev.items?.length ?? 0; setTimeout(() => hud.showBanner(n ? `รันก่อนได้ของ ${n} รายการ · ดูในคลังหลังจบรัน` : 'รันก่อนไม่ได้ของ', 2.4), 400); }
   for (const s of ['#defeat', '#victory']) $(s).classList.remove('show');
   bot = Q.has('bot') ? new Bot(+(Q.get('bot') || 1) || 1, { useSkills: Q.has('botskills') }) : null; // ?botskills=1: bot also fires slots 2-3 (demo clips)
@@ -429,6 +439,7 @@ async function newRun() {
   if (document.hidden) pause('hidden'); // 1e: the app was switched away while the run loaded: back = "แตะเพื่อเล่นต่อ" (it started on its own)
 }
 function showResultOf(res: any) { hud.setReward(rewardHtml(res, net.loot)); }
+
 
 // ------------------------------------------------------------------ loop
 function simStep() {
@@ -522,7 +533,7 @@ function handleEvents(evts: SimEvent[]) {
         if (bot) setTimeout(() => $('#defeat').classList.remove('show'), 1200);
         break;
       case 'victory': onVictory(); break;
-      case 'death': if (ticket?.loot && world.actors.find((x) => x.id === e.id)?.kind !== 'prismback') lootUi.killNote(); break; // DES-037 par.B/H: no rarity shown during the fight
+      case 'death': if ((ticket?.loot || offRun) && world.actors.find((x) => x.id === e.id)?.kind !== 'prismback') lootUi.killNote(); break; // DES-037 par.B/H: no rarity shown during the fight
     }
   }
 }
@@ -534,15 +545,15 @@ async function onVictory() {
   objBox.hide();
   // DES-036 par.C: the result card at once (no wait for a fall clip); "กลับแคมป์" = back to the title card, where the character is picked
   hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, names: runNames, offline: !ticket });
-  if (!ticket) return;
-  const loot = !!ticket.loot, res = await finishCurrent();
+  if (!ticket && !offRun) return;
+  const loot = !!ticket?.loot || !!offRun, res = await finishCurrent();
   setTimeout(() => showResultOf(res), loot ? 200 : 1500);
 }
 /** "กลับแคมป์": back to the title card, after the server closed a farming run (its items are given before the page reloads) */
 function toCamp() { void finishCurrent().finally(() => location.reload()); }
 /** DES-037 par.B: "จบการสำรวจ" in the pause menu: the server replays the run so far; items for the monsters that really died */
 async function endExploration() {
-  if (!ticket?.loot || !world || state !== 'paused') return;
+  if ((!ticket?.loot && !offRun) || !world || state !== 'paused') return;
   resume(); state = 'done'; input.releaseAll(); objBox.hide();
   hud.showVictory(world, () => newRun(), { onCamp: toCamp, classTh: runClassTh, names: runNames, quit: true });
   showResultOf(await finishCurrent());

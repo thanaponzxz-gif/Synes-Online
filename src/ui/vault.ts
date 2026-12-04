@@ -9,6 +9,7 @@ import { BUY_MAX, LEVEL_EXP, PRICE_VER, PRICES, SHOP_IDS, levelOf, type LevelInf
 import type { World } from '../../shared/sim/world.ts';
 import { newOpId, type Net, type VaultView } from '../net.ts';
 import { SceneGuard } from './objective.ts';
+import { OFFLINE_LABEL } from '../offlineVault.ts';
 
 type Project = (x: number, y: number, z: number, out: { x: number; y: number; vis: boolean }) => unknown;
 type Tab = 'bag' | 'mail' | 'up' | 'shop';
@@ -58,6 +59,8 @@ export class LootUi {
   private qty = 1;
   private page = 0;
   private armed = false; private busy = false; private retry = 0;
+  /** ADR-027: "ล้างคลังทดลอง" asks once more before it empties the offline trial vault */
+  private resetArmed = false; private resetNoted = false;
   private note = '';
   readonly btn = document.getElementById('btn-bag') as HTMLButtonElement;
   private badge = this.btn.querySelector('.badge') as HTMLElement;
@@ -75,7 +78,7 @@ export class LootUi {
     this.net = net; this.guard = new SceneGuard(project);
     this.btn.addEventListener('click', (e) => { e.stopPropagation(); if (this.inRun()) this.onBlocked('ดูคลังหลังจบรัน'); else void this.open(); });
     this.$('.v-back').addEventListener('click', () => this.close());
-    this.root.querySelectorAll<HTMLButtonElement>('.v-tabs button').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.tab as Tab; this.sel = null; this.page = 0; this.armed = false; this.render(); }));
+    this.root.querySelectorAll<HTMLButtonElement>('.v-tabs button').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.tab as Tab; this.sel = null; this.page = 0; this.armed = false; this.resetArmed = false; this.render(); }));
     this.$('.v-prev').addEventListener('click', () => { this.page = Math.max(0, this.page - 1); this.render(); });
     this.$('.v-next').addEventListener('click', () => { this.page++; this.render(); });
     this.$('.v-a1').addEventListener('click', () => this.act(1));
@@ -88,6 +91,7 @@ export class LootUi {
       this.armed = false; this.render();
     });
     this.$('.v-detail').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-reset]')) { void this.clearOffline(); return; }
       const q = (e.target as HTMLElement).closest<HTMLElement>('[data-qty]');
       if (q) { this.qty = Math.max(1, Math.min(BUY_MAX, +q.dataset.qty! || 1)); this.armed = false; this.render(); return; }
       const t = (e.target as HTMLElement).closest<HTMLElement>('[data-sel]'); if (!t) return;
@@ -131,7 +135,18 @@ export class LootUi {
     this.note = 'กำลังโหลดคลัง…'; this.render();
     await this.resume();
     await this.refresh();
-    this.note = ''; this.render();
+    this.note = ''; this.resetArmed = false;
+    if (this.net.offline?.resetFrom && !this.resetNoted) { this.resetNoted = true; this.note = 'คลังทดลองเดิมอ่านไม่ได้ จึงเริ่มคลังทดลองใหม่'; }
+    this.render();
+  }
+  /** ADR-027: empty the offline trial vault (two presses); a server vault never shows this */
+  private async clearOffline() {
+    if (!this.net.offline || this.busy) return;
+    if (!this.resetArmed) { this.resetArmed = true; this.render(); return; }
+    this.resetArmed = false; this.sel = null; this.armed = false;
+    this.net.offline.clear();
+    await this.refresh();
+    this.note = 'ล้างคลังทดลองแล้ว · เริ่มใหม่จากกระเป๋าว่าง'; this.render();
   }
   close() { this.root.classList.add('hidden'); this.btn.classList.remove('under'); this.armed = false; }
 
@@ -226,7 +241,7 @@ export class LootUi {
     r.dataset.tab = this.tab;
     r.querySelectorAll<HTMLButtonElement>('.v-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
     const mn = v?.mail.length ?? 0; this.$('.v-mailn').textContent = mn ? String(mn) : '';
-    this.$('.v-purse').innerHTML = v ? `<span>ทอง <b>${v.gold}</b></span><span>Lv <b>${this.level().lv}</b> <small class="xp">EXP ${v.exp}</small></span>${this.view?.store === 'memory' ? '<small>คลังทดลอง · ปิดเซิร์ฟเวอร์แล้วของหาย</small>' : this.view?.store === 'file' ? '<small>เก็บในเครื่องนี้ · เปิดจากเบราว์เซอร์เดิมจึงเจอของเดิม</small>' : ''}` : '';
+    this.$('.v-purse').innerHTML = v ? `<span>ทอง <b>${v.gold}</b></span><span>Lv <b>${this.level().lv}</b> <small class="xp">EXP ${v.exp}</small></span>${this.view?.store === 'offline' ? `<small class="offline-tag">🧪 ทดลองออฟไลน์ · ไม่บันทึกที่ server${this.view.persistent === false ? ' · ปิดหน้าแล้วหาย' : ''}</small>` : this.view?.store === 'memory' ? '<small>คลังทดลอง · ปิดเซิร์ฟเวอร์แล้วของหาย</small>' : this.view?.store === 'file' ? '<small>เก็บในเครื่องนี้ · เปิดจากเบราว์เซอร์เดิมจึงเจอของเดิม</small>' : ''}` : '';
     this.$('.v-note').textContent = this.note;
     const a1 = this.$('.v-a1') as HTMLButtonElement, a2 = this.$('.v-a2') as HTMLButtonElement;
     if (!v) { this.$('.v-list').innerHTML = ''; this.$('.v-detail').innerHTML = this.note ? '' : 'โหลดคลังไม่ได้'; a1.hidden = a2.hidden = true; return; }
@@ -261,7 +276,7 @@ export class LootUi {
     else if (w) d = this.weaponDetail(w, s?.k === 'eq' ? 'สวมอยู่ (ช่องแยก ไม่นับ 24 ช่อง)' : 'ในกระเป๋า');
     else {
       const eq = (Object.keys(v.equipped) as ClassId[]);
-      d = `<h3>สวมอยู่</h3>${eq.length ? eq.map((c) => { const x = v.weapons[v.equipped[c]!]; return `<button type="button" class="v-row" data-sel="eq:${c}">${rarityMark(x.rarity, false)}<span>${esc(weaponLabel(x))}</span><small>${WEAPON_TH[c].classTh}</small></button>`; }).join('') : '<p>ยังไม่มี · อาวุธเริ่มต้นได้เมื่อเริ่มรันอาชีพนั้นครั้งแรก</p>'}<p class="fine">แตะช่องในกระเป๋าเพื่อดูรายละเอียด · กระเป๋า ${BAG_SLOTS - v.bag.filter((x) => x === null).length}/${BAG_SLOTS} ช่อง</p>`;
+      d = `<h3>สวมอยู่</h3>${eq.length ? eq.map((c) => { const x = v.weapons[v.equipped[c]!]; return `<button type="button" class="v-row" data-sel="eq:${c}">${rarityMark(x.rarity, false)}<span>${esc(weaponLabel(x))}</span><small>${WEAPON_TH[c].classTh}</small></button>`; }).join('') : '<p>ยังไม่มี · อาวุธเริ่มต้นได้เมื่อเริ่มรันอาชีพนั้นครั้งแรก</p>'}<p class="fine">แตะช่องในกระเป๋าเพื่อดูรายละเอียด · กระเป๋า ${BAG_SLOTS - v.bag.filter((x) => x === null).length}/${BAG_SLOTS} ช่อง</p>${this.view?.store === 'offline' ? `<p class="fine">🧪 ${OFFLINE_LABEL} · ย้ายเข้าคลังจริงของ server ไม่ได้${this.view.persistent === false ? ' · เบราว์เซอร์นี้ไม่เก็บ ปิดหน้าแล้วหาย' : ''}</p><button type="button" class="v-row v-reset${this.resetArmed ? ' armed' : ''}" data-reset="1"><span>${this.resetArmed ? 'ยืนยันล้าง? ของทดลองทั้งหมดจะหาย' : 'ล้างคลังทดลอง · เริ่มใหม่'}</span></button>` : ''}`;
     }
     this.$('.v-detail').innerHTML = d;
     a1.hidden = a2.hidden = !w; a1.disabled = a2.disabled = !w;
