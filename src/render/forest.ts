@@ -160,10 +160,14 @@ export const FOREST_SOUTH = {
   wisps: [35, 80] as [number, number],
   /** fewer kinds of model here (each kind in view is a draw call, two with shadows; the arena's own meshes already fill this view):
    *  each of these takes the look of a close cousin in the set (small rocks go to the lightest one, rock_a ~240 tris) */
-  swap: { birch: 'tree_a', tree_c: 'tree_a', pine_w: 'pine', bush_lf: 'bush_rf', bush_low: 'bush_rf', bush_r: 'bush_rf', fern_b: 'fern_a', grass_t: 'grass_s',
+  swap: { birch: 'tree_b', tree_c: 'tree_b', pine_w: 'pine', bush_lf: 'bush_rf', bush_low: 'bush_rf', bush_r: 'bush_rf', fern_a: 'fern_b', grass_t: 'grass_s',
     fl_blue: 'fl_purple', rock_b: 'rock_a', rock_c: 'rock_a', mush_t: 'mush_g' } as Record<string, string>,
-  /** stepping stones on the trail only up to the clearing exit gate (z): the corridor past it is seen together with the arena */
-  stonesTo: -55,
+  /** the corridor past the clearing exit (z below this) is seen together with the whole arena: two trees, two rocks, two flowers */
+  corridorZ: -54.5, corridorSwap: { tree_s: 'tree_b', pine: 'tree_b', rock_k: 'rock_t', fl_white: 'fl_pink' } as Record<string, string>,
+  /** stepping stones on the trail only up to the spring (z) */
+  stonesTo: -51,
+  /** Low: trees no farther than this from the walkable edge here (the camp part keeps 6) */
+  lowWoodsD: 4.6,
 } as const;
 
 /** the trail shapes painted past the clearing (the spring's trodden ground included) */
@@ -269,7 +273,7 @@ export function buildForest(o: {
   const items: Item[] = [];
   const H = (k: string) => set.dims.get(k)!.h;
   let swap: Record<string, string> | null = null, zoneOk: Ok | null = null; // the pass past the clearing: FOREST_SOUTH.swap, its area (final spot)
-  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (zoneOk && !zoneOk(x, z)) return; if (o.low) k = LOW_SWAP[k] ?? k; if (swap) k = swap[k] ?? k; if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
+  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (zoneOk && !zoneOk(x, z)) return; if (o.low) k = LOW_SWAP[k] ?? k; if (swap) { k = swap[k] ?? k; if (z < FOREST_SOUTH.corridorZ) k = FOREST_SOUTH.corridorSwap[k] ?? k; } if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
   const waters = L.obstacles.filter((b) => b.kind === 'water');
   const solid = L.obstacles.filter((b) => b.kind !== 'water');
   const inWater = (x: number, z: number, pad: number) => waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + pad);
@@ -307,11 +311,11 @@ export function buildForest(o: {
   const zRock = rockWalls(15.5, zc, ALL);
   // layers by distance d outside the walkable edge: the first row stands right at the edge (its crowns lean over the meadow), the
   // rows behind are taller; nothing past 14 m (fog / off screen)
-  const woods = (z0: number, zEnd: number, ok: Ok) => {
+  const woods = (z0: number, zEnd: number, ok: Ok, lowD = 6) => {
     let z = z0;
     for (; z > zEnd; z -= 0.9) for (let x = -31; x < 31; x += 0.9) {
       const jx = x + (rnd() - 0.5) * 0.8, jz = z + (rnd() - 0.5) * 0.8, d = field(jx, jz), r = rnd();
-      if (d < 0.7 || d > (o.low ? 6 : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0) || sD(jx, jz) < 1.3 || !ok(jx, jz)) continue;
+      if (d < 0.7 || d > (o.low ? lowD : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0) || sD(jx, jz) < 1.3 || !ok(jx, jz)) continue;
       // a tree on the camera side of a meadow (toward +z) or south of the camp stands between the camera and the player: keep it low
       const camSide = jz > southZ || (field(jx, jz - 1.2) < d - 0.6 && d < 6);
       const g = d < 2.6 ? 2.0 : d < 8 ? 2.5 : 3.2;
@@ -441,7 +445,7 @@ export function buildForest(o: {
     const FS = FOREST_SOUTH, mainRnd = rnd, sPath = sdfOf(southPaintShapes(L));
     rnd = prng(o.seed * 6151 + 29); swap = FS.swap; zoneOk = southOk;
     obstacleModels((x, z) => z <= zc && southOk(x, z));
-    rockWalls(zRock, FS.zEnd, southOk); woods(zWood, FS.zEnd, southOk);
+    rockWalls(zRock, FS.zEnd, southOk); woods(zWood, FS.zEnd, southOk, FS.lowWoodsD);
     understory(zUnder, FS.zEnd, sPath, southOk); smallGrass(zGrass, FS.zEnd, sPath, southOk);
     rockClusters(Math.round((70 * (zc - FS.zEnd)) / (15 - zc)), FS.zEnd, zc, southOk);
     // stepping stones along the new trail (not on the spring's trodden ground), fallen logs with mushrooms
