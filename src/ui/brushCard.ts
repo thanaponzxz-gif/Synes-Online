@@ -1,6 +1,6 @@
 // BRUSH HERO result card + stage-title plaque (owner mockups 2026-12-05 "BRUSH HERO" 12 and 13, which are the design: memory
-// owner-mockup-is-the-design). Pure DOM/CSS: torn-paper edges are clip-path polygons made once from a fixed seed (no image file),
-// the crimson swashes are one inline SVG, the icons are original ink line drawings. The hero picture is a still render of the game's
+// owner-mockup-is-the-design). Pure DOM/CSS: the white brush panel, the ink strokes and the crimson swashes are SVG made once from a
+// fixed seed (no image file, no Math.random), the icons are original ink line drawings. The hero picture is a still render of the game's
 // own KayKit model per class (tools/qa/class-portraits.mjs, public/assets/ui/result). Never the reserved warning orange / red: the
 // crimson is the fire-ult ink range #8E1126-#B3132F the owner accepted (DES-040 §1.3).
 // Nothing here runs per frame: the card is filled once when it opens and the game then holds a still frame (StillFrame).
@@ -10,17 +10,6 @@ export const BRUSH = { crimson: '#A3122C', crimsonDeep: '#8E1126', ink: '#15110E
 
 /** deterministic jitter (no Math.random: the same edge every time and in every shot) */
 function lcg(seed: number) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
-
-/** a torn-paper clip-path: points along the four edges, each pushed in by 0..amp design px (calc with --u), a deeper bite now and then */
-export function tornClip(seed: number, amp = 5, step = 4, bite = 0.12): string {
-  const r = lcg(seed), pts: string[] = [], u = (v: number) => `${(v).toFixed(1)} * var(--u, 1px)`;
-  const j = () => (r() < bite ? amp * (1.6 + r()) : amp * r());
-  for (let x = 0; x < 100; x += step * (0.6 + r() * 0.8)) pts.push(`calc(${x.toFixed(1)}% + 0px) calc(0% + ${u(j())})`);
-  for (let y = 0; y < 100; y += step * 2 * (0.6 + r() * 0.8)) pts.push(`calc(100% - ${u(j())}) calc(${y.toFixed(1)}% + 0px)`);
-  for (let x = 100; x > 0; x -= step * (0.6 + r() * 0.8)) pts.push(`calc(${x.toFixed(1)}% + 0px) calc(100% - ${u(j())})`);
-  for (let y = 100; y > 0; y -= step * 2 * (0.6 + r() * 0.8)) pts.push(`calc(0% + ${u(j())}) calc(${y.toFixed(1)}% + 0px)`);
-  return `polygon(${pts.join(',')})`;
-}
 
 const svg = (vb: string, body: string, cls = 'bi') =>
   `<svg class="${cls}" viewBox="${vb}" aria-hidden="true" fill="none" stroke="${BRUSH.ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -58,49 +47,71 @@ export const SWASH_SVG = (() => {
 const CLASSES = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded'];
 export const resultPortraitUrl = (cls: string | undefined, base: string) => `${base}assets/ui/result/ui_result_${CLASSES.includes(cls ?? '') ? cls : 'knight'}_v01.webp`;
 
-/** one-time decoration of the card (paper edges, swash): idempotent */
+/** one-time decoration of the card (the crimson swashes beside the title and around the rank): idempotent. The white brush panel and
+ *  the black smear behind the rank are CSS backgrounds (installInkVars). */
 export function decorateCard(card: HTMLElement) {
   if (card.dataset.brush) return;
   card.dataset.brush = '1';
-  const paper = card.querySelector<HTMLElement>('.vpaper');
-  if (paper) {
-    paper.innerHTML = '<i class="ink"></i><i class="pp"></i>';
-    (paper.firstElementChild as HTMLElement).style.clipPath = tornClip(7, 4.5, 2.4, 0.1);
-    (paper.lastElementChild as HTMLElement).style.clipPath = tornClip(11, 2.6, 2.2, 0.06);
-  }
+  installInkVars();
   const head = card.querySelector<HTMLElement>('.vhead');
-  if (head && !head.querySelector('.vswash')) {
-    head.insertAdjacentHTML('afterbegin', SWASH_SVG + '<i class="vstrip ink"></i><i class="vstrip pp"></i>');
-    (head.querySelector('.vstrip.ink') as HTMLElement).style.clipPath = tornClip(23, 3.4, 2, 0.12);
-    (head.querySelector('.vstrip.pp') as HTMLElement).style.clipPath = tornClip(29, 2, 2, 0.05);
-  }
+  if (head && !head.querySelector('.vswash')) head.insertAdjacentHTML('afterbegin', SWASH_SVG);
+  const rank = card.querySelector<HTMLElement>('.vrank');
+  if (rank && !rank.querySelector('.rswash')) rank.insertAdjacentHTML('afterbegin', RANK_SWASH_SVG);
 }
 
-/** a dry-brush ink stroke (viewBox 0 0 W H): wavy top and bottom, ragged bristle ends, a few dry gaps (even-odd holes) and lighter
- *  bristle streaks. `under` = a crimson copy offset down-right (the red ink edge of mockup 13's title). Fixed seed: same every time. */
-export function inkStrokeSvg(seed: number, W = 240, H = 64, under = false, padY = 4, tilt = 0): string {
-  const r = lcg(seed), t = H * 0.16, b = H * 0.84, pts: string[] = [], f = (v: number) => v.toFixed(1);
-  for (let x = 16; x <= W - 18; x += 14 + r() * 10) pts.push(`${f(x)} ${f(t + (r() - 0.5) * H * 0.08 + Math.min(x, W - x) * -0.01)}`);
-  for (let y = t + 2, k = 0; y < b - 2; y += H * (0.07 + r() * 0.05), k++) pts.push(`${f(W - 2 - r() * 14 - (k % 2 ? 9 : 0))} ${f(y)}`); // right bristles
-  for (let x = W - 18; x >= 16; x -= 14 + r() * 10) pts.push(`${f(x)} ${f(b + (r() - 0.5) * H * 0.08)}`);
-  for (let y = b - 2, k = 0; y > t + 2; y -= H * (0.06 + r() * 0.05), k++) pts.push(`${f(2 + r() * 12 + (k % 2 ? 10 : 0))} ${f(y)}`); // left bristles
-  const body = `M${pts.join(' L')} Z`;
-  let holes = ''; // dry-brush gaps near the ends (cut out by even-odd)
-  for (let i = 0; i < 5; i++) { const y = t + 4 + r() * (b - t - 8), x0 = r() < 0.5 ? 8 + r() * 30 : W * 0.62 + r() * W * 0.2, len = W * (0.12 + r() * 0.22), h = 0.7 + r() * 1.1;
-    holes += ` M${f(x0)} ${f(y)} L${f(Math.min(W - 6, x0 + len))} ${f(y - h * 0.4)} L${f(Math.min(W - 6, x0 + len))} ${f(y + h * 0.4)} L${f(x0)} ${f(y + h)} Z`; }
-  let streaks = '';
-  for (let i = 0; i < 4; i++) { const y = t + 5 + r() * (b - t - 10); streaks += `<path d="M${f(24 + r() * 30)} ${f(y)} Q${f(W / 2)} ${f(y + (r() - 0.5) * 4)} ${f(W - 30 - r() * 30)} ${f(y + (r() - 0.5) * 3)}" stroke="#3B322B" stroke-width="${f(0.6 + r() * 0.8)}" opacity="0.7" fill="none"/>`; }
-  const red = under ? `<path d="${body}" transform="translate(4 3)" fill="${BRUSH.crimsonDeep}" fill-rule="evenodd"/><path d="${body}" transform="translate(-3 -2)" fill="${BRUSH.crimson}" opacity="0.8" fill-rule="evenodd"/>` : '';
-  const g = tilt ? ` transform="rotate(${tilt} ${W / 2} ${H / 2})"` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 ${-padY} ${W + 12} ${H + 2 * padY}" preserveAspectRatio="none"><g${g}>${red}<path d="${body}${holes}" fill="${BRUSH.ink}" fill-rule="evenodd"/>${streaks}</g></svg>`;
+/** one dry-brush stroke inside the box (x0, y0, W, H): wavy top and bottom, ragged bristle ends, a few dry gaps (even-odd holes) and
+ *  bristle streaks. Fixed seed: the same every time and in every shot. */
+function strokeParts(seed: number, W: number, H: number, x0 = 0, y0 = 0, endsOnly = false) {
+  const r = lcg(seed), inset = Math.min(H * 0.16, 10), amp = Math.min(H * 0.08, 5), t = y0 + inset, b = y0 + H - inset, pts: string[] = [], f = (v: number) => v.toFixed(1), R = x0 + W;
+  for (let x = x0 + 16; x <= R - 18; x += 14 + r() * 10) pts.push(`${f(x)} ${f(t + (r() - 0.5) * amp + Math.min(x - x0, R - x) * -0.01)}`);
+  for (let y = t + 2, k = 0; y < b - 2; y += Math.min(H * (0.07 + r() * 0.05), 5 + r() * 7), k++) pts.push(`${f(R - 2 - r() * 14 - (k % 2 ? 9 : 0))} ${f(y)}`); // right bristles
+  for (let x = R - 18; x >= x0 + 16; x -= 14 + r() * 10) pts.push(`${f(x)} ${f(b + (r() - 0.5) * amp)}`);
+  for (let y = b - 2, k = 0; y > t + 2; y -= Math.min(H * (0.06 + r() * 0.05), 5 + r() * 7), k++) pts.push(`${f(x0 + 2 + r() * 12 + (k % 2 ? 10 : 0))} ${f(y)}`); // left bristles
+  let d = `M${pts.join(' L')} Z`;
+  for (let i = 0; i < 5; i++) { // dry-brush gaps near the ends (endsOnly: short ones in the outer 12 %, never across the middle)
+    const y = t + 4 + r() * (b - t - 8), left = r() < 0.5, xs = endsOnly ? (left ? x0 + 4 + r() * W * 0.05 : R - W * 0.12 + r() * W * 0.04) : left ? x0 + 8 + r() * 30 : x0 + W * 0.62 + r() * W * 0.2;
+    const len = W * (endsOnly ? 0.04 + r() * 0.06 : 0.12 + r() * 0.22), h = 0.7 + r() * 1.1, xe = Math.min(R - 6, xs + len);
+    d += ` M${f(xs)} ${f(y)} L${f(xe)} ${f(y - h * 0.4)} L${f(xe)} ${f(y + h * 0.4)} L${f(xs)} ${f(y + h)} Z`;
+  }
+  const streaks: string[] = [];
+  for (let i = 0; i < 4; i++) { const y = t + 5 + r() * (b - t - 10); streaks.push(`M${f(x0 + 24 + r() * 30)} ${f(y)} Q${f(x0 + W / 2)} ${f(y + (r() - 0.5) * 4)} ${f(R - 30 - r() * 30)} ${f(y + (r() - 0.5) * 3)}`); }
+  return { d, outline: d.slice(0, d.indexOf(' M') > 0 ? d.indexOf(' M') : undefined), streaks };
 }
+const svgDoc = (vb: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" preserveAspectRatio="none">${body}</svg>`;
+/** a black dry-brush ink stroke. `under` = a crimson copy offset down-right (the red ink edge of mockup 13's title). */
+export function inkStrokeSvg(seed: number, W = 240, H = 64, under = false, padY = 4, tilt = 0): string {
+  const s = strokeParts(seed, W, H);
+  const red = under ? `<path d="${s.outline}" transform="translate(4 3)" fill="${BRUSH.crimsonDeep}"/><path d="${s.outline}" transform="translate(-3 -2)" fill="${BRUSH.crimson}" opacity="0.8"/>` : '';
+  const g = tilt ? ` transform="rotate(${tilt} ${W / 2} ${H / 2})"` : '';
+  return svgDoc(`-6 ${-padY} ${W + 12} ${H + 2 * padY}`, `<g${g}>${red}<path d="${s.d}" fill="${BRUSH.ink}" fill-rule="evenodd"/>${s.streaks.map((p) => `<path d="${p}" stroke="#3B322B" stroke-width="1" opacity="0.7" fill="none"/>`).join('')}</g>`);
+}
+/** mockup 12's panel: white dry-brush paint on the dark scene (no border), a wider top stroke under the title and a grey wash */
+export function paperSvg(tall = false): string {
+  const W = 400, H = tall ? 720 : 210, top = strokeParts(61, 380, 84, 14, -6, true), body = strokeParts(67, 392, H - 10, 0, 24, true), wash = strokeParts(71, 260, tall ? 420 : 120, 34, 70);
+  const streak = (p: string) => `<path d="${p}" stroke="#D9D4C8" stroke-width="1.2" opacity="0.8" fill="none"/>`;
+  return svgDoc(`0 0 ${W} ${H}`, `<path d="${body.d}" fill="#EFECE5" fill-rule="evenodd"/>${body.streaks.map(streak).join('')}` +
+    `<path d="${wash.outline}" fill="#C9C4BA" opacity="0.28"/><path d="${top.d}" fill="#F8F6F1" fill-rule="evenodd"/>${top.streaks.map(streak).join('')}`);
+}
+/** the black smear behind "อันดับ" and the rank letter (a tilted stroke) */
+export const rankSmearSvg = () => inkStrokeSvg(83, 150, 120, false, 10, -64);
 const dataUri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-/** the CSS custom property with the title's ink stroke (crimson under-edge), set once on <html> */
+/** CSS custom properties with the brush shapes, set once on <html>: the title's ink stroke (crimson under-edge), the white panel, the smear */
 export function installInkVars(root: HTMLElement = document.documentElement) {
   if (root.dataset.brushInk) return;
   root.dataset.brushInk = '1';
   root.style.setProperty('--brush-ink-title', dataUri(inkStrokeSvg(5, 260, 64, true)));
+  root.style.setProperty('--brush-paper', dataUri(paperSvg()));
+  root.style.setProperty('--brush-paper-tall', dataUri(paperSvg(true))); // portrait: the same paint at its own height (bristles keep their size)
+  root.style.setProperty('--brush-smear', dataUri(rankSmearSvg()));
+  root.style.setProperty('--brush-label', dataUri(inkStrokeSvg(89, 160, 56)));
 }
+/** two crimson strokes around the rank (mockup 12: one beside "อันดับ", one under the letter) */
+export const RANK_SWASH_SVG = (() => {
+  const c = BRUSH.crimson, d = BRUSH.crimsonDeep;
+  return `<svg class="rswash" viewBox="0 0 100 160" preserveAspectRatio="none" aria-hidden="true">` +
+    `<path d="M58 34 C70 30 84 24 98 16 L96 22 C84 30 72 36 60 40 Z" fill="${c}"/><path d="M62 37 C74 33 86 27 97 20" stroke="${d}" stroke-width="1.2" fill="none"/>` +
+    `<path d="M30 150 C50 146 74 140 98 130 L97 136 C76 146 52 152 32 156 Z" fill="${c}"/><circle cx="25" cy="153" r="1.6" fill="${c}"/></svg>`;
+})();
 
 /** the stage-title plaque of look A (hudPrismatic .ptitle): an ink stroke behind pale-gold brush lettering (mockup 13), once.
  *  Two text layers: the dark outline under the gradient fill (a stroke drawn over a clipped gradient would eat the letters). */

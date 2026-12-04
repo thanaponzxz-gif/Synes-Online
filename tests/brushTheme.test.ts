@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { loadNumStyle, saveNumStyle, BRUSH_FONTS } from '../src/ui/brush.ts';
-import { tornClip, SWASH_SVG, BRUSH, BRUSH_ICONS, inkStrokeSvg } from '../src/ui/brushCard.ts';
+import { SWASH_SVG, BRUSH, BRUSH_ICONS, inkStrokeSvg, paperSvg, rankSmearSvg } from '../src/ui/brushCard.ts';
 
 const RESERVED = ['#ff7a1a', '#ff3355'];
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -25,11 +25,9 @@ describe('BRUSH HERO: damage-number setting', () => {
 });
 
 describe('BRUSH HERO: shapes and colours', () => {
-  it('torn edges are the same every time (fixed seed, no Math.random)', () => {
-    expect(tornClip(7)).toBe(tornClip(7));
-    expect(tornClip(7)).not.toBe(tornClip(8));
-    expect(tornClip(7).startsWith('polygon(')).toBe(true);
-    expect(tornClip(7).split(',').length).toBeGreaterThan(40);
+  it('the brush shapes are the same every time (fixed seed, no Math.random) and each is one small SVG', () => {
+    for (const make of [() => paperSvg(), () => paperSvg(true), () => rankSmearSvg(), () => inkStrokeSvg(5, 260, 64, true)]) { const a = make(); expect(make()).toBe(a); expect(a.startsWith('<svg')).toBe(true); expect(a.length).toBeLessThan(12000); }
+    expect(paperSvg()).not.toBe(paperSvg(true));
   });
   it('crimson stays in the fire-ult ink range #8E1126-#B3132F, never the reserved warning colours', () => {
     for (const c of [BRUSH.crimson, BRUSH.crimsonDeep]) {
@@ -38,7 +36,7 @@ describe('BRUSH HERO: shapes and colours', () => {
       expect(g).toBeGreaterThanOrEqual(0x11); expect(g).toBeLessThanOrEqual(0x13);
       expect(b).toBeGreaterThanOrEqual(0x26); expect(b).toBeLessThanOrEqual(0x2f);
     }
-    const all = (SWASH_SVG + inkStrokeSvg(5, 260, 64, true) + Object.values(BRUSH_ICONS).join('')).toLowerCase();
+    const all = (SWASH_SVG + inkStrokeSvg(5, 260, 64, true) + paperSvg() + paperSvg(true) + rankSmearSvg() + Object.values(BRUSH_ICONS).join('')).toLowerCase();
     expect(inkStrokeSvg(5, 260, 64, true)).toBe(inkStrokeSvg(5, 260, 64, true));
     for (const r of RESERVED) expect(all).not.toContain(r);
   });
