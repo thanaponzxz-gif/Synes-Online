@@ -27,8 +27,10 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 let W = 844, H = 390, ORI = 'land';
 const ORIENTS = opt('orient', 'land').split(',');
 /** frame times after the press, in ticks (30 Hz): the three blows (meteor landings) on 6 / 12 / 18, the big meteor falls from 9 */
-const AT = [0, 3, 6, 10, 13, 16, 18, 22, 30, 60, 90, 120];
+const AT = [0, 3, 6, 8, 10, 12, 14, 16, 18, 20, 22, 30, 60, 90, 120];
 const KEY_FRAMES = [16, 22, 90];
+/** the owner's concept, panel by panel (DES-041): each wave just before (the meteor coming in) and just after it lands */
+const PANELS = [[6, '01 in'], [8, '01 hit'], [12, '02 in'], [14, '02 hit'], [18, '03 in'], [20, '03 hit']];
 const report = { build: path.basename(build), sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
 
 async function open(tier, q) {
@@ -135,6 +137,7 @@ for (const ori of ORIENTS) for (const tier of tiersArg.split(',')) {
     // portrait strips are tall: two strips (the fall, then the burn) so each stays a readable width
     if (ori === 'port') { await strip(`${c.name}-${ori}-${tier}-a`, fr.slice(0, half).map((f, i) => ({ label: lab(i), png: f.png }))); await strip(`${c.name}-${ori}-${tier}-b`, fr.slice(half).map((f, i) => ({ label: lab(i + half), png: f.png }))); }
     else await strip(`${c.name}-${ori}-${tier}`, fr.map((f, i) => ({ label: lab(i), png: f.png })));
+    if (tag === 'after' && c.name === 'after-knight-ult') await strip(`${c.name}-${ori}-${tier}-panels`, PANELS.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
     for (const t of KEY_FRAMES) { const i = AT.indexOf(t); await jpg(`${c.name}-${ori}-${tier}-${label(t).replace(/[+ ]/g, '').replace('.', '_')}`, fr[i].png); }
     const r = { name: c.name, orient: ori, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, red, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),
       tris: fr.map((f) => f.tris), trisControl: control.map((f) => f.tris), warnPx: fr.map((f) => f.warn), warnPxControl: control.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) };
