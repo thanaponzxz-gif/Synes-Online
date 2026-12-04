@@ -28,8 +28,9 @@
   <div id="stick-zone"></div>
   <div id="stick-base"><div id="stick-knob"></div></div>
   <div id="top-left">
-    <div class="who">นักเดินทาง <span id="potions" title="ยาฟื้นพลัง"></span></div>
+    <div class="who">นักเดินทาง <span id="lv-chip" hidden></span><span id="potions" title="ยาฟื้นพลัง"></span></div>
     <div class="bar hp"><div class="trough"><div id="hp-fill"></div></div><span id="hp-text">120 / 120</span></div>
+    <div id="exp-bar" class="bar exp" role="img" hidden><div id="exp-fill"></div></div>
   </div>
   <div id="boss"><div id="boss-name"></div><div class="bar boss"><div class="trough"><div id="boss-fill"></div><i class="p2mark"></i></div></div></div>
   <div id="top-right"><span id="net-chip" class="chip">…</span><span id="timer">0:00</span><button id="btn-fullscreen" aria-label="เต็มจอ" aria-pressed="false" hidden></button><button id="btn-pause" aria-label="เปิดเมนูหยุดชั่วคราว"></button></div>
@@ -126,10 +127,10 @@
 
 <!-- DES-037 par.H: the bag button (788,62,44,44 under the pause button), the kill note (300,140,308,44) and the vault page (0,0,844,390).
      Text + CSS shapes only: the icons wait for their brief and the owner's approval. -->
-<button id="btn-bag" type="button" class="hidden" aria-label="คลัง: กระเป๋า จดหมาย ตีบวก"><i class="bag-ico" aria-hidden="true"></i><b class="badge" hidden></b></button>
+<button id="btn-bag" type="button" class="hidden" aria-label="คลัง: กระเป๋า จดหมาย ตีบวก ร้าน"><i class="bag-ico" aria-hidden="true"></i><b class="badge" hidden></b></button>
 <div id="loot-toast" aria-live="polite"></div>
 <div id="vault" class="hidden" role="dialog" aria-label="คลังของ">
-  <div class="v-tabs" role="tablist"><button type="button" role="tab" data-tab="bag">กระเป๋า</button><button type="button" role="tab" data-tab="mail">จดหมาย <b class="v-mailn"></b></button><button type="button" role="tab" data-tab="up">ตีบวก</button></div>
+  <div class="v-tabs" role="tablist"><button type="button" role="tab" data-tab="bag">กระเป๋า</button><button type="button" role="tab" data-tab="mail">จดหมาย <b class="v-mailn"></b></button><button type="button" role="tab" data-tab="up">ตีบวก</button><button type="button" role="tab" data-tab="shop">ร้าน</button></div>
   <div class="v-purse"></div>
   <button type="button" class="v-back" aria-label="ปิดคลัง">✕</button>
   <div class="v-list"></div>

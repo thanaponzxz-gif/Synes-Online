@@ -66,7 +66,7 @@ describe('DES-037 §C bag of 24 + mailbox', () => {
     applyGrant(v, Array.from({ length: BAG_SLOTS - 1 }, () => ({ k: 'wpn' as const, classId: 'knight' as const, rarity: 'common' as const })), 0, 0, 'r1');
     const g = applyGrant(v, [{ k: 'mat', id: 'dewlight_shard', n: 250 }, { k: 'wpn', classId: 'knight', rarity: 'rare' }], 120, 300, 'r2');
     expect(g.bag).toEqual([{ k: 'mat', id: 'dewlight_shard', n: 99 }]);
-    expect(g.mailed.map((m) => (m.k === 'mat' ? m.n : m.rarity))).toEqual([151, 'rare']);
+    expect(g.mailed.map((m) => (m.k === 'wpn' ? m.rarity : m.n))).toEqual([151, 'rare']);
     expect(v.mail.map((m) => (m.item.k === 'mat' ? m.item.n : 'wpn'))).toEqual([99, 52, 'wpn']);
     expect(v.gold).toBe(120); expect(v.exp).toBe(300);
     expect(vaultOk(v)).toBe(true);

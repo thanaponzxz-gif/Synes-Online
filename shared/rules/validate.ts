@@ -4,29 +4,51 @@ import { createWorld } from '../sim/createWorld.ts';
 import { InputLog, isV2Log, LOG_OP } from '../sim/input.ts';
 import { unpackAuto } from '../sim/auto.ts';
 import { type RunVariant, DEFAULT_VARIANT } from '../sim/variant.ts';
-import { type Ruleset, DEFAULT_RULESET } from '../sim/ruleset.ts';
+import { type Ruleset, DEFAULT_RULESET, NINJA_HUNT_RULESET } from '../sim/ruleset.ts';
 import { TICK } from '../data/tuning.ts';
 import type { Loadout } from '../sim/loadout.ts';
 
 export const MAX_RUN_TICKS = Math.round(20 * 60 / TICK); // 20 minutes
 export interface ReplayVerdict {
   ok: boolean; reason?: string; summary?: ReturnType<World['summary']>;
-  /** DES-037 par.B (ninja sim only): the level spawns that really died, as 's<index in level.spawns>', plus 'boss' */
+  /** DES-037 par.B (ninja sim only): the level spawns that really died, as 's<index in level.spawns>', plus 'boss'.
+   *  DES-039 step A, `ninja-roam-2` only: one entry per fall, in fall order, as 's<index>#<n>' (the n-th fall of that spawn), plus 'boss' */
   kills?: string[];
   /** DES-036 par.C / DES-037 gate: the whole-run effective damage by action kind (HP really taken off, no overkill) */
   runDmg?: Record<string, number>;
 }
 
-/** The spawns of a replayed world that died: level spawns in order ('s0'..), then 'boss'. The server adds no extra monsters. */
-export function killsOf(w: World): string[] {
+/** The spawns of a replayed world that died: level spawns in order ('s0'..), then 'boss'. The server adds no extra monsters.
+ *  DES-039 step A: on the hunt stage (`ninja-roam-2`, DES-038) a fallen monster stands up again with the same actor, so "dead at the
+ *  end" missed every fall but the last. There each fall is its own entry, in fall order: 's<index>#<n>' = the n-th fall (1, 2, ...) of
+ *  level spawn <index>; the boss stays 'boss'. Every other ruleset keeps the old list exactly (one entry per dead spawn, spawn order). */
+export function killsOf(w: World, ruleset: Ruleset = DEFAULT_RULESET): string[] {
   const out: string[] = [];
   let i = 0;
+  if (ruleset !== NINJA_HUNT_RULESET) { // the old list, unchanged
+    for (const a of w.actors) {
+      if (a.kind === 'player') continue;
+      if (a.kind === 'prismback') { if (!a.alive) out.push('boss'); continue; }
+      if (!a.alive) out.push('s' + i);
+      i++;
+    }
+    return out;
+  }
+  const index = new Map<number, number>(), falls = new Map<number, number>();
+  let boss = false;
   for (const a of w.actors) {
     if (a.kind === 'player') continue;
-    if (a.kind === 'prismback') { if (!a.alive) out.push('boss'); continue; }
-    if (!a.alive) out.push('s' + i);
-    i++;
+    if (a.kind === 'prismback') { boss ||= !a.alive; continue; }
+    index.set(a.id, i++);
   }
+  for (const id of w.killLog) {
+    const s = index.get(id);
+    if (s === undefined) continue; // not a level spawn (never happens: the log holds field enemies only)
+    const n = (falls.get(s) ?? 0) + 1;
+    falls.set(s, n);
+    out.push(`s${s}#${n}`);
+  }
+  if (boss) out.push('boss');
   return out;
 }
 
@@ -57,5 +79,5 @@ export function replayRun(seed: number, log: unknown, realElapsedMs?: number, va
   const w = createWorld(seed, variant, ruleset, loadout); // the ruleset decides which sim replays it (ninja-roam-1 = NinjaWorld); the loadout is the server's
   for (const inp of InputLog.iterate(log as number[])) { w.step(inp); if (w.finished) break; }
   const run = (w as unknown as { run?: { dmg: Record<string, number> } }).run;
-  return { ok: true, summary: w.summary(), ...(run ? { kills: killsOf(w), runDmg: { ...run.dmg } } : {}) };
+  return { ok: true, summary: w.summary(), ...(run ? { kills: killsOf(w, ruleset), runDmg: { ...run.dmg } } : {}) };
 }
