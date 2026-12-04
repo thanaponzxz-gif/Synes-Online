@@ -176,7 +176,8 @@ export class NinjaWorld extends World {
       this.begin('potion', 0, N.potion.end, p.fx, p.fz, now);
     } else if (edges & BTN.ULT && ns.meter >= N.loom.meterCost) {
       this.setMeter(ns.meter - N.loom.meterCost); this.run.ults++;
-      this.face(sAim); this.begin('lumen_loom', 0, N.loom.end, sAim[0], sAim[1], now);
+      // DES-040 §3: on a skill-aim ruleset the ult is a burst round the locked enemy (no lock: round the player); elsewhere the old cone
+      this.face(sAim); this.begin('lumen_loom', 0, N.loom.end, sAim[0], sAim[1], now, this.skillAim ? (lock ? this.castPoint(lock, sAim) : { x: p.x, z: p.z }) : undefined);
     } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) { // DES-025: slot 3 = the magic circle (manual only: Auto never sends it)
       ns.readyAt[2] = now + this.C.storm.cdTicks;
       this.face(sAim); this.begin('chime_storm', 0, this.C.storm.end, sAim[0], sAim[1], now, lock ? this.castPoint(lock, sAim) : undefined);
@@ -224,9 +225,9 @@ export class NinjaWorld extends World {
     const e = this.actors.find((x) => x.id === L.id);
     return e && this.hittable(e) ? e : null;
   }
-  /** where skill 3's circle goes for a locked enemy: on it, or at most castM m toward it, and no further than open ground reaches */
+  /** where skill 3's circle / the ult's burst goes for a locked enemy: on it, or at most castReach m toward it, and no further than open ground reaches */
   protected castPoint(e: Actor, dir: [number, number]): { x: number; z: number } {
-    const p = this.player, d = dist(p.x, p.z, e.x, e.z), L = Math.min(d, NINJA_SKILL_AIM.castM);
+    const p = this.player, d = dist(p.x, p.z, e.x, e.z), L = Math.min(d, NINJA_SKILL_AIM.castReach);
     const reach = L > 0 ? this.walkLimit(p.x, p.z, dir[0], dir[1], L, 0) : 0;
     return reach >= d ? { x: e.x, z: e.z } : { x: p.x + dir[0] * reach, z: p.z + dir[1] * reach };
   }
@@ -489,7 +490,8 @@ export class NinjaWorld extends World {
         break;
       case 'lumen_loom': {
         const j = (N.loom.hits as readonly number[]).indexOf(k);
-        if (j >= 0) this.areaPulse(a, j, a.x, a.z, N.loom.range, N.loom.cosHalf, N.loom.dmg[j], now);
+        if (j >= 0 && a.tx !== undefined) this.areaPulse(a, j, a.tx, a.tz!, NINJA_SKILL_AIM.ultR, -2, N.loom.dmg[j], now, NINJA_SKILL_AIM.ultR); // DES-040 §3: the burst, all round its centre
+        else if (j >= 0) this.areaPulse(a, j, a.x, a.z, N.loom.range, N.loom.cosHalf, N.loom.dmg[j], now);
         break;
       }
       case 'potion':
@@ -502,8 +504,10 @@ export class NinjaWorld extends World {
   protected hittable(e: Actor): boolean { return e.kind !== 'player' && e.alive && (e.kind !== 'prismback' || this.bossStarted); }
 
   /** combo / knot / loom area: d <= range + target radius; inside target radius + touchPad no angle check, else dot/len >= cosHalf */
-  protected areaPulse(a: NinjaAction, idx: number, ox: number, oz: number, range: number, cos: number, base: number, now: number) {
-    this.events.push({ t: 'attack-pulse', actionId: a.id, kind: a.kind, pulseIndex: idx, tick: now, x: ox, z: oz, fx: a.fx, fz: a.fz });
+  /** `ring` (DES-040 §3, the ult's burst): rides on the pulse event so the pictures draw a burst all round (x, z), not a cone */
+  protected areaPulse(a: NinjaAction, idx: number, ox: number, oz: number, range: number, cos: number, base: number, now: number, ring?: number) {
+    this.events.push(ring === undefined ? { t: 'attack-pulse', actionId: a.id, kind: a.kind, pulseIndex: idx, tick: now, x: ox, z: oz, fx: a.fx, fz: a.fz }
+      : { t: 'attack-pulse', actionId: a.id, kind: a.kind, pulseIndex: idx, tick: now, x: ox, z: oz, fx: a.fx, fz: a.fz, ring });
     const targets: Actor[] = [];
     for (const e of this.actors) {
       if (!this.hittable(e)) continue;

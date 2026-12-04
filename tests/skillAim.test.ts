@@ -55,6 +55,68 @@ describe.each(SKILL_AIM_RULESETS.map((r) => [r]))('%s: skills go to the locked e
     expect([s.fx, s.fz].map((v) => +v.toFixed(6))).toEqual([1, 0]);
     expect(hits(ev, 'lumen_loom', e.id).map((h) => h.amount)).toEqual([...NINJA.loom.dmg]);
   });
+  it('the ult bursts in a circle round the locked enemy: everything within ultR of it is hit, behind the player too; farther is not', () => {
+    const { w, p, put } = lab(r as Ruleset); const e = put(2, 0), back = put(-2, 0), far = put(-3.6, 0); full(w);
+    const ex = e.x, ez = e.z; // where it stood at the press (bodies may be nudged later)
+    expect(Math.hypot(far.x - ex, far.z - ez)).toBeGreaterThan(NINJA_SKILL_AIM.ultR + far.r);
+    const ev = press(w, BTN.ULT, NINJA.loom.end + 1);
+    expect(start(ev, 'lumen_loom')).toMatchObject({ tx: ex, tz: ez });
+    const pulses = ev.filter((x): x is Extract<SimEvent, { t: 'attack-pulse' }> => x.t === 'attack-pulse' && x.kind === 'lumen_loom');
+    expect(pulses.map((x) => [x.x, x.z, x.ring])).toEqual([[ex, ez, NINJA_SKILL_AIM.ultR], [ex, ez, NINJA_SKILL_AIM.ultR], [ex, ez, NINJA_SKILL_AIM.ultR]]);
+    for (const t of [e, back]) expect(hits(ev, 'lumen_loom', t.id).map((h) => h.amount), `${t.x - p.x}`).toEqual([...NINJA.loom.dmg]);
+    expect(hits(ev, 'lumen_loom', far.id).length).toBe(0);
+  });
+  it('with no enemy locked the ult bursts round the player (an enemy behind is hit, unlike the old cone)', () => {
+    const { w, p, put } = lab(r as Ruleset); full(w); const x0 = p.x, z0 = p.z; const behind = put(0, 3.8); behind.active = false; behind.state = 'idle';
+    expect(w.skillTargetId()).toBe(0);
+    const ev = press(w, BTN.ULT, NINJA.loom.end + 1);
+    expect(start(ev, 'lumen_loom')).toMatchObject({ tx: x0, tz: z0 });
+    expect(hits(ev, 'lumen_loom', behind.id).length).toBe(3);
+  });
+  it('a locked enemy beyond castReach: the burst goes castReach toward it', () => {
+    const { w, p, put } = lab(r as Ruleset); const e = put(0, -1.5, 99999);
+    press(w, BTN.ATTACK, 12); e.x = p.x + 8; e.z = p.z; full(w); const x0 = p.x, z0 = p.z;
+    const s = start(press(w, BTN.ULT, 2), 'lumen_loom')!;
+    expect(s.tz! - z0).toBeCloseTo(0, 9);
+    expect(s.tx! - x0).toBeCloseTo(NINJA_SKILL_AIM.castReach, 9);
+  });
+  it('per enemy the ult still deals 24 / 32 / 64, and against a group it fells no fewer than skill 3', () => {
+    const group = (b: number) => {
+      const { w, put } = lab(r as Ruleset, 'knight'); full(w);
+      const g = [put(0, -2), put(1.5, -3), put(-1.5, -3)].map((e) => { e.hp = e.maxHp = 72; return e; });
+      press(w, b, b === BTN.ULT ? NINJA.loom.end + 1 : NINJA.storm.spawnTick + NINJA.storm.life + 2);
+      return { felled: g.filter((e) => !e.alive).length, dmg: g.reduce((s, e) => s + (72 - Math.max(0, e.hp)), 0) };
+    };
+    const u = group(BTN.ULT), s = group(BTN.SKILL3);
+    expect(u.felled).toBe(3);
+    expect(u.felled).toBeGreaterThanOrEqual(s.felled);
+    expect(u.dmg).toBeGreaterThanOrEqual(s.dmg);
+  });
+  it('the skill target is aimTargetId() of that tick whenever there is one (12 layouts)', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { w, p, put } = lab(r as Ruleset);
+      const rnd = (k: number) => ((Math.imul(seed * 7919 + k, 2654435761) >>> 0) / 4294967296);
+      for (let i = 0; i < 3; i++) { const an = rnd(i) * Math.PI * 2, d = 1.2 + 2.2 * rnd(i + 10); put(Math.cos(an) * d, Math.sin(an) * d); }
+      full(w);
+      const id = w.aimTargetId(), t = w.actors.find((a) => a.id === id)!, tx = t.x, tz = t.z;
+      expect(id, `seed ${seed}`).not.toBe(0);
+      expect(w.skillTargetId()).toBe(id);
+      const s = start(press(w, BTN.ULT, 2, -tx + p.x, -tz + p.z), 'lumen_loom')!; // the stick pushed AWAY from it
+      expect([s.tx, s.tz], `seed ${seed}`).toEqual([tx, tz]);
+    }
+  });
+  it('no new protection: a warning that lands during the ult still hurts', () => {
+    const { w, p, put } = lab(r as Ruleset); const e = put(2, 0); full(w);
+    const src = w.actors.find((a) => a.kind === 'thornling' && !a.alive)!;
+    Object.assign(src, { alive: true, hp: 9999, maxHp: 9999, x: p.x, z: p.z - 9, state: 'recover', st: 1e9, active: false });
+    w.tele.push({ id: 777, owner: src.id, atk: { id: 'lab', nameTh: 'lab', shape: 'circle', windup: 1, dmg: 10, r: 60, tipTh: '' }, enemyTh: 'lab', shape: 'circle',
+      x: p.x, z: p.z, dx: 0, dz: 1, r: 60, w: 0, cos: 0, t: 8.5 / 30, total: 1, area: true } as never);
+    const ev: SimEvent[] = []; const hp0 = p.hp;
+    for (let i = 0; i < 12; i++) ev.push(...w.step(quantize(0, 0, i === 0 ? BTN.ULT : 0)));
+    expect(start(ev, 'lumen_loom')).toBeTruthy();
+    expect(p.hp).toBe(hp0 - 10);
+    void e;
+  });
   it('skill 3 lays its circle on the locked enemy, not under the player', () => {
     const { w, p, put } = lab(r as Ruleset); const e = put(-3, 0.5); const x0 = p.x, z0 = p.z;
     const ev = press(w, BTN.SKILL3, NINJA.storm.spawnTick + 2);
@@ -101,14 +163,14 @@ describe.each(SKILL_AIM_RULESETS.map((r) => [r]))('%s: skills go to the locked e
     expect(b.w.skillTargetId()).toBe(0);
     expect(hitAt).toBeGreaterThan(0);
   });
-  it('a far locked enemy: the circle goes toward it, at most castM away, on open ground', () => {
+  it('a far locked enemy: the circle goes toward it, at most castReach away, on open ground', () => {
     const { w, p, put } = lab(r as Ruleset); const e = put(0, -1.5, 99999);
     press(w, BTN.ATTACK, 12); e.x = p.x + 10; e.z = p.z; const x0 = p.x, z0 = p.z;
     const ev = press(w, BTN.SKILL3, NINJA.storm.spawnTick + 2);
     const f = ev.find((x): x is Spawn => x.t === 'field-spawn')!;
     expect(Math.abs(f.z - z0)).toBeLessThan(1e-9);
     expect(f.x - x0).toBeGreaterThan(0);
-    expect(f.x - x0).toBeLessThanOrEqual(NINJA_SKILL_AIM.castM + 1e-9);
+    expect(f.x - x0).toBeLessThanOrEqual(NINJA_SKILL_AIM.castReach + 1e-9);
   });
   it('asking for the target changes nothing, and the same log gives the same run', () => {
     const run = () => { const { w, put } = lab(r as Ruleset); put(2, 0); put(-2.5, 1); full(w); const ev = press(w, BTN.ULT, 30); return JSON.stringify(ev) + JSON.stringify(w.actors.map((a) => [a.x, a.z, a.hp])); };
@@ -126,6 +188,8 @@ describe('the old rulesets keep the old rule', () => {
     const ev = press(w, BTN.ULT, NINJA.loom.end + 1);
     expect(start(ev, 'lumen_loom')).toMatchObject({ fx: 0, fz: -1 });
     expect(hits(ev, 'lumen_loom', e.id).length).toBe(0);
+    expect(ev.some((x) => x.t === 'attack-pulse' && 'ring' in x)).toBe(false); // the old cone, no ring on its events
+    expect(start(ev, 'lumen_loom')).not.toHaveProperty('tx');
   });
   it('ninja-roam-1: skill 3 is still laid under the player', () => {
     const { w, p, put } = lab(OLD); put(-3, 0.5); const x0 = p.x, z0 = p.z;

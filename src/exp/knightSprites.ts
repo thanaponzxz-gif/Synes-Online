@@ -121,7 +121,8 @@ export function withKnightSprites(view: View, inner: SeyrinHero): SeyrinHero {
             for (let j = 0; j < n; j++) { const an = (60 * j * (6 / n) + 17 * i) * D2R; add({ tex: 'star_06', mode: 'face', col: K, t0: T, life: 4, x: x + Math.cos(an) * 3.5, z: z + Math.sin(an) * 3.5, s0: 0.4, s1: 1, action: id, deco: true }); }
             if (i >= 6 && !reduced) add({ tex: 'wind', mode: 'up', col: ONE, t0: T, life: 10, x, z, s0: 3, h: 3, action: id });
           } else if (e.kind === 'lumen_loom' && fireUltLook('knight')) {
-            dark('lumen_loom', T, x, z, NINJA.loom.range, fx, fz, 60); // DES-040 §1: the red fire ult draws the rest; the ground darkens under the sim's whole cone
+            // DES-040 §1: the red fire ult draws the rest; the ground darkens under the sim's whole hit area (the burst's circle, or the old cone)
+            if (e.ring !== undefined) dark('lumen_loom', T, x, z, e.ring); else dark('lumen_loom', T, x, z, NINJA.loom.range, fx, fz, 60);
           } else if (e.kind === 'lumen_loom') {
             const h = [2.5, 3, 4][Math.min(2, i)];
             dark('lumen_loom', T, x, z, 3.6, fx, fz, 60);

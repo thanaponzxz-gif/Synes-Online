@@ -17,6 +17,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { World, SimEvent } from '../../shared/sim/world.ts';
 import { TICK } from '../../shared/data/tuning.ts';
 import type { View } from './view.ts';
+import { isRuleset, skillAimFor } from '../../shared/sim/ruleset.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { Facing } from './vfxskill.ts';
 import { flattenProp, kitHas } from './models.ts';
@@ -112,6 +113,7 @@ export function onRockBurst(fn: (e: RockBurstEvent) => void): () => void { follo
 export interface RockBurstOptions { ruleset: string; theme?: ThemeId }
 
 export async function withRockBurst(view: View, inner: SeyrinHero | null, o: RockBurstOptions): Promise<SeyrinHero> {
+  const ultRing = isRuleset(o.ruleset) && skillAimFor(o.ruleset); // DES-040 §3: there the ult bursts round a point
   const tex = await new TextureLoader().loadAsync(ATLAS).catch(() => null);
   if (tex) tex.colorSpace = SRGBColorSpace;
   const core = new RockBurstCore(o.theme ?? themeFor(o.ruleset), view.q.tier), reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -163,7 +165,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   function observe(w: World, events: readonly SimEvent[]) {
     const now = w.tick - 1, boss = w.boss;
     for (const e of events) {
-      if (e.t === 'attack-pulse') fire(playerBursts(look(), e, true), now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
+      if (e.t === 'attack-pulse') fire(playerBursts(look(), e, true, ultRing), now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
       else if (e.t === 'field-spawn') fire(fieldBursts(look(), e.x, e.z), now, `field:${look() ?? 'knight'}`);
       else if (e.t === 'pillar-break') {
         const p = w.pillars[e.i]; if (!p) continue;

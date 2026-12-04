@@ -60,7 +60,7 @@ export type SimEvent =
   /** skill 2 chime_storm: its magic circle appeared (centre x,z, radius r) / is gone */
   | { t: 'field-spawn'; id: number; actionId: number; tick: number; x: number; z: number; r: number }
   | { t: 'field-end'; id: number; tick: number; reason: 'time' | 'respawn' }
-  | { t: 'attack-pulse'; actionId: number; kind: NinjaActionKind; pulseIndex: number; tick: number; x: number; z: number; fx: number; fz: number; ex?: number; ez?: number }
+  | { t: 'attack-pulse'; actionId: number; kind: NinjaActionKind; pulseIndex: number; tick: number; x: number; z: number; fx: number; fz: number; ex?: number; ez?: number; /** DES-040 §3: the ult as a burst all round (x, z), this radius (skill-aim rulesets only) */ ring?: number }
   /** bolt: the mage's basic attack (DES-031), with its combo step; absent = the old needle */
   | { t: 'needle-spawn'; id: number; actionId: number; tick: number; x: number; z: number; dx: number; dz: number; bolt?: true; step?: number }
   | { t: 'needle-move'; id: number; x: number; z: number }

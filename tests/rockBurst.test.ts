@@ -5,7 +5,7 @@ import {
   RockBurstCore, Pool, ROCK_BURST, THEMES, pieceAt, materialOf, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts, themeFor,
   type RockSink, type Tier, type ThemeId, type SpriteKind, type Piece,
 } from '../src/render/rockBurst.ts';
-import { NINJA } from '../shared/data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM } from '../shared/data/tuning.ts';
 
 // the reserved warning hues guard the other VFX tests use (fxV2.test.ts): no hue in the warm band 320..50 deg, no near #FF7A1A / #FF3355
 function warmHex(h: number): boolean {
@@ -137,6 +137,16 @@ describe('rock burst: what makes a burst', () => {
     expect(playerBursts('knight', pulse('lumen_loom', 0), true)).toEqual([]);
     expect(playerBursts('knight', pulse('lumen_loom', NINJA.loom.hits.length - 1), true)).toHaveLength(1);
     expect(playerBursts('mage', pulse('lumen_loom', NINJA.loom.hits.length - 1), true)).toHaveLength(2);
+  });
+  it('DES-040: where the ult is a burst round a point (ultRing), the rock lands round that point, inside ultR, every class', () => {
+    const last = NINJA.loom.hits.length - 1;
+    for (const who of ['knight', 'barbarian', 'mage', 'ranger']) {
+      const bs = playerBursts(who, { ...pulse('lumen_loom', last), x: 5, z: -3 }, true, true);
+      expect(bs.length, who).toBeGreaterThan(0);
+      for (const b of bs) expect(Math.hypot(b.x - 5, b.z + 3) + b.r, who).toBeLessThanOrEqual(NINJA_SKILL_AIM.ultR + 0.01);
+      for (const b of bs) expect(b.dir, who).toBeUndefined(); // all round, not a cone
+    }
+    expect(playerBursts('knight', pulse('lumen_loom', last), true, false)).toEqual(playerBursts('knight', pulse('lumen_loom', last), true)); // old rulesets: the cone as before
   });
   it('classes with no ground strike throw nothing; the spin slash never does', () => {
     for (const k of ['resonant_knot', 'lumen_loom', 'chime_storm']) for (const who of ['rogue', 'rogue_hooded']) expect(playerBursts(who, pulse(k, 2), true)).toEqual([]);

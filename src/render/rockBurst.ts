@@ -8,7 +8,7 @@
 // Pooled: three fixed pools (kit-rock chunks, small bits, sprites); a piece goes back to its pool the frame its life ends, and a
 // full pool lends its oldest piece. Sizes, counts, times and colours are team B's choices (ADR-020), listed for team A's retro
 // review in docs/HANDOFF.md. #FF7A1A / #FF3355 are never used (tests/rockBurst.test.ts guards the whole palette).
-import { NINJA } from '../../shared/data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM } from '../../shared/data/tuning.ts';
 
 export type Tier = 'low' | 'medium' | 'high';
 export type ThemeId = 'meadow' | 'frost' | 'windleaf' | 'canyon';
@@ -299,7 +299,7 @@ const ahead = (e: PulseFact, d: number): [number, number] => [e.x + e.fx * d, e.
 
 /** the player's ground-hitting skills, per class (`look` = the body's KayKit id; null = the placeholder, read as the knight).
  *  Picked from each class's clips and skill names (src/exp/kaykit.ts): only moves that strike or land on the ground. */
-export function playerBursts(look: string | null, e: PulseFact, crystalStage: boolean): BurstSpec[] {
+export function playerBursts(look: string | null, e: PulseFact, crystalStage: boolean, ultRing = false): BurstSpec[] {
   const who = look ?? 'knight', K = NINJA.knot, L = NINJA.loom, S = NINJA.storm, f: readonly [number, number] = [e.fx, e.fz];
   const cr = crystalStage ? 1 : 0, last = e.pulseIndex === L.hits.length - 1;
   // the knot's cone (range 3.2 m, 45° half-angle) is centred ~0.55 of its range ahead; the ult's (4.5 m, 60°) likewise
@@ -311,6 +311,17 @@ export function playerBursts(look: string | null, e: PulseFact, crystalStage: bo
       return [{ x: x1, z: z1, r: K.range * 0.3, dir: f, half: 1.0, crystal: 0.5 * cr, stretch: 1.8 }, { x: x2, z: z2, r: K.range * 0.36, dir: f, half: 0.9, crystal: 0.5 * cr, crack: false }];
     }
     if (who === 'mage') { const [x, z] = ahead(e, knotC); return [{ x, z, r: knotR * 0.9, crystal: 0.45 * cr, power: 1.15 }]; } // เสาแสง: the pillar breaks out of the ground
+    return [];
+  }
+  if (e.kind === 'lumen_loom' && ultRing) { // DES-040 §3: on a skill-aim ruleset the ult is a burst round (e.x, e.z), all directions
+    const R = NINJA_SKILL_AIM.ultR;
+    if (who === 'knight' || who === 'ranger') return last ? [{ x: e.x, z: e.z, r: R * 0.5, crystal: 0.25 * cr, power: 1.1 }] : [];
+    if (who === 'barbarian') return e.pulseIndex === 0 ? [{ x: e.x, z: e.z, r: 1.2, chunks: false, amount: 0.6 }] : last ? [{ x: e.x, z: e.z, r: R * 0.55, ri: 0.9, crystal: 0.3 * cr, power: 1.1 }] : [];
+    if (who === 'mage') { // stars land round the point, the last pulse twice
+      const out: BurstSpec[] = [], n = last ? 2 : 1, r = last ? 1.15 : 0.85;
+      for (let i = 0; i < n; i++) { const a = hash01(e.tick, i * 3 + 1) * TAU, d = lerp(R * 0.2, R - r, hash01(e.tick, i * 3 + 2)); out.push({ x: e.x + Math.sin(a) * d, z: e.z + Math.cos(a) * d, r, crystal: 0.5 * cr, power: 1.1 }); }
+      return out;
+    }
     return [];
   }
   if (e.kind === 'lumen_loom') {

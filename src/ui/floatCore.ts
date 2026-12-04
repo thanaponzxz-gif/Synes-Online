@@ -3,14 +3,16 @@
 // measures glyphs, gathers the protected rects every frame and paints; everything here is plain arithmetic on CSS px and a UI clock
 // in ms, so it can be unit-tested without a browser. No Math.random (§4.2).
 
-export type FKind = 'damage' | 'bonus' | 'hurt' | 'heal' | 'perfect' | 'stagger' | 'interrupt' | 'early';
+/** 'total' / 'part' (DES-040 §4, owner "Use team picks" 2026-12-04): the gold-amber sum of one skill press, and the smaller numbers of a
+ *  press that has one */
+export type FKind = 'damage' | 'bonus' | 'hurt' | 'heal' | 'perfect' | 'stagger' | 'interrupt' | 'early' | 'total' | 'part';
 export type FQuality = 'medium' | 'low';
 /** k: optional name of a protected area (QA: which kind of area refused or retired a label) */
 export interface Rect { l: number; t: number; r: number; b: number; k?: string }
 
-export const NUMERIC: Record<FKind, boolean> = { damage: true, bonus: true, hurt: true, heal: true, perfect: false, stagger: false, interrupt: false, early: false };
-/** §5.2: most important first */
-export const PRIORITY: readonly FKind[] = ['hurt', 'perfect', 'early', 'heal', 'stagger', 'interrupt', 'bonus', 'damage'];
+export const NUMERIC: Record<FKind, boolean> = { damage: true, bonus: true, hurt: true, heal: true, perfect: false, stagger: false, interrupt: false, early: false, total: true, part: true };
+/** §5.2: most important first (DES-040: the total after the player's own status words, its small numbers last) */
+export const PRIORITY: readonly FKind[] = ['hurt', 'perfect', 'total', 'early', 'heal', 'stagger', 'interrupt', 'bonus', 'damage', 'part'];
 export const RANK = Object.fromEntries(PRIORITY.map((k, i) => [k, i])) as Record<FKind, number>;
 
 export interface FStyle {
@@ -32,11 +34,19 @@ export const STYLE: Record<FKind, FStyle> = {
   stagger: { size: 22, weight: 800, lineH: 1.3, fill: '#D7C8FF', outer: [3, '#231D42'], inner: null, life: 900, lifeLow: 900, lifeReduced: 900, text: 'เสียหลัก' },
   interrupt: { size: 22, weight: 800, lineH: 1.3, fill: '#C6FAF6', outer: [3, '#182B3C'], inner: null, life: 800, lifeLow: 800, lifeReduced: 800, text: 'ขัดจังหวะ!' },
   early: { size: 22, weight: 800, lineH: 1.3, fill: '#FF9EC7', outer: [2, '#231D42'], inner: null, life: 1300, lifeLow: 1300, lifeReduced: 1300, text: 'หลบเร็วไป' },
+  // DES-040 §4: gold-amber (owner picked it over orange: the warnings keep #FF7A1A), bigger and warmer than the bonus; life = hold + fade
+  // after its last number (extended on every number)
+  total: { size: 48, weight: 900, lineH: 1, fill: ['#FFF3B0', '#FFD36B', '#FFB02E'], outer: [9, '#3A2308'], inner: [3, '#FFF9E8'], life: 950, lifeLow: 950, lifeReduced: 950 },
+  part: { size: 24, weight: 900, lineH: 1, fill: ['#F8FCFF', '#DDD5FF', '#A78BFA'], outer: [6, '#231D42'], inner: [2, '#F7F5FF'], life: 650, lifeLow: 600, lifeReduced: 600 },
 };
+/** DES-040 §4 (team meeting 2026-12-04): the total holds `hold` ms after its last number then fades over `fade`; pops `pop` ms (1.15 -> 1)
+ *  on every number; sits `lift` px (x S) higher than a normal number. Skill presses of these kinds get one; the ult always, others from
+ *  their 2nd number; the combo and its bolts never. */
+export const TOTAL = { hold: 700, fade: 250, pop: 120, lift: 56, from: ['spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom'], always: 'lumen_loom' } as const;
 /** U+2212 minus for damage taken, plain + for heals (§2) */
 export function labelText(kind: FKind, total: number) {
   if (!NUMERIC[kind]) return STYLE[kind].text!;
-  return kind === 'hurt' ? `−${total}` : kind === 'heal' ? `+${total}` : String(total);
+  return kind === 'hurt' ? `−${total}` : kind === 'heal' ? `+${total}` : String(total); // total / part: the plain number
 }
 
 export const CAPS = {
@@ -60,6 +70,7 @@ export function lifeMs(kind: FKind, q: FQuality, reduced: boolean) {
 const POP: Record<FKind, readonly [number, number, number, number] | null> = {
   damage: [0.72, 1.14, 80, 150], heal: [0.72, 1.14, 80, 150], bonus: [0.68, 1.18, 90, 170], hurt: [0.8, 1.1, 70, 140],
   perfect: [0.94, 1.04, 80, 150], stagger: [0.94, 1.04, 80, 150], interrupt: [0.94, 1.04, 80, 150], early: null,
+  total: [1.15, 1.15, 0, 120], part: [0.72, 1.14, 80, 150],
 };
 const eOut = (v: number) => 1 - (1 - v) ** 3;
 const eInOut = (v: number) => 3 * v * v - 2 * v * v * v;
@@ -77,8 +88,16 @@ export function scaleAt(kind: FKind, age: number, q: FQuality, reduced: boolean)
   if (age < p[3]) return peak + (1 - peak) * eInOut((age - p[2]) / (p[3] - p[2]));
   return 1;
 }
+/** the scale a label is painted at: a total pops on every new number (from its last one), the others from their birth */
+export function scaleOf(l: { kind: FKind; born: number; popAt: number }, clock: number, q: FQuality, reduced: boolean) {
+  if (l.kind !== 'total') return scaleAt(l.kind, Math.max(0, clock - l.born), q, reduced);
+  if (reduced) return 1;
+  const pk = peakScale('total', q, reduced), a = Math.max(0, clock - l.popAt);
+  return a < TOTAL.pop ? pk + (1 - pk) * eInOut(a / TOTAL.pop) : 1;
+}
 export function opacityAt(kind: FKind, age: number, life: number, reduced: boolean) {
   if (age >= life) return 0;
+  if (kind === 'total') return Math.min(age < FADE_IN ? clamp01(age / FADE_IN) : 1, clamp01((life - age) / TOTAL.fade)); // full until its hold ends
   const hold = reduced ? 0.8 : kind === 'early' ? 0.85 : 0.7;
   const u = age / life;
   const inA = age < FADE_IN ? clamp01(age / FADE_IN) : 1;
@@ -91,6 +110,7 @@ const PATH: Record<FKind, readonly number[]> = { // P0..P3 as x,y pairs; x is mu
   damage: [0, 0, 18, -30, 28, -42, 32, -20], bonus: [0, 0, 24, -44, 34, -58, 38, -30], hurt: [0, 0, 0, -12, 12, -20, 16, -8],
   heal: [0, 0, 0, -14, 0, -28, 0, -36], perfect: [0, 0, 0, -6, 0, -12, 0, -14], stagger: [0, 0, 0, -6, 0, -12, 0, -14],
   interrupt: [0, 0, 0, -6, 0, -12, 0, -14], early: [0, 0, 0, -2, 0, -4, 0, -6],
+  total: [0, 0, 0, -2, 0, -4, 0, -6], part: [0, 0, 12, -20, 18, -28, 20, -14],
 };
 /** the four control points in screen px (x right, y down), already scaled by S and the Low path factor */
 export function pathPoints(kind: FKind, s: 1 | -1, S: number, q: FQuality, reduced: boolean, out = new Array<number>(8)) {
@@ -152,9 +172,9 @@ function placeCentre(place: Place, a: Rect, safe: Rect, w: number, h: number, dy
   if (place === 'right' || place === 'left') {
     out.x = place === 'right' ? a.r + g + w / 2 : a.l - g - w / 2;
     out.y = bodyMidY(a, safe) + dy;
-  } else {
+  } else { // dy: a lift (DES-040 total), 0 for every other label
     out.x = (a.l + a.r) / 2;
-    out.y = place === 'above' ? a.t - g - h / 2 : a.b + g + h / 2;
+    out.y = (place === 'above' ? a.t - g - h / 2 : a.b + g + h / 2) + dy;
   }
   return out;
 }
@@ -216,7 +236,12 @@ function refusal(r: Rect, c: { x: number; y: number }, a: Rect, geo: Geo, others
 }
 
 // ---------------------------------------------------------------- the book of live labels
-export interface FIn { kind: FKind; actor: number; amount: number; /** world distance to the player (tie-break) */ dist: number; /** event index in the tick */ order: number }
+export interface FIn {
+  kind: FKind; actor: number; amount: number; /** world distance to the player (tie-break) */ dist: number; /** event index in the tick */ order: number;
+  /** DES-040 §4, a player hit: the skill press it came from (sourceActionId) and its kind, the enemy its total sits over (the lock at the
+   *  press) and the player (where the total goes when that enemy is not on screen) */
+  src?: number; srcKind?: string; anchor?: number; self?: number;
+}
 export interface Label {
   uid: number; kind: FKind; actor: number; total: number; count: number; text: string;
   born: number; life: number; seq: number; s: 1 | -1; place: Place; spark: boolean;
@@ -229,7 +254,11 @@ export interface Label {
   painted: boolean; readable: boolean; since: number; paintedAt: number;
   /** clock of the first frame that painted it with opacity > 0 (−1 none): the 180 ms before it may be replaced count from here (§5.2) */
   shownAt: number;
+  /** DES-040 §4: the skill press this number belongs to; a total pops again from `popAt` on every number */
+  src?: number; popAt: number;
 }
+/** DES-040 §4: one skill press's running sum, the enemy it sits over, and its label once shown */
+interface Total { src: number; sum: number; count: number; anchor: number; self: number; always: boolean; lastAt: number; label: Label | null }
 /** what the DOM layer supplies for one placement / frame */
 export interface Geo {
   S: number;
@@ -301,6 +330,8 @@ export class FloatBook {
   private lastSpark = new Map<number, number>();
   private tmpA: Rect = { l: 0, t: 0, r: 0, b: 0 };
   private pt = { x: 0, y: 0 };
+  /** DES-040 §4: running sums per skill press (sourceActionId), shown or waiting for room */
+  private totals = new Map<number, Total>();
 
   /** move the clock forward to `ms` (an earlier or equal time leaves it where it is) */
   setClock(ms: number) { if (ms > this.clock) { this.prevClock = this.clock; this.clock = ms; } }
@@ -311,7 +342,7 @@ export class FloatBook {
   age(l: Label) { return Math.max(0, this.clock - l.born); }
   clear(why = 'clear') {
     for (const l of this.labels) { if (l.alive) this.stats.clearWhy[why] = (this.stats.clearWhy[why] ?? 0) + 1; this.retire(l, 'clear', why); }
-    this.labels = []; this.seq.clear(); this.lastSpark.clear();
+    this.labels = []; this.seq.clear(); this.lastSpark.clear(); this.totals.clear();
   }
   sparksLive(at = this.clock) { let n = 0; for (const l of this.labels) if (l.alive && l.spark && at - l.born < SPARK.life) n++; return n; }
 
@@ -354,7 +385,17 @@ export class FloatBook {
    *  merge / dedup / sparks. An event whose life already ran out is counted as expired, not made into a label (§14.3). */
   ingest(batch: readonly FIn[], geo: Geo, at = this.clock) {
     this.expire();
-    const list = batch.slice().sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.dist - b.dist || a.actor - b.actor || a.order - b.order);
+    // DES-040 §4: a player hit of a skill press adds to that press's total; once the press has a total its numbers are the small ones
+    const touched = new Set<Total>();
+    const marked = batch.map((e): FIn => {
+      if (e.src === undefined || !(TOTAL.from as readonly string[]).includes(e.srcKind ?? '') || (e.kind !== 'damage' && e.kind !== 'bonus')) return e;
+      if (!Number.isFinite(e.amount) || e.amount <= 0 || !Number.isInteger(e.amount)) return e;
+      let T = this.totals.get(e.src);
+      if (!T) { T = { src: e.src, sum: 0, count: 0, anchor: e.anchor ?? e.actor, self: e.self ?? e.actor, always: e.srcKind === TOTAL.always, lastAt: at, label: null }; this.totals.set(e.src, T); }
+      T.sum += e.amount; T.count++; T.lastAt = Math.max(T.lastAt, at); touched.add(T);
+      return e.kind === 'damage' && (T.always || T.count >= 2) ? { ...e, kind: 'part' } : e;
+    });
+    const list = marked.sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.dist - b.dist || a.actor - b.actor || a.order - b.order);
     for (const e of list) {
       if (NUMERIC[e.kind]) {
         if (!Number.isFinite(e.amount) || e.amount < 0 || !Number.isInteger(e.amount)) { this.stats.invalid++; continue; }
@@ -374,7 +415,39 @@ export class FloatBook {
       }
       this.spawn(e, geo, at);
     }
+    for (const T of touched) if (T.always || T.count >= 2) this.showTotal(T, geo, at);
   }
+
+  /** DES-040 §4: the total of a press: update the live label (count up, pop, hold again), or make it now: over the locked enemy, else over
+   *  the player; when there is no room it waits (frame() tries again) instead of breaking a cap */
+  private showTotal(T: Total, geo: Geo, at: number) {
+    const L = T.label && T.label.alive ? T.label : null, text = labelText('total', T.sum);
+    if (L) {
+      if (L.total !== T.sum) { L.total = T.sum; L.text = text; L.popAt = Math.max(L.popAt, at); const nb = geo.box('total', text, 1); if (nb) { L.box = nb; this.relocal(L, geo.S); } }
+      L.life = Math.max(L.life, T.lastAt - L.born + TOTAL.hold + TOTAL.fade);
+      return;
+    }
+    if (this.clock - T.lastAt >= TOTAL.hold - TOTAL.fade) return; // too late to be worth showing
+    for (const actor of T.anchor === T.self ? [T.anchor] : [T.anchor, T.self]) {
+      const made = this.spawn({ kind: 'total', actor, amount: T.sum, dist: 0, order: -1, src: T.src }, geo, at, true);
+      if (made === 'wait') return;
+      if (!made) continue;
+      T.label = made; made.life = Math.max(made.life, T.lastAt - made.born + TOTAL.hold + TOTAL.fade);
+      for (const l of this.labels) if (l.alive && l.src === T.src && l.kind === 'damage') { l.kind = 'part'; const nb = geo.box('part', l.text, l.count); if (nb) { l.box = nb; this.relocal(l, geo.S); } }
+      return;
+    }
+  }
+
+  /** DES-040 §4: a total takes a place only within the overall cap; when full it replaces the oldest number (damage / its small kind /
+   *  bonus) that has been on screen 180 ms, never a status word; none yet = it waits */
+  private victimForTotal(): { need: boolean; victim: Label | null } {
+    const live = this.labels.filter((l) => l.alive), c = CAPS[this.q];
+    if (live.length < c.total && live.filter((l) => NUMERIC[l.kind]).length < c.num) return { need: false, victim: null }; // the number pool (DOM) is c.num
+    const ok = live.filter((l) => (l.kind === 'damage' || l.kind === 'part' || l.kind === 'bonus') && l.shownAt >= 0 && this.clock - l.shownAt >= MIN_READ - TOL).sort((a, b) => a.born - b.born || a.uid - b.uid);
+    return { need: true, victim: ok[0] ?? null };
+  }
+  /** a total and the numbers of its own press never push each other away (the total sits clear above them: DES-040 §4 lift) */
+  private kin = (a: { kind: FKind; src?: number }, b: { kind: FKind; src?: number }) => a.src !== undefined && a.src === b.src && (a.kind === 'total') !== (b.kind === 'total');
 
   private relocal(l: Label, S: number) {
     l.local = localR(l.box, peakScale(l.kind, this.q, this.reduced), pathPoints(l.kind, l.s, S, this.q, this.reduced), l.spark && this.clock - l.born < SPARK.life, S);
@@ -384,7 +457,7 @@ export class FloatBook {
     const c = CAPS[this.q], num = NUMERIC[e.kind];
     const same = (l: Label) => NUMERIC[l.kind] === num;
     const live = this.labels.filter((l) => l.alive);
-    const actorFull = live.filter((l) => l.actor === e.actor && same(l)).length >= (num ? c.actorNum : c.actorStatus);
+    const actorFull = live.filter((l) => l.actor === e.actor && same(l) && l.kind !== 'total').length >= (num ? c.actorNum : c.actorStatus); // DES-040: a total does not use its enemy's own number slot
     const subFull = live.filter(same).length >= (num ? c.num : c.status);
     const totalFull = live.length >= c.total;
     const pool = actorFull ? live.filter((l) => l.actor === e.actor && same(l)) : subFull ? live.filter(same) : totalFull ? live : null;
@@ -394,13 +467,14 @@ export class FloatBook {
     return { need: true, victim: ok[0] ?? null };
   }
 
-  private spawn(e: FIn, geo: Geo, at: number) {
-    const S = geo.S, { need, victim } = this.victimFor(e);
-    const n = (this.seq.get(e.actor) ?? 0) + 1;
+  /** total (DES-040 §4): its own cap rule, 'wait' instead of a drop, its lift, no sparks; it returns the label made (or null) */
+  private spawn(e: FIn, geo: Geo, at: number, total = false): Label | null | 'wait' {
+    const S = geo.S, { need, victim } = total ? this.victimForTotal() : this.victimFor(e);
+    const n = total ? 1 : (this.seq.get(e.actor) ?? 0) + 1;
     const report = (result: Attempt['result'], extra: Partial<Attempt> = {}) => this.onAttempt?.({ t: at, kind: e.kind, actor: e.actor, n, S, safe: { ...geo.safe }, a: null, w: 0, h: 0, blocks: [], result, R: null, why: [], ...extra });
-    if (need && !victim) { this.count('dropCap', e.kind); report('cap'); return; }
+    if (need && !victim) { if (total) return 'wait'; this.count('dropCap', e.kind); report('cap'); return null; }
     const st = geo.actor(e.actor, this.tmpA);
-    const refuse = (result: 'offscreen' | 'gone' | 'tooWide') => { this.count('dropPlace', e.kind); this.stats.why[result] = (this.stats.why[result] ?? 0) + 1; report(result); };
+    const refuse = (result: 'offscreen' | 'gone' | 'tooWide') => { if (total) return null; this.count('dropPlace', e.kind); this.stats.why[result] = (this.stats.why[result] ?? 0) + 1; report(result); return null; };
     if (st !== 0) return refuse(st === 2 ? 'offscreen' : 'gone'); // not on screen: no label, never clamped to the edge
     const text = labelText(e.kind, e.amount);
     const box = geo.box(e.kind, text, 1);
@@ -409,7 +483,7 @@ export class FloatBook {
     const s: 1 | -1 = n % 2 === 1 ? 1 : -1;
     const wantSpark = CAPS[this.q].sparks && !this.reduced && (e.kind === 'bonus' || e.kind === 'perfect')
       && this.sparksLive(at) < SPARK.max && at - (this.lastSpark.get(e.actor) ?? -1e9) >= SPARK.gap;
-    const others = this.labels.filter((l) => l.alive && l !== victim).map((l) => { const o = grow(l.screen, 6 * S); o.k = 'label'; return o; });
+    const others = this.labels.filter((l) => l.alive && l !== victim && !this.kin(l, e)).map((l) => { const o = grow(l.screen, 6 * S); o.k = 'label'; return o; });
     const path = pathPoints(e.kind, s, S, this.q, this.reduced), peak = peakScale(e.kind, this.q, this.reduced);
     const why: string[] = [];
     const bare = localR(box, peak, path, false, S);
@@ -419,7 +493,7 @@ export class FloatBook {
       const local = spark ? localR(box, peak, path, true, S) : bare;
       const fw = local.r - local.l, fh = local.b - local.t, ox = -(local.l + local.r) / 2, oy = -(local.t + local.b) / 2;
       for (const place of placeOrder(n)) {
-        let dy = 0;
+        let dy = total && place === 'above' ? -TOTAL.lift * S : 0;
         if (place === 'right' || place === 'left') { // search the lane once, now
           const y = seekSide(place, a, fw, fh, geo, others);
           if (typeof y === 'string') { why.push(`${place}:${y}`); continue; }
@@ -431,21 +505,24 @@ export class FloatBook {
         const bad = refusal(screen, c, a, geo, others, LAYOUT.eps * S);
         if (bad) { why.push(`${place}:${bad}`); continue; }
         if (victim) { this.retire(victim, 'replaced'); this.compact(); }
-        this.seq.set(e.actor, n);
+        if (!total) this.seq.set(e.actor, n);
         if (spark) this.lastSpark.set(e.actor, at);
-        this.labels.push({ uid: ++this.uid, kind: e.kind, actor: e.actor, total: e.amount, count: 1, text, born: at, life: lifeMs(e.kind, this.q, this.reduced),
+        const made: Label = { uid: ++this.uid, kind: e.kind, actor: e.actor, total: e.amount, count: 1, text, born: at, life: lifeMs(e.kind, this.q, this.reduced),
           seq: n, s, place, spark, box, local, screen, ax, ay, lastActor: { ...a }, alive: true, fw, fh, ox, oy, dy,
-          painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1 });
+          painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: e.src, popAt: at };
+        this.labels.push(made);
         this.count('created', e.kind);
         if (this.onAttempt) report(place, { ...snapshot(), R: { ...screen }, uid: this.uid });
-        return;
+        return made;
       }
     }
+    if (total) return null; // a total is never dropped: it waits for the next frame (or the player)
     this.count('dropPlace', e.kind); // §6.2 no pattern passes: drop it, no queue, no other spot
     for (const w of why) this.stats.why[w] = (this.stats.why[w] ?? 0) + 1;
     this.dropLog.push({ t: at, kind: e.kind, actor: e.actor, a: { l: a.l, t: a.t, r: a.r, b: a.b }, R: { w: bare.r - bare.l, h: bare.b - bare.t }, why: [...why] });
     if (this.dropLog.length > 40) this.dropLog.shift();
     if (this.onAttempt) report('none', snapshot());
+    return null;
   }
 
   /** Every frame before paint (§6.2): expire, then hold each label in its own pattern around the actor's current rect (side lanes keep
@@ -453,8 +530,14 @@ export class FloatBook {
    *  the safe view or is no longer close to its actor is retired at once (no fade over the warning, no flicker back). */
   frame(geo: Geo) {
     this.expire();
+    // DES-040 §4: a total still waiting for room tries again; an old one is forgotten
+    for (const [src, T] of this.totals) {
+      const live = T.label?.alive === true;
+      if (!live && this.clock - T.lastAt > TOTAL.hold + TOTAL.fade + 1000) { this.totals.delete(src); continue; }
+      if (!live && (T.always || T.count >= 2)) this.showTotal(T, geo, this.clock);
+    }
     const order = this.labels.slice().sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.born - b.born || a.uid - b.uid);
-    const accepted: Rect[] = [];
+    const accepted: Rect[] = [], acceptedOf: Label[] = [];
     for (const l of order) {
       if (l.spark && this.clock - l.born >= SPARK.life) { l.spark = false; this.relocal(l, geo.S); } // sparks gone: R shrinks back
       const st = geo.actor(l.actor, this.tmpA);
@@ -465,10 +548,10 @@ export class FloatBook {
       const c = placeCentre(l.place, a, geo.safe, l.fw, l.fh, l.dy, geo.S, this.pt);
       const ax = c.x + l.ox, ay = c.y + l.oy;
       const screen: Rect = { l: ax + l.local.l, r: ax + l.local.r, t: ay + l.local.t, b: ay + l.local.b };
-      const bad = refusal(screen, c, a, geo, accepted, 0);
+      const bad = refusal(screen, c, a, geo, l.src === undefined ? accepted : accepted.filter((_, i) => !this.kin(acceptedOf[i], l)), 0);
       if (bad) { this.retire(l, 'safety', bad); continue; }
       l.screen = screen; l.ax = ax; l.ay = ay;
-      accepted.push(grow(screen, 6 * geo.S));
+      accepted.push(grow(screen, 6 * geo.S)); acceptedOf.push(l);
     }
     this.compact();
   }
