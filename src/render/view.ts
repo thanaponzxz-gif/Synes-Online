@@ -362,7 +362,7 @@ export class View {
   /** wide camera plan steps 2-3 (farLod.ts): distance rules on the forest's instanced meshes; `?far=0` = view culling only (before) */
   private readonly farOn = this.flags.get('far') !== '0';
   /** step 3 (impostor.ts): far trees as cards baked from the forest's own models at load; `?cards=0` = models at every distance */
-  private readonly cardsOn = this.flags.get('cards') === '1' && this.flags.get('far') !== '0'; // (off until step 3: `?cards=1` to try)
+  private readonly cardsOn = this.flags.get('cards') !== '0' && this.flags.get('far') !== '0';
   private cardAtlas: CardAtlas | null = null; private farFade: FarFade | null = null; private cardsBuilt = false;
   private forestCuller(group: Group) {
     const ims = group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh), cards = this.cardsBuilt;
