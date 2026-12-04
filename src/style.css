@@ -609,6 +609,7 @@ body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
 #vault .v-qty.on { background: var(--vy); color: var(--vk); }
 #vault[data-tab="shop"] .v-a2 { background: var(--vy); }
 #vault[data-tab="shop"] .v-a2.armed { background: #BAA5EA; }
+body.skinP #vault .v-a.armed { background: #BAA5EA; color: #101C28; } /* look A: the confirm press shows in violet too (its gold gradient hid it) */
 .rar-name { color: var(--rc); font-weight: 900; margin-left: 4px; text-shadow: 0 0 2px #101C28, 0 0 2px #101C28; }
 
 /* ---------- HUD look A "Prismatic" (owner reference 2026-12-03, body.hud3.skinP; look B = the Bold Toon rules above). Gold-rimmed
