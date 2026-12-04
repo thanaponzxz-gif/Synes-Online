@@ -19,31 +19,33 @@ export function loadPref(): QualityPref {
 }
 export function savePref(p: QualityPref) { try { localStorage.setItem(KEY, p); } catch { /* ignore */ } }
 
+/** The "auto" tier from device hints (pure). Owner 2026-12-04 "Low + 30fps on phones": every phone / tablet starts at Low (no sun
+ *  shadows, no bloom / grade pass, fewer props), whatever its memory or cores; the player can still pick Medium / High in the menu. */
+export function pickTier(h: { mobile: boolean; cores: number; q?: string | null }): Tier {
+  if (h.q === 'low' || h.q === 'medium' || h.q === 'high') return h.q;
+  if (h.mobile) return 'low';
+  return h.cores >= 8 ? 'high' : 'medium';
+}
 /** Initial guess from device hints; refined at runtime by AdaptiveResolution. */
 export function guessTier(): Tier {
-  const nav = navigator as any;
-  const mem = nav.deviceMemory as number | undefined;
-  const cores = navigator.hardwareConcurrency || 4;
-  const mobile = matchMedia('(pointer: coarse)').matches;
-  const q = new URLSearchParams(location.search).get('q');
-  if (q === 'low' || q === 'medium' || q === 'high') return q;
-  if (!mobile) return cores >= 8 ? 'high' : 'medium';
-  if ((mem !== undefined && mem <= 3) || cores <= 4) return 'low';
-  return 'medium';
+  return pickTier({ mobile: matchMedia('(pointer: coarse)').matches, cores: navigator.hardwareConcurrency || 4, q: new URLSearchParams(location.search).get('q') });
 }
 
-/** Lowers/raises render scale to hold ~55+ FPS. Returns a new pixel ratio when it changes. */
+/** Lowers/raises render scale to hold the target frame rate (60, or 30 under the phone frame cap). Returns a new pixel ratio when it
+ *  changes. Lowers under 75% of the target (45 / 22.5 fps), raises after 3 windows within 2 fps of it (58 / 28). */
 export class AdaptiveResolution {
   private frames = 0; private acc = 0; private goodWindows = 0;
-  ratio: number; fps = 60;
-  max: number; min: number;
-  constructor(max: number, min = 0.6) { this.max = max; this.min = min; this.ratio = Math.min(max, window.devicePixelRatio || 1); }
+  ratio: number; fps: number;
+  max: number; min: number; target: number; private dpr: number;
+  constructor(max: number, min = 0.6, target = 60, dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1) {
+    this.max = max; this.min = min; this.target = target; this.fps = target; this.dpr = dpr; this.ratio = Math.min(max, dpr);
+  }
   sample(dt: number): number | null {
     this.frames++; this.acc += dt;
     if (this.acc < 1.5) return null;
     this.fps = this.frames / this.acc; this.frames = 0; this.acc = 0;
-    if (this.fps < 45 && this.ratio > this.min) { this.ratio = Math.max(this.min, +(this.ratio - 0.15).toFixed(2)); this.goodWindows = 0; return this.ratio; }
-    if (this.fps > 58) { if (++this.goodWindows >= 3 && this.ratio < Math.min(this.max, window.devicePixelRatio || 1)) { this.ratio = Math.min(this.max, window.devicePixelRatio || 1, +(this.ratio + 0.1).toFixed(2)); this.goodWindows = 0; return this.ratio; } }
+    if (this.fps < this.target * 0.75 && this.ratio > this.min) { this.ratio = Math.max(this.min, +(this.ratio - 0.15).toFixed(2)); this.goodWindows = 0; return this.ratio; }
+    if (this.fps > this.target - 2) { if (++this.goodWindows >= 3 && this.ratio < Math.min(this.max, this.dpr)) { this.ratio = Math.min(this.max, this.dpr, +(this.ratio + 0.1).toFixed(2)); this.goodWindows = 0; return this.ratio; } }
     else this.goodWindows = 0;
     return null;
   }

@@ -12,6 +12,7 @@ import { addWindleafPieces } from './render/windleaf.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
+import { FrameCap, PHONE_FPS, capOn, loadCapSaved, saveCap } from './render/frameCap.ts';
 import { fullscreenState, toggleFullscreen, isStandalone, heldOrientation, type FsDoc, type FsOrientation } from './ui/fullscreen.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
@@ -116,7 +117,11 @@ $('#btn-auto-close').addEventListener('click', () => { sfx.tap(); resume(); });
 
 let pref: QualityPref = loadPref();
 let tierName = pref === 'auto' ? guessTier() : pref;
-let adaptive = new AdaptiveResolution(TIERS[tierName].maxPixelRatio);
+// owner 2026-12-04 "Low + 30fps on phones": phones draw at most 30 frames a second (pause-menu switch; ?fps=60 / ?fps=30 for QA)
+const phoneLike = matchMedia('(pointer: coarse)').matches;
+const frameCap = new FrameCap(capOn({ mobile: phoneLike, q: Q.get('fps'), saved: loadCapSaved() }) ? PHONE_FPS : 0);
+const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio, undefined, frameCap.fps || 60);
+let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
 view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : ruleset === NINJA_STAGE2_FROST_RULESET ? FROST_TONE : ruleset === NINJA_WINDLEAF_RULESET && view.forestOn ? WINDLEAF_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone; DES-023: stage 2 frost · windleaf forest asset pass (windleaf.ts): its cool forest tone
 hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out) }, tierName); // DES-008
@@ -372,7 +377,8 @@ function renderFrame(alpha: number, dt: number) {
 }
 function frame(now: number) {
   requestAnimationFrame(frame);
-  const dt = Math.max(0, Math.min(0.25, (now - last) / 1000)); last = now;
+  if (!frameCap.allow(now)) return; // phone 30 fps cap: a skipped frame does nothing, the next one's dt covers it
+  const dt =Math.max(0, Math.min(0.25, (now - last) / 1000)); last = now;
   if (!world) return;
   if (state === 'playing' && !qaFrozen) {
     acc += dt;
@@ -400,7 +406,7 @@ function frame(now: number) {
   if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
-    $('#debug').textContent = `fps ${adaptive.fps.toFixed(0)}  tier ${tierName}  px ${view.pixelRatio.toFixed(2)}\ncalls ${info.render.calls}  tris ${info.render.triangles}\nkit ${perf.kit ? 'glb' : 'procedural'}  heap ${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`;
+    $('#debug').textContent = `fps ${adaptive.fps.toFixed(0)}${frameCap.fps ? ' (cap ' + frameCap.fps + ')' : ''}  tier ${tierName}  px ${view.pixelRatio.toFixed(2)}\ncalls ${info.render.calls}  tris ${info.render.triangles}\nkit ${perf.kit ? 'glb' : 'procedural'}  heap ${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`;
   }
 }
 requestAnimationFrame(frame);
@@ -494,13 +500,19 @@ const sel = $<HTMLSelectElement>('#sel-quality'); sel.value = pref;
 sel.addEventListener('change', () => {
   pref = sel.value as QualityPref; savePref(pref);
   tierName = pref === 'auto' ? guessTier() : pref;
-  adaptive = new AdaptiveResolution(TIERS[tierName].maxPixelRatio);
+  adaptive = makeAdaptive();
   view.setQuality(TIERS[tierName]);
   hud.setFloatTier(tierName);
   if (world) view.buildLevel(world, 7);
   stillFrame.invalidate();
 });
 $<HTMLInputElement>('#chk-sound').addEventListener('change', (e) => sfx.setMuted(!(e.target as HTMLInputElement).checked));
+// owner 2026-12-04 "Low + 30fps on phones": the way back to 60 frames a second (shown on phones / tablets, or with ?fps=)
+{
+  const row = $('#row-fps30'), chk = $<HTMLInputElement>('#chk-fps30');
+  row.hidden = !(phoneLike || Q.has('fps')); chk.checked = frameCap.fps > 0;
+  chk.addEventListener('change', () => { sfx.tap(); frameCap.fps = chk.checked ? PHONE_FPS : 0; saveCap(chk.checked); adaptive = makeAdaptive(); });
+}
 // owner 2026-12-04: fullscreen on / off in the pause menu, only where the page can go fullscreen (not on iPhone: use the home screen)
 {
   const row = $('#row-fullscreen'), chk = $<HTMLInputElement>('#chk-fullscreen'), btn = $<HTMLButtonElement>('#btn-fullscreen'), fsDoc = document as unknown as FsDoc;
