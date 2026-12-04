@@ -1,10 +1,23 @@
 {
- "atlas": "public/assets/fx/kenney/fx_fire_ult_atlas_v02.png",
- "sha256": "6dd6c11b493dbccfb0d41abaad5351db0f2e9c0d831da1d029650b62c929ec3b",
- "bytes": 156030,
+ "atlas": "public/assets/fx/kenney/fx_fire_ult_atlas_v03.png",
+ "sha256": "df0d45b3d5531ee78bd948e5debf7052015219e7f3405739096da265b5721c7c",
+ "bytes": 164278,
  "w": 1024,
- "h": 640,
- "use": "fire ult VFX (src/render/fireUltFx.ts): 8 Kenney cells (256 px, rows 0-1) + 8 projectile frames (128 px, row 2)",
+ "h": 768,
+ "use": "fire ult VFX (src/render/fireUltFx.ts): 8 Kenney cells (256 px, rows 0-1) + 8 projectile frames (128 px, row 2) + the crack (128 px, row 3)",
+ "crack": {
+  "frame": "spark_02",
+  "source": "PNG (Black background)/spark_02.png",
+  "sha256": "13950760bbc53b24d70226c55b9dd658278806f0cc0a03370af1af6b54466998",
+  "bytes": 100419,
+  "cellPx": 128,
+  "y": 640,
+  "alphaCurve": [
+   0.42,
+   0.85
+  ],
+  "license": "CC0 1.0 (Kenney)"
+ },
  "kenney": {
   "name": "Kenney Particle Pack 1.1",
   "zipSha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",

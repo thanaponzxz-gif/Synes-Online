@@ -89,22 +89,49 @@ describe('the meteor ult on a skill-aim ruleset: three waves fall onto the locke
       expect(m[0].y).toBeLessThan(0.15);
     });
   });
-  it('a meteor comes from high up and from the side, slanting down onto its point (the top edge of the screen on the game camera)', () => {
+  it('a meteor comes from high up and from the upper left (the owner\'s concept), slanting down onto its point', () => {
     const s = mains(at(med.frames, run.t0));
     expect(s.length).toBe(1);
     expect(s[0].y).toBeGreaterThan(5);
-    expect(Math.abs(s[0].x - run.ex)).toBeGreaterThan(1.5);
+    expect(s[0].x).toBeLessThan(run.ex - 1.5);
     expect(s[0].dy!).toBeLessThan(-0.5); // falling
+    expect(s[0].dx!).toBeGreaterThan(0.2); // moving right
+  });
+  it('one meteor per wave (the concept\'s three panels)', () => {
+    for (const i of [0, 1, 2]) {
+      const f = med.frames.find((x) => mains(x.s).some((m) => m.wave === i))!;
+      expect(f.s.filter((x) => x.tag === 'meteor' && x.mode === 'beam' && x.cell === 'proj' && x.sub === 1 && x.wave === i).length, `wave ${i}`).toBe(1);
+    }
+  });
+  it('wave by wave like the concept: 01 no fire on the ground; 02 flames start and thin cracks glow; 03 flames engulf the monster above its head', () => {
+    const ground = (t: number) => at(med.frames, t).filter((s) => s.tag === 'burn' || s.tag === 'erupt');
+    expect(ground(run.t0 + NINJA.loom.hits[0] + 3).length).toBe(0);
+    expect(ground(run.t0 + NINJA.loom.hits[1] + 3).length).toBeGreaterThan(0);
+    expect(at(med.frames, run.t0 + NINJA.loom.hits[1] + 3).some((s) => s.cell === 'crack')).toBe(true);
+    expect(at(med.frames, run.t0 + NINJA.loom.hits[0] + 3).some((s) => s.cell === 'crack')).toBe(false);
+    const tall = Math.max(...at(med.frames, run.t0 + NINJA.loom.hits[2] + 5).filter((s) => s.mode === 'up' && s.tag !== 'ember' && Math.hypot(s.x - run.ex, s.z - run.ez) < 1.3).map(artTop));
+    expect(tall).toBeGreaterThan(2.5);
+  });
+  it('the meteor storm field: the burst\'s real circle (ultR) round the locked enemy from the start, brighter after every wave, gone ~2 s after the last', () => {
+    const byT = new Map<number, SimEvent[]>();
+    for (const e of run.ev) { const tk = 'tick' in e && typeof e.tick === 'number' ? e.tick : e.t === 'action-start' ? e.startTick : -1; (byT.get(tk) ?? byT.set(tk, []).get(tk)!).push(e); }
+    const k = new FireUltCore(), seen: number[] = [];
+    for (let t = run.t0; t <= run.t0 + 120; t++) {
+      const es = byT.get(t); if (es) k.observe(es);
+      const f = k.field(t + 0.5); seen.push(f.length ? f[0].a : 0);
+      if (t === run.t0 + 1) { expect(f).toHaveLength(1); expect([f[0].x, f[0].z, f[0].r]).toEqual([run.ex, run.ez, NINJA_SKILL_AIM.ultR]); }
+    }
+    const before = (i: number) => seen[NINJA.loom.hits[i] - 1], after = (i: number) => seen[NINJA.loom.hits[i] + 5];
+    expect(before(0)).toBeGreaterThan(0);
+    expect(after(0)).toBeGreaterThan(before(0)); expect(after(1)).toBeGreaterThan(after(0)); expect(after(2)).toBeGreaterThan(after(1));
+    expect(seen[NINJA.loom.hits[2] + 70]).toBe(0);
   });
   it('the last wave\'s main meteor is the biggest', () => {
     const size = (i: number) => Math.max(...med.frames.flatMap((f) => f.s).filter((x) => x.tag === 'meteor' && x.main && x.wave === i && x.mode === 'beam').map((x) => x.w));
     expect(size(2)).toBeGreaterThan(size(1)); expect(size(2)).toBeGreaterThan(size(0));
   });
-  it('impacts only come with the sim\'s blows: one main + its extras per wave, the last one big', () => {
-    expect(med.impacts.filter((i) => i.main).map((i) => [i.wave, i.tick - run.t0, i.big])).toEqual([[0, 6, false], [1, 12, false], [2, 18, true]]);
-    for (const i of med.impacts.filter((x) => x.main)) expect([i.x, i.z]).toEqual([run.ex, run.ez]);
-    expect(med.impacts.length).toBeGreaterThan(3);
-    expect(low.impacts.length).toBeLessThan(med.impacts.length);
+  it('impacts only come with the sim\'s blows: one per wave on the burst point, the last one big (both tiers)', () => {
+    for (const r of [med, low]) expect(r.impacts.map((i) => [i.wave, i.tick - run.t0, i.big, i.x, i.z])).toEqual([[0, 6, false, run.ex, run.ez], [1, 12, false, run.ex, run.ez], [2, 18, true, run.ex, run.ez]]);
   });
   it('nothing is drawn round the caster: the fire is on the enemy, not round yourself', () => {
     // (what flies: the meteors coming down, sparks thrown out, embers and smoke rising, may pass near; nothing burns or erupts there)
@@ -113,11 +140,16 @@ describe('the meteor ult on a skill-aim ruleset: three waves fall onto the locke
   it('the fire on the ground stays inside the real hit area (ultR round the burst point)', () => {
     for (const f of [...med.frames, ...low.frames]) for (const s of f.s) if (s.mode !== 'beam' && s.tag !== 'smoke' && s.tag !== 'spark' && s.tag !== 'meteor') expect(reach(s, o.tx!, o.tz!), s.tag).toBeLessThanOrEqual(NINJA_SKILL_AIM.ultR + 0.05);
   });
-  it('nothing lies flat on the ground: flames stand up, fireballs / flashes are in the air', () => {
+  it('nothing red lies flat on the ground: the only flat sprites are the thin golden cracks; flames stand up, fireballs are in the air', () => {
     for (const f of med.frames) for (const s of f.s) {
-      expect(['up', 'face', 'beam']).toContain(s.mode);
+      expect(['up', 'face', 'beam', 'flat']).toContain(s.mode);
+      if (s.mode === 'flat') { expect(s.cell).toBe('crack'); expect([FIRE_ULT_COLOURS.core, FIRE_ULT_COLOURS.hot]).toContain(s.col); }
       if (s.mode === 'face' && s.tag !== 'spark') expect(s.y, s.tag).toBeGreaterThanOrEqual(0.8);
     }
+  });
+  it('the field and its markers are golden lines (never a warning colour, never filled)', () => {
+    expect(FIRE_ULT.field.col).toBe(0xffc857); expect(FIRE_ULT.field.inner).toBe(0xffe9a0); expect(FIRE_ULT.field.bracket).toBe(0xfff6d8);
+    expect(FIRE_ULT.field.w).toBeLessThanOrEqual(0.12);
   });
   it('is not tall enough to fill the screen (no standing flame over 6 m)', () => {
     let top = 0; for (const f of med.frames) for (const s of f.s) if (s.mode === 'up' && s.tag !== 'ember') top = Math.max(top, artTop(s));
@@ -162,7 +194,7 @@ describe('the meteor ult elsewhere', () => {
     const run = ultRun('ninja-roam-1' as Ruleset), o = run.ev.find((e): e is Start => e.t === 'action-start')!;
     expect(o.tx).toBeUndefined();
     const { impacts } = play(run.ev);
-    expect(impacts.length).toBeGreaterThan(3);
+    expect(impacts.length).toBe(3); // one per wave
     for (const i of impacts) {
       const dx = i.x - o.x, dz = i.z - o.z, d = Math.hypot(dx, dz);
       expect(d).toBeLessThanOrEqual(NINJA.loom.range + 1e-9);

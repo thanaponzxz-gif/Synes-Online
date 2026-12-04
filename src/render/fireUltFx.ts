@@ -1,7 +1,9 @@
-// DES-040 §1 / DES-041 (owner 2026-12-05: meteors onto the locked monster): the red fire ult on screen. main.ts wraps the hero hooks with it
-// (`?fireult=0` = the older ult pictures). Picture only: it reads the sim's events after each step and never writes the sim.
-// One draw call while the fire shows (one dynamic quad batch over atlas v02: Kenney CC0 cells + the Elemental Magic LITE projectile,
-// normal blending, depth-sorted), none after. onMeteorImpact() tells a follower (the sound lane) every meteor landing.
+// DES-040 §1 / DES-041 (owner 2026-12-05: meteors onto the locked monster, the owner's concept "CRIMSON METEOR"): the red fire ult on screen.
+// main.ts wraps the hero hooks with it (`?fireult=0` = the older ult pictures). Picture only: it reads the sim's events after each step and
+// never writes the sim. Two draw calls while the ult shows, none after: the fire (one dynamic quad batch over atlas v03: Kenney CC0 cells +
+// the Elemental Magic LITE projectile, normal blending, depth-sorted) and the marks (the meteor storm field: thin golden rings with four
+// diamonds at the sim's real radius, and the white corner brackets over the locked monster). onMeteorImpact() tells a follower (the sound
+// lane) every meteor landing.
 // Under the warnings: renderOrder 6 with depth test vs the telegraphs' 10 without (ADR-005); inside a warning the fire drops to 15 %,
 // and around an enemy that is winding up an attack to 30 %, so neither a ring nor a ring-less tell is ever hidden by it.
 // The older layers (ninjaFx, the layered batch, the knight / mage sprites, the mage's grand effects) leave their own ult out for the
@@ -14,13 +16,42 @@ import { Facing } from './vfxskill.ts';
 import { FireUltCore, FIRE_ULT, FIRE_CELL, type FireSprite, type FireImpact } from './fireUlt.ts';
 import { FIRE_ULT_LOOKS, fireUltLook } from '../exp/kaykitFx.ts';
 
-const ATLAS = `${import.meta.env.BASE_URL}assets/fx/kenney/fx_fire_ult_atlas_v02.png`;
-/** atlas v02: 1024 x 640; indexes 0-7 = Kenney cells of 256 px (4 x 2), 8-15 = the projectile frames of 128 px in the row at y 512 */
-const AW = 1024, AH = 640;
+const ATLAS = `${import.meta.env.BASE_URL}assets/fx/kenney/fx_fire_ult_atlas_v03.png`;
+/** atlas v03: 1024 x 768; indexes 0-7 = Kenney cells of 256 px (4 x 2), 8-15 = the projectile frames of 128 px in the row at y 512,
+ *  16 = the crack (128 px) at y 640 */
+const AW = 1024, AH = 768;
 function cellRect(i: number): [u0: number, v0: number, u1: number, v1: number] {
   const e = 1 / 1024;
   if (i < 8) { const cx = i % 4, cy = Math.floor(i / 4); return [(cx * 256) / AW + e, 1 - ((cy + 1) * 256) / AH + e, ((cx + 1) * 256) / AW - e, 1 - (cy * 256) / AH - e]; }
-  const f = i - 8; return [(f * 128) / AW + e, 1 - 640 / AH + e, ((f + 1) * 128) / AW - e, 1 - 512 / AH - e];
+  if (i < 16) { const f = i - 8; return [(f * 128) / AW + e, 1 - 640 / AH + e, ((f + 1) * 128) / AW - e, 1 - 512 / AH - e]; }
+  return [e, 1 - 768 / AH + e, 128 / AW - e, 1 - 640 / AH - e];
+}
+/** the marks (field + brackets): untextured triangles with RGBA vertex colours, flat golden lines under the warnings (order 8 < 10, no depth
+ *  test, as the gold target ring) */
+class MarkBatch {
+  readonly mesh: Mesh; private pos: Float32Array; private col: Float32Array; private geo = new BufferGeometry(); n = 0; private cap: number;
+  constructor(view: View, cap: number) {
+    this.cap = cap; this.pos = new Float32Array(cap * 9); this.col = new Float32Array(cap * 12);
+    this.geo.setAttribute('position', new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage));
+    this.geo.setAttribute('color', new BufferAttribute(this.col, 4).setUsage(DynamicDrawUsage));
+    this.geo.setDrawRange(0, 0);
+    const m = new Mesh(this.geo, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false, side: DoubleSide, fog: false, toneMapped: false }));
+    this.mesh = m; m.frustumCulled = false; m.renderOrder = 8; m.visible = false; m.name = 'fire-ult-marks'; view.scene.add(m);
+  }
+  begin() { this.n = 0; }
+  /** a quad a-b-c-d (12 numbers) in one colour */
+  quad(q: number[], r: number, g: number, b: number, a: number) { this.tri(q, 0, 3, 6, r, g, b, a); this.tri(q, 0, 6, 9, r, g, b, a); }
+  private tri(q: number[], i0: number, i1: number, i2: number, r: number, g: number, b: number, a: number) {
+    if (this.n >= this.cap) return;
+    const o = this.n * 9, co = this.n * 12; this.n++;
+    for (const [k, i] of [[0, i0], [1, i1], [2, i2]]) { this.pos[o + k * 3] = q[i]; this.pos[o + k * 3 + 1] = q[i + 1]; this.pos[o + k * 3 + 2] = q[i + 2]; this.col[co + k * 4] = r; this.col[co + k * 4 + 1] = g; this.col[co + k * 4 + 2] = b; this.col[co + k * 4 + 3] = a; }
+  }
+  end() {
+    this.geo.setDrawRange(0, this.n * 3);
+    for (const [name, size] of [['position', 9], ['color', 12]] as const) { const at = this.geo.getAttribute(name) as BufferAttribute; at.clearUpdateRanges(); if (this.n) { at.addUpdateRange(0, this.n * size); at.needsUpdate = true; } }
+    this.mesh.visible = this.n > 0;
+  }
+  dispose() { this.geo.dispose(); (this.mesh.material as MeshBasicMaterial).dispose(); this.mesh.removeFromParent(); }
 }
 /** DES-041: one call per meteor landing (its sim tick, where, which wave, main / extra, the big last one), for a sound or any follower.
  *  The sim's own `attack-pulse` of the ult (kind lumen_loom) marks the same three moments. Returns an unsubscribe. */
@@ -77,6 +108,51 @@ export async function withFireUlt(view: View, inner: SeyrinHero): Promise<Seyrin
   const lin = (hex: number) => { let v = cols.get(hex); if (!v) { C.setHex(hex); v = [C.r, C.g, C.b]; cols.set(hex, v); } return v; };
   const corners = new Float32Array(12), order: { s: FireSprite; d: number }[] = [];
   let world: World | null = null, rt = 0;
+  /** the locked monster of the latest ult (the enemy standing on the sim's burst point at the start; 0 = none: the burst is round the player) */
+  let lockId = 0;
+  const marks = new MarkBatch(view, 1600), q: number[] = new Array(12).fill(0), FD = FIRE_ULT.field;
+  const lc = (hex: number) => lin(hex);
+  /** a band between radii r0 and r1 round (x, z), on the ground */
+  const band = (x: number, z: number, r0: number, r1: number, hex: number, a: number, seg = 96) => {
+    const [r, g, b] = lc(hex);
+    for (let i = 0; i < seg; i++) {
+      const t0 = (i / seg) * Math.PI * 2, t1 = ((i + 1) / seg) * Math.PI * 2, c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+      q[0] = x + c0 * r0; q[1] = 0.05; q[2] = z + s0 * r0; q[3] = x + c0 * r1; q[4] = 0.05; q[5] = z + s0 * r1; q[6] = x + c1 * r1; q[7] = 0.05; q[8] = z + s1 * r1; q[9] = x + c1 * r0; q[10] = 0.05; q[11] = z + s1 * r0;
+      marks.quad(q, r, g, b, a);
+    }
+  };
+  /** a line segment on the ground, w wide */
+  const seg = (x0: number, z0: number, x1: number, z1: number, w: number, hex: number, a: number) => {
+    const [r, g, b] = lc(hex), dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * (w / 2), nz = (dx / l) * (w / 2);
+    q[0] = x0 - nx; q[1] = 0.05; q[2] = z0 - nz; q[3] = x1 - nx; q[4] = 0.05; q[5] = z1 - nz; q[6] = x1 + nx; q[7] = 0.05; q[8] = z1 + nz; q[9] = x0 + nx; q[10] = 0.05; q[11] = z0 + nz;
+    marks.quad(q, r, g, b, a);
+  };
+  /** a bar in the camera's plane round (cx, cy, cz): from (u0, v0) to (u1, v1) in (right, up) metres, w thick */
+  const bar = (cx: number, cy: number, cz: number, u0: number, v0: number, u1: number, v1: number, w: number, hex: number, a: number) => {
+    const [r, g, b] = lc(hex), R = F.r, U = F.u, du = u1 - u0, dv = v1 - v0, l = Math.hypot(du, dv) || 1, nu = (-dv / l) * (w / 2), nv = (du / l) * (w / 2);
+    const P = (u: number, v: number, o: number) => { q[o] = cx + R.x * u + U.x * v; q[o + 1] = cy + R.y * u + U.y * v; q[o + 2] = cz + R.z * u + U.z * v; };
+    P(u0 - nu, v0 - nv, 0); P(u1 - nu, v1 - nv, 3); P(u1 + nu, v1 + nv, 6); P(u0 + nu, v0 + nv, 9);
+    marks.quad(q, r, g, b, a);
+  };
+  function drawMarks(w: World) {
+    const fields = core.field(rt);
+    for (const f of fields) {
+      const a = Math.min(1, f.a), R = f.r;
+      band(f.x, f.z, R - FD.w / 2, R + FD.w / 2, FD.col, Math.min(1, 0.85 * f.a)); // the field: the sim's real circle
+      band(f.x, f.z, R * FD.innerK - FD.innerW / 2, R * FD.innerK + FD.innerW / 2, FD.inner, 0.55 * a);
+      for (let k = 0; k < 4; k++) { // four diamonds on the ring (right, front, left, back), longer along the radius so they read through the camera's tilt
+        const th = (k * Math.PI) / 2, ux = Math.cos(th), uz = Math.sin(th), tx = -uz, tz = ux, cx = f.x + ux * R, cz = f.z + uz * R, rad = FD.diamond * 0.65, tan = FD.diamond * 0.45;
+        const P = [[cx + ux * rad, cz + uz * rad], [cx + tx * tan, cz + tz * tan], [cx - ux * rad, cz - uz * rad], [cx - tx * tan, cz - tz * tan]];
+        for (let j = 0; j < 4; j++) seg(P[j][0], P[j][1], P[(j + 1) % 4][0], P[(j + 1) % 4][1], FD.w * 0.8, FD.inner, a);
+      }
+    }
+    // white corner brackets over the locked monster while its field shows
+    const lk = lockId ? w.actors.find((x) => x.id === lockId && x.alive) : undefined;
+    if (lk && fields.length) {
+      const a = Math.min(1, fields[fields.length - 1].a), S = FD.bracketS / 2, L = FD.bracketS * 0.28, T = 0.05, cy = FD.bracketY0 + FD.bracketK * lk.r;
+      for (const [sx, sy] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { bar(lk.x, cy, lk.z, sx * S, sy * S, sx * (S - L), sy * S, T, FD.bracket, a); bar(lk.x, cy, lk.z, sx * S, sy * S, sx * S, sy * (S - L), T, FD.bracket, a); }
+    }
+  }
   const mine = () => fireUltLook(inner.look?.());
 
   const before = view.scene.onBeforeRender;
@@ -101,7 +177,11 @@ export async function withFireUlt(view: View, inner: SeyrinHero): Promise<Seyrin
         for (const e of tells) if (Math.hypot(s.x - e.x, s.z - e.z) < e.r + FIRE_FX.tellPad) { a *= FIRE_FX.nearTell; break; }
         if (a <= 0.005) continue;
         const hw = s.w / 2;
-        if (s.mode === 'beam') { // head at (x, y, z), the tail h back along -(dx, dy, dz); turned to the camera round that line
+        if (s.mode === 'flat') { // on the ground, turned rot round the vertical (the golden cracks)
+          const cr = Math.cos(s.rot ?? 0), sr = Math.sin(s.rot ?? 0), ax = cr * hw, az = sr * hw, bx = -sr * (s.h / 2), bz = cr * (s.h / 2);
+          corners[0] = s.x - ax - bx; corners[1] = s.y; corners[2] = s.z - az - bz; corners[3] = s.x + ax - bx; corners[4] = s.y; corners[5] = s.z + az - bz;
+          corners[6] = s.x + ax + bx; corners[7] = s.y; corners[8] = s.z + az + bz; corners[9] = s.x - ax + bx; corners[10] = s.y; corners[11] = s.z - az + bz;
+        } else if (s.mode === 'beam') { // head at (x, y, z), the tail h back along -(dx, dy, dz); turned to the camera round that line
           const dx = s.dx ?? 0, dy = s.dy ?? -1, dz = s.dz ?? 0, tx = s.x - dx * s.h, ty = s.y - dy * s.h, tz = s.z - dz * s.h;
           const vx = cam.x - (s.x + tx) / 2, vy = cam.y - (s.y + ty) / 2, vz = cam.z - (s.z + tz) / 2;
           let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx; const sl = Math.hypot(sx, sy, sz) || 1; sx *= hw / sl; sy *= hw / sl; sz *= hw / sl;
@@ -129,17 +209,24 @@ export async function withFireUlt(view: View, inner: SeyrinHero): Promise<Seyrin
       }
     }
     batch.end();
+    marks.begin();
+    if (w && core.busy && mine()) drawMarks(w);
+    marks.end();
   };
-  addEventListener('pagehide', () => { batch.dispose(); tex.dispose(); });
+  addEventListener('pagehide', () => { batch.dispose(); marks.dispose(); tex.dispose(); });
   const landed: FireImpact[] = [];
   (window as unknown as Record<string, unknown>).__fireUlt = { count: () => batch.n, busy: () => core.busy, classes: () => [...FIRE_ULT_LOOKS], impacts: () => landed.slice(-32), onImpact: onMeteorImpact };
   return {
     blade: () => inner.blade?.() ?? null,
     look: () => inner.look?.() ?? null,
-    onRun(w: World) { inner.onRun(w); core.clear(); world = w; },
+    onRun(w: World) { inner.onRun(w); core.clear(); world = w; lockId = 0; },
     // the clock also moves on every step (as if alpha = 1), so a frame drawn without beforeRender (QA, a still frame) is current
     afterStep(w: World, events: readonly SimEvent[]) {
       inner.afterStep(w, events); world = w; rt = w.tick - 1;
+      for (const e of events) if (e.t === 'action-start' && e.kind === 'lumen_loom') { // the locked monster: the enemy on the sim's burst point
+        lockId = 0;
+        if (e.tx !== undefined) { let best = 1.2; for (const a of w.actors) if (a.kind !== 'player' && a.alive) { const d = Math.hypot(a.x - e.tx, a.z - e.tz!); if (d < best) { best = d; lockId = a.id; } } }
+      }
       const hits = core.observe(events);
       if (hits.length && mine()) for (const h of hits) { landed.push(h); if (landed.length > 64) landed.shift(); for (const fn of followers) fn(h); }
     },

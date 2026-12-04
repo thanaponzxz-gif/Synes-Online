@@ -1,4 +1,4 @@
-// Fire ult VFX atlas v02 (DES-040, DES-041 meteors; owner 2026-12-05 "ถ้ามีลูกไฟลูกยังหล่นมาจากไฟล"): ONE 1024 x 640 RGBA texture + a
+// Fire ult VFX atlas v03 (DES-040, DES-041 meteors; owner 2026-12-05 "ถ้ามีลูกไฟลูกยังหล่นมาจากไฟล" + concept): ONE 1024 x 768 RGBA texture + a
 // provenance JSON. Asset first (owner 2026-12-03): nothing is drawn by hand, every cell is a pack's own art with a levels curve on the alpha.
 //   rows 0-1 (cells of 256 px, Kenney Particle Pack 1.1, CC0) - the same 8 as v01:
 //     cell 0 flame_05  a rising flame tongue          cell 4 fire_01   a fireball burst
@@ -8,6 +8,8 @@
 //   row 2 (y 512-640, 8 cells of 128 px): Elemental Magic VFX LITE `fire_projectile` (8-frame loop, faces right: head at the right,
 //     tail to the left), the falling meteor. Licence (README in the pack): free in games, edits allowed, no resale / redistribution as
 //     standalone assets; the owner approved keeping this pack's sheets in this repo (2026-12-03, docs/ASSETS.md).
+//   row 3 (y 640-768, cells of 128 px): Kenney spark_02 -> the thin fire cracks on the ground (alpha = smoothstep(0.42, 0.85): only the
+//     branching strokes, no haze; the same curve the rock-burst atlas uses)
 // RGB is white everywhere, alpha = smoothstep(lo, hi, luminance): the game tints each sprite with its vertex colour (the DES-040 dark reds and
 // golden core; the projectile's own baked orange is dropped, it sat near the reserved warning orange). Kenney source: the "PNG (Black
 // background)" variant 512 -> 256; the projectile: the 192 px HD sheet 192 -> 128.
@@ -31,12 +33,13 @@ const FRAMES = [
   { frame: 'flare_01', lo: 0.02, hi: 0.6 },
 ];
 const PROJ = { lo: 0.06, hi: 0.8, frames: 8, src: 192, cell: 128 };
-const CELL = 256, COLS = 4, W = 1024, H = 512 + PROJ.cell;
+const CRACK = { frame: 'spark_02', lo: 0.42, hi: 0.85, cell: 128, y: 640 };
+const CELL = 256, COLS = 4, W = 1024, H = 512 + PROJ.cell + CRACK.cell;
 const SRC = resolve(process.argv[2] ?? 'C:/SYNES_ASSETS/_work/kenney_particle_2026-12-02/src');
 const PROJ_SRC = resolve(process.argv[3] ?? 'C:/SYNES_ASSETS/_work/elemental_magic_lite_2026-12-05/Elemental_Magic_VFX_LITE/Fire/fire_projectile/fire_projectile_sheet_192px_8f.png');
 const MANIFEST = join(SRC, '..', 'out', 'manifest.json');
-const OUT = resolve('public/assets/fx/kenney/fx_fire_ult_atlas_v02.png');
-const PROV = resolve('docs/qa/ult-fire/atlas_v02.json');
+const OUT = resolve('public/assets/fx/kenney/fx_fire_ult_atlas_v03.png');
+const PROV = resolve('docs/qa/ult-fire/atlas_v03.json');
 const EDGE = process.env.SYNES_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
@@ -48,12 +51,13 @@ const items = FRAMES.map((f) => {
   return { ...f, file, sha256: sha(bytes), bytes: bytes.length, b64: bytes.toString('base64') };
 });
 const projBytes = readFileSync(PROJ_SRC);
+const crackFile = `PNG (Black background)/${CRACK.frame}.png`, crackBytes = readFileSync(join(SRC, crackFile));
 
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
 try {
   const page = await browser.newPage();
   await page.setContent('<html><body></body></html>');
-  const dataUrl = await page.evaluate(async ([list, proj, P, CELL, COLS, W, H]) => {
+  const dataUrl = await page.evaluate(async ([list, proj, P, CELL, COLS, W, H, crack, CR]) => {
     const atlas = document.createElement('canvas'); atlas.width = W; atlas.height = H;
     const ax = atlas.getContext('2d'); ax.clearRect(0, 0, W, H);
     const ss = (lo, hi, v) => { const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
@@ -75,14 +79,17 @@ try {
     }
     const sheet = new Image(); sheet.src = 'data:image/png;base64,' + proj; await sheet.decode();
     for (let f = 0; f < P.frames; f++) cell(sheet, f * P.src, 0, P.src, P.src, P.cell, f * P.cell, 512, P.lo, P.hi);
+    const ck = new Image(); ck.src = 'data:image/png;base64,' + crack; await ck.decode();
+    cell(ck, 0, 0, ck.width, ck.height, CR.cell, 0, CR.y, CR.lo, CR.hi);
     return atlas.toDataURL('image/png');
-  }, [items.map(({ b64, lo, hi }) => ({ b64, lo, hi })), projBytes.toString('base64'), PROJ, CELL, COLS, W, H]);
+  }, [items.map(({ b64, lo, hi }) => ({ b64, lo, hi })), projBytes.toString('base64'), PROJ, CELL, COLS, W, H, crackBytes.toString('base64'), CRACK]);
   const png = Buffer.from(dataUrl.split(',')[1], 'base64');
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, png);
   mkdirSync(dirname(PROV), { recursive: true });
   writeFileSync(PROV, JSON.stringify({
-    atlas: 'public/assets/fx/kenney/fx_fire_ult_atlas_v02.png', sha256: sha(png), bytes: png.length, w: W, h: H,
-    use: 'fire ult VFX (src/render/fireUltFx.ts): 8 Kenney cells (256 px, rows 0-1) + 8 projectile frames (128 px, row 2)',
+    atlas: 'public/assets/fx/kenney/fx_fire_ult_atlas_v03.png', sha256: sha(png), bytes: png.length, w: W, h: H,
+    use: 'fire ult VFX (src/render/fireUltFx.ts): 8 Kenney cells (256 px, rows 0-1) + 8 projectile frames (128 px, row 2) + the crack (128 px, row 3)',
+    crack: { frame: CRACK.frame, source: crackFile, sha256: sha(crackBytes), bytes: crackBytes.length, cellPx: CRACK.cell, y: CRACK.y, alphaCurve: [CRACK.lo, CRACK.hi], license: 'CC0 1.0 (Kenney)' },
     kenney: { name: 'Kenney Particle Pack 1.1', zipSha256: manifest?.zipSha256 ?? 'b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958', license: 'CC0 1.0 (License.txt in the zip)',
       frames: items.map((it, i) => ({ index: i, frame: it.frame, cell: [i % COLS, Math.floor(i / COLS)], alphaCurve: [it.lo, it.hi], source: it.file, sha256: it.sha256, bytes: it.bytes })) },
     projectile: { pack: 'Elemental Magic VFX LITE (FREE), walrussoundqueen (itch.io)', zipSha256: '670e3bb7a2b0d1ff (Elemental_Magic_VFX_LITE.zip, as in docs/ASSETS.md)',
