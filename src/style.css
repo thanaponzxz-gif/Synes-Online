@@ -745,6 +745,118 @@ body.skinP #vault .v-a { background: linear-gradient(#F3D98E, #C9A04F); color: #
 body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A425E, #0A121E 75%); color: #F4ECD6; }
 @media (max-width: 759px) { body.hud3.skinP #timer { border-left: 1.5px solid var(--gd); border-radius: 99px; } } /* look B hides the online chip there: the time pill stands alone */
 
+/* ---------- BRUSH HERO (owner mockups 12 + 13, 2026-12-05; the mockups are the design). Fonts: SynesBrushThai (Pattaya subset),
+   SynesBrushNum (Knewave subset), loaded by src/ui/brush.ts after the start button is ready; until then the system font stands in.
+   Ink #15110E, paper #F6EFE0, palette gold #FFC857, crimson #A3122C / #8E1126 (the fire-ult ink range the owner accepted). Never the
+   reserved warning orange #FF7A1A / red #FF3355. Torn edges = clip-path polygons from src/ui/brushCard.ts (no image file). */
+/* (1) damage numbers: the brush face, a near-black ink edge, no light inner rim; each kind keeps its fill (the total stays gold-amber).
+   Off = "ตัวเลขดาเมจ: แบบเดิม" in the pause menu (the layer loses .brush and the DES-008 look returns). */
+#floaters.brush .fl-num > span { font-family: "SynesBrushNum", system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-weight: 400; font-synthesis: none; }
+#floaters.brush .fl-num .fl-o { color: #120C08; -webkit-text-stroke-color: #120C08; text-shadow: 0 var(--sh) 0 rgba(10, 6, 4, 0.55); }
+#floaters.brush .fl-num .fl-i { display: none; }
+#floaters.brush .fl-num.nostroke .fl-o { text-shadow: none; }
+
+/* (2) stage title plaque (look A, top centre): black brush lettering on a torn paper plaque with an ink edge */
+body.hud3.skinP .ptitle.brush { top: calc(var(--st) + 6 * var(--u)); padding: calc(5 * var(--u)) calc(26 * var(--u)) calc(9 * var(--u)); transform: translateX(-50%) rotate(-1.2deg);
+  font-family: "SynesBrushThai", system-ui, "Noto Sans Thai", sans-serif; font-weight: 400; font-size: max(22px, calc(33 * var(--u))); line-height: 1.3; letter-spacing: 0.01em;
+  color: #15110E; text-shadow: none; transition: opacity 0.2s; }
+html:not(.brush-thai) body.hud3.skinP .ptitle.brush { font-weight: 800; font-size: max(18px, calc(26 * var(--u))); } /* system font until the brush face arrives */
+body.hud3.skinP .ptitle.brush::before, body.hud3.skinP .ptitle.brush::after { display: none; }
+.ptitle .pl { position: absolute; inset: 0; pointer-events: none; }
+.ptitle .pl.ink { inset: calc(-3 * var(--u)) calc(-4 * var(--u)) calc(-5 * var(--u)) calc(-3 * var(--u)); background: #1C1510; }
+.ptitle .pl.pp { inset: calc(1 * var(--u)) calc(1 * var(--u)) calc(-1 * var(--u)) 0; background: radial-gradient(ellipse at 50% 40%, #F7F1E3 0%, #EAE1CC 70%, #D8CCB2 100%); }
+.ptitle .pt { position: relative; }
+body.hud3.skinP .ptitle.brush.covered { opacity: 0.12; }
+
+/* (3) result card: torn paper, the hero in ink wash on the left, the title on an ink strip with crimson swashes, the crimson rank */
+#victory .vpaper, #victory .vfig, #victory .vrank .rlab { display: none; }
+#victory .vmeta .m { display: inline-flex; align-items: center; gap: 4px; }
+#victory .bi { width: 18px; height: 18px; flex: none; }
+body.hud3 #victory { background: radial-gradient(ellipse at 50% 50%, rgba(8, 10, 22, 0.55), rgba(4, 6, 14, 0.82)); }
+body.hud3 #victory .card { --pk: #15110E; position: relative; width: calc(800 * var(--u)); max-width: 98vw; height: auto; max-height: none; padding: 0; margin: 0; overflow: visible;
+  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--pk); text-align: left; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-size: calc(15 * var(--u)); font-weight: 600;
+  display: grid; grid-template-columns: calc(196 * var(--u)) minmax(0, 1fr) calc(150 * var(--u));
+  grid-template-rows: calc(66 * var(--u)) calc(30 * var(--u)) calc(66 * var(--u)) minmax(calc(84 * var(--u)), auto) auto calc(56 * var(--u));
+  grid-template-areas: "fig head head" "fig meta rank" "fig stats rank" "fig slots rinfo" "fig reward reward" "fig btns btns"; }
+body.hud3 #victory .vbody { display: contents; }
+body.hud3 #victory .vpaper { display: block; grid-row: 1 / 6; grid-column: 1 / 4; margin: calc(22 * var(--u)) 0 calc(-4 * var(--u)) calc(150 * var(--u)); position: relative; z-index: 0; }
+#victory .vpaper i { position: absolute; inset: 0; }
+#victory .vpaper .ink { background: #1A1410; }
+#victory .vpaper .pp { inset: calc(5 * var(--u)); background: radial-gradient(ellipse at 42% 40%, #FCF8EF 0%, #F3EBDA 55%, #E2D7C1 88%, #CFC2A8 100%); }
+body.hud3 #victory .vfig { display: block; grid-area: fig; position: relative; z-index: 1; margin: calc(-6 * var(--u)) calc(-30 * var(--u)) calc(-10 * var(--u)) calc(-8 * var(--u)); pointer-events: none; overflow: hidden; }
+#victory .vfig img { position: absolute; left: 0; top: 0; width: 100%; height: auto; transform: scaleX(-1); filter: grayscale(1) contrast(1.12) brightness(1.08); opacity: 0; transition: opacity 0.25s;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 92%); mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 92%); }
+#victory .vfig img.on { opacity: 0.94; }
+body.hud3 #victory .card.nofig .vfig { visibility: hidden; }
+body.hud3 #victory .vhead { grid-area: head; position: relative; z-index: 3; height: auto; display: flex; align-items: center; justify-content: center; margin: 0 calc(40 * var(--u)) 0 calc(34 * var(--u)); }
+#victory .vhead .vswash, #victory .vhead .vstrip { display: none; }
+body.hud3 #victory .vhead .vswash { display: block; position: absolute; left: calc(-78 * var(--u)); right: calc(-78 * var(--u)); top: calc(-6 * var(--u)); width: auto; height: calc(46 * var(--u)); }
+body.hud3 #victory .vhead .vstrip { display: block; position: absolute; inset: calc(6 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)); }
+body.hud3 #victory .vhead .vstrip.ink { background: #15110E; }
+body.hud3 #victory .vhead .vstrip.pp { inset: calc(11 * var(--u)) calc(13 * var(--u)) calc(9 * var(--u)); background: linear-gradient(180deg, #FFFDF7, #F1E9D7); }
+body.hud3 #victory .vhead h2 { position: relative; margin: 0; padding-bottom: calc(2 * var(--u)); font-family: "SynesBrushThai", system-ui, "Noto Sans Thai", sans-serif; font-weight: 400;
+  font-size: calc(36 * var(--u)); line-height: 1.25; color: #15110E; white-space: nowrap; transform: rotate(-1deg); }
+body.hud3 #victory .vhead h2.long { font-size: calc(28 * var(--u)); }
+html:not(.brush-thai) body.hud3 #victory .vhead h2 { font-weight: 900; font-size: calc(28 * var(--u)); }
+body.hud3 #victory .vrank { grid-area: rank; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+body.hud3 #victory .vrank .rlab { display: block; margin-top: calc(4 * var(--u)); font-family: "SynesBrushThai", system-ui, sans-serif; font-size: calc(22 * var(--u)); line-height: 1; color: #15110E; }
+body.hud3 #victory .rank, body.hud3 #victory .rank:is(.rS, .rA, .rB, .rC) { margin: calc(-4 * var(--u)) 0 0; font-family: "SynesBrushNum", system-ui, sans-serif; font-weight: 400; font-size: calc(118 * var(--u)); line-height: 0.95;
+  color: #A3122C; -webkit-text-stroke: calc(5 * var(--u)) #1A0A0C; paint-order: stroke fill; text-shadow: calc(3 * var(--u)) calc(4 * var(--u)) 0 rgba(26, 10, 12, 0.35); transform: rotate(-6deg); }
+body.hud3 #victory .vmeta { grid-area: meta; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 700; }
+body.hud3 #victory .vmeta b { font-size: calc(19 * var(--u)); font-weight: 900; margin-left: calc(4 * var(--u)); }
+body.hud3 #victory .vmeta .sep { width: 2px; height: calc(20 * var(--u)); background: rgba(21, 17, 14, 0.45); }
+body.hud3 #victory .bi { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+body.hud3 #victory .stats { grid-area: stats; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: calc(2 * var(--u)) calc(8 * var(--u)); font-size: calc(13 * var(--u)); text-align: center;
+  border-top: 1.5px solid rgba(21, 17, 14, 0.25); border-bottom: 1.5px solid rgba(21, 17, 14, 0.25); }
+body.hud3 #victory .stats div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0; border: 0; border-left: 1.5px solid rgba(21, 17, 14, 0.2); line-height: 1.15; }
+body.hud3 #victory .stats div:first-child { border-left: 0; }
+body.hud3 #victory .stats .bi { width: calc(22 * var(--u)); height: calc(22 * var(--u)); margin-bottom: calc(1 * var(--u)); }
+body.hud3 #victory .stats b { font-size: calc(21 * var(--u)); font-weight: 900; }
+body.hud3 #victory .slots { grid-area: slots; position: relative; z-index: 2; margin: calc(4 * var(--u)) calc(8 * var(--u)) 0; min-height: 0; }
+#victory .vtagrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#victory .vtag { font-weight: 800; }
+body.hud3 #victory .vtag { display: inline-block; padding: calc(1 * var(--u)) calc(12 * var(--u)) calc(3 * var(--u)); background: #A3122C; color: #FFF6EA; font-family: "SynesBrushThai", system-ui, sans-serif; font-weight: 400;
+  font-size: calc(16 * var(--u)); line-height: 1.3; transform: skewX(-8deg); box-shadow: calc(3 * var(--u)) calc(2 * var(--u)) 0 #8E1126; }
+body.hud3 #victory .vsum { font-size: calc(12 * var(--u)); font-weight: 700; color: rgba(21, 17, 14, 0.7); }
+body.hud3 #victory .vrows { display: grid; grid-template-columns: 1fr; margin-top: calc(3 * var(--u)); column-gap: calc(18 * var(--u)); }
+body.hud3 #victory .vrows.two { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); }
+#victory .vrow { display: flex; align-items: center; gap: 6px; }
+body.hud3 #victory .vrow { gap: calc(8 * var(--u)); height: calc(25 * var(--u)); border-bottom: 1.5px dotted rgba(21, 17, 14, 0.3); font-size: calc(15 * var(--u)); font-weight: 700; }
+#victory .vrow span:not(.bslot) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.hud3 #victory .vrow b { font-size: calc(17 * var(--u)); font-weight: 900; }
+#victory .bslot { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #15110E; color: #F6EFE0; font-size: 11px; font-weight: 900; }
+body.hud3 #victory .bslot { width: calc(19 * var(--u)); height: calc(19 * var(--u)); font-size: calc(12 * var(--u)); }
+body.hud3 #victory .rankinfo { grid-area: rinfo; position: relative; z-index: 2; margin: calc(4 * var(--u)) calc(14 * var(--u)) 0 calc(2 * var(--u)); font-size: calc(11.5 * var(--u)); line-height: 1.3; opacity: 1; color: rgba(21, 17, 14, 0.85); text-align: center; }
+body.hud3 #victory .rankinfo > div:first-child:not(:only-child) { display: none; } /* the rule table stays in the old look; the next-rank hint stays here */
+body.hud3 #victory .rankinfo .nextrank { color: #8E1126; margin: 0; }
+body.hud3 #victory .reward { grid-area: reward; position: relative; z-index: 2; margin: calc(6 * var(--u)) calc(14 * var(--u)) 0 calc(8 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)); max-height: calc(44 * var(--u)); overflow-y: auto;
+  background: rgba(21, 17, 14, 0.9); color: #F6EFE0; border-radius: calc(3 * var(--u)); font-size: calc(12.5 * var(--u)); line-height: 1.35; text-align: center; }
+body.hud3 #victory .reward:empty { display: none; }
+body.hud3 #victory .next { display: none; }
+body.hud3 #victory .vbtns { grid-area: btns; position: relative; z-index: 3; display: flex; justify-content: center; align-items: center; gap: calc(26 * var(--u)); margin: calc(8 * var(--u)) 0 0; }
+body.hud3 #victory .vbtns button { width: calc(236 * var(--u)); height: calc(46 * var(--u)); min-height: 44px; margin: 0; padding: 0; flex: none; border-radius: calc(10 * var(--u)); font-size: max(16px, calc(19 * var(--u))); font-weight: 900; }
+body.hud3 #victory .vbtns .replay { background: linear-gradient(180deg, #FFE27A 0%, #FFC857 60%, #F0AE34 100%); color: #2B1A04; border: 2px solid #15110E; box-shadow: 0 calc(3 * var(--u)) 0 #15110E, inset 0 2px 0 rgba(255, 255, 255, 0.55); }
+body.hud3 #victory .vbtns .camp { background: linear-gradient(180deg, #2B3557 0%, #1B2340 100%); color: #F2ECDC; border: 2px solid #D9D0BC; box-shadow: 0 calc(3 * var(--u)) 0 #0B0F1E; }
+@media (orientation: portrait) {
+  body.hud3 #victory { align-items: flex-start; overflow-y: auto; }
+  body.hud3 #victory .card { width: calc(370 * var(--u)); max-width: 100%; margin: auto 0; font-size: calc(14 * var(--u));
+    grid-template-columns: calc(140 * var(--u)) minmax(0, 1fr); grid-template-rows: calc(70 * var(--u)) calc(168 * var(--u)) calc(32 * var(--u)) calc(68 * var(--u)) auto auto auto calc(60 * var(--u));
+    grid-template-areas: "head head" "fig rank" "meta meta" "stats stats" "slots slots" "rinfo rinfo" "reward reward" "btns btns"; }
+  body.hud3 #victory .vpaper { grid-row: 2 / 8; grid-column: 1 / 3; margin: calc(-18 * var(--u)) 0 calc(-6 * var(--u)) 0; }
+  body.hud3 #victory .vfig { margin: calc(-8 * var(--u)) calc(-10 * var(--u)) 0 calc(-4 * var(--u)); }
+  body.hud3 #victory .vhead { margin: 0 calc(46 * var(--u)); }
+  body.hud3 #victory .vhead h2 { font-size: calc(27 * var(--u)); }
+  body.hud3 #victory .vhead h2.long { font-size: calc(22 * var(--u)); }
+  body.hud3 #victory .vhead .vswash { left: calc(-50 * var(--u)); right: calc(-50 * var(--u)); }
+  body.hud3 #victory .vrank { justify-content: center; }
+  body.hud3 #victory .rank, body.hud3 #victory .rank:is(.rS, .rA, .rB, .rC) { font-size: calc(124 * var(--u)); }
+  body.hud3 #victory .rankinfo { margin: calc(4 * var(--u)) calc(12 * var(--u)) 0; }
+  body.hud3 #victory .vrows.two { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+  body.hud3 #victory .reward { margin: calc(6 * var(--u)) calc(12 * var(--u)) 0; max-height: calc(64 * var(--u)); }
+  body.hud3 #victory .vbtns { gap: calc(12 * var(--u)); margin: calc(12 * var(--u)) 0 0; }
+  body.hud3 #victory .vbtns button { width: auto; flex: 1 1 0; height: calc(48 * var(--u)); }
+}
+
 /* ---------- Portrait play (owner 2026-12-04 "ทำรองรับจอแนวตั้ง"; his portrait mockup = team A's design. Team B measured it at 390x844
    and picked the details it leaves open, all listed in docs/HANDOFF.md for team A's review). Both HUD looks (body.hud3); look A adds
    the mockup's gold-glass shapes. --u = one px of the mockup: the safe area's width / 390. Top items hang from the top safe edge, bottom

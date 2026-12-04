@@ -1,6 +1,8 @@
 // class-portraits.mjs: one still picture per playable class, rendered from the game's own KayKit CC0 models (same model, same
 // weapons in the same hand slots as src/exp/kaykit.ts GEAR, the Idle_A pose) on a transparent background. For start-screen mockups
-// (layout stand-ins): no new art is made, nothing here enters the game.
+// (layout stand-ins): no new art is made.
+// BRUSH HERO (2026-12-05): with PORTRAIT_WEBP=<width> it also writes ui_result_<class>_v01.webp at that width (the result card's hero
+// picture, public/assets/ui/result): the same render scaled down on a 2D canvas, WebP quality 0.86.
 //   node tools/qa/class-portraits.mjs <buildFolder> <outDir> [threeDir]
 import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
@@ -23,7 +25,7 @@ await page.route('http://portrait.local/**', (r) => {
 });
 await page.goto('http://portrait.local/');
 for (const [id, [name, gear]] of Object.entries(CLASSES)) {
-  const png = await page.evaluate(async ({ name, gear }) => {
+  const png = await page.evaluate(async ({ name, gear, webW }) => {
     const THREE = await import('three'); const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();
     const W = 600, H = 750;
@@ -43,9 +45,13 @@ for (const [id, [name, gear]] of Object.entries(CLASSES)) {
     const dist = (size.y * 0.62) / Math.tan((28 * Math.PI) / 360);
     cam.position.set(c.x + dist * 0.42, c.y + size.y * 0.12, c.z + dist * 0.9); cam.lookAt(c.x, c.y + size.y * 0.04, c.z);
     r.render(scene, cam);
-    const url = r.domElement.toDataURL('image/png'); r.dispose(); return url;
-  }, { name, gear });
-  fs.writeFileSync(path.join(out, `${id}.png`), Buffer.from(png.split(',')[1], 'base64'));
+    const url = r.domElement.toDataURL('image/png');
+    let webp = null;
+    if (webW) { const cv = document.createElement('canvas'); cv.width = webW; cv.height = Math.round((webW * H) / W); const g2 = cv.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(r.domElement, 0, 0, cv.width, cv.height); webp = cv.toDataURL('image/webp', 0.86); }
+    r.dispose(); return { url, webp };
+  }, { name, gear, webW: +(process.env.PORTRAIT_WEBP || 0) });
+  fs.writeFileSync(path.join(out, `${id}.png`), Buffer.from(png.url.split(',')[1], 'base64'));
+  if (png.webp) fs.writeFileSync(path.join(out, `ui_result_${id}_v01.webp`), Buffer.from(png.webp.split(',')[1], 'base64'));
   console.log('portrait', id);
 }
 await browser.close();

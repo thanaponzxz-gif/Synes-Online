@@ -36,7 +36,7 @@ function readBody(req: http.IncomingMessage, limit = 1_000_000): Promise<any> {
 /** Server-secret roll in [0,1): client can't predict or influence loot. */
 function roll(runId: string) { return crypto.createHmac('sha256', SECRET).update('loot:' + runId).digest().readUInt32BE(0) / 2 ** 32; }
 
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 const gzCache = new Map<string, Buffer>();
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse) {
   let p = decodeURIComponent(new URL(req.url!, 'http://x').pathname);

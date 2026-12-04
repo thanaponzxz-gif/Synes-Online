@@ -79,6 +79,7 @@
   <label id="row-fps30" hidden><input type="checkbox" id="chk-fps30" class="tg" role="switch"> จำกัด 30 เฟรม (ลดความร้อน)</label>
   <label id="row-hudskin" hidden>หน้าตา UI <select id="sel-hudskin"></select></label>
   <label>แรงจอสั่น <select id="sel-shake"><option value="off">ปิด</option><option value="light">เบา</option><option value="full">เต็ม</option></select></label>
+  <label>ตัวเลขดาเมจ <select id="sel-dmgnum"><option value="brush">พู่กัน</option><option value="classic">แบบเดิม</option></select></label>
   <label><input type="checkbox" id="chk-dps" role="switch"> ดาเมจสด (DPS)</label>
   <div id="dps-detail"></div>
   <button id="btn-dps-reset">เริ่มนับดาเมจใหม่</button>
@@ -118,6 +119,7 @@
   <h2>เครดิตและสิทธิ์</h2>
   <p>เกม โค้ด โมเดล และเสียงสร้างโดยทีม Synes Online เป็นงานต้นฉบับทั้งหมด</p>
   <p>Three.js © three.js authors, MIT License</p>
+  <p>ฟอนต์พู่กัน: Pattaya © 2015 Cadson Demak, © 2010 Pablo Impallari, © 2010–2011 Alexei Vanyashin และ Knewave © 2010 Tyler Finck ใช้ฉบับตัดย่อที่เปลี่ยนชื่อแล้ว (SynesBrushThai, SynesBrushNum) ภายใต้ SIL Open Font License 1.1</p>
   <p>โมเดลสร้างด้วยสคริปต์ Blender (ตัว Blender ใช้ GPL-3.0 ส่วนผลงานที่สร้างเป็นของโปรเจกต์)</p>
   <p>เสียงทั้งหมดสังเคราะห์สดด้วย Web Audio โดยไม่ใช้ไฟล์เสียงภายนอก</p>
   <button class="close">ปิด</button>
@@ -148,9 +150,16 @@
   <p class="where"></p>
   <button class="primary">ลองใหม่</button>
 </div></div>
+<!-- BRUSH HERO result card (owner mockup 2026-12-05): torn paper, the hero in ink wash on the left, the title on an ink strip, the
+     rank letter in crimson ink. The paper / swash shapes are drawn by src/ui/brushCard.ts; the hero picture is a render of the game's
+     own KayKit model (public/assets/ui/result). Same buttons and data as before. -->
 <div id="victory" class="overlay result"><div class="card">
-  <div class="vhead"><h2>พิชิตทุ่งน้ำค้างแสง!</h2><div class="rank">S</div></div>
+  <div class="vpaper" aria-hidden="true"></div>
+  <div class="vfig" aria-hidden="true"><img alt="" decoding="async" draggable="false"></div>
+  <div class="vhead"><h2>พิชิตทุ่งน้ำค้างแสง!</h2></div>
+  <div class="vrank"><span class="rlab">อันดับ</span><div class="rank">S</div></div>
   <div class="vbody">
+    <div class="vmeta"></div>
     <div class="stats"></div>
     <div class="slots"></div>
     <div class="reward"></div>
