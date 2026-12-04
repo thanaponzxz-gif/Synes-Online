@@ -609,6 +609,11 @@ body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
 #vault .v-qty.on { background: var(--vy); color: var(--vk); }
 #vault[data-tab="shop"] .v-a2 { background: var(--vy); }
 #vault[data-tab="shop"] .v-a2.armed { background: #BAA5EA; }
+/* ADR-027: the offline trial vault says so in the purse and the result card; its reset row asks twice (violet when armed, never red) */
+#vault .v-purse .offline-tag { color: #C9D4DE; }
+#vault .v-detail .v-reset { margin-top: 6px; }
+#vault .v-detail .v-reset.armed { background: #BAA5EA; color: #101C28; }
+.reward .offline-tag { color: #C9D4DE; }
 body.skinP #vault .v-a.armed { background: #BAA5EA; color: #101C28; } /* look A: the confirm press shows in violet too (its gold gradient hid it) */
 .rar-name { color: var(--rc); font-weight: 900; margin-left: 4px; text-shadow: 0 0 2px #101C28, 0 0 2px #101C28; }
 
@@ -749,6 +754,9 @@ body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A42
 .bicon, #boss-hp { display: none; }
 @media (orientation: portrait) {
   body.hud3 { --u: clamp(0.8px, (100vw - var(--sl) - var(--sr)) / 390, 1.4px); }
+  /* the vault page has no portrait design yet (its 844-wide layout is wider than the phone): it scrolls sideways so the close button
+     and the right half stay reachable (ADR-027 puts the vault on /seyrin/; a portrait layout is a team A item) */
+  #vault { overflow: auto; overscroll-behavior: contain; }
   /* top row: round portrait 52, name line, HP bar (left) · settings gear (= the pause menu) + fullscreen (right); time / online hidden */
   body.hud3 #hud #top-left { left: calc(var(--sl) + 14 * var(--u)); top: calc(var(--st) + 10 * var(--u)); width: calc(250 * var(--u)); height: calc(62 * var(--u)); }
   body.hud3 #hud #top-left .face { left: 0; top: 0; width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
