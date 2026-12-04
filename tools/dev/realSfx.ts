@@ -10,10 +10,11 @@ import { inboxAllowed } from '../../src/seyrin/gate.ts';
 import { seyrinLan } from './seyrinInbox.ts';
 
 const sfxDir = () => (process.env.SYNES_SFX_DIR ? path.resolve(process.env.SYNES_SFX_DIR) : null);
-/** the files the manifest lists (names only, no path parts), plus the manifest itself */
-function listed(dir: string): string[] {
-  const m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) as { sounds: Record<string, { file: string }> };
-  return ['manifest.json', ...Object.values(m.sounds).map((s) => path.basename(s.file)).filter((f) => /^[\w-]+\.m4a$/.test(f))];
+/** the files the manifest lists (names only, no path parts: sounds with `file` or `files`, music), plus the manifest itself */
+export function listed(dir: string): string[] {
+  const m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) as { sounds?: Record<string, { file?: string; files?: string[] }>; music?: Record<string, { file?: string }> };
+  const names = [...Object.values(m.sounds ?? {}).flatMap((s) => s.files ?? (s.file ? [s.file] : [])), ...Object.values(m.music ?? {}).flatMap((s) => (s.file ? [s.file] : []))];
+  return ['manifest.json', ...names.map((f) => path.basename(f)).filter((f) => /^[\w-]+\.m4a$/.test(f))];
 }
 
 export function realSfx(): Plugin {
