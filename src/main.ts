@@ -35,7 +35,7 @@ import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
 import { Bot } from '../tests/bot.ts';
 import { AutoBar, AutoPanel } from './ui/autoPanel.ts';
-import { AUTO_KINDS, autoAllowedHere, defaultAuto, packAuto, type AutoSettings } from '../shared/sim/auto.ts';
+import { AUTO_KINDS, autoShown, defaultAuto, packAuto, type AutoSettings } from '../shared/sim/auto.ts';
 import { dist } from '../shared/sim/math.ts';
 import { numberClockInput } from './ui/numberClock.ts';
 
@@ -487,7 +487,7 @@ function frame(now: number) {
     drawnSize = `${canvas.width}x${canvas.height}`;
   }
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
-  autoBar.update(autoSet.enabled, autoAllowedHere(world), autoNote(world));
+  autoBar.update(autoSet.enabled, autoShown(world), autoNote(world)); // DES-041: shown in the boss fight too where Auto fights the boss
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),

@@ -9,12 +9,12 @@
 // enemy damage on the player (by source actor id; a source killed this tick does nothing) -> meter, triggers.
 //
 // The fields the renderer / HUD / Auto / test bot already read (`ps`) are mirrored from `ns` at the end of every tick.
-import { NINJA, NINJA_SKILL_AIM, TICK, type AttackDef } from '../data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM, NINJA_DES041, TICK, type AttackDef } from '../data/tuning.ts';
 import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph } from './world.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
 import { len, norm, dist, dist2 } from './math.ts';
-import { NINJA_RULESET, skillAimFor, type NinjaRuleset } from './ruleset.ts';
+import { NINJA_RULESET, skillAimFor, autoBossFor, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
 import { classNumbers, type ClassNums } from './ninjaClass.ts';
@@ -93,8 +93,10 @@ export class NinjaWorld extends World {
     super(seed, variant, ruleset);
     this.weaponPct = loadoutPct(loadout);
     this.skillAim = skillAimFor(ruleset);
+    const d41 = autoBossFor(ruleset); // DES-041: more HP, and Auto fights the boss
+    this.auto.bossFight = d41;
     const p = this.player;
-    p.r = N.radius; p.maxHp = N.maxHp; p.hp = N.maxHp;
+    p.r = N.radius; p.maxHp = d41 ? NINJA_DES041.maxHp : N.maxHp; p.hp = p.maxHp;
     this.mirror(-1);
   }
 

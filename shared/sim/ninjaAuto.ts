@@ -12,18 +12,26 @@
 //  - skills: knot (slot 2) on a stunned target in reach -> spin slash (slot 1) when the target is inside its radius -> combo.
 //    Slot 3 (the magic circle) goes between the two when the target is within `stormM` of where she stands.
 //    The ult, dodge, potion and retry are never sent, whatever the settings bits say.
+//  - DES-041 boss mode (`bossFight` rulesets only, once the boss fight has started): the boss is the only target (no kind filter, no
+//    radius, never rested), the arena is the only ground, and the knot also goes in on the boss's other opening, its rest after a move
+//    ('recover'). The telegraph rule is the same as above: Auto never walks into a warning (nor into the line a charging boss still has
+//    ahead of it), never walks out of one and never dodges, so every boss move is the player's to dodge (DES-041 §2).
 // Pure and deterministic: + - * / sqrt and comparisons only, no random, no clock.
-import { NINJA, TICK } from '../data/tuning.ts';
+import { NINJA, TICK, HYMAR } from '../data/tuning.ts';
 import { BTN, quantize, type TickInput } from './input.ts';
 import { norm, dist, dist2 } from './math.ts';
 import { AutoState, zonesAt } from './auto.ts';
 import type { World, Actor, Telegraph } from './world.ts';
 import { NINJA_ENEMIES } from '../data/ninjaStage.ts';
+import type { LevelDef, Shape } from '../data/level.ts';
 import type { NinjaWorld } from './ninjaWorld.ts';
 
 const N = NINJA, A = N.auto;
 const KEY = (i: number, j: number) => (i + 1024) * 4096 + (j + 1024);
 interface Search { order: Map<number, number>; prev: Map<number, number>; }
+/** DES-041: the arena shape of a level (the boss fight's ground), null when the level has none */
+const ARENA = new Map<LevelDef, Shape | null>();
+const arenaOf = (L: LevelDef): Shape | null => { let a = ARENA.get(L); if (a === undefined) ARENA.set(L, (a = L.walkable.find((s) => s.id === 'arena') ?? null)); return a; };
 
 export class NinjaAuto extends AutoState {
   /** why Auto is not walking although it is on ('' = nothing holds it): a telegraph covers the body / the next step; the HUD shows it */
@@ -43,9 +51,17 @@ export class NinjaAuto extends AutoState {
   private okKey = ''; private ok = new Map<number, boolean>();
 
   // ---------------------------------------------------------------- geometry
+  /** DES-041: the boss fight has started on a ruleset where Auto fights the boss (the boss is the target, the arena the ground) */
+  bossMode(w: World): boolean { return this.bossFight && w.bossStarted && w.boss.alive; }
+  /** (x,z) is on the ground Auto may use: the saved zones, or in boss mode the arena circle */
+  private ground(w: World, x: number, z: number): boolean {
+    if (!this.bossMode(w)) return (zonesAt(w, x, z) & this.zones) !== 0;
+    const s = arenaOf(w.level);
+    return !s || s.type !== 'circle' || dist2(x, z, s.x, s.z) <= s.r * s.r;
+  }
   /** the player's full body can stand at (x,z): open walkable ground of the saved zones, clear of obstacles and standing pillars */
   private standable(w: World, x: number, z: number): boolean {
-    if (!(zonesAt(w, x, z) & this.zones)) return false;
+    if (!this.ground(w, x, z)) return false;
     const pr = w.player.r, [cx, cz] = w.clampWalk(x, z, pr);
     if (dist2(cx, cz, x, z) > 1e-12) return false;
     for (const o of w.level.obstacles) if (dist2(x, z, o.x, o.z) < (o.r + pr) * (o.r + pr)) return false;
@@ -69,7 +85,7 @@ export class NinjaAuto extends AutoState {
 
   /** breadth-first search from the player's position over the whole reachable grid (one search serves every target) */
   private search(w: World): Search {
-    const key = `${this.zones}|${Object.keys(w.gates).sort().map((g) => (w.gates[g] ? 1 : 0)).join('')}|${w.pillars.map((p) => (p.alive ? 1 : 0)).join('')}`;
+    const key = `${this.bossMode(w) ? 'B' : this.zones}|${Object.keys(w.gates).sort().map((g) => (w.gates[g] ? 1 : 0)).join('')}|${w.pillars.map((p) => (p.alive ? 1 : 0)).join('')}`;
     if (key !== this.okKey) { this.okKey = key; this.ok.clear(); }
     const p = w.player, order = new Map<number, number>(), prev = new Map<number, number>(), qi: number[] = [], qj: number[] = [];
     const i0 = Math.ceil((p.x - A.linkM) / A.cell), i1 = Math.floor((p.x + A.linkM) / A.cell), j0 = Math.ceil((p.z - A.linkM) / A.cell), j1 = Math.floor((p.z + A.linkM) / A.cell);
@@ -145,13 +161,23 @@ export class NinjaAuto extends AutoState {
 
   // ---------------------------------------------------------------- targets
   private wanted(w: World, e: Actor): boolean {
+    if (this.bossMode(w)) return e === w.boss; // DES-041: in the boss fight the boss is the only target (no kind filter, no radius)
     if (e.kind === 'player' || !e.alive || !this.kindOk(e) || (this.banned.get(e.id) ?? 0) > w.tick || !(zonesAt(w, e.x, e.z) & this.zones)) return false;
     return this.s.hall || dist2(e.x, e.z, w.player.x, w.player.z) <= this.s.radius * this.s.radius;
   }
-  private rest(w: World, e: Actor) { this.banned.set(e.id, w.tick + A.banTicks); if (this.target === e.id) this.target = 0; }
+  private rest(w: World, e: Actor) {
+    if (!this.bossMode(w)) this.banned.set(e.id, w.tick + A.banTicks); // DES-041: the boss is never rested (it is the only target): just plan again
+    if (this.target === e.id) this.target = 0;
+  }
   /** keep `cur` when it still has a route, else the nearest wanted enemy that has one (distance, then id); sets the route */
   private plan(w: World, cur: Actor | null): Actor | null {
     const s = this.search(w), p = w.player;
+    if (this.bossMode(w)) { // DES-041: the boss or nothing; with no way to it Auto stands where it is and looks again in `replanTicks`
+      const b = w.boss, r = this.routeTo(w, s, b);
+      if (!r) { this.target = 0; this.wait = 'blocked'; this.setPath([], -1, w); return null; }
+      if (this.target !== b.id) { this.target = b.id; this.hpRef = b.hp; this.stuckN = 0; }
+      this.wait = ''; this.setPath(r, b.id, w); return b;
+    }
     if (cur) { const r = this.routeTo(w, s, cur); if (r) { this.wait = ''; this.setPath(r, cur.id, w); return cur; } this.rest(w, cur); }
     const list = w.actors.filter((e) => this.wanted(w, e)).sort((a, b) => dist2(a.x, a.z, p.x, p.z) - dist2(b.x, b.z, p.x, p.z) || a.id - b.id);
     for (const e of list) {
@@ -176,6 +202,12 @@ export class NinjaAuto extends AutoState {
     for (const a of w.actors) {
       if (!a.alive || a.kind !== 'thornling' || a.state !== 'rush') continue;
       const line = { shape: 'line', x: a.x, z: a.z, dx: a.dx, dz: a.dz, r: Math.max(0, a.st) * sp + a.r, w: bw } as Telegraph;
+      if (w.insideTele(line, x, z, pad)) return true;
+    }
+    const b = w.boss; // DES-041: a charging / sliding boss keeps the rest of its line (its warning ended when the charge began), as wide as it hits
+    if (this.bossFight && b.alive && b.state === 'charge') {
+      const L = b.atk === 'glacier_slide' ? HYMAR.attacks.glacier_slide.r : NINJA_ENEMIES.prismback.attacks.charge.r;
+      const line = { shape: 'line', x: b.x, z: b.z, dx: b.dx, dz: b.dz, r: Math.max(0, L - b.travel) + b.r, w: 2 * (b.r + w.player.r) } as Telegraph;
       if (w.insideTele(line, x, z, pad)) return true;
     }
     return false;
@@ -212,7 +244,8 @@ export class NinjaAuto extends AutoState {
     const d = dist(p.x, p.z, e.x, e.z), edge = d - e.r;
     const sight = !nw.lineBlocked(p.x, p.z, e.x, e.z, 0);
     let want = 0, aim: [number, number] = [0, 0];
-    if (sk[1] && nw.ready(2) && e.state === 'stunned' && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
+    const opening = e.state === 'stunned' || (this.bossMode(w) && e.state === 'recover'); // DES-041: on the boss also its rest after a move
+    if (sk[1] && nw.ready(2) && opening && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
     else if (sk[2] && nw.ready(3) && d <= A.stormM + e.r) want = BTN.SKILL3; // owner 2026-12-03: Auto uses slots 1-3 (the circle is laid where she stands); the ult stays manual
     else if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL;
     else if (sight && edge <= (nw.ranged ? (this.hold ? N.mageBolt.aimRange : N.mageBolt.standM) : N.combo.steps[0].range)) want = BTN.ATTACK; // mage: shoots from the standing range, or from up to 6 m while a telegraph stops the walk // the combo aims itself; a centred stick = no drift
