@@ -14,6 +14,8 @@ const page = async (pick) => {
   p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/api\/health|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   p.on('request', (r) => { if (r.url().includes('/sfx/')) sfxReq.push(Date.now() - t0); });
   await ctx.addInitScript((id) => { try { localStorage.setItem('synes.player', id); } catch { /* */ } }, pick);
+  // the exact moment the start button becomes ready (page clock), to set against the browser's own timing of each /sfx/ request
+  await ctx.addInitScript(() => { const mo = new MutationObserver(() => { const x = document.querySelector('#btn-start'); if (x && !x.disabled && /เริ่ม/.test(x.textContent ?? '') && !window.__readyAt) window.__readyAt = performance.now(); }); addEventListener('DOMContentLoaded', () => mo.observe(document.body, { subtree: true, attributes: true, childList: true, characterData: true })); });
   return { ctx, p, errs, t0, sfxReq };
 };
 const report = (p) => p.evaluate(() => ({ real: window.__soundLane?.report().real, credit: document.querySelector('#credit-sound')?.textContent, tick: window.__synes?.world?.tick }));
@@ -24,8 +26,9 @@ const report = (p) => p.evaluate(() => ({ real: window.__soundLane?.report().rea
   await p.waitForFunction(() => { const x = document.querySelector('#btn-start'); return !!x && !x.disabled && /เริ่ม/.test(x.textContent ?? ''); }, null, { timeout: 90000 });
   const readyAt = Date.now() - t0; await p.waitForTimeout(2000);
   const beforeTap = await report(p);
+  const timing = await p.evaluate(() => ({ readyAt: window.__readyAt ?? null, sfxStarts: performance.getEntriesByType('resource').filter((r) => r.name.includes('/sfx/')).map((r) => +r.startTime.toFixed(1)) }));
   await p.click('#btn-start'); await p.waitForFunction(() => window.__synes?.state === 'playing', null, { timeout: 90000 }); await p.waitForTimeout(2500);
-  out.loadOrder = { startButtonReadyMs: readyAt, sfxRequestsMs: sfxReq, sfxRequestsBeforeReady: sfxReq.filter((t) => t < readyAt).length, stateBeforeTap: beforeTap.real?.state, bytes: beforeTap.real?.bytes, afterTap: await report(p), pageErrors: errs };
+  out.loadOrder = { pageClock: { buttonReadyAt: timing.readyAt, firstSfxRequestAt: Math.min(...timing.sfxStarts), sfxRequestsBeforeReady: timing.sfxStarts.filter((t) => timing.readyAt === null || t < timing.readyAt).length }, startButtonSeenByPollMs: readyAt, sfxRequestsMs: sfxReq, stateBeforeTap: beforeTap.real?.state, bytes: beforeTap.real?.bytes, afterTap: await report(p), pageErrors: errs };
   console.log('load order', JSON.stringify(out.loadOrder)); await ctx.close();
 }
 for (const [name, q, pick] of [['knight-stage1-boss', 'start=boss', 'knight'], ['mage-stage1', '', 'mage'], ['barbarian-frost', 'stage=2', 'barbarian'], ['synth-switch', 'sfx=synth&start=boss', 'knight']]) {

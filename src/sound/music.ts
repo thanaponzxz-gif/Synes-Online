@@ -9,6 +9,8 @@ import type { MusicEntry } from './realSfx.ts';
 
 /** music level into the ambience side (tuned on the offline renders: under the bed, docs/qa/sfx-real) */
 export const MUSIC_LEVEL = 0.02;
+/** per-track trim (dB) so every track sits ~3 dB under its stage's bed (renders 2026-12-05: meadow was 8.5 dB under, frost level with it) */
+export const MUSIC_TRIM_DB: Readonly<Record<string, number>> = { meadow: 5, windleaf: 4, frost: -2.5, boss: 3.5 };
 export const MUSIC_FADE = 2.5;
 const FLOOR = 0.0001;
 /** which track: the boss fight's, else the stage theme's (meadow / frost / windleaf) */
@@ -49,7 +51,8 @@ export class Music {
     } catch { /* no file / cannot decode: stays silent */ }
   }
   private start(bus: LaneBus, id: string, s: { b: AudioBuffer; lead: number }, e: MusicEntry, now: number) {
-    const g = bus.ctx.createGain(); g.gain.setValueAtTime(FLOOR, now); g.gain.exponentialRampToValueAtTime(MUSIC_LEVEL, now + MUSIC_FADE); g.connect(bus.amb);
+    const g = bus.ctx.createGain(), lv = MUSIC_LEVEL * 10 ** ((MUSIC_TRIM_DB[id] ?? 0) / 20);
+    g.gain.setValueAtTime(FLOOR, now); g.gain.exponentialRampToValueAtTime(lv, now + MUSIC_FADE); g.connect(bus.amb);
     this.cur = { ctx: bus.ctx, id, g, srcs: new Set(), next: now + e.loopS, lead: s.lead, last: null };
     this.cur.last = this.voice(s.b, now, 1); this.stats.started++;
   }

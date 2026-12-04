@@ -1,7 +1,7 @@
 // Optional stage music (owner 2026-12-05 via PM): off by default, the switch and ?music=, fetched only when on, the boss track in the
 // boss fight, each repeat crossed over the previous one, faded out when switched off, into the ducked ambience side.
 import { describe, expect, it } from 'vitest';
-import { Music, MUSIC_LEVEL, musicFor, musicWanted } from '../src/sound/music.ts';
+import { Music, MUSIC_LEVEL, MUSIC_TRIM_DB, musicFor, musicWanted } from '../src/sound/music.ts';
 import { laneBus } from '../src/sound/laneEngine.ts';
 
 class P { value = 0; ev: unknown[][] = []; setValueAtTime(...a: number[]) { this.ev.push(['set', ...a]); } linearRampToValueAtTime(...a: number[]) { this.ev.push(['lin', ...a]); } exponentialRampToValueAtTime(...a: number[]) { this.ev.push(['exp', ...a]); } setTargetAtTime(...a: number[]) { this.ev.push(['target', ...a]); } cancelScheduledValues(...a: number[]) { this.ev.push(['cancel', ...a]); } }
@@ -36,7 +36,7 @@ describe('stage music', () => {
     expect(fetched).toEqual(['./sfx/music_meadow.m4a']); expect(c.srcs).toHaveLength(0);
     m.update(bus, 'meadow', 0.2); expect(m.playing).toBe('meadow'); expect(c.srcs).toHaveLength(1); expect(c.srcs[0].off).toBeCloseTo(80 / 8000);
     const trackGain = [...(c.srcs[0].outs as Set<any>)][0], track = [...trackGain.outs][0] as any;
-    expect(track.outs.has(bus.amb)).toBe(true); expect(track.gain.ev).toContainEqual(['exp', MUSIC_LEVEL, 0.2 + 2.5]);
+    expect(track.outs.has(bus.amb)).toBe(true); expect(track.gain.ev).toContainEqual(['exp', MUSIC_LEVEL * 10 ** (MUSIC_TRIM_DB.meadow / 20), 0.2 + 2.5]);
   });
   it('every repeat starts one loop later and crosses over the previous one; the boss fight crossfades to the boss track', async () => {
     const c = new Fake(), bus = laneBus(c as unknown as BaseAudioContext, c.createGain()), m = new Music(() => entries, () => './sfx/', fetcher, '?music=1');

@@ -1,0 +1,140 @@
+{
+ "when": "2026-12-04T22:27:47.059Z",
+ "base": "http://127.0.0.1:8113",
+ "note": "headless Edge on the PC, autoplay allowed by flag; a bot plays (not a person); not a phone; nothing listened to",
+ "loadOrder": {
+  "startButtonReadyMs": 2190,
+  "sfxRequestsMs": [
+   2047,
+   2053,
+   2053,
+   2053,
+   2053,
+   2053,
+   2053,
+   2053,
+   2053,
+   2053,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054,
+   2054
+  ],
+  "sfxRequestsBeforeReady": 34,
+  "stateBeforeTap": "fetched",
+  "bytes": 260187,
+  "afterTap": {
+   "real": {
+    "state": "ready",
+    "version": "real-v02",
+    "played": 0,
+    "dropped": 0,
+    "live": 0,
+    "bytes": 260187,
+    "files": 33,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 37
+  },
+  "pageErrors": []
+ },
+ "fights": [
+  {
+   "name": "knight-stage1-boss",
+   "query": "start=boss",
+   "pick": "knight",
+   "sfxRequests": 34,
+   "real": {
+    "state": "ready",
+    "version": "real-v02",
+    "played": 48,
+    "dropped": 0,
+    "live": 2,
+    "bytes": 260187,
+    "files": 33,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 502,
+   "pageErrors": []
+  },
+  {
+   "name": "mage-stage1",
+   "query": "",
+   "pick": "mage",
+   "sfxRequests": 34,
+   "real": {
+    "state": "ready",
+    "version": "real-v02",
+    "played": 61,
+    "dropped": 0,
+    "live": 3,
+    "bytes": 260187,
+    "files": 33,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 466,
+   "pageErrors": []
+  },
+  {
+   "name": "barbarian-frost",
+   "query": "stage=2",
+   "pick": "barbarian",
+   "sfxRequests": 34,
+   "real": {
+    "state": "ready",
+    "version": "real-v02",
+    "played": 52,
+    "dropped": 0,
+    "live": 6,
+    "bytes": 260187,
+    "files": 33,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 577,
+   "pageErrors": []
+  },
+  {
+   "name": "synth-switch",
+   "query": "sfx=synth&start=boss",
+   "pick": "knight",
+   "sfxRequests": 0,
+   "real": {
+    "state": "none",
+    "version": "",
+    "played": 0,
+    "dropped": 0,
+    "live": 0,
+    "bytes": 0,
+    "files": 0,
+    "combat": false
+   },
+   "credit": "เสียงทั้งหมดสังเคราะห์สดด้วย Web Audio โดยไม่ใช้ไฟล์เสียงภายนอก",
+   "tick": 493,
+   "pageErrors": []
+  }
+ ]
+}
