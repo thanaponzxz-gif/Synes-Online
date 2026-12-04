@@ -149,7 +149,7 @@ export class Floaters {
   /** the labels follow one run at a time: a new world drops the old one's labels and batches and starts its clock at 0 */
   private attach(w: World) {
     if (w === this.world) return;
-    this.clear('run');
+    this.clear('run'); this.anchors.clear(); // DES-040 §4: action ids start again in a new run
     this.world = w; this.qaOffset = 0; this.finished = false;
     this.book.resync(0);
     this.trace?.push({ resync: 0 });
@@ -303,6 +303,7 @@ export class Floaters {
   /** one sim tick's events, read right after its step (its cost is added to the next frame's CPU sample) */
   take(w: World, evts: readonly SimEvent[], earlyOk: (e: SimEvent) => boolean) {
     const t0 = performance.now();
+    this.attach(w); // a new run first (it forgets the old run's anchors)
     for (const e of evts) if (e.t === 'action-start' && (TOTAL.from as readonly string[]).includes(e.kind)) { // DES-040 §4
       const g = w as unknown as { skillAim?: boolean; skillTargetId?: () => number; aimTargetId?: () => number };
       this.anchors.set(e.id, (g.skillAim ? g.skillTargetId?.() : g.aimTargetId?.()) || w.player.id);
