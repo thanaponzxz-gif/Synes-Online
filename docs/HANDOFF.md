@@ -1281,3 +1281,7 @@ npm install && npm test && npm run build && npm run server
   - `tests/targetRing.test.ts` 5 ข้อ · golden 27/27 · vitest 1232/1233 (ข้อจับเวลา CPU ตัวเดิม) · lifecycle 20/20 · smoke 3 ด่าน + แนวตั้ง ไม่มี error
   - `tools/qa/target-ring-shot.mjs`: วงขึ้นทั้งแนวนอนและแนวตั้ง · `?ring=0` ไม่ขึ้น
 - Android / iPhone: ยังไม่ได้ทดสอบ · `/seyrin/` ยังไม่อัปเดต (รอเจ้าของอนุมัติบิลด์นี้)
+- **`/seyrin/` อัปเดตแล้ว (เจ้าของ "Update /seyrin/" 2026-12-04):** gh-pages `aba2b54` = main `6785819`
+  - ลิงก์จริงเสิร์ฟภายใน ~40 วิ · smoke 3 ด่านไม่มี error · มือถือจำลอง Low 30 fps
+  - ตัวนับมอนขึ้น 71% ของเวลาในแนวนอนและ 93% ในแนวตั้ง
+  - วงทองขึ้นทั้งแนวนอนและแนวตั้ง · `?ring=0` ปิดได้
