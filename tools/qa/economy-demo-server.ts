@@ -1,6 +1,6 @@
 // DES-039 QA: the game server with a vault in memory that already holds a stocked bag for one fixed test token, so the bag, the
 // sell-all button, the level chip and the shop can be looked at without playing runs first. This PC only (127.0.0.1); gone when stopped.
-//   node tools/qa/economy-demo-server.ts [port=8120] [static dir=dist] [preset=stocked|empty|full]
+//   node tools/qa/economy-demo-server.ts [port=8120] [static dir=dist] [preset=stocked|empty|full|off]
 // In the browser: localStorage['synes.token'] = 'qa_economy_demo_token_01' before the page loads (tools/qa/economy-shots.mjs does it).
 import { LootService, MemoryJournal, type Rec } from '../../server/loot/service.ts';
 import { NINJA_HUNT_RULESET, tuningHash } from '../../shared/sim/ruleset.ts';
@@ -26,5 +26,5 @@ if (preset === 'stocked') j.recs = [
 ];
 if (preset === 'full') j.recs = run('demo-1', 50, 0, [{ k: 'junk', id: 'faint_spore', n: 40 }, ...Array.from({ length: 24 }, () => ({ k: 'wpn', classId: 'knight', rarity: 'common' }))]);
 
-const loot = new LootService(j);
+const loot = preset === 'off' ? null : new LootService(j); // off = no vault at all (the normal server, e.g. for tools/qa/lifecycle.mjs)
 makeServer({ loot }).listen(+port, '127.0.0.1', () => console.log(`economy demo server on 127.0.0.1:${port} (static ${process.env.SYNES_STATIC}, preset ${preset}) pid ${process.pid}`));
