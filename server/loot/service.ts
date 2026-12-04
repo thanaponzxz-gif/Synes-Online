@@ -15,7 +15,7 @@ import { replayRun } from '../../shared/rules/validate.ts';
 import { rewardFor, type Rank } from '../../shared/rules/reward.ts';
 import { dropRights, lootFor, tableTotal, LOOT_CAPS, LOOT_TABLES, UPGRADE_ROLL_TOTAL, UPGRADE_TABLES, UPGRADE_VER, isClassId, type ClassId, type DropRight, type LootItem, type RollTable } from '../../shared/rules/loot.ts';
 import { applyGrant, applySell, applyUpgrade, claimFitting, claimMail, cloneVault, emptyVault, ensureStarter, equip, planSell, planUpgrade, unequip, weaponSnapshot, type LootItemOut, type SellFx, type SellLine, type UpgradeFx, type Vault } from '../../shared/rules/vault.ts';
-import { PRICE_LISTS, PRICE_VER } from '../../shared/rules/economy.ts';
+import { PRICE_LISTS, PRICE_VER, levelOf, runExp, type LevelInfo } from '../../shared/rules/economy.ts';
 import { levelFor } from '../../shared/sim/ruleset.ts';
 import { loadoutHash, type Loadout } from '../../shared/sim/loadout.ts';
 import type { RunVariant } from '../../shared/sim/variant.ts';
@@ -127,7 +127,9 @@ export class LootError extends Error {
 }
 
 interface RunRec { pid: string; runId: string; seed: number; variant: RunVariant; ruleset: Ruleset; tuning: string; classId: ClassId; loadout: Loadout; at: number; done: boolean; result: RunResult | null }
-export interface RunResult extends CloseInput { loot: true; runId: string; bag: LootItemOut[]; mailed: LootItemOut[]; loadout: Loadout; loadoutHash: string; rulesetVersion: Ruleset; tuningHash: string }
+export interface RunResult extends CloseInput { loot: true; runId: string; bag: LootItemOut[]; mailed: LootItemOut[]; loadout: Loadout; loadoutHash: string; rulesetVersion: Ruleset; tuningHash: string;
+  /** DES-039 step C: the level before and after this run's EXP (worked out by the server from the vault) */
+  level: { from: number; to: number } }
 /** ops: operation id -> the move it was (canonical JSON) and its answer. The same id with a different move is refused (DES-039 step A). */
 interface PState { vault: Vault; openRun: string | null; ops: Map<string, { op: string; result: unknown }> }
 
@@ -184,10 +186,11 @@ export class LootService {
     if (r.t === 'close') {
       const run = this.runs.get(r.runId);
       if (!run || run.done) return run?.result ?? null; // a record can never apply twice
+      const from = levelOf(p.vault.exp).lv;
       const g = r.verified ? applyGrant(p.vault, r.items, r.reward.gold, r.reward.exp, r.runId) : { bag: [], mailed: [] };
       const { t: _t, pid: _p, at: _a, ...input } = r;
       run.done = true;
-      run.result = { ...input, loot: true, bag: g.bag, mailed: g.mailed, loadout: run.loadout, loadoutHash: loadoutHash(run.loadout), rulesetVersion: run.ruleset, tuningHash: run.tuning };
+      run.result = { ...input, loot: true, bag: g.bag, mailed: g.mailed, loadout: run.loadout, loadoutHash: loadoutHash(run.loadout), rulesetVersion: run.ruleset, tuningHash: run.tuning, level: { from, to: levelOf(p.vault.exp).lv } };
       if (p.openRun === r.runId) p.openRun = null;
       return run.result;
     }
@@ -235,8 +238,9 @@ export class LootService {
     // DES-039 step B: each monster right knows its kind ('s<i>' / 's<i>#<n>' -> level spawn i), so it also rolls the junk of that kind
     const rights = dropRights(kills, s.victory).map((x) => (x.table === 'mob' ? { ...x, kind: spawns[Number(/^s(\d+)/.exec(x.spawn)?.[1])]?.kind ?? '' } : x));
     const items = lootFor(rights, run.classId, (x, t) => this.roll(pid, runId, x, t), cutW);
-    const falls = Math.max(0, kills.filter((k) => k !== 'boss').length - LOOT_CAPS.killsPerRun);
-    return this.commit({ t: 'close', pid, runId, at: this.now(), verified: true, summary: s, kills, runDmg: v.runDmg, reward: { rank: r.rank, gold: r.gold, exp: r.exp }, items,
+    const mobFalls = kills.filter((k) => k !== 'boss').length, falls = Math.max(0, mobFalls - LOOT_CAPS.killsPerRun);
+    const exp = runExp(s.victory, mobFalls, r.exp); // DES-039 step C: a run that felled nothing gives no EXP
+    return this.commit({ t: 'close', pid, runId, at: this.now(), verified: true, summary: s, kills, runDmg: v.runDmg, reward: { rank: r.rank, gold: r.gold, exp }, items,
       ...(falls || cutW.weapons ? { cut: { falls, weapons: cutW.weapons } } : {}) }) as RunResult;
   }
 
@@ -275,9 +279,10 @@ export class LootService {
     return dry.ok === false ? { error: dry.error ?? 'bad-op' } : {};
   }
 
-  view(pid: string) {
+  /** the player's vault + the level the server works out from its EXP (DES-039 step C: a client never sends a level) */
+  view(pid: string): { vault: Vault; openRun: string | null; store: Journal['kind']; level: LevelInfo } {
     const p = this.player(pid);
-    return { vault: p.vault, openRun: p.openRun, store: this.journal.kind };
+    return { vault: p.vault, openRun: p.openRun, store: this.journal.kind, level: levelOf(p.vault.exp) };
   }
   close() { this.journal.close(); }
 }

@@ -360,6 +360,14 @@ body.hud3 #hp-fill { background: var(--tl); }
 body.hud3 #hp-fill.low { background: var(--vi); animation: none; }
 body.hud3 .bar.hp:has(#hp-fill.low)::after { content: 'HP ต่ำ'; position: absolute; left: 3px; top: 50%; transform: translateY(-50%); padding: 0 4px; border-radius: 4px; background: var(--k); color: var(--cr); font-size: 12px; line-height: 14px; font-weight: 800; }
 body.hud3 #hp-text { font-size: max(13px, calc(16 * var(--u))); font-weight: 900; color: var(--cr); -webkit-text-stroke: 2.5px var(--k); text-shadow: none; font-variant-numeric: tabular-nums; }
+/* DES-039 step C: "Lv N" chip in the name row + a thin EXP bar under the HP bar (63,52,192,8); both only with a server vault */
+#lv-chip, #exp-bar { display: none; }
+body.hud3 #lv-chip:not([hidden]) { display: inline-block; margin-left: calc(6 * var(--u)); height: calc(20 * var(--u)); line-height: calc(17 * var(--u)); padding: 0 calc(6 * var(--u)); box-sizing: border-box;
+  background: var(--yl); color: var(--k); border: 2px solid var(--k); border-radius: calc(6 * var(--u)); font-size: max(12px, calc(12 * var(--u))); font-weight: 900; text-shadow: none; vertical-align: top; }
+body.hud3 #exp-bar:not([hidden]) { display: block; position: absolute; left: calc(63 * var(--u)); top: calc(52 * var(--u)); width: calc(192 * var(--u)); height: calc(8 * var(--u)); aspect-ratio: auto;
+  background: var(--k); border-radius: calc(4 * var(--u)); overflow: hidden; box-shadow: 0 0 0 1.5px var(--cr); }
+body.hud3 #exp-bar::before { display: none; }
+body.hud3 #exp-fill { width: 0; height: 100%; background: var(--yl); }
 /* hint, banner, boss */
 body.hud3 #hint { left: calc(var(--sl) + 12 * var(--u)); top: calc(var(--st) + 84 * var(--u)); width: calc(272 * var(--u)); max-width: none; min-height: calc(62 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)); gap: calc(10 * var(--u)); box-sizing: border-box;
   background: var(--nv); color: var(--cr); border: 5px solid var(--k); border-radius: 11px 15px 10px 14px; box-shadow: 0 4px 0 var(--k); font-size: max(12px, calc(14 * var(--u))); line-height: 1.42; font-weight: 800; }
@@ -736,6 +744,7 @@ body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A42
   body.hud3 #hud .who { left: calc(62 * var(--u)); top: calc(2 * var(--u)); width: calc(180 * var(--u)); height: calc(22 * var(--u)); line-height: calc(22 * var(--u)); font-size: max(14px, calc(16 * var(--u))); }
   body.hud3 #hud .bar.hp { left: calc(58 * var(--u)); top: calc(28 * var(--u)); width: calc(180 * var(--u)); height: calc(18 * var(--u)); }
   body.hud3 #hud #hp-text { font-size: max(12px, calc(13 * var(--u))); }
+  body.hud3 #hud #exp-bar:not([hidden]) { left: calc(58 * var(--u)); top: calc(49 * var(--u)); width: calc(180 * var(--u)); height: calc(6 * var(--u)); }
   body.hud3 #hud #potions { display: none; } /* the count is on the potion button of the bottom row */
   body.hud3 #hud #net-chip, body.hud3 #hud #timer { display: none; }
   body.hud3 #hud #top-right { right: calc(var(--sr) + 12 * var(--u)); top: calc(var(--st) + 14 * var(--u)); gap: calc(8 * var(--u)); }

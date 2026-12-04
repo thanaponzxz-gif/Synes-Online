@@ -11,6 +11,8 @@ export interface FinishVerdict {
   loot?: boolean; items?: Out[]; bag?: Out[]; mailed?: Out[]; kills?: string[]; repeat?: boolean; reason?: string;
   /** DES-039 step A: what the per-run caps left out */
   cut?: { falls: number; weapons: number };
+  /** DES-039 step C: the level before and after the run (the server's) */
+  level?: { from: number; to: number };
   loadout?: { weapon: { classId: ClassId; rarity: RarityId; plus: number } | null } | null;
 }
 const itemText = (i: Out) => (i.k === 'mat' ? `${MATS[i.id].nameTh} ×${i.n}` : i.k === 'junk' ? `${JUNK[i.id].nameTh} ×${i.n} <small>(ขยะ ขายได้)</small>` : `<span class="rar-name" style="--rc:${RARITY[i.rarity].color}">${WEAPON_TH[i.classId].nameTh} · ${RARITY[i.rarity].nameTh} ชั้น${RARITY[i.rarity].tier}</span>`);
@@ -25,10 +27,16 @@ export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | null = n
     `✅ บันทึกผลแล้ว${res.repeat ? ' (ผลเดิม)' : ''}: อันดับ <b>${r.rank}</b> · 💰 ${r.gold} ทอง · ✨ ${r.exp} EXP`,
     items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
     capText(res.cut),
+    levelText(res.level),
     items.length ? `เข้ากระเป๋า ${count(res.bag)} รายการ${count(res.mailed) ? ` · <b>กระเป๋าเต็ม ส่งจดหมาย ${count(res.mailed)} รายการ</b>` : ''} · เปิดดูที่ปุ่มกระเป๋ามุมขวาบน` : '',
     w ? `<small>รันนี้ใช้ ${WEAPON_TH[w.classId].nameTh} ${RARITY[w.rarity].nameTh}${w.plus ? ` +${w.plus}` : ''} · ดาเมจ +${pct}%${pct > 0 ? ' · รันอาวุธอัปเกรด (แยกจากหลักฐาน baseline)' : ''}</small>` : '',
     store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : store === 'file' ? '<small>บันทึกในเครื่องนี้แล้ว (ปิดเครื่องของยังอยู่) · ใช้เบราว์เซอร์เดิมจึงเจอกระเป๋าเดิม</small>' : '',
   ].filter(Boolean).join('<br>');
+}
+
+/** DES-039 step C: one line on a level-up (nothing otherwise) */
+export function levelText(l?: { from: number; to: number }): string {
+  return l && l.to > l.from ? `<b>⬆ เลเวลอัป! Lv ${l.from} → Lv ${l.to}</b> <small>(เลเวลไม่เพิ่มพลัง · ใช้ปลดของในร้าน)</small>` : '';
 }
 
 /** DES-039 step A: one short line when a per-run cap left something out (nothing otherwise) */

@@ -4,12 +4,13 @@ import type { RunVariant } from '../shared/sim/variant.ts';
 import { tuningHash, type Ruleset } from '../shared/sim/ruleset.ts';
 import { parseLoadout, type Loadout } from '../shared/sim/loadout.ts';
 import type { Vault } from '../shared/rules/vault.ts';
+import type { LevelInfo } from '../shared/rules/economy.ts';
 export interface RunTicket {
   runId: string; seed: number;
   /** DES-037: a farming run (stage 1 with the server's loot service): items after the run, replayed with `loadout` */
   loot?: boolean; loadout?: Loadout | null; pct?: number; starter?: boolean; store?: 'memory' | 'file';
 }
-export interface VaultView { vault: Vault; openRun: string | null; store: 'memory' | 'file' }
+export interface VaultView { vault: Vault; openRun: string | null; store: 'memory' | 'file'; /** DES-039 step C: worked out by the server */ level?: LevelInfo }
 
 /** DES-037 par.C: the browser keeps only an anonymous token (and nothing else that counts); the server keeps the items */
 function makeToken(): string {

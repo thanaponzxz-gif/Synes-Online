@@ -5,7 +5,7 @@
 // asked for again with the SAME id (never a new roll).
 import { JUNK, MATS, RARITY, WEAPON_TH, MAX_PLUS, UPGRADE_VER, upgradeChance, upgradeRow, weaponBonusPct, PITY_FAILS, type ClassId, type JunkId, type MatId, type RarityId } from '../../shared/rules/loot.ts';
 import { BAG_SLOTS, allJunkLines, junkCount, matCount, sellTotal, weaponLabel, type Mail, type Vault, type Weapon } from '../../shared/rules/vault.ts';
-import { PRICE_VER, PRICES } from '../../shared/rules/economy.ts';
+import { PRICE_VER, PRICES, levelOf, type LevelInfo } from '../../shared/rules/economy.ts';
 import type { World } from '../../shared/sim/world.ts';
 import { newOpId, type Net, type VaultView } from '../net.ts';
 import { SceneGuard } from './objective.ts';
@@ -24,6 +24,8 @@ const matShort: Record<MatId, string> = { dewlight_shard: 'น้ำค้าง
 /** DES-039 step B: junk is drawn as a slate price tag in a dashed slot (never a rarity shape or colour, never orange / red), with
  *  the words "ขยะ · ขายได้อย่างเดียว" in the detail panel. A CSS shape until the icon brief `ui_junk_*` is made and approved. */
 export const junkMark = (): string => '<i class="junk" aria-hidden="true"></i>';
+/** what the EXP bar says when read out / hovered */
+export const expBarText = (L: LevelInfo): string => (L.max ? `Lv ${L.lv} · สูงสุดของรอบนี้ · EXP ${L.exp}` : `Lv ${L.lv} · EXP ${L.into}/${L.need} ถึง Lv ${L.lv + 1}`);
 /** "ขายขยะทั้งหมด · +NN ทอง" and its confirm, from the shared price list (the server works the gold out again) */
 export function sellAllText(v: Vault, armed: boolean): string {
   const lines = allJunkLines(v), n = lines.reduce((a, l) => a + l.n, 0), g = sellTotal(lines, PRICES.sell);
@@ -43,6 +45,9 @@ export class LootUi {
   private root = document.getElementById('vault') as HTMLElement;
   private toastEl = document.getElementById('loot-toast') as HTMLElement;
   private toastT = 0; private guard: SceneGuard;
+  private lvChip = document.getElementById('lv-chip') as HTMLElement | null;
+  private expBar = document.getElementById('exp-bar') as HTMLElement | null;
+  private expFill = document.getElementById('exp-fill') as HTMLElement | null;
   /** true while a run is open on this client (the page cannot open then) */
   inRun: () => boolean = () => false;
   onBlocked: (text: string) => void = () => {};
@@ -71,7 +76,19 @@ export class LootUi {
 
   /** the server has a vault: show the bag button and read the mail count */
   async enable() { if (!this.net.loot) return; this.btn.classList.remove('hidden'); await this.refresh(); }
-  async refresh() { const v = await this.net.vault(); if (v) { this.view = v; this.drawBadge(); } return v; }
+  async refresh() { const v = await this.net.vault(); if (v) { this.view = v; this.drawBadge(); this.drawLevel(); } return v; }
+  /** DES-039 step C: the "Lv N" chip and the thin EXP bar under the HP bar. They change only when the vault is read again: at load and
+   *  when a run has closed (EXP comes only from a closed run), never during a run. The server works the level out (view.level). */
+  drawLevel() {
+    const L: LevelInfo | null = this.view ? this.view.level ?? levelOf(this.view.vault.exp) : null;
+    if (!this.lvChip || !this.expBar || !this.expFill) return;
+    this.lvChip.hidden = this.expBar.hidden = !L;
+    if (!L) return;
+    this.lvChip.textContent = `Lv ${L.lv}`;
+    this.expFill.style.width = `${L.max ? 100 : Math.round((1000 * L.into) / L.need) / 10}%`;
+    this.expBar.setAttribute('aria-label', expBarText(L));
+    this.expBar.title = expBarText(L);
+  }
   private drawBadge() { const n = this.view?.vault.mail.length ?? 0; this.badge.hidden = n === 0; this.badge.textContent = n > 99 ? '99+' : String(n); }
   get isOpen() { return !this.root.classList.contains('hidden'); }
 
@@ -111,7 +128,7 @@ export class LootUi {
       if (r.error === 'network') { this.note = 'กำลังตรวจผลเดิม · รอสัญญาณ (ไม่มีการสุ่มใหม่)'; this.render(); await new Promise((ok) => setTimeout(ok, 2500)); if (!this.isOpen && ++this.retry > 20) break; continue; }
       try { localStorage.removeItem(PENDING); } catch { /* */ }
       this.busy = false; this.retry = 0;
-      if (r.vault) { this.view = { vault: r.vault, openRun: r.openRun, store: r.store }; this.drawBadge(); }
+      if (r.vault) { this.view = { vault: r.vault, openRun: r.openRun, store: r.store, level: r.level }; this.drawBadge(); this.drawLevel(); }
       this.note = r.error ? (r.error === 'run-open' ? 'มีรันค้างอยู่ · จบรันก่อนจึงใช้คลังได้' : r.error === 'op-id-reused' ? 'รายการนี้ส่งไปแล้วด้วยคำสั่งอื่น · โหลดคลังใหม่' : `ทำไม่ได้: ${r.error}`) : this.say(r.result, !!r.repeat);
       this.render();
       return r;

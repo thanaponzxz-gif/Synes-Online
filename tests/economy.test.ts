@@ -1,5 +1,5 @@
 // DES-039 (team B for team A, economy meeting 2026-12-04): the pure rules of the economy (shared/, no server).
-// Step A: the fall log of the sim, killsOf per ruleset, the 45-fall cap and the monster-weapon cap. Step B: junk and selling.
+// Step A: the fall log of the sim, killsOf per ruleset, the 45-fall cap and the monster-weapon cap. Step B: junk and selling. Step C: the level.
 import { describe, it, expect } from 'vitest';
 import { createWorld } from '../shared/sim/createWorld.ts';
 import { NO_INPUT, InputLog } from '../shared/sim/input.ts';
@@ -8,7 +8,7 @@ import { killsOf, replayRun } from '../shared/rules/validate.ts';
 import { NINJA_HUNT } from '../shared/data/tuning.ts';
 import { JUNK, JUNK_IDS, JUNK_TABLE, KIND_JUNK, LOOT_CAPS, MATS, MOB_WEAPON_TABLE, dropRights, isJunk, lootFor, pickWeighted, tableTotal, type DropRight, type RarityId } from '../shared/rules/loot.ts';
 import { BAG_SLOTS, allJunkLines, applyGrant, applySell, claimMail, emptyVault, junkCount, matCount, planSell, sellTotal, vaultOk, type Vault } from '../shared/rules/vault.ts';
-import { PRICES, PRICE_LISTS, PRICE_VER } from '../shared/rules/economy.ts';
+import { LEVEL_EXP, LOSS_EXP, MAX_LEVEL, PRICES, PRICE_LISTS, PRICE_VER, levelOf, runExp } from '../shared/rules/economy.ts';
 import { Bot } from './bot.ts';
 
 const field = (w: World) => w.actors.filter((a) => a.kind !== 'player' && a.kind !== 'prismback');
@@ -204,5 +204,46 @@ describe('DES-039 step B: junk never uses the warning colours', () => {
     const css = fs.readFileSync('src/style.css', 'utf8'), block = css.slice(css.indexOf('DES-039 step B'), css.indexOf('DES-039 step B') + 900);
     expect(block).toContain('.junk');
     expect(block.toUpperCase()).not.toMatch(/FF7A1A|FF3355/);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------- step C: the level
+
+describe('DES-039 step C: the level from the EXP the vault keeps', () => {
+  it('Lv1..Lv5 at 0 / 300 / 900 / 1800 / 3000 EXP; into / need for the bar; the top is Lv5', () => {
+    expect(LEVEL_EXP).toEqual([0, 300, 900, 1800, 3000]); expect(MAX_LEVEL).toBe(5);
+    expect(levelOf(0)).toEqual({ lv: 1, exp: 0, into: 0, need: 300, max: false });
+    expect(levelOf(299)).toMatchObject({ lv: 1, into: 299, need: 300 });
+    expect(levelOf(300)).toEqual({ lv: 2, exp: 300, into: 0, need: 600, max: false });
+    expect(levelOf(810)).toMatchObject({ lv: 2, into: 510, need: 600 });
+    expect(levelOf(1799)).toMatchObject({ lv: 3 });
+    expect(levelOf(3000)).toEqual({ lv: 5, exp: 3000, into: 0, need: 0, max: true });
+    expect(levelOf(1e9)).toMatchObject({ lv: 5, max: true });
+    for (const bad of [-5, NaN, Infinity, -Infinity]) expect(levelOf(bad).lv).toBe(1);
+    for (let e = 0; e < 4000; e += 37) { const a = levelOf(e), b = levelOf(e + 1); expect(b.lv).toBeGreaterThanOrEqual(a.lv); } // never goes down
+  });
+  it('wins keep their EXP; a run that felled nothing gives 0; otherwise 4 per fall up to the old 40', () => {
+    expect(runExp(true, 0, 360)).toBe(360); expect(runExp(true, 40, 450)).toBe(450);
+    expect(runExp(false, 0, 40)).toBe(0);
+    expect(runExp(false, 1, 40)).toBe(LOSS_EXP.perFall);
+    expect(runExp(false, 9, 40)).toBe(36);
+    expect(runExp(false, 10, 40)).toBe(40); expect(runExp(false, 45, 40)).toBe(40);
+    expect(runExp(false, -3, 40)).toBe(0); expect(runExp(false, 2.5, 40)).toBe(0);
+  });
+  it('the level gives no power: nothing the sim reads has a level in it', async () => {
+    const fs = await import('node:fs');
+    for (const f of ['shared/sim/world.ts', 'shared/sim/ninjaWorld.ts', 'shared/sim/loadout.ts', 'shared/sim/createWorld.ts', 'shared/sim/variant.ts'])
+      expect(fs.readFileSync(f, 'utf8')).not.toMatch(/levelOf|LEVEL_EXP|economy\.ts/);
+  });
+  it('the bar and the result card say it in words', async () => {
+    const { expBarText } = await import('../src/ui/vault.ts');
+    const { levelText, lootHtml } = await import('../src/rewardText.ts');
+    expect(expBarText(levelOf(810))).toBe('Lv 2 · EXP 510/600 ถึง Lv 3');
+    expect(expBarText(levelOf(5000))).toBe('Lv 5 · สูงสุดของรอบนี้ · EXP 5000');
+    expect(levelText({ from: 2, to: 2 })).toBe('');
+    expect(levelText({ from: 1, to: 2 })).toContain('Lv 1 → Lv 2');
+    const base = { verified: true, loot: true, reward: { rank: 'B', gold: 164, exp: 360 }, items: [], bag: [], mailed: [] };
+    expect(lootHtml({ ...base, level: { from: 1, to: 2 } })).toContain('เลเวลอัป');
+    expect(lootHtml({ ...base, level: { from: 2, to: 2 } })).not.toContain('เลเวลอัป');
   });
 });

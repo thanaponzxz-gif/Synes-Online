@@ -136,7 +136,7 @@ describe('DES-037 slice 1 through the server', () => {
     expect(f.body.items[0]).toEqual({ k: 'mat', id: 'dewlight_shard', n: 6 });
   }, 60_000);
 
-  it('leaving early: only the monsters that really died, no boss items, the old defeat gold / EXP', async () => {
+  it('leaving early: only the monsters that really died, no boss items, the defeat gold; EXP per fall (DES-039 step C)', async () => {
     const r = await rig();
     const s = await start(r);
     const { log } = play(s.body, 'knight', { stopAfterKills: 2 });
@@ -145,7 +145,7 @@ describe('DES-037 slice 1 through the server', () => {
     expect(f.body.kills.length).toBe(2);
     expect(f.body.items[0]).toEqual({ k: 'mat', id: 'dewlight_shard', n: 2 });
     expect(f.body.items.some((i: LootItem) => i.k === 'mat' && i.id === 'prism_horn_fragment')).toBe(false);
-    expect(f.body.reward).toEqual({ rank: 'C', gold: 0, exp: 40 });
+    expect(f.body.reward).toEqual({ rank: 'C', gold: 0, exp: 8 }); // DES-039 step C: 4 EXP per fall up to the old 40 (was a flat 40, even for an empty run)
   }, 60_000);
 
   it('the client cannot choose: a loadout / roll in the request is refused or ignored; client-claimed items count for nothing', async () => {

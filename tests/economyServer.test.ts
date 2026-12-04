@@ -2,7 +2,7 @@
 // Step A (bug of DES-037 on the DES-038 hunt stage): one drop right per monster FALL (a monster that stands up again and falls again
 // gives again), the 45-fall cap and the monster-weapon cap per run, an operation id that comes back with another move is refused, and
 // the journal keeps what each priced move did so a replay rebuilds the same vault whatever the tables say later.
-// Step B: junk by the kind of each fall, and selling junk (only junk) as a server move.
+// Step B: junk by the kind of each fall, and selling junk (only junk) as a server move. Step C: the level (no power, server-side).
 import { describe, it, expect, afterEach } from 'vitest';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ import { NINJA_HUNT_RULESET, NINJA_RULESET, levelFor, tuningHash, type Ruleset }
 import { parseLoadout } from '../shared/sim/loadout.ts';
 import { JUNK_TABLE, KIND_JUNK, LOOT_CAPS, MOB_WEAPON_TABLE, pickWeighted, type LootItem } from '../shared/rules/loot.ts';
 import { allJunkLines, junkCount, matCount, vaultOk, type Vault } from '../shared/rules/vault.ts';
-import { PRICES, PRICE_VER } from '../shared/rules/economy.ts';
+import { PRICES, PRICE_VER, levelOf } from '../shared/rules/economy.ts';
 import { TICK } from '../shared/data/tuning.ts';
 import { Bot } from './bot.ts';
 
@@ -297,4 +297,65 @@ describe('DES-039 step B: junk from the hunt and selling through the server', ()
     expect(v.gold).toBe(13);
     expect(junkCount(v, 'faint_spore')).toBe(10);
   });
+});
+
+describe('DES-039 step C: the level, worked out by the server', () => {
+  it('an empty run (opened and closed, nothing felled) gives 0 EXP and 0 gold; the vault EXP does not move', async () => {
+    const r = await rig();
+    for (let i = 0; i < 3; i++) {
+      const s = await start(r);
+      const f = await finish(r, s.body.runId, new InputLog());
+      expect(f.status).toBe(200);
+      expect(f.body.reward).toEqual({ rank: 'C', gold: 0, exp: 0 });
+      expect(f.body.level).toEqual({ from: 1, to: 1 });
+    }
+    expect((await vaultOf(r)).exp).toBe(0);
+  });
+
+  it('a won run: the vault EXP grows by the run EXP, the view carries the server level, the result says the level-up', async () => {
+    const r = await rig();
+    const s = await start(r, NINJA_RULESET);
+    const { log, w } = play(s.body, NINJA_RULESET);
+    expect(w.victory).toBe(true);
+    const f = await finish(r, s.body.runId, log);
+    expect(f.body.reward.exp).toBeGreaterThanOrEqual(300);
+    expect(f.body.level).toEqual({ from: 1, to: 2 });
+    const view = (await call(r, '/api/vault')).body;
+    expect(view.vault.exp).toBe(f.body.reward.exp);
+    expect(view.level).toEqual(levelOf(f.body.reward.exp));
+    const again = await finish(r, s.body.runId, log); // the repeat answer keeps the same level line
+    expect(again.body.level).toEqual({ from: 1, to: 2 });
+  }, 120_000);
+
+  it('a level sent by the client counts for nothing (start / finish / vault op)', async () => {
+    const r = await rig();
+    const s = await call(r, '/api/run/start', { variant: variant(), rulesetVersion: NINJA_HUNT_RULESET, tuningHash: tuningHash(NINJA_HUNT_RULESET), level: 5, exp: 99999 });
+    expect(s.status).toBe(200);
+    const f = await call(r, '/api/run/finish', { runId: s.body.runId, log: [], level: 5, exp: 99999, reward: { exp: 99999 } });
+    expect(f.body.reward.exp).toBe(0);
+    const v = (await call(r, '/api/vault')).body;
+    expect(v.vault.exp).toBe(0); expect(v.level.lv).toBe(1);
+  });
+
+  it('the level gives no power: two players, different levels, the same run replays to the same damage and the same loadout', async () => {
+    const pidA = pidOf(TOKEN), tokB = 'tok_economy_player_02', pidB = pidOf(tokB);
+    const j = new FixedJournal();
+    j.recs = [ // A is Lv5 (5000 EXP), B is Lv1; neither has a weapon worn but the starter
+      { t: 'open', pid: pidA, runId: 'a0', seed: 1, variant: variant() as never, ruleset: NINJA_RULESET, tuning: tuningHash(NINJA_RULESET), classId: 'knight', loadout: { weapon: null }, starter: true, at: 0 },
+      { t: 'close', pid: pidA, runId: 'a0', at: 0, verified: true, reward: { rank: 'S', gold: 0, exp: 5000 }, items: [] },
+    ];
+    const r = await rig(j);
+    const sa = await start(r, NINJA_RULESET);
+    const sb = await call(r, '/api/run/start', { variant: variant(), rulesetVersion: NINJA_RULESET, tuningHash: tuningHash(NINJA_RULESET) }, tokB);
+    expect((await call(r, '/api/vault')).body.level.lv).toBe(5);
+    expect((await call(r, '/api/vault', undefined, tokB)).body.level.lv).toBe(1);
+    expect({ ...sa.body.loadout.weapon, uid: '' }).toEqual({ ...sb.body.loadout.weapon, uid: '' }); // same starter, no level in the loadout
+    expect(sa.body.pct).toBe(sb.body.pct);
+    const { log } = play({ seed: sa.body.seed, loadout: sa.body.loadout }, NINJA_RULESET);
+    const fa = await finish(r, sa.body.runId, log);
+    const fb = await call(r, '/api/run/finish', { runId: sb.body.runId, log: log.data }, tokB); // B plays A's very inputs on the same seed
+    expect(fa.body.runDmg).toEqual(fb.body.runDmg);
+    expect(fa.body.summary).toEqual(fb.body.summary);
+    void pidB;
+  }, 120_000);
 });
