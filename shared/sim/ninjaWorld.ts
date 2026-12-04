@@ -192,6 +192,13 @@ export class NinjaWorld extends World {
 
   protected face(d: [number, number]) { this.player.fx = d[0]; this.player.fz = d[1]; }
 
+  /** READ ONLY, for the picture (target ring, owner 2026-12-04): the enemy the next basic attack would aim at, the same choice the
+   *  attack itself makes (Auto's target while Auto drives, else the bolt / combo pick); 0 = none. Never called by the sim. */
+  aimTargetId(): number {
+    if (this.auto.s.enabled && !this.auto.paused && this.auto.target) { const t = this.actors.find((e) => e.id === this.auto.target); if (t?.alive) return t.id; }
+    return (this.ranged ? this.boltTarget() : this.comboTarget())?.id ?? 0;
+  }
+
   /** nearest active enemy whose edge is within the combo aim range; equal distance -> lowest actor id */
   protected comboTarget(): Actor | null {
     const p = this.player;

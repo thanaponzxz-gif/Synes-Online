@@ -1,6 +1,7 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { SceneFire } from './sceneFire.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
+import { TargetRing, ringTarget } from './targetRing.ts';
 import { NINJA_WINDLEAF_LEVEL } from '../../shared/data/ninjaWindleaf.ts';
 import { NINJA_STAGE3_LEVEL } from '../../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../../shared/data/ninjaStage4.ts';
@@ -788,6 +789,9 @@ export class View {
   /** the world-space box of an actor that another module draws (its shown pose); used for its screen rect instead of the hidden model */
   actorBox = new Map<number, (out: Box3) => boolean>();
   /** seconds an actor has been shown dead (the view's own 0.45 s clock); 0 while alive */
+  /** owner 2026-12-04: gold ring under the enemy the next basic attack lands on, chevron toward the player (?ring=0 = off) */
+  private targetRing = this.flags.get('ring') === '0' ? null : new TargetRing();
+  private lastHitId = 0; private lastHitT = -1e9;
   actorDeathT(id: number): number { const v = this.actors.get(id); return v && !v.a.alive ? v.deathT : 0; }
   /** W2-G (exp/bossFxV2.ts, `?bossfx=v2` only): called once per frame after the camera, the effects and the fades are updated,
    *  right before the scene is drawn. Render-only. null (the default) = nothing runs */
@@ -804,6 +808,7 @@ export class View {
         case 'hit': {
           const v = [...this.actors.values()].find((x) => x.a.id === e.target);
           if (v) v.flash = 0.18;
+          if (e.byPlayer) { this.lastHitId = e.target; this.lastHitT = this.time; } // target ring: lingers on the last enemy hit
           if (this.fxOwner) { /* the owner's damage spark (DES-007 §8.4.5); no burst when the player is hit either (answers round 2, item 7) */ }
           else if (this.stageVfx && e.byPlayer) { // DES-004 step 5: readable cool hit spark; faceted shards when the sword hits crystal
             const H = this.stageVfx.style.hit, crystal = v?.a.kind === 'prismback';
@@ -865,6 +870,13 @@ export class View {
     }
     // actors
     for (const v of this.actors.values()) this.animateActor(v, world, alpha, dt);
+    if (this.targetRing) { // target ring (owner 2026-12-04, gold): reads the same aim the attack uses, never writes
+      const aim = (world as unknown as { aimTargetId?: () => number }).aimTargetId?.() ?? 0;
+      let id = world.ps.down ? 0 : ringTarget(aim, this.lastHitId, this.time - this.lastHitT);
+      const tv = id ? this.actors.get(id) : undefined; if (!tv || !tv.a.alive || tv.a.kind === 'player') id = 0;
+      const pv = this.actors.get(world.player.id);
+      this.targetRing.update(id, tv && id ? { x: tv.root.position.x, z: tv.root.position.z, r: tv.a.r } : null, pv?.root.position.x ?? 0, pv?.root.position.z ?? 0, dt, this.scene);
+    }
     // gates
     for (const gv of this.gates.values()) {
       const target = gv.open ? -4 : 0;
