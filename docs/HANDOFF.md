@@ -1450,3 +1450,6 @@ npm install && npm test && npm run build && npm run server
   - ใช้กติกาชุดเดียวกับ server (`shared/rules/vaultOps.ts`, `payout.ts`)
 - **ผลตรวจหลังรวม:** tsc ผ่าน · vitest 1387/1387 · lifecycle 20/20 · smoke 3 ด่าน + แนวตั้ง ไม่มี error
 - บิลด์ PC `daily-2026-12-04-main` = `3e616bc` · `/seyrin/` ยังไม่อัปเดต (รอเจ้าของ) · Android / iPhone: ยังไม่ได้ทดสอบ
+- **`/seyrin/` อัปเดตแล้ว (เจ้าของ "Update /seyrin/" 2026-12-05):** gh-pages `eb1c375` = main `b9b21db`
+  - smoke 3 ด่านไม่มี error · มือถือจำลอง Low 30 fps · ตัวนับมอนและวงทองขึ้นปกติ
+  - **ปุ่มกระเป๋าขึ้นบนลิงก์จริง** ป้ายเครือข่ายเป็น "ออฟไลน์ · กระเป๋าทดลองเก็บในเครื่องนี้"
