@@ -143,6 +143,8 @@ export interface LootOptions {
   staleMs?: number;
   /** tests only: the run seed (default: random from the OS) */
   seed?: () => number;
+  /** tests / QA tools only: the run id (default: a random UUID); it is part of every drop roll's HMAC key */
+  runId?: () => string;
 }
 const TOKEN = /^[A-Za-z0-9_-]{16,64}$/, OPID = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -151,13 +153,14 @@ export class LootService {
   private players = new Map<string, PState>();
   private runs = new Map<string, RunRec>();
   private now: () => number;
-  private minFree: number; private staleMs: number; private seedFn: () => number;
+  private minFree: number; private staleMs: number; private seedFn: () => number; private runIdFn: () => string;
   /** set when a write failed: from then on nothing new is accepted (what was given stays) */
   broken: string | null = null;
 
   constructor(journal: Journal, o: LootOptions = {}) {
     this.journal = journal; this.now = o.now ?? Date.now; this.minFree = o.minFreeBytes ?? 64 * 1024 * 1024; this.staleMs = o.staleMs ?? 25 * 60_000;
     this.seedFn = o.seed ?? (() => crypto.randomBytes(4).readUInt32BE(0));
+    this.runIdFn = o.runId ?? (() => crypto.randomUUID());
     for (const r of journal.load()) this.apply(r);
   }
 
@@ -220,7 +223,7 @@ export class LootService {
     }
     const v = cloneVault(p.vault), starter = ensureStarter(v, classId), snap = weaponSnapshot(v, classId);
     const loadout: Loadout = { weapon: snap ? { uid: snap.uid, classId: snap.classId, rarity: snap.rarity, plus: snap.plus } : null };
-    const runId = crypto.randomUUID(), seed = this.seedFn() >>> 0;
+    const runId = this.runIdFn(), seed = this.seedFn() >>> 0;
     this.commit({ t: 'open', pid, runId, seed, variant: o.variant, ruleset: o.ruleset, tuning: o.tuning, classId, loadout, starter, at: this.now() });
     return { runId, seed, loadout, loadoutHash: loadoutHash(loadout), starter, pct: snap?.pct ?? 0 };
   }

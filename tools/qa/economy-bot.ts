@@ -32,7 +32,7 @@ for (const player of SEEDS) {
   const j = new (class extends MemoryJournal { override secret() { return secret; } })();
   const clock = { t: 1_700_000_000_000 };
   let runSeed = player * 1000;
-  const svc = new LootService(j, { now: () => clock.t, seed: () => ++runSeed, minFreeBytes: 0 });
+  const svc = new LootService(j, { now: () => clock.t, seed: () => ++runSeed, runId: () => `bot-${player}-${runSeed}`, minFreeBytes: 0 });
   const pid = svc.pid('economy_bot_player_' + player)!;
   let op = 0;
   for (let run = 1; run <= RUNS; run++) {
