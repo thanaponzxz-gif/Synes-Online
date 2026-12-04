@@ -118,6 +118,9 @@ export class World {
   clearingTriggered = false;
   /** field enemies the player has felled this run (every ruleset counts; only a level with `hunt`, DES-038, acts on it) */
   kills = 0;
+  /** DES-039 step A: the actor id of every field enemy felled, in the order they fell (a revived one falls again = a second entry).
+   *  Read by the server's replay only (shared/rules/validate.ts killsOf); nothing in the sim reads it, so no ruleset plays differently. */
+  readonly killLog: number[] = [];
   /** DES-038: fallen enemies waiting to stand up again (actor id -> the first tick it may), in the order they fell */
   protected reviveAt = new Map<number, number>();
   checkpoint: { id: string; x: number; z: number };
@@ -416,7 +419,7 @@ export class World {
     this.events.push({ t: 'death', id: e.id });
     if (e.kind === 'prismback') { this.victory = true; this.finished = true; this.events.push({ t: 'victory' }); }
     else if (e.kind !== 'player') {
-      this.kills++;
+      this.kills++; this.killLog.push(e.id);
       const H = this.level.hunt; // DES-038: until the way opens, a fallen enemy comes back
       if (H && !this.gates[H.gate]) this.reviveAt.set(e.id, this.tick + H.respawnTicks);
     }

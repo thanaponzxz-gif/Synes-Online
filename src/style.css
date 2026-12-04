@@ -360,6 +360,14 @@ body.hud3 #hp-fill { background: var(--tl); }
 body.hud3 #hp-fill.low { background: var(--vi); animation: none; }
 body.hud3 .bar.hp:has(#hp-fill.low)::after { content: 'HP ต่ำ'; position: absolute; left: 3px; top: 50%; transform: translateY(-50%); padding: 0 4px; border-radius: 4px; background: var(--k); color: var(--cr); font-size: 12px; line-height: 14px; font-weight: 800; }
 body.hud3 #hp-text { font-size: max(13px, calc(16 * var(--u))); font-weight: 900; color: var(--cr); -webkit-text-stroke: 2.5px var(--k); text-shadow: none; font-variant-numeric: tabular-nums; }
+/* DES-039 step C: "Lv N" chip in the name row + a thin EXP bar under the HP bar (63,52,192,8); both only with a server vault */
+#lv-chip, #exp-bar { display: none; }
+body.hud3 #lv-chip:not([hidden]) { display: inline-block; margin-left: calc(6 * var(--u)); height: calc(20 * var(--u)); line-height: calc(17 * var(--u)); padding: 0 calc(6 * var(--u)); box-sizing: border-box;
+  background: var(--yl); color: var(--k); border: 2px solid var(--k); border-radius: calc(6 * var(--u)); font-size: max(12px, calc(12 * var(--u))); font-weight: 900; text-shadow: none; vertical-align: top; }
+body.hud3 #exp-bar:not([hidden]) { display: block; position: absolute; left: calc(63 * var(--u)); top: calc(52 * var(--u)); width: calc(192 * var(--u)); height: calc(8 * var(--u)); aspect-ratio: auto;
+  background: var(--k); border-radius: calc(4 * var(--u)); overflow: hidden; box-shadow: 0 0 0 1.5px var(--cr); }
+body.hud3 #exp-bar::before { display: none; }
+body.hud3 #exp-fill { width: 0; height: 100%; background: var(--yl); }
 /* hint, banner, boss */
 body.hud3 #hint { left: calc(var(--sl) + 12 * var(--u)); top: calc(var(--st) + 84 * var(--u)); width: calc(272 * var(--u)); max-width: none; min-height: calc(62 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)); gap: calc(10 * var(--u)); box-sizing: border-box;
   background: var(--nv); color: var(--cr); border: 5px solid var(--k); border-radius: 11px 15px 10px 14px; box-shadow: 0 4px 0 var(--k); font-size: max(12px, calc(14 * var(--u))); line-height: 1.42; font-weight: 800; }
@@ -583,6 +591,25 @@ body.hud3 .act.seethru .aring, body.hud3 .act.seethru .atag { opacity: 0.35; }
 .rar[data-shape="pentagon"] { clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); box-shadow: none; }
 .rar[data-shape="hexagon"] { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: none; }
 .v-slot .rar { position: absolute; left: 30%; top: 16%; width: 40%; height: 40%; }
+/* DES-039 step B: junk = a slate price tag in a dashed slot (not a rarity shape / colour; never the warning orange / red) */
+.junk { display: inline-block; flex: none; width: 1.1em; height: 0.8em; vertical-align: -0.05em; background: #8FA3B8; clip-path: polygon(0 0, 66% 0, 100% 50%, 66% 100%, 0 100%); }
+.v-slot .junk { position: absolute; left: 26%; top: 20%; width: 48%; height: 32%; }
+#vault .v-slot.junk-slot { border-style: dashed; background: #2E4256; }
+#vault .v-slot.junk-slot.on { background: var(--vy); }
+#vault .junk-name { color: #C9D4DE; }
+#vault .v-a1.armed { background: #BAA5EA; }
+#vault .v-a1.wide { width: calc(416 * var(--vu)); } /* sell-all: the second button is hidden, so it takes both places (388..804) */
+/* DES-039 step D: four tabs of 120 (was three of 160) so "ร้าน" fits left of the purse; the purse moves to 548..768 */
+#vault .v-tabs button { width: calc(120 * var(--vu)); }
+#vault .v-purse { left: calc(var(--ox) + 548 * var(--vu)); width: calc(220 * var(--vu)); }
+#vault .v-purse .xp { flex-basis: auto; font-size: 0.75em; opacity: 0.8; }
+#vault .v-row.locked { opacity: 0.6; }
+#vault .v-qtys { display: flex; gap: calc(8 * var(--vu)); margin: 6px 0; }
+#vault .v-qty { min-width: 44px; min-height: 44px; height: calc(44 * var(--vu)); padding: 0 10px; border-width: 3px; box-shadow: 0 3px 0 var(--vk); background: var(--vn); color: var(--vc); }
+#vault .v-qty.on { background: var(--vy); color: var(--vk); }
+#vault[data-tab="shop"] .v-a2 { background: var(--vy); }
+#vault[data-tab="shop"] .v-a2.armed { background: #BAA5EA; }
+body.skinP #vault .v-a.armed { background: #BAA5EA; color: #101C28; } /* look A: the confirm press shows in violet too (its gold gradient hid it) */
 .rar-name { color: var(--rc); font-weight: 900; margin-left: 4px; text-shadow: 0 0 2px #101C28, 0 0 2px #101C28; }
 
 /* ---------- HUD look A "Prismatic" (owner reference 2026-12-03, body.hud3.skinP; look B = the Bold Toon rules above). Gold-rimmed
@@ -728,6 +755,7 @@ body.skinP #vault .v-back { background: radial-gradient(circle at 50% 38%, #2A42
   body.hud3 #hud .who { left: calc(62 * var(--u)); top: calc(2 * var(--u)); width: calc(180 * var(--u)); height: calc(22 * var(--u)); line-height: calc(22 * var(--u)); font-size: max(14px, calc(16 * var(--u))); }
   body.hud3 #hud .bar.hp { left: calc(58 * var(--u)); top: calc(28 * var(--u)); width: calc(180 * var(--u)); height: calc(18 * var(--u)); }
   body.hud3 #hud #hp-text { font-size: max(12px, calc(13 * var(--u))); }
+  body.hud3 #hud #exp-bar:not([hidden]) { left: calc(58 * var(--u)); top: calc(49 * var(--u)); width: calc(180 * var(--u)); height: calc(6 * var(--u)); }
   body.hud3 #hud #potions { display: none; } /* the count is on the potion button of the bottom row */
   body.hud3 #hud #net-chip, body.hud3 #hud #timer { display: none; }
   body.hud3 #hud #top-right { right: calc(var(--sr) + 12 * var(--u)); top: calc(var(--st) + 14 * var(--u)); gap: calc(8 * var(--u)); }
