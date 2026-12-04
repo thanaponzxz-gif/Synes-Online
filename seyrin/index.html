@@ -19,7 +19,7 @@
   html,body{margin:0;height:100%;background:#1d2340;color:#fff;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif}
   #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#4b5fa8 0%,#2a3170 45%,#1d2340 100%);z-index:50}
 </style>
-  <script type="module" crossorigin src="./assets/index-C8tqkcEF.js"></script>
+  <script type="module" crossorigin src="./assets/index-BxUg3pJi.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-B8Z-UUYv.css">
 </head>
 <body>
@@ -161,6 +161,11 @@
   </div>
   <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button></div>
 </div></div>
-
+
+<script>
+  // start-flow 1d (2026-12-05): the game's code never arrived (connection lost right after this page): after 30 s the start button
+  // offers a reload instead of "กำลังโหลด…" forever. main.ts clears this as soon as it runs.
+  window.__synesWatch = setTimeout(function () { if (window.__synesBooted) return; var b = document.getElementById('btn-start'); if (!b) return; b.disabled = false; b.textContent = 'โหลดไม่สำเร็จ · แตะเพื่อลองใหม่'; b.onclick = function () { location.reload(); }; }, 30000);
+</script>
 </body>
 </html>
