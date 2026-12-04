@@ -66,6 +66,15 @@ describe('stage 1 hunt (ninja-roam-2)', () => {
   });
 });
 
+describe('the HUD says how many are left', () => {
+  it('"ล้มมอน n/30 (อีก m)": short enough for the landscape box (owner: "ไม่มีเลขบอกหรอว่ากำจัดมอนอีกกี่ตัว")', async () => {
+    const { objectiveText } = await import('../src/ui/objective.ts');
+    expect(objectiveText({ id: 'hunt', n: 14, of: 30 })).toBe('ล้มมอน 14/30 (อีก 16)');
+    expect(objectiveText(hunt().objective())).toBe('ล้มมอน 0/30 (อีก 30)');
+    expect(objectiveText({ id: 'hunt', n: 29, of: 30 }).length).toBeLessThanOrEqual(22);
+  });
+});
+
 describe('the stage stays beatable', () => {
   it.each([3, 11])('the test bot (seed %i) gets the 30 kills, goes through and beats the boss within 5 minutes', async (seed) => {
     const { Bot } = await import('./bot.ts');
