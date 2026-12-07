@@ -60,7 +60,8 @@ let ninjaFx = false;
 let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-G `?bossfx=v2` boss presentation (visual only, Prismback only)
 let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
-let hudPortrait: { update(w: World, stage?: View): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
+let hudPortrait: { update(w: World, stage?: View): void } | null = null;
+let hud02: import('./ui/hud02.ts').Hud02 | null = null; // HUD-02 portrait pilot (owner 2026-12-08): ?hud=02 only, portrait + look A // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_WINDLEAF_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : Q.get('hunt') === '0' ? NINJA_RULESET : NINJA_HUNT_RULESET) : rulesetFromQuery(Q); // DES-038: stage 1 = ninja-roam-2 (forest groups, 30 kills open the way); ?hunt=0 = the old ninja-roam-1 // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
@@ -299,6 +300,12 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
       const [{ HudPrismatic }, sk, { HudPortrait }] = await (pre?.prism ?? Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')]));
       const hp = new HudPrismatic(); hp.guard = (el, w) => titleGuard.covers(el, w); hudP = hp; hudPortrait = new HudPortrait();
+      if (Q.get('hud') === '02') { // HUD-02 portrait pilot: drawn on look A; the Auto switch + settings move into the pause menu (interim)
+        if (!Q.has('skin')) Q.set('skin', 'A');
+        hud02 = new (await import('./ui/hud02.ts')).Hud02({ guard: (el, w) => titleGuard.covers(el, w),
+          autoToggle: (on) => { if (!world) return; sfx.tap(); sendAuto({ ...autoSet, enabled: on }); },
+          autoSettings: () => { if (!world) return; sfx.tap(); autoPanel.render(); $('#paused').classList.remove('show'); $('#auto-panel').classList.add('show'); } });
+      }
       const cur = sk.loadHudSkin(Q); sk.applyHudSkin(cur);
       const sel = $<HTMLSelectElement>('#sel-hudskin');
       sel.replaceChildren(...sk.HUD_SKINS.map((d) => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.th; return o; }));
@@ -535,7 +542,7 @@ function frame(now: number) {
     numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
-  hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
+  hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view); hud02?.update(world);
   if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;

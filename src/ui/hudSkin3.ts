@@ -117,7 +117,7 @@ export class HudSkin3 {
     const { renderer, scene } = stage, cv = this.face?.querySelector('canvas'), g = cv?.getContext('2d');
     if (!cv || !g) return;
     stage.uncull?.(); // the shot looks back at the hero: what the play camera left out behind it must be there (as before)
-    const p = w.player as unknown as { x: number; z: number; fx?: number; fz?: number }, fx = p.fx ?? 0, fz = p.fz ?? 1, S = 128;
+    const p = w.player as unknown as { x: number; z: number; fx?: number; fz?: number }, fx = p.fx ?? 0, fz = p.fz ?? 1, S = cv.width || 128; // HUD-02 draws a bigger face (192)
     const cam = new PerspectiveCamera(24, 1, 0.1, 40);
     cam.position.set(p.x + fx * 2.3 + fz * 0.5, 1.55, p.z + fz * 2.3 - fx * 0.5); cam.lookAt(p.x, 1.22, p.z);
     const rt = new WebGLRenderTarget(S, S), buf = new Uint8Array(S * S * 4), prev = renderer.getRenderTarget();
