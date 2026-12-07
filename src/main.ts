@@ -638,8 +638,15 @@ async function startWarp() {
   sfx.tap();
   await raiseWarp(w);
   if (!warp) return;
-  const ns = (w as unknown as { ns?: { action: unknown } }).ns;
-  if (ns) ns.action = null; // the blow that felled the boss may still be "running": the legs are free now
+  const ns = (w as unknown as { ns?: { action: unknown; fields?: { id: number }[]; needles?: unknown[] } }).ns;
+  if (ns) { // the run is over and closed: the finished world is the picture's now
+    ns.action = null; // the blow that felled the boss may still be "running": the legs are free now
+    // a skill circle still alive at the win never gets its end from a stopped sim: end it for the pictures (no ring stays round the hero)
+    const ends: SimEvent[] = (ns.fields ?? []).map((f) => ({ t: 'field-end', id: f.id, tick: w.tick, reason: 'time' }));
+    ns.fields = []; ns.needles = [];
+    (w as unknown as { mirror?(now: number): void }).mirror?.(w.tick);
+    if (ends.length) { view.onEvents(ends, w); seyrin?.afterStep(w, ends); }
+  }
   (w as unknown as { postRunWalk?: boolean }).postRunWalk = true; // src/seyrin/animPlan.ts: the stance after the victory clip walks again
   document.body.classList.add('warping'); runResultBtn.hidden = false;
   state = 'warp'; acc = 0; last = performance.now();

@@ -71,7 +71,7 @@ export class WarpGate {
     // the name above the frame (always facing the camera)
     this.plateTex = plateTexture(label, col);
     this.plate = new Sprite(new SpriteMaterial({ map: this.plateTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-    this.plate.scale.set(1.9, 0.36, 1); this.plate.position.y = H + 0.42;
+    this.plate.scale.set(3.2, 0.6, 1); this.plate.position.y = H + 0.55; // sized for the high boss-arena camera (readable at 844x390)
     for (const o of [this.tubes, this.arch, this.sheen, this.motes, this.plate]) { o.renderOrder = 6; o.frustumCulled = false; }
     this.root.add(this.frame, this.plate);
     this.root.scale.setScalar(1e-3);
