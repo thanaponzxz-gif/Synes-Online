@@ -9,7 +9,10 @@ export const START_VALUES = ['normal', 'boss'] as const;
 /** DES-031: the fighting style the sim uses for the basic attack ('mage' = a flying bolt). Fixed for the whole run. */
 export const COMBAT_CLASS_VALUES = ['melee', 'mage', 'knight', 'barbarian', 'ranger', 'rogue', 'rogue_hooded'] as const; // DES-035: 'knight' = melee whose slot 1 pulls
 export type CombatClass = (typeof COMBAT_CLASS_VALUES)[number];
-export interface RunVariant { dodgeCdTicks: DodgeCdTicks; start: (typeof START_VALUES)[number]; combatClass?: CombatClass; }
+/** `ult: 'rain'` (owner 2026-12-08, DES-045): the ult is the long rain (NINJA_ULT_RAIN) instead of NINJA.loom's three blows. Left out =
+ *  the three blows, so every log recorded before it replays as it was. Only allowed on a skill-aim ninja ruleset (the server checks). */
+export const ULT_VALUES = ['rain'] as const;
+export interface RunVariant { dodgeCdTicks: DodgeCdTicks; start: (typeof START_VALUES)[number]; combatClass?: CombatClass; ult?: (typeof ULT_VALUES)[number]; }
 export const DEFAULT_VARIANT: Readonly<RunVariant> = Object.freeze({ dodgeCdTicks: 17, start: 'normal' });
 
 /** Timer value set on dodge (also the HUD ring's full-scale value). The timer drops by TICK each tick and a dodge is
@@ -30,7 +33,7 @@ export function parseVariant(v: unknown): RunVariant | null {
   if (v === undefined || v === null) return { ...DEFAULT_VARIANT };
   if (typeof v !== 'object' || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (k !== 'dodgeCd' && k !== 'dodgeCdTicks' && k !== 'start' && k !== 'combatClass') return null;
+  for (const k of Object.keys(o)) if (k !== 'dodgeCd' && k !== 'dodgeCdTicks' && k !== 'start' && k !== 'combatClass' && k !== 'ult') return null;
   if (o.dodgeCd !== undefined && o.dodgeCdTicks !== undefined) return null;
   let dodgeCdTicks: DodgeCdTicks | null = DEFAULT_VARIANT.dodgeCdTicks;
   if (o.dodgeCdTicks !== undefined) dodgeCdTicks = o.dodgeCdTicks === 17 || o.dodgeCdTicks === 26 ? o.dodgeCdTicks : null; // tick form: ticks only
@@ -39,7 +42,10 @@ export function parseVariant(v: unknown): RunVariant | null {
   if (dodgeCdTicks === null) return null;
   if (o.combatClass !== undefined && !(COMBAT_CLASS_VALUES as readonly unknown[]).includes(o.combatClass)) return null;
   if (!(START_VALUES as readonly unknown[]).includes(start)) return null;
-  return o.combatClass !== undefined && o.combatClass !== 'melee' ? { dodgeCdTicks, start: start as RunVariant['start'], combatClass: o.combatClass as CombatClass } : { dodgeCdTicks, start: start as RunVariant['start'] }; // melee = the field left out (old logs replay the same)
+  if (o.ult !== undefined && !(ULT_VALUES as readonly unknown[]).includes(o.ult)) return null;
+  const out: RunVariant = o.combatClass !== undefined && o.combatClass !== 'melee' ? { dodgeCdTicks, start: start as RunVariant['start'], combatClass: o.combatClass as CombatClass } : { dodgeCdTicks, start: start as RunVariant['start'] };
+  if (o.ult !== undefined) out.ult = o.ult as RunVariant['ult']; // left out = the three blows (old logs)
+  return out;
 }
 
 /** Lenient parse for URL params (client): ?dodgecd=0.55|0.87|17|26; invalid -> default for that field. */

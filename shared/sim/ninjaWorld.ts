@@ -9,7 +9,7 @@
 // enemy damage on the player (by source actor id; a source killed this tick does nothing) -> meter, triggers.
 //
 // The fields the renderer / HUD / Auto / test bot already read (`ps`) are mirrored from `ns` at the end of every tick.
-import { NINJA, NINJA_SKILL_AIM, NINJA_DES042, TICK, type AttackDef } from '../data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM, NINJA_DES042, NINJA_ULT_RAIN, TICK, type AttackDef } from '../data/tuning.ts';
 import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph } from './world.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
@@ -42,6 +42,8 @@ export interface NinjaAction {
 }
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
 export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
+/** DES-045 the long ult rain: laid at (x, z) on tick `at` by action `actionId`; `next` = the beat to land next */
+export interface UltRain { id: number; actionId: number; x: number; z: number; at: number; next: number; }
 export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; /** DES-031 mage bolt: its combo step (undefined = the old needle) */ step?: number; }
 /** `pierce` (DES-023 ult only): the dodge's i-frames do not stop this hit */
 export interface Hurt { src: number; dmg: number; enemyTh: string; atk: AttackDef; token: number | null; pierce?: boolean; }
@@ -89,10 +91,15 @@ export class NinjaWorld extends World {
   readonly skillAim: boolean;
   /** DES-040 §3: the last enemy a player hit landed on, and the tick (only kept on a skill-aim ruleset; not part of `ns`) */
   protected lastHit = { id: 0, at: -1e9 };
+  /** DES-045: the run's variant says `ult: 'rain'` and the ruleset aims its skills: the ult is the long rain (NINJA_ULT_RAIN) */
+  readonly ultRain: boolean;
+  /** DES-045: the rains now falling (not part of `ns`: only ever filled when ultRain) */
+  rains: UltRain[] = [];
   constructor(seed: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: NinjaRuleset = NINJA_RULESET, loadout: Loadout | null = null) {
     super(seed, variant, ruleset);
     this.weaponPct = loadoutPct(loadout);
     this.skillAim = skillAimFor(ruleset);
+    this.ultRain = this.skillAim && variant.ult === 'rain';
     const d41 = autoBossFor(ruleset); // DES-042: more HP, and Auto fights the boss
     this.auto.bossFight = d41;
     const p = this.player;
@@ -179,7 +186,8 @@ export class NinjaWorld extends World {
     } else if (edges & BTN.ULT && ns.meter >= N.loom.meterCost) {
       this.setMeter(ns.meter - N.loom.meterCost); this.run.ults++;
       // DES-040 §3: on a skill-aim ruleset the ult is a burst round the locked enemy (no lock: round the player); elsewhere the old cone
-      this.face(sAim); this.begin('lumen_loom', 0, N.loom.end, sAim[0], sAim[1], now, this.skillAim ? (lock ? this.castPoint(lock, sAim) : { x: p.x, z: p.z }) : undefined);
+      this.face(sAim); const ua = this.begin('lumen_loom', 0, N.loom.end, sAim[0], sAim[1], now, this.skillAim ? (lock ? this.castPoint(lock, sAim) : { x: p.x, z: p.z }) : undefined, this.ultRain ? NINJA_ULT_RAIN.beats : undefined);
+      if (this.ultRain) this.rains.push({ id: this.ns.seq++, actionId: ua.id, x: ua.tx!, z: ua.tz!, at: now, next: 0 }); // DES-045: the rain is laid at the press and falls on its own
     } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) { // DES-025: slot 3 = the magic circle (manual only: Auto never sends it)
       ns.readyAt[2] = now + this.C.storm.cdTicks;
       this.face(sAim); this.begin('chime_storm', 0, this.C.storm.end, sAim[0], sAim[1], now, lock ? this.castPoint(lock, sAim) : undefined);
@@ -291,12 +299,14 @@ export class NinjaWorld extends World {
   }
 
   /** `at` (DES-040 §3, skill 3 aimed at a locked enemy): where the circle will be laid; it rides on the action and its start event */
-  protected begin(kind: NinjaActionKind, step: number, end: number, fx: number, fz: number, now: number, at?: { x: number; z: number }): NinjaAction {
+  protected begin(kind: NinjaActionKind, step: number, end: number, fx: number, fz: number, now: number, at?: { x: number; z: number }, beats?: readonly number[]): NinjaAction {
     const p = this.player;
     const a: NinjaAction = { id: this.ns.seq++, kind, step, start: now, end, x: p.x, z: p.z, fx, fz, perfect: false, stunGain: false, auto: this.auto.s.enabled && !this.auto.paused };
     if (at) { a.tx = at.x; a.tz = at.z; }
     this.ns.action = a;
-    this.events.push(at
+    this.events.push(at && beats
+      ? { t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz, tx: at.x, tz: at.z, beats }
+      : at
       ? { t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz, tx: at.x, tz: at.z }
       : { t: 'action-start', id: a.id, kind, step, startTick: now, x: p.x, z: p.z, fx: p.fx, fz: p.fz });
     return a;
@@ -449,6 +459,7 @@ export class NinjaWorld extends World {
     const src: { id: number; run: () => void }[] = [];
     for (const n of this.ns.needles) src.push({ id: n.id, run: () => this.moveNeedle(n, now) });
     for (const f of this.ns.fields) src.push({ id: f.id, run: () => this.fieldPulse(f, now) });
+    for (const r of this.rains) src.push({ id: r.id, run: () => this.rainPulse(r, now) });
     if (a) src.push({ id: a.id, run: () => this.actionPulse(a, now) });
     src.sort((x, y) => x.id - y.id);
     for (const q of src) q.run();
@@ -491,7 +502,7 @@ export class NinjaWorld extends World {
         if (k === this.C.knot.hit) this.areaPulse(a, 0, a.x, a.z, N.knot.range, N.knot.cosHalf, this.C.knot.dmg, now);
         break;
       case 'lumen_loom': {
-        const j = (N.loom.hits as readonly number[]).indexOf(k);
+        const j = this.ultRain ? -1 : (N.loom.hits as readonly number[]).indexOf(k); // DES-045: the rain deals the blows, not the action
         if (j >= 0 && a.tx !== undefined) this.areaPulse(a, j, a.tx, a.tz!, NINJA_SKILL_AIM.ultR, -2, N.loom.dmg[j], now, NINJA_SKILL_AIM.ultR); // DES-040 §3: the burst, all round its centre
         else if (j >= 0) this.areaPulse(a, j, a.x, a.z, N.loom.range, N.loom.cosHalf, N.loom.dmg[j], now);
         break;
@@ -531,6 +542,19 @@ export class NinjaWorld extends World {
     this.events.push({ t: 'attack-pulse', actionId: f.actionId, kind: 'chime_storm', pulseIndex: idx, tick: now, x: f.x, z: f.z, fx: 0, fz: 0 });
     const targets = this.actors.filter((e) => this.hittable(e) && dist2(e.x, e.z, f.x, f.z) <= (R + e.r) * (R + e.r));
     this.deal(f.actionId, 'chime_storm', idx, targets, this.C.storm.dmg, true, this.ns.down ? null : f, now);
+  }
+
+  /** DES-045 the long ult rain: on each beat one blow on every enemy whose circle touches the ult's circle round the point fixed at the
+   *  press (no line of sight, as the burst); the pulse rides the ult's action id and kind, so totals, pictures and sounds follow it. Gone
+   *  after its last beat. Never any meter (the ult never gives any). */
+  protected rainPulse(r: UltRain, now: number) {
+    const B = NINJA_ULT_RAIN, R = NINJA_SKILL_AIM.ultR, idx = r.next;
+    if (now - r.at !== B.beats[idx]) return;
+    r.next++;
+    if (r.next >= B.beats.length) this.rains = this.rains.filter((x) => x !== r);
+    this.events.push({ t: 'attack-pulse', actionId: r.actionId, kind: 'lumen_loom', pulseIndex: idx, tick: now, x: r.x, z: r.z, fx: 0, fz: 0, ring: R });
+    const targets = this.actors.filter((e) => this.hittable(e) && dist2(e.x, e.z, r.x, r.z) <= (R + e.r) * (R + e.r));
+    this.deal(r.actionId, 'lumen_loom', idx, targets, B.dmg[idx], true, null, now);
   }
 
   protected removeField(f: Field, reason: 'time' | 'respawn', now: number) {
@@ -685,6 +709,7 @@ export class NinjaWorld extends World {
     const ns = this.ns, p = this.player;
     p.hp = 0; ns.down = true; ns.downTick = now; this.stats.deaths++; this.died = true;
     this.cancelAction(now);
+    this.rains = []; // DES-045: the rain ends with its caster (the pictures clear on player-down too)
     this.dropMark('player-death', now);
     ns.counterUntil = 0; this.setMeter(0);
     this.tele = [];
@@ -695,6 +720,7 @@ export class NinjaWorld extends World {
   protected override respawn() {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
     for (const f of this.ns.fields.slice()) this.removeField(f, 'respawn', this.tick);
+    this.rains = [];
     this.lastHit.id = 0; this.lastHit.at = -1e9;
     super.respawn();
     this.mobNext = 0; this.mobT0.clear(); this.mobStun.clear(); this.basicTok.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
