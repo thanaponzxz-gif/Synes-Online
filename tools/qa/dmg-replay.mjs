@@ -3,7 +3,7 @@
 // rule alone. The host's order per frame is mirrored: clock -> live labels checked against this frame's geometry -> waiting batches
 // placed -> checked again -> painted (notePaint with opacityAt). Replaying with the live inset must reproduce the live attempts and
 // ends (tests/dmgReplay.test.ts, and tools/qa/dmg-cohort.mjs checks it on every real window). Run in node >= 22.6 (TS types stripped).
-import { FloatBook, LAYOUT, opacityAt } from '../../src/ui/floatCore.ts';
+import { FloatBook, LAYOUT, paintOpacity } from '../../src/ui/floatCore.ts';
 
 export const boxKey = (kind, S, text, count) => `${kind}|${S.toFixed(3)}|${text}|${count > 1 ? count : 0}`;
 
@@ -42,12 +42,14 @@ function run(trace, boxes) {
       S: f.S, safe: f.safe, prot: f.prot,
       actor: (id, out) => { const a = f.actors[id]; if (!a) return 1; if (a[0] === 0) Object.assign(out, a[1]); return a[0]; },
       box: (kind, text, count) => { const k = boxKey(kind, f.S, text, count); if (k in boxes) return boxes[k]; missing.add(k); return null; },
+      // DES-047: the anchors the live host gave (a host without actorAnchor: the core takes the body rect's top centre itself)
+      anchor: f.anchors ? (id, out) => { const a = f.anchors[id]; if (!a) return 1; if (a[0] === 0) Object.assign(out, a[1]); return a[0]; } : undefined,
     };
     book.frame(geo);
     if (f.batches.length) { for (const b of f.batches) book.ingest(b.list, geo, b.eventMs); book.frame(geo); }
     for (const l of book.labels) {
-      const op = opacityAt(l.kind, book.age(l), l.life, book.reduced);
-      book.notePaint(l, op);
+      const op = l.hide ? 0 : paintOpacity(l, book.age(l), book.reduced);
+      book.notePaint(l, l.col >= 0 && l.mask.length ? 0 : op);
       if (op > 0) {
         const c = clearance(l.screen, f.prot), g = (gaps[l.uid] ??= { any: Infinity, vertical: Infinity });
         g.any = Math.min(g.any, c.any); g.vertical = Math.min(g.vertical, c.vertical);

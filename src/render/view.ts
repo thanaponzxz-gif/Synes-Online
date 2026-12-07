@@ -75,7 +75,10 @@ function starGeo() {
 interface ActorView { a: Actor; root: Group; model: Group; parts: Record<string, Object3D>; px: number; pz: number; cx: number; cz: number; shadow: Mesh; stars: Group; flash: number; deathT: number; hopH: number;
   /** DES-008: every drawn mesh of the body (model + ✦ stars, not the ground shadow): its screen rect is the union of their
    *  posed boxes, so it follows swings, hops, the hit pop and the stars exactly */
-  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').MonlibPuppet; }
+  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').MonlibPuppet;
+  /** DES-047 §2: the body envelope in root units (horizontal radius about the root axis, top height), measured once at rest without the
+   *  ✦ stars; the number anchor projects it with the root's current place and scale (so a pose, hop pop or VFX never moves it) */
+  env: { r: number; top: number } | null; }
 
 export class View {
   renderer: WebGLRenderer; scene = new Scene(); camera: PerspectiveCamera;
@@ -762,7 +765,7 @@ export class View {
     // actors
     // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
     for (const v of this.actors.values()) { this.scene.remove(v.root); disposeSkeletons(v.root); v.shadow.geometry.dispose(); (v.shadow.material as Material).dispose(); }
-    this.actors.clear();
+    this.actors.clear(); this.ownEnv.clear();
     for (const a of world.actors) this.addActor(a);
     // always-visible player marker (drawn over everything, so the player is findable behind any prop)
     if (!this.playerMark) {
@@ -822,8 +825,14 @@ export class View {
     stars.visible = false; root.add(stars);
     const bodyMeshes: Mesh[] = [];
     for (const g of [model, stars]) g.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); bodyMeshes.push(m); } });
+    // DES-047: the rest-pose envelope of the model alone (no stars, no shadow), root at the origin: one measure per actor model
+    root.updateMatrixWorld(true);
+    const eb = new Box3(), mb = new Box3();
+    model.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry?.boundingBox) eb.union(mb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); });
+    const es = root.scale.x || 1;
+    const env = eb.isEmpty() ? null : { r: Math.max(-eb.min.x, eb.max.x, -eb.min.z, eb.max.z) / es, top: eb.max.y / es };
     this.scene.add(root);
-    this.actors.set(a.id, { a, root, model, parts, px: a.x, pz: a.z, cx: a.x, cz: a.z, shadow, stars, flash: 0, deathT: 0, hopH: a.kind === 'prismback' ? 4.2 : a.kind === 'puffcap' ? 1.2 : 1.2, bodyMeshes, lib });
+    this.actors.set(a.id, { a, root, model, parts, px: a.x, pz: a.z, cx: a.x, cz: a.z, shadow, stars, flash: 0, deathT: 0, hopH: a.kind === 'prismback' ? 4.2 : a.kind === 'puffcap' ? 1.2 : 1.2, bodyMeshes, lib, env });
   }
 
   /** DES-009 P1 pose viewer: the player's model group (it can show its own mesh there). null before buildLevel. */
@@ -1418,6 +1427,32 @@ export class View {
     if (!any) return 1;
     return out.r < 0 || out.l > window.innerWidth || out.b < 0 || out.t > window.innerHeight ? 2 : 0;
   }
+  /** DES-047 §2: the number anchor of an actor: the screen top centre of its cached body envelope (root place + scale now, not the
+   *  pose: no ✦ stars, VFX, swinging cloth or hit pop). x = the root axis; y = the highest projected top corner. Same states as
+   *  actorRect. An actor with its own box (crab boss) caches that box's height and radius from the first call. */
+  actorAnchor(id: number, out: { x: number; y: number }): 0 | 1 | 2 {
+    const v = this.actors.get(id); if (!v || !v.root.visible) return 1;
+    const own = this.actorBox.get(id);
+    if (own && !this.ownEnv.has(id)) {
+      const bb = ENV_BOX; if (!own(bb)) return 1;
+      const p = v.root.position, s = v.root.scale.x || 1;
+      this.ownEnv.set(id, { r: Math.max(p.x - bb.min.x, bb.max.x - p.x, p.z - bb.min.z, bb.max.z - p.z) / s, top: (bb.max.y - p.y) / s });
+    }
+    const env = (own ? this.ownEnv.get(id) : v.env) ?? null; if (!env) return 1;
+    const p = v.root.position, sx = v.root.scale.x, sy = v.root.scale.y, sz = v.root.scale.z, o = ENV_PT;
+    const top = p.y + env.top * sy;
+    let y = Infinity;
+    for (let i = 0; i < 4; i++) {
+      this.project(p.x + (i & 1 ? 1 : -1) * env.r * sx, top, p.z + (i & 2 ? 1 : -1) * env.r * sz, o);
+      if (!o.vis) return 2;
+      if (o.y < y) y = o.y;
+    }
+    this.project(p.x, top, p.z, o); if (!o.vis) return 2;
+    out.x = o.x; out.y = y;
+    this.project(p.x, p.y, p.z, o); // the feet: off screen when the whole envelope is
+    return !o.vis || o.x < 0 || o.x > window.innerWidth || o.y < 0 && y < 0 || y > window.innerHeight ? 2 : 0;
+  }
+  private ownEnv = new Map<number, { r: number; top: number }>();
   actorScreenPos(id: number, h: number, out: { x: number; y: number; vis: boolean }) {
     const v = this.actors.get(id); if (!v) { out.vis = false; return out; }
     return this.project(v.root.position.x, h + v.model.position.y, v.root.position.z, out);

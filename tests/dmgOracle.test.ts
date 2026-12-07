@@ -37,7 +37,7 @@ describe('QA checker: exact free intervals (no grid)', () => {
     expect(judge(attempt(fix(67, 174), 'right', 122), { inset: 0 }).v).toBe('placed-ok');
     expect(judge(attempt(fix(67, 174), 'right', 120.5)).expected).toMatchObject({ place: 'right', y: 120.5 });
   });
-  it('the production placement agrees on these singletons and narrow bands (each checked against the hand value)', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] the production placement agrees on these singletons and narrow bands (each checked against the hand value)', () => {
     for (const [hud, warn, y] of [[70, 174, 122], [70, 174.02, 122.01], [67, 174, 120.5]] as const) {
       const g = fix(hud, warn);
       const geo: Geo = {

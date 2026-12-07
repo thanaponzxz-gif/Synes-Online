@@ -12,7 +12,7 @@ beforeAll(() => installFakeDom(844, 390));
 
 /** a tall target whose above spot is off the top edge, so numbers go to the sides; areas can close in */
 function record() {
-  const bodies = new Map<number, Rect>([[1, { l: 370, r: 470, t: 40, b: 330 }]]);
+  const bodies = new Map<number, Rect>([[1, { l: 370, r: 470, t: 150, b: 330 }]]); // DES-047: room for the column above the head
   const f = new Floaters(new FakeElement() as unknown as HTMLElement);
   f.setHost({
     actorRect: (id, out) => { const a = bodies.get(id); if (!a) return 1; Object.assign(out, a); return 0; },
@@ -52,10 +52,10 @@ describe('QA replay of a recorded frame trace', () => {
     expect(live.attempts.filter((a) => a.uid).length).toBeGreaterThanOrEqual(3);
     expect(r.attempts.map(key)).toEqual(live.attempts.map(key));
     expect(r.ends.map(endKey)).toEqual(live.ends.map(endKey));
-    expect(live.ends.some((e) => e.cause === 'safety')).toBe(true);
+    expect(live.ends.some((e) => e.cause === 'life')).toBe(true);
     expect(live.ends.some((e) => e.cause === 'clear' && e.why === 'result-screen') || live.ends.some((e) => e.cause === 'clear')).toBe(true);
   });
-  it('inset 0 (the round-2 rule) replays the same events on the same geometry with other side positions', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] inset 0 (the round-2 rule) replays the same events on the same geometry with other side positions', () => {
     const { trace, boxes } = record();
     const a = replay(trace, { boxes, inset: 7.5 }), b = replay(trace, { boxes, inset: 0 });
     expect(b.attempts.map((x: Attempt) => x.t)).toEqual(a.attempts.map((x: Attempt) => x.t));

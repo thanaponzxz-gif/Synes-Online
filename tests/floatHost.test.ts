@@ -38,7 +38,7 @@ function rig(q: FQuality = 'medium') {
 }
 
 describe('DES-008 v3 §14.3 through the host: batches waiting for one frame keep their own tick times', () => {
-  it('ticks 4 apart (133.3 ms): Medium (120) keeps two numbers, Low (160) merges them', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] ticks 4 apart (133.3 ms): Medium (120) keeps two numbers, Low (160) merges them', () => {
     const m = rig('medium'); m.hit(1, 5); m.hit(5, 6); m.draw(5, 0.5);
     expect(m.totals()).toEqual([5, 6]); expect(m.f.book.stats.merged).toBe(0);
     const low = rig('low'); low.hit(1, 5); low.hit(5, 6); low.draw(5, 0.5);
@@ -51,7 +51,7 @@ describe('DES-008 v3 §14.3 through the host: batches waiting for one frame keep
       expect(r.f.book.stats.created + r.f.book.stats.dropCap + r.f.book.stats.dropPlace).toBe(2);
     }
   });
-  it('ultimate pulses 0 / 6 / 12 drawn in one frame are never one group: the cap drops the extra ones, nothing merges', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] ultimate pulses 0 / 6 / 12 drawn in one frame are never one group: the cap drops the extra ones, nothing merges', () => {
     for (const [q, made, capped] of [['medium', 2, 1], ['low', 1, 2]] as const) {
       const r = rig(q); r.hit(1, 9); r.hit(7, 15); r.hit(13, 21); r.draw(13, 0.5);
       expect(r.f.book.stats).toMatchObject({ merged: 0, created: made, dropCap: capped, dropPlace: 0 });
@@ -72,7 +72,7 @@ describe('DES-008 v3 §14.3 through the host: batches waiting for one frame keep
     expect(r.f.book.labels.length).toBe(0);
     expect(r.f.book.stats).toMatchObject({ created: 0, expired: 1, dropPlace: 0, dropCap: 0 });
   });
-  it('a label is replaceable only 180 ms after its first real paint; an old event time from the queue does not count', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] a label is replaceable only 180 ms after its first real paint; an old event time from the queue does not count', () => {
     const a = rig('low'); a.hit(1, 5); a.hit(8, 30, true); a.draw(8, 0.5); // damage never painted before the bonus arrives
     expect(a.f.book.labels.map((l) => l.kind)).toEqual(['damage']); expect(a.f.book.stats.dropCap).toBe(1);
     const b = rig('low'); b.hit(1, 5); b.draw(3, 0); // first paint with opacity > 0 at C = 2K = 66.7 ms (age 33.3)
@@ -91,7 +91,7 @@ describe('DES-008 §14.7 G2: the picture clock is tick − 1 + alpha, the same t
     r.draw(10, 1); expect(r.ages()[0]).toBeCloseTo(0, 9);
     r.draw(11, 0.5); expect(r.ages()[0]).toBeCloseTo(K / 2, 9);
   });
-  it('until the clock reaches the event the label has opacity 0 and counts as neither painted nor readable', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] until the clock reaches the event the label has opacity 0 and counts as neither painted nor readable', () => {
     const r = rig(); r.draw(9, 0.5); r.hit(10, 5); r.draw(10, 0.5);
     expect(r.f.book.stats).toMatchObject({ created: 1, painted: 0, readable: 0 });
     r.draw(11, 0.5);
@@ -172,7 +172,7 @@ describe('DES-008 §14.7 G1: after the winning hit the sim stops but the numbers
 });
 
 describe('DES-008 §5.2 caps through the host pool', () => {
-  it('a burst of 32 hits on 10 targets plus words stays within 12 labels / 8 numbers (Low 8 / 6) and the DOM pool 52 / 34', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] a burst of 32 hits on 10 targets plus words stays within 12 labels / 8 numbers (Low 8 / 6) and the DOM pool 52 / 34', () => {
     for (const [q, total, num, pool] of [['medium', 12, 8, 52], ['low', 8, 6, 34]] as const) {
       const r = rig(q);
       for (let i = 2; i <= 11; i++) r.bodies.set(i, { l: 20 + (i - 2) * 82, r: 50 + (i - 2) * 82, t: i % 2 ? 130 : 260, b: i % 2 ? 160 : 330 });

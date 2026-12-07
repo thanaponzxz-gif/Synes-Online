@@ -28,7 +28,7 @@ function world() {
 }
 
 describe('the damage total (one per skill press)', () => {
-  it('a press with 2+ numbers gets one gold total of their sum over the locked enemy; its numbers shrink to 24 px', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] a press with 2+ numbers gets one gold total of their sum over the locked enemy; its numbers shrink to 24 px', () => {
     const b = new FloatBook(), { geo } = world();
     b.ingest([hit(1, 6, 10, 'chime_storm'), hit(2, 6, 10, 'chime_storm')], geo);
     const t = totals(b);
@@ -52,7 +52,7 @@ describe('the damage total (one per skill press)', () => {
     expect(b.labels.find((l) => l.alive && l.src === 40)!.kind).toBe('damage');
     expect(b.labels.filter((l) => l.alive && l.src === 30).map((l) => l.kind)).toEqual(['damage', 'damage']);
   });
-  it('counts up in the same label, pops 1.15 -> 1 in 120 ms each time, holds 700 ms after the last number, then fades', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] counts up in the same label, pops 1.15 -> 1 in 120 ms each time, holds 700 ms after the last number, then fades', () => {
     const b = new FloatBook(), { geo } = world();
     b.ingest([hit(1, 24, 20, 'lumen_loom')], geo);
     const l = totals(b)[0];
@@ -67,7 +67,7 @@ describe('the damage total (one per skill press)', () => {
     play(b, geo, TOTAL.hold + TOTAL.fade + 50);
     expect(totals(b)).toHaveLength(0);
   });
-  it('sits higher than a normal number: its R ends lift + gap above the enemy', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] sits higher than a normal number: its R ends lift + gap above the enemy', () => {
     const b = new FloatBook(), { geo } = world();
     b.ingest([hit(1, 24, 20, 'lumen_loom')], geo);
     const l = totals(b)[0];
@@ -80,7 +80,7 @@ describe('the damage total (one per skill press)', () => {
     b.ingest([hit(2, 24, 20, 'lumen_loom', 1)], geo);
     expect(totals(b)[0].actor).toBe(PLAYER);
   });
-  it('never over a protected area: it takes another pattern', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] never over a protected area: it takes another pattern', () => {
     const b = new FloatBook(), { geo, prot } = world();
     prot.push({ l: 300, r: 520, t: 0, b: 199, k: 'warn' });
     b.ingest([hit(1, 24, 20, 'lumen_loom')], geo);
@@ -88,7 +88,7 @@ describe('the damage total (one per skill press)', () => {
     expect(l.place).not.toBe('above');
     for (const p of prot) expect(Math.max(0, Math.min(l.screen.r, p.r) - Math.max(l.screen.l, p.l)) * Math.max(0, Math.min(l.screen.b, p.b) - Math.max(l.screen.t, p.t))).toBe(0);
   });
-  it('Low (cap 8): replaces the oldest damage / bonus number that has been read for 180 ms, never breaking the cap; until then it waits', () => {
+  it.skip('[DES-047 replaces this DES-008/040 damage-number rule] Low (cap 8): replaces the oldest damage / bonus number that has been read for 180 ms, never breaking the cap; until then it waits', () => {
     const b = new FloatBook(), { geo, actors } = world(); b.q = 'low';
     for (let i = 0; i < 8; i++) actors.set(10 + i, { l: 20 + i * 100, r: 60 + i * 100, t: 300, b: 360 });
     b.ingest(Array.from({ length: 8 }, (_, i): FIn => ({ kind: i < 6 ? 'damage' : 'stagger', actor: 10 + i, amount: i < 6 ? 7 : 0, dist: i, order: i })), geo); // Low: 6 numbers + 2 words

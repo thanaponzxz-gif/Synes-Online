@@ -8,7 +8,7 @@
 // the UI frame time once the world is finished (the winning hit's number still fades out).
 import type { World, SimEvent, Telegraph } from '../../shared/sim/world.ts';
 import {
-  FloatBook, STYLE, NUMERIC, CAPS, SPARK, TOTAL, scaleOf, opacityAt, pathPoints, bezier, sparkSpots, grow, overlapArea,
+  FloatBook, STYLE, NUMERIC, CAPS, SPARK, TOTAL, COLUMN, COL, scaleOf, paintOpacity, pathPoints, bezier, sparkSpots, grow, overlapArea,
   type FKind, type FIn, type FQuality, type GlyphBox, type Geo, type Label, type Rect, type Attempt,
 } from './floatCore.ts';
 
@@ -16,6 +16,8 @@ export interface FloatHost {
   /** body rect of an actor in CSS px; 0 = ok, 1 = no longer drawn, 2 = off screen */
   actorRect(id: number, out: Rect): 0 | 1 | 2;
   project(x: number, y: number, z: number, out: { x: number; y: number; vis: boolean }): unknown;
+  /** DES-047 §2: the top centre of the actor's cached body envelope (no ✦ / VFX / hit pop); without it the body rect's top centre */
+  actorAnchor?(id: number, out: { x: number; y: number }): 0 | 1 | 2;
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Thonburi", sans-serif';
@@ -45,7 +47,7 @@ export type TraceEntry =
   | { start: { clock: number; uid: number } }
   | { clear: string }
   | { resync: number }
-  | { c: number; q: FQuality; reduced: boolean; S: number; safe: Rect; prot: Rect[]; actors: Record<number, [0 | 1 | 2, Rect]>; batches: { eventMs: number; list: FIn[] }[] };
+  | { c: number; q: FQuality; reduced: boolean; S: number; safe: Rect; prot: Rect[]; actors: Record<number, [0 | 1 | 2, Rect]>; anchors?: Record<number, [0 | 1 | 2, { x: number; y: number }]>; batches: { eventMs: number; list: FIn[] }[] };
 /** QA fixture: an extra protected area, optionally moving one edge outwards by `px` over `ms` of the picture clock from `from` */
 export interface QaBlocker extends Rect { move?: { edge: 't' | 'b'; px: number; ms: number; from: number } }
 interface NumEl { root: HTMLElement; o: HTMLElement; i: HTMLElement; f: HTMLElement; badge: HTMLElement; uid: number; text: string }
@@ -201,7 +203,9 @@ export class Floaters {
     const ids = new Set([...w.actors.map((x) => x.id), ...this.book.labels.map((l) => l.actor), ...due.flatMap((b) => b.list.map((e) => e.actor))]);
     const actors: Record<number, [0 | 1 | 2, Rect]> = {};
     for (const id of ids) { const r = { l: 0, t: 0, r: 0, b: 0 }; actors[id] = [this.host!.actorRect(id, r), r]; }
-    this.trace!.push({ c: this.book.clock, q: this.book.q, reduced: this.book.reduced, S: this.S, safe: { ...this.safe }, prot: this.prot.map((p) => ({ ...p })), actors,
+    let anchors: Record<number, [0 | 1 | 2, { x: number; y: number }]> | undefined;
+    if (this.host!.actorAnchor) { anchors = {}; for (const id of ids) { const p = { x: 0, y: 0 }; anchors[id] = [this.host!.actorAnchor(id, p), p]; } }
+    this.trace!.push({ c: this.book.clock, q: this.book.q, reduced: this.book.reduced, S: this.S, safe: { ...this.safe }, prot: this.prot.map((p) => ({ ...p })), actors, anchors,
       batches: due.map((b) => ({ eventMs: b.eventMs, list: b.list.slice() })) });
   }
   /** QA: protected areas for a fixture, added to the real ones every frame until replaced */
@@ -238,7 +242,7 @@ export class Floaters {
       const a = mk('fl-spark a', this.layer, 'i'), b = mk('fl-spark b', this.layer, 'i');
       a.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-hidden', 'true'); this.sparks.push({ a, b, uid: 0 });
     }
-    for (let i = 0; i < c.num; i++) {
+    for (let i = 0; i < COL.caps.attack + COL.caps.hurt + COL.caps.total + 2; i++) { // DES-047 §3: 5 number labels + up to 2 heals
       const root = mk('fl fl-num', this.layer, 'div'); root.setAttribute('aria-hidden', 'true');
       if (this.noStroke) root.classList.add('nostroke');
       if (this.noClip) root.classList.add('noclip');
@@ -262,13 +266,14 @@ export class Floaters {
       const n = this.nums.find((x) => !x.uid); if (!n) return null;
       n.uid = l.uid; el = n;
       const st = STYLE[l.kind], [g0, g1, g2] = st.fill as readonly string[];
-      const r = n.root.style;
-      r.setProperty('--oc', st.outer[1]); r.setProperty('--ow', `${st.outer[0] * this.S}px`);
-      r.setProperty('--ic', st.inner![1]); r.setProperty('--iw', `${st.inner![0] * this.S}px`);
-      r.setProperty('--g0', g0); r.setProperty('--g1', g1); r.setProperty('--g2', g2); r.setProperty('--sh', `${3 * this.S}px`);
+      const r = n.root.style, S = COLUMN[l.kind] ? 1 : this.S, sh = COLUMN[l.kind] && l.kind !== 'total' ? 2 : 3 * S; // DES-047 §7: CSS px, shadow 2
+      r.setProperty('--oc', st.outer[1]); r.setProperty('--ow', `${st.outer[0] * S}px`);
+      r.setProperty('--ic', st.inner![1]); r.setProperty('--iw', `${st.inner![0] * S}px`);
+      r.setProperty('--g0', g0); r.setProperty('--g1', g1); r.setProperty('--g2', g2); r.setProperty('--sh', `${sh}px`);
+      n.root.style.clipPath = '';
       if (this.noStroke) {
-        n.o.style.textShadow = ring(4 * this.S, st.outer[1]) + `, 0 ${3 * this.S}px 0 #120D24`;
-        n.i.style.textShadow = ring(1 * this.S, st.inner![1]);
+        n.o.style.textShadow = ring(Math.min(4, st.outer[0]) * S, st.outer[1]) + `, 0 ${sh}px 0 #120D24`;
+        n.i.style.textShadow = ring(1 * S, st.inner![1]);
       }
     } else {
       const s = this.sts.find((x) => !x.uid); if (!s) return null;
@@ -289,17 +294,21 @@ export class Floaters {
     const key = `${kind}|${this.S.toFixed(3)}|${text}|${count > 1 ? count : 0}`;
     if (this.measures.has(key)) return this.measures.get(key)!;
     this.curMeasures++; this.curFlags |= FF.measure;
-    const st = STYLE[kind], num = NUMERIC[kind], S = this.S;
-    const maxW = (num ? 180 : 170) * S, minSize = kind === 'total' ? 44 : num ? 24 : 18; // DES-040 §4: the total stays 44-52 px
-    let size = Math.max(minSize, st.size * S), out: GlyphBox | null = null;
-    const badge = num && count > 1 ? this.text(`รวม ${count}`, 700, 14 * S) : null;
-    const badgeW = badge ? badge.w + 2 * S : 0, badgeH = badge ? 14 * S * 1.3 + 2 * S : 0;
+    const st = STYLE[kind], num = NUMERIC[kind], col = COLUMN[kind], S = col ? 1 : this.S; // DES-047 §7: column sizes are CSS px
+    const portrait = this.safe.b - this.safe.t > this.safe.r - this.safe.l;
+    // DES-047 §7: totals 48 (landscape, may shrink to 44) / 44 (portrait); small numbers 24 / crits 30, never shrunk; "รวม N" 12 px
+    const maxW = col ? (kind === 'total' ? 320 : 220) : (num ? 180 : 170) * S;
+    const start = kind === 'total' ? COL.totalSize[portrait ? 1 : 0] : col ? st.size : Math.max(num ? 24 : 18, st.size * S);
+    const minSize = kind === 'total' ? COL.totalMin : col ? st.size : num ? 24 : 18;
+    let size = start, out: GlyphBox | null = null;
+    const bs = col ? COL.badge : 14 * S, badge = num && count > 1 ? this.text(`รวม ${count}`, 700, bs) : null;
+    const badgeW = badge ? badge.w + 2 * S : 0, badgeH = badge ? bs * 1.3 + 2 * S : 0, bgap = col ? COL.badgeGap : 5 * S;
     for (; size >= minSize - 1e-6; size -= 1) {
       const m = num ? this.text(text, this.numWeight || st.weight, size, this.numFont) : this.text(text, st.weight, size);
-      const stroke = st.outer[0] * S, shadow = (num ? 3 : 2) * S;
+      const stroke = st.outer[0] * S, shadow = col ? (kind === 'total' ? 3 : 2) : (num ? 3 : 2) * S;
       let w = m.w + stroke, h = Math.max(size * st.lineH, m.h + stroke) + shadow;
       if (kind === 'early') { w += 2 * 8 * S + 2; h += 2 * 3 * S + 2; }
-      if (w + (badge ? 5 * S + badgeW : 0) <= maxW) { out = { w, h, badgeW, badgeH, size }; break; }
+      if (w + (badge ? bgap + badgeW : 0) <= maxW) { out = { w, h, badgeW, badgeH, size }; break; }
     }
     this.measures.set(key, out);
     if (this.measures.size > 600) this.measures.clear();
@@ -447,7 +456,8 @@ export class Floaters {
   }
   private geo(): Geo {
     const box = !this.trace ? this.box : (kind: FKind, text: string, count: number) => (this.boxLog[`${kind}|${this.S.toFixed(3)}|${text}|${count > 1 ? count : 0}`] = this.box(kind, text, count));
-    return { S: this.S, safe: this.safe, prot: this.prot, actor: (id, out) => this.host!.actorRect(id, out), box };
+    const h = this.host!;
+    return { S: this.S, safe: this.safe, prot: this.prot, actor: (id, out) => h.actorRect(id, out), box, anchor: h.actorAnchor ? (id, out) => h.actorAnchor!(id, out) : undefined };
   }
 
   // ------------------------------------------------------------------ per frame
@@ -475,14 +485,22 @@ export class Floaters {
     const q = book.q, R = book.reduced, S = this.S;
     for (const l of book.labels) {
       const el = this.bind(l); if (!el) continue;
-      const age = book.age(l), u = Math.min(1, age / l.life);
-      pathPoints(l.kind, l.s, S, q, R, this.path); bezier(this.path, u, this.bz);
-      const sc = scaleOf(l, book.clock, q, R), op = opacityAt(l.kind, age, l.life, R); // a total pops again on every number (DES-040 §4)
+      const age = book.age(l), u = Math.min(1, age / l.life), col = l.col >= 0;
+      if (col) { this.bz.x = 0; this.bz.y = 0; } // DES-047 §4: the core already placed it (straight rise, rows): no curve
+      else { pathPoints(l.kind, l.s, S, q, R, this.path); bezier(this.path, u, this.bz); }
+      const sc = col && l.kind !== 'total' ? 1 : scaleOf(l, book.clock, q, R); // a total pops again on every number (DES-040 §4)
+      let op = paintOpacity(l, age, R);
+      if (l.hide) { op = 0; book.stats.heldFrames++; } // DES-047 §5: a warning too close to project: not painted this frame
       const x = l.ax + this.bz.x, y = l.ay + this.bz.y;
       if (el.text !== l.text) { el.text = l.text; this.fill(el, l); }
       el.root.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${sc.toFixed(3)})`;
       el.root.style.opacity = op.toFixed(3);
-      book.notePaint(l, op); // §10.3 painted / readable counters follow what was really painted
+      if (col) { // DES-047 §5: a body / HUD / bar that moved over it hides only those pixels (even-odd holes, element-local px)
+        const clip = l.mask.length && op > 0 ? maskPath(l.mask, x, y, sc) : '';
+        if (el.root.style.clipPath !== clip) el.root.style.clipPath = clip;
+        if (clip) book.stats.maskedFrames++;
+        book.notePaint(l, clip ? 0 : op); // readable time counts only unmasked frames (§8)
+      } else book.notePaint(l, op); // §10.3 painted / readable counters follow what was really painted
       if (l.spark && age < SPARK.life) {
         let k = this.sparks.find((s) => s.uid === l.uid) ?? this.sparks.find((s) => !s.uid);
         if (k) {
@@ -515,7 +533,7 @@ export class Floaters {
     // QA bookkeeping (tool cost, outside the sample): painted R against protected rects must be zero by construction
     const t5 = performance.now();
     qa.frames++;
-    for (const l of book.labels) for (const p of this.prot) qa.paintedOverlap += overlapArea(l.screen, p);
+    for (const l of book.labels) for (const p of this.prot) if (l.col < 0 || p.k === 'warn' || p.k === 'warn-near') qa.paintedOverlap += overlapArea(l.screen, p); // DES-047: column numbers may be masked by bodies / HUD, never over a warning
     const dom = this.domLive(); if (dom > qa.maxDom) qa.maxDom = dom;
     const t6 = performance.now(); qa.toolMs.check += t6 - t5;
     if (this.debug) { this.drawDebug(); qa.toolMs.debug += performance.now() - t6; }
@@ -561,9 +579,10 @@ export class Floaters {
     if ('f' in el) {
       for (const s of [el.o, el.i, el.f]) { s.textContent = l.text; s.style.fontSize = `${l.box.size}px`; }
       if (l.count > 1) {
+        const col = COLUMN[l.kind];
         el.badge.textContent = `รวม ${l.count}`; el.badge.style.display = 'block';
-        el.badge.style.fontSize = `${14 * S}px`;
-        el.badge.style.left = `${(l.box.w / 2 + 5 * S).toFixed(1)}px`; el.badge.style.top = `${(l.box.h / 2 - l.box.badgeH).toFixed(1)}px`;
+        el.badge.style.fontSize = `${col ? COL.badge : 14 * S}px`;
+        el.badge.style.left = `${(l.box.w / 2 + (col ? COL.badgeGap : 5 * S)).toFixed(1)}px`; el.badge.style.top = `${(l.box.h / 2 - l.box.badgeH).toFixed(1)}px`;
       } else el.badge.style.display = 'none';
     } else { el.s.textContent = l.text; el.s.style.fontSize = `${l.box.size}px`; el.s.style.lineHeight = String(st.lineH); }
   }
@@ -583,6 +602,18 @@ export class Floaters {
       }
     }
   }
+}
+
+/** DES-047 §5: an even-odd clip-path that keeps the element and cuts holes where `mask` rects (screen px) are; the element's origin is
+ *  at (x, y) and it is scaled by sc about it (holes joined by zero-width bridges) */
+function maskPath(mask: readonly Rect[], x: number, y: number, sc: number) {
+  const k = 1 / (sc || 1), B = 2000, pts: string[] = [`${-B}px ${-B}px`, `${B}px ${-B}px`, `${B}px ${B}px`, `${-B}px ${B}px`, `${-B}px ${-B}px`];
+  const f = (v: number) => v.toFixed(1);
+  for (const m of mask) {
+    const l = (m.l - x) * k, t = (m.t - y) * k, r = (m.r - x) * k, b = (m.b - y) * k;
+    pts.push(`${f(l)}px ${f(t)}px`, `${f(r)}px ${f(t)}px`, `${f(r)}px ${f(b)}px`, `${f(l)}px ${f(b)}px`, `${f(l)}px ${f(t)}px`, `${-B}px ${-B}px`);
+  }
+  return `polygon(evenodd, ${pts.join(', ')})`;
 }
 
 /** QA: name the kind of protected area (counted when it refuses a pattern or retires a label) */

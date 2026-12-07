@@ -147,7 +147,7 @@ const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio,
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
 view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : ruleset === NINJA_STAGE2_FROST_RULESET ? FROST_TONE : ruleset === NINJA_WINDLEAF_RULESET && view.forestOn ? WINDLEAF_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone; DES-023: stage 2 frost · windleaf forest asset pass (windleaf.ts): its cool forest tone
-hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out) }, tierName); // DES-008
+hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out), actorAnchor: (id, out) => view.actorAnchor(id, out) }, tierName); // DES-008 + DES-047 anchor
 
 let world: World | null = null;
 let log = new InputLog();
