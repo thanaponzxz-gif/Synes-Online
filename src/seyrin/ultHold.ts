@@ -28,7 +28,8 @@ export class UltHold {
   /** ticks the held tap may still wait; 0 = nothing held */
   private left = 0;
   /** `onWait(true)` when a tap starts waiting, `onWait(false)` when it went out or let go (the button's "waiting" picture) */
-  constructor(private onWait?: (on: boolean) => void) {}
+  private onWait?: (on: boolean) => void;
+  constructor(onWait?: (on: boolean) => void) { this.onWait = onWait; }
   get waiting(): boolean { return this.left > 0; }
   /** a tap on the ult. Held only when the meter is full (else there is nothing to wait for: the sim would drop it too). */
   press(w: UltWorld): boolean {

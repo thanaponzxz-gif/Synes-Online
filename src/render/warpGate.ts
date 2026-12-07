@@ -45,7 +45,9 @@ export class WarpGate {
   private sheenTex = sheenTexture(); private plateTex: CanvasTexture; private dot: CanvasTexture;
   private mote = new Float32Array(MOTES * 3); private moteV: number[] = [];
   private t = 0; private flare = 0;
-  constructor(parent: Object3D, readonly x: number, readonly z: number, colour: WarpColour, label: string) {
+  readonly x: number; readonly z: number;
+  constructor(parent: Object3D, x: number, z: number, colour: WarpColour, label: string) {
+    this.x = x; this.z = z;
     const col = WARP_COLOURS[colour];
     this.root.name = 'warp-gate'; this.root.position.set(x, 0, z);
     // the two posts as one mesh (two cylinders merged by hand: one geometry, one draw call)

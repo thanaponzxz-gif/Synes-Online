@@ -53,8 +53,8 @@ const d2 = (px: number, pz: number, s: { x: number; z: number }) => (px - s.x) *
 export const insideWarp = (px: number, pz: number, spot: { x: number; z: number }) => d2(px, pz, spot) <= WARP_ENTER_R * WARP_ENTER_R;
 /** once per walk tick: true = open the route card now */
 export class WarpTrigger {
-  private armed = false;
-  constructor(px: number, pz: number, private spot: { x: number; z: number }) { this.armed = d2(px, pz, spot) > WARP_REARM_R * WARP_REARM_R; }
+  private armed: boolean; private spot: { x: number; z: number };
+  constructor(px: number, pz: number, spot: { x: number; z: number }) { this.spot = spot; this.armed = d2(px, pz, spot) > WARP_REARM_R * WARP_REARM_R; }
   step(px: number, pz: number, ready: boolean, cardOpen: boolean): boolean {
     const q = d2(px, pz, this.spot);
     if (q > WARP_REARM_R * WARP_REARM_R) { this.armed = true; return false; }
