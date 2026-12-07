@@ -15,7 +15,7 @@ import { WARP_RISE_S } from '../stageWarp.ts';
 
 export const WARP_COLOURS = { lumen: 0x5cf2e6, violet: 0xa78bfa, gold: 0xffc857 } as const;
 export type WarpColour = keyof typeof WARP_COLOURS;
-const W = 1.4, H = 2.2, TUBE = 0.06, MOTES = 18;
+const W = 1.4, H = 2.2, TUBE = 0.08, MOTES = 18;
 
 function sheenTexture(): CanvasTexture { // brighter at the frame's edges, nothing in the middle (the hero shows through)
   const c = document.createElement('canvas'); c.width = 64; c.height = 128;
@@ -56,8 +56,10 @@ export class WarpGate {
     for (let i = 0; i < n; i++) for (const [s, o] of [[-1, 0], [1, n]] as const) { pos[(o + i) * 3] = src[i * 3] + s * W / 2; pos[(o + i) * 3 + 1] = src[i * 3 + 1] + (H - W / 2) / 2; pos[(o + i) * 3 + 2] = src[i * 3 + 2]; }
     const idx = post.index!.array, both: number[] = []; for (const o of [0, n]) for (let i = 0; i < idx.length; i++) both.push(idx[i] + o);
     const posts = new BufferGeometry(); posts.setAttribute('position', new BufferAttribute(pos, 3)); posts.setIndex(both); post.dispose();
-    this.tubes = new Mesh(posts, glow(col));
-    this.arch = new Mesh(new TorusGeometry(W / 2, TUBE, 8, 24, Math.PI), glow(col)); this.arch.position.y = H - W / 2;
+    // the tubes are solid colour (additive washed them to white over the bright arena floor); the sheen inside stays a soft glow
+    const solid = new MeshBasicMaterial({ color: col, fog: false, toneMapped: false, transparent: true });
+    this.tubes = new Mesh(posts, solid);
+    this.arch = new Mesh(new TorusGeometry(W / 2, TUBE, 8, 24, Math.PI), solid); this.arch.position.y = H - W / 2;
     this.sheen = new Mesh(new PlaneGeometry(W, H), glow(col, this.sheenTex, 0.7)); this.sheen.position.y = H / 2;
     this.frame.add(this.tubes, this.arch, this.sheen);
     // motes rising inside the frame
@@ -87,7 +89,7 @@ export class WarpGate {
     this.frame.rotation.y = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
     if (this.flare > 0) this.flare = Math.min(1, this.flare + dt / 0.5);
     const pulse = 0.82 + 0.18 * Math.sin(this.t * 4);
-    for (const m of [this.tubes, this.arch]) (m.material as MeshBasicMaterial).opacity = Math.min(1, pulse + this.flare);
+    (this.tubes.material as MeshBasicMaterial).opacity = Math.min(1, 0.85 + 0.15 * pulse + this.flare); // (one material for the posts and the top)
     (this.sheen.material as MeshBasicMaterial).opacity = Math.min(1, 0.7 * pulse + this.flare * 0.6);
     (this.plate.material as SpriteMaterial).opacity = k;
     for (let i = 0; i < MOTES; i++) { const y = this.mote[i * 3 + 1] + this.moteV[i] * dt * (1 + 2 * this.flare); if (y > H) this.respawn(i); else this.mote[i * 3 + 1] = y; }
@@ -95,7 +97,7 @@ export class WarpGate {
   }
   dispose() {
     this.root.removeFromParent();
-    for (const m of [this.tubes, this.arch, this.sheen]) { m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }
+    for (const m of [this.tubes, this.arch, this.sheen]) { m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); } // (the shared tube material: dispose twice is harmless)
     this.motes.geometry.dispose(); (this.motes.material as PointsMaterial).dispose(); (this.plate.material as SpriteMaterial).dispose();
     this.sheenTex.dispose(); this.plateTex.dispose(); this.dot.dispose();
   }

@@ -643,7 +643,7 @@ async function startWarp() {
   (w as unknown as { postRunWalk?: boolean }).postRunWalk = true; // src/seyrin/animPlan.ts: the stance after the victory clip walks again
   document.body.classList.add('warping'); runResultBtn.hidden = false;
   state = 'warp'; acc = 0; last = performance.now();
-  hud.showBanner(warp.txt.walkHint, 4);
+  hud.showBanner(warp.txt.walkHint, 2.5); // short: the gate's name plate is under the banner's place
 }
 const warpCard = $('#warpcard'), runResultBtn = $<HTMLButtonElement>('#btn-runresult');
 function warpTick() {
@@ -659,7 +659,7 @@ function openWarpCard(t: WarpCardText) {
   installInkVars(); input.releaseAll(); sfx.tap();
   warpCard.querySelector('h2')!.textContent = t.title;
   const next = warpCard.querySelector('.next') as HTMLButtonElement, back = warpCard.querySelector('.back') as HTMLButtonElement;
-  next.replaceChildren(t.next, ...(t.nextOff ? [Object.assign(document.createElement('small'), { textContent: t.nextOff })] : []));
+  next.replaceChildren(t.nextShort, Object.assign(document.createElement('small'), { textContent: t.nextSub })); next.setAttribute('aria-label', t.nextOff ? `${t.next} (${t.nextOff})` : t.next);
   next.disabled = !!t.nextOff; next.onclick = () => { warpCard.classList.remove('show'); void warpGo('next'); };
   back.textContent = t.back; back.onclick = () => { warpCard.classList.remove('show'); void warpGo('back'); };
   warpCard.classList.add('show');

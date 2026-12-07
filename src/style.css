@@ -882,7 +882,7 @@ body.hud3 #warpcard .card { background: var(--brush-paper) center / 100% 100% no
 body.hud3 #warpcard h2 { display: inline-block; padding: calc(6 * var(--u)) calc(34 * var(--u)); background: var(--brush-ink-title) center / 100% 100% no-repeat; color: #FFE7A3; font-size: calc(26 * var(--u)); font-weight: 900; letter-spacing: 0.02em; }
 body.hud3 #warpcard .vbtns button { width: calc(196 * var(--u)); height: calc(54 * var(--u)); }
 body.hud3 #warpcard .close { color: #15110E; }
-@media (orientation: portrait) { body.hud3 #warpcard .vbtns { gap: calc(12 * var(--u)); } body.hud3 #warpcard .vbtns button { width: auto; flex: 1 1 0; min-height: 52px; } }
+@media (orientation: portrait) { body.hud3 #warpcard .vbtns { flex-direction: column-reverse; align-items: stretch; gap: calc(12 * var(--u)); } body.hud3 #warpcard .vbtns button { width: 100%; flex: none; min-height: 52px; } } /* portrait: on top of each other, "ไปต่อ" first */
 body.hud3 :is(#victory, #warpcard) .vbtns button:active { transform: translateY(2px); }
 body.hud3 :is(#victory, #warpcard) .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {

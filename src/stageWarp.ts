@@ -31,13 +31,14 @@ export function warpTo(r: Ruleset): StageKey | null { return WARP_TO[r] ?? null;
 /** this stage's boss leaves a warp (even at the end of the route: the card then offers only the way back) */
 export const hasWarp = (r: Ruleset) => r in WARP_TO;
 
-export interface WarpCardText { button: string; walkHint: string; title: string; next: string; nextOff: string | null; back: string; results: string; plate: string; colour: 'lumen' | 'violet' | 'gold' }
+/** `next` = the whole words ("ไปต่อ · <stage>", the button's name for screen readers); the plate shows `nextShort` with `nextSub` under it */
+export interface WarpCardText { button: string; walkHint: string; title: string; next: string; nextShort: string; nextSub: string; nextOff: string | null; back: string; results: string; plate: string; colour: 'lumen' | 'violet' | 'gold' }
 /** the words (DES-050 §3; "กลับแคมป์" until the hub exists, as the result card's own button) */
 export function warpText(r: Ruleset, hub: boolean): WarpCardText {
   const k = warpTo(r);
   return {
     button: 'ไปที่วาป', walkHint: 'เดินเข้าวาปเพื่อเลือกเส้นทาง', title: 'เลือกเส้นทาง', results: 'ผลรัน',
-    next: k ? `ไปต่อ · ${STAGE[k].nameTh}` : 'ไปต่อ', nextOff: k ? null : 'ครบเส้นทางเดโมแล้ว',
+    next: k ? `ไปต่อ · ${STAGE[k].nameTh}` : 'ไปต่อ', nextShort: 'ไปต่อ ›', nextSub: k ? STAGE[k].nameTh : 'ครบเส้นทางเดโมแล้ว', nextOff: k ? null : 'ครบเส้นทางเดโมแล้ว',
     back: hub ? 'กลับเมือง' : 'กลับแคมป์',
     plate: k ? `วาป · ${STAGE[k].nameTh}` : 'วาป', colour: k ? STAGE[k].colour : 'lumen', // the gate: the colour and name of where it leads
   };
