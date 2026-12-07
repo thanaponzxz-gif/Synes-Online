@@ -52,6 +52,6 @@
 
 ## ผลการทำ (ทีม B)
 - สาย `lane/owner-fixes-1207` (commit ทั้งหมดใน `docs/HANDOFF.md` ส่วนของสายนี้)
-- tsc ผ่าน · vitest 1519/1519 (golden 27/27) · lifecycle 20/20
+- บนหัวที่รวม main แล้ว (`9907d22`): tsc ผ่าน · vitest 1525/1525 (golden 27/27) · lifecycle 20/20
 - ภาพก่อน/หลัง + ตารางผลตรวจ: `docs/qa/owner-fixes-1207/README.md`
 - Android / iPhone: ยังไม่ได้ทดสอบ
