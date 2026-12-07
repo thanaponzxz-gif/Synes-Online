@@ -547,7 +547,8 @@ export class FloatBook {
   private keepOut(l: Label, pad: number): Rect {
     if (l.col < 0) return grow(l.screen, pad);
     const c = this.cols.get(l.col);
-    if (!c || l.kind === 'total') return grow(l.screen, pad);
+    if (!c) return grow(l.screen, pad);
+    if (l.kind === 'total') { const pk = peakScale('total', this.q, this.reduced), cy = c.y - l.oy; return grow(colRect(l.box, c.x, cy + (l.box.h * pk) / 2, pk), pad); } // at its pop size
     return this.sweep(l, c, c.lift, Math.max(l.rowTo, this.rowAt(l)), pad);
   }
   /** a target with a total over it (live or waiting to show) keeps one small-number row (§2) */
@@ -790,7 +791,7 @@ export class FloatBook {
         this.retire(l, 'safety', 'warn'); continue;
       }
       l.mask = near ? [] : mergeMasks(geo.prot.filter((p) => p.k !== 'warn' && hits(r, p)).map((p) => ({ l: Math.max(p.l, r.l), t: Math.max(p.t, r.t), r: Math.min(p.r, r.r), b: Math.min(p.b, r.b) })));
-      l.screen = l.kind === 'total' ? r : this.sweep(l, c, l.lift, this.rowAt(l), 0);
+      l.screen = r; // the painted rect this frame (keepOut() gives the rest of the path to other labels)
       accepted.push(grow(r, 6 * geo.S));
     }
     this.compact();
