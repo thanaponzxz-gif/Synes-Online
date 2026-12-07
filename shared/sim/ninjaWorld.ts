@@ -649,6 +649,7 @@ export class NinjaWorld extends World {
       if (k < R.end + (this.mobStun.get(a.id) ?? 0)) return;
       a.state = 'approach'; a.atk = ''; this.leadRound.delete(a.id); // the rest is over: a new round may start on this very tick
     }
+    if (a.state === 'recover' && !R) { a.st -= TICK; if (a.st > 0) return; } // a rest it did not start itself (an interrupt): as World's monsters
     if (a.state !== 'approach') { a.state = 'approach'; a.atk = ''; this.leadRound.delete(a.id); }
     // it stops short of the player, unless a tree or rock stands between them: then it keeps walking in (round it; World pushes it off)
     const d = this.chase(a, T.speed, this.lineBlocked(a.x, a.z, p.x, p.z, 0) ? 0 : L.basic.startR - 0.2);

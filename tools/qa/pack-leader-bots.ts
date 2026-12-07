@@ -21,7 +21,7 @@ const LEAD_IDS = new Set([NINJA_LEADER.basic.id, ...Object.values(NINJA_LEADER.t
 
 interface Run { win: boolean; done: boolean; s: number; k30: number; deaths: number; taken: number; leadHits: number; maxRings: number; maxWait: number }
 function play(rs: Ruleset, seed: number, cls: string): Run {
-  const w = createWorld(seed, { dodgeCdTicks: 17, start: 'normal', combatClass: cls as never }, rs) as NinjaWorld, bot = new Bot(1), W = w as unknown as Record<string, any>;
+  const w = createWorld(seed, { dodgeCdTicks: 17, start: 'normal', combatClass: cls as never }, rs) as NinjaWorld, bot = new Bot(1, { unstick: true }), W = w as unknown as Record<string, any>;
   let k30 = -1, leadHits = 0, maxRings = 0, maxWait = 0;
   const grant = W.grantAttack?.bind(w);
   if (grant) W.grantAttack = (now: number) => { const req = new Map(W.atkReq as Map<number, number>); const before = W.mobNext; grant(now); if (W.mobNext !== before) for (const [id, t] of req) if (!(W.atkReq as Map<number, number>).has(id)) maxWait = Math.max(maxWait, now - t); };
@@ -47,7 +47,7 @@ for (const [name, base, lead] of STAGES) {
   for (const cls of CLASS_IDS) for (const [label, rs] of [['base', base], ['leaders', lead]] as [string, Ruleset][]) {
     const R = SEEDS.map((s) => play(rs, s, cls));
     const hunt = rs === 'ninja-roam-2' || rs === 'ninja-roam-3';
-    out.push(`| ${cls} | ${label} | ${R.filter((r) => r.win).length}/${N} | ${R.filter((r) => !r.done).length} | ${hunt ? f(median(R.map((r) => r.k30))) : '–'} | ${hunt ? f(nearest(R.map((r) => r.k30), 90)) : '–'} | ${f(median(R.map((r) => r.s)))} | ${R.reduce((n, r) => n + r.deaths, 0)} | ${f(mean(R.map((r) => r.taken)), 0)} | ${R.reduce((n, r) => n + r.leadHits, 0)} | ${Math.max(...R.map((r) => r.maxRings))} | ${Math.max(...R.map((r) => r.maxWait))} |`);
+    out.push(`| ${cls} | ${label} | ${R.filter((r) => r.win).length}/${N} | ${R.filter((r) => !r.done).length} | ${hunt ? f(median(R.map((r) => r.k30))) : '–'} | ${hunt ? f(nearest(R.map((r) => r.k30), 90)) : '–'} | ${f(median(R.map((r) => r.s)))} | ${R.reduce((n, r) => n + r.deaths, 0)} | ${f(mean(R.map((r) => r.taken)), 0)} | ${R.reduce((n, r) => n + r.leadHits, 0)} | ${Math.max(...R.map((r) => r.maxRings))} | ${label === 'base' ? '–' : Math.max(...R.map((r) => r.maxWait))} |`); // (the base rulesets have no queue)
     console.log(out[out.length - 1]);
   }
   out.push('');

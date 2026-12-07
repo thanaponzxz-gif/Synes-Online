@@ -51,15 +51,19 @@ function prisonEscape(t: Tele, x: number, z: number): [number, number] {
 }
 
 export class Bot {
-  wp = -1; t = 0; skill: number; useSkills: boolean; route?: [number, number][];
+  wp = -1; t = 0; skill: number; useSkills: boolean; route?: [number, number][]; unstick: boolean;
   /** DES-038 hunt: the enemy it walks to, where it stood 2 s ago, and enemies it could not reach (id -> skip until tick) */
   preyId = 0; huntX = 0; huntZ = 0; skip = new Map<number, number>();
   /** DES-043 (2026-12-07): a fight that makes no headway (its target's HP has not dropped for 3 s, e.g. bolts that keep hitting a tree
    *  or a rock between them) makes it walk right in on the target for 1.5 s */
   fightId = 0; fightHp = 0; fightT = 0; pressUntil = 0;
+  /** DES-043 (2026-12-07): walking with no headway for 2 s (wedged between a tree and a rock): step sideways 1 s */
+  walkX = 0; walkZ = 0; detourUntil = 0; detourSide = 1;
   /** skill<1 = slower reactions. useSkills (default off) also fires slots 2-3 when a target is inside their hit area (demo clips). */
   /** route overrides the level's default route (e.g. the east fork of stage 5) */
-  constructor(skill = 1, opts: { useSkills?: boolean; route?: [number, number][] } = {}) { this.skill = skill; this.useSkills = !!opts.useSkills; this.route = opts.route; }
+  /** unstick (DES-043 sweep, off by default so every older bot run and its goldens stay the same): press a stalled fight, chase the
+   *  clearing guards left once the clearing is triggered, step sideways when wedged on scenery */
+  constructor(skill = 1, opts: { useSkills?: boolean; route?: [number, number][]; unstick?: boolean } = {}) { this.skill = skill; this.useSkills = !!opts.useSkills; this.route = opts.route; this.unstick = !!opts.unstick; }
   think(w: World): TickInput {
     this.t++;
     const WAYPOINTS = this.route ?? ROUTES[w.level.id] ?? ROUTE1;
@@ -101,7 +105,7 @@ export class Bot {
       }
       if (target && bd < 12) {
         if (target.id !== this.fightId || target.hp < this.fightHp) { this.fightId = target.id; this.fightHp = target.hp; this.fightT = this.t; }
-        else if (this.t - this.fightT >= 90) { this.pressUntil = this.t + 45; this.fightT = this.t; }
+        else if (this.unstick && this.t - this.fightT >= 90) { this.pressUntil = this.t + 45; this.fightT = this.t; }
         const reach = target.r + (this.t < this.pressUntil ? 0.3 : 1.6);
         if (bd > reach) { [mx, mz] = norm(target.x - p.x, target.z - p.z); }
         if (bd < reach + 0.6 && this.t % 3 === 0) b |= BTN.ATTACK;
@@ -120,7 +124,7 @@ export class Bot {
         // DES-038 hunt (ninja-roam-2): while the way to the boss is still shut, go and find the nearest standing enemy. DES-043 (pack
         // leaders go home past 10 m): elsewhere too, once the clearing is triggered and its exit is still shut, the nearest clearing guard
         const hunt = w.level.hunt;
-        const shut = hunt ? !w.gates[hunt.gate] : w.clearingTriggered && !w.gates.clearingExit;
+        const shut = hunt ? !w.gates[hunt.gate] : this.unstick && w.clearingTriggered && !w.gates.clearingExit;
         if (shut) {
           // it walks straight, so a tree or rock can stop it: no headway for 2 s = skip that enemy for 10 s (a player walks round)
           if (this.t % 60 === 0) { if (this.preyId && len(p.x - this.huntX, p.z - this.huntZ) < 0.5) this.skip.set(this.preyId, this.t + 300); this.huntX = p.x; this.huntZ = p.z; }
@@ -130,6 +134,11 @@ export class Bot {
           if (prey) [mx, mz] = norm(prey.x - p.x, prey.z - p.z);
         }
       }
+    }
+    // walking (to a waypoint, a prey or a foe it presses) with no headway for 2 s: wedged on scenery, step sideways for 1 s
+    if (this.unstick && !threat && (mx !== 0 || mz !== 0)) {
+      if (this.t % 60 === 0) { if (len(p.x - this.walkX, p.z - this.walkZ) < 0.5) { this.detourUntil = this.t + 30; this.detourSide = -this.detourSide; } this.walkX = p.x; this.walkZ = p.z; }
+      if (this.t < this.detourUntil) [mx, mz] = [-mz * this.detourSide, mx * this.detourSide];
     }
     if (p.hp < 45 && ps.potions > 0 && !threat) b |= BTN.POTION;
     // waypoint progress also while fighting

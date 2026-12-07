@@ -26,7 +26,8 @@ const mk = (rs: Ruleset, seed = 1, cls?: string) => createWorld(seed, { dodgeCdT
 const field = (w: World) => w.actors.filter((a) => a.kind !== 'player' && a.kind !== 'prismback');
 const packs = (w: NinjaWorld) => w.packList() as readonly Pack[];
 const steps = (w: World, n: number, inp: TickInput = NO_INPUT) => { for (let i = 0; i < n; i++) w.step(inp); };
-const X = <T>(w: unknown) => w as T & Record<string, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const X = (w: unknown): any => w; // the sim's protected parts, for the tests
 const LEAD_IDS = new Set([NINJA_LEADER.basic.id, ...Object.values(NINJA_LEADER.types).map((T) => T.skill.id)]);
 
 /** only this pack is left standing (the others vanish without a kill), the player stands `d` m in front of its leader */
@@ -44,7 +45,7 @@ function untilRound(w: NinjaWorld, L: Actor, max = 400): number {
 /** a spy on every hit queued on the player: tick, source actor, attack id, the ring (telegraph id) it came from */
 function spyHurts(w: World) {
   const out: { tick: number; src: number; atk: string; token: number | null }[] = [];
-  const W = X<NinjaWorld>(w), orig = W.hurtPlayer.bind(w);
+  const W = X(w), orig = W.hurtPlayer.bind(w);
   W.hurtPlayer = (dmg: number, th: string, atk: { id: string }, token: number | null = null) => { out.push({ tick: w.tick, src: W.src, atk: atk.id, token }); orig(dmg, th, atk, token); };
   return out;
 }
@@ -108,7 +109,7 @@ describe('DES-043 rulesets and data', () => {
 describe('DES-043 §3-4 the leader\'s rounds', () => {
   it('basic sweep: ring from tick 0 for exactly 30 ticks (orange, red for the last 6), one hit on tick 30, then rest to 67 standing still', () => {
     const w = mk(S1), { L } = isolate(w, 1); // fangleaf (basic 12)
-    X<NinjaWorld>(w).leadReady.set(L.id, 1e9); // its skill is not ready: the basic
+    X(w).leadReady.set(L.id, 1e9); // its skill is not ready: the basic
     const hurts = spyHurts(w), hp0 = w.player.hp;
     const t0 = untilRound(w, L), R = w.leaderRound(L.id)!;
     expect(R.skill).toBe(false);
@@ -155,11 +156,11 @@ describe('DES-043 §3-4 the leader\'s rounds', () => {
   it('the hit area is the ring: edge in (no player radius added), just past it out; cones: angle edge in, behind out; nothing solid between', () => {
     const probe = (pack: number, at: (L: Actor, R: { ox: number; oz: number; fx: number; fz: number; r: number }) => [number, number], skill = false, block = false) => {
       const w = mk(S1), { L } = isolate(w, pack, 2);
-      if (!skill) X<NinjaWorld>(w).leadReady.set(L.id, 1e9);
+      if (!skill) X(w).leadReady.set(L.id, 1e9);
       const t0 = untilRound(w, L), R = w.leaderRound(L.id)!;
       steps(w, R.hit - 1 - (w.tick - 1 - t0));
       const [x, z] = at(L, R), p = w.player; p.x = x; p.z = z;
-      if (block) { const W = X<NinjaWorld>(w), lb = W.lineBlocked.bind(w); W.lineBlocked = (x0: number, z0: number, x1: number, z1: number, id: number) => (x0 === R.ox && z0 === R.oz ? true : lb(x0, z0, x1, z1, id)); }
+      if (block) { const W = X(w), lb = W.lineBlocked.bind(w); W.lineBlocked = (x0: number, z0: number, x1: number, z1: number, id: number) => (x0 === R.ox && z0 === R.oz ? true : lb(x0, z0, x1, z1, id)); }
       const hp = p.hp; w.step(NO_INPUT);
       return hp - p.hp;
     };
@@ -178,29 +179,29 @@ describe('DES-043 §3-4 the leader\'s rounds', () => {
   });
 
   it('a dodge through the hit is a perfect dodge (no damage); its death or the player\'s fall takes the ring and the hit away', () => {
-    { const w = mk(S1), { L } = isolate(w, 1, 2); X<NinjaWorld>(w).leadReady.set(L.id, 1e9);
+    { const w = mk(S1), { L } = isolate(w, 1, 2); X(w).leadReady.set(L.id, 1e9);
       untilRound(w, L); steps(w, 28); const hp = w.player.hp, ev = w.step(quantize(0, 0, BTN.DODGE)); w.step(NO_INPUT);
       expect(w.player.hp).toBe(hp); expect(ev.length + w.stats.perfect).toBeGreaterThan(0); expect(w.stats.perfect).toBe(1); }
-    { const w = mk(S1), { L } = isolate(w, 1, 2); X<NinjaWorld>(w).leadReady.set(L.id, 1e9);
-      untilRound(w, L); steps(w, 10); X<NinjaWorld>(w).kill(L);
+    { const w = mk(S1), { L } = isolate(w, 1, 2); X(w).leadReady.set(L.id, 1e9);
+      untilRound(w, L); steps(w, 10); X(w).kill(L);
       expect(w.tele.some((t) => t.owner === L.id)).toBe(false); const hp = w.player.hp; steps(w, 40); expect(w.player.hp).toBe(hp); }
-    { const w = mk(S1), { L } = isolate(w, 1, 2); X<NinjaWorld>(w).leadReady.set(L.id, 1e9);
-      const hurts = spyHurts(w); untilRound(w, L); steps(w, 10); X<NinjaWorld>(w).fall(w.tick);
+    { const w = mk(S1), { L } = isolate(w, 1, 2); X(w).leadReady.set(L.id, 1e9);
+      const hurts = spyHurts(w); untilRound(w, L); steps(w, 10); X(w).fall(w.tick);
       expect(w.tele.length).toBe(0); for (let i = 0; i < 60; i++) w.step(i % 2 ? quantize(0, 0, BTN.RETRY) : NO_INPUT); steps(w, 30);
       expect(hurts.length).toBe(0); expect(L.state).not.toBe('windup'); }
   });
 
   it('a stunner hit in its rest adds 6 ticks once per round (DES-036 rule); the knight\'s pull reaches it too', () => {
-    const w = mk(S1), { L } = isolate(w, 1, 2); X<NinjaWorld>(w).leadReady.set(L.id, 1e9);
+    const w = mk(S1), { L } = isolate(w, 1, 2); X(w).leadReady.set(L.id, 1e9);
     const t0 = untilRound(w, L);
     steps(w, 31); expect(L.state).toBe('recover');
-    const knot = () => X<NinjaWorld>(w).deal(999, 'resonant_knot', 0, [L], 1, false, null, w.tick);
+    const knot = () => X(w).deal(999, 'resonant_knot', 0, [L], 1, false, null, w.tick);
     knot(); knot();
     let back = -1; for (let i = 0; i < 80 && back < 0; i++) { w.step(NO_INPUT); if (L.state !== 'recover') back = w.tick - 1; }
     expect(back - t0).toBe(67 + NINJA.mob.hitStunTicks); // (and on that tick it may start its next round)
     // the knight's spin (slot 1) picks a leader for its pull like any common monster
     const k = mk(S1, 1, 'knight'), { L: KL } = isolate(k, 1, 3.5);
-    X<NinjaWorld>(k).leadReady.set(KL.id, 1e9); k.step(NO_INPUT); expect(KL.active).toBe(true);
+    X(k).leadReady.set(KL.id, 1e9); k.step(NO_INPUT); expect(KL.active).toBe(true);
     k.player.fx = 0; k.player.fz = -1;
     const ev = k.step(quantize(0, 0, BTN.SKILL));
     expect(ev.find((e) => e.t === 'pull')).toMatchObject({ ids: [KL.id] });
@@ -211,13 +212,13 @@ describe('DES-043 §4 the shared queue: gap 18, at most 2 rings, every leader hi
   it.each(PACK_RULESETS.map((r) => [r]))('%s: slow bots (seeds 1-3) never see 3 rings, two rounds < 18 ticks apart, or a leader hit without its ring', (rs) => {
     let leaderHits = 0, rounds = 0;
     for (const seed of [1, 2, 3]) {
-      const w = mk(rs, seed, seed === 2 ? 'mage' : 'knight'), bot = new Bot(0.5), hurts = spyHurts(w); // a slow player who never dodges
+      const w = mk(rs, seed, seed === 2 ? 'mage' : 'knight'), bot = new Bot(0.3, { unstick: true }), hurts = spyHurts(w); // a slow player who never dodges (so the leaders do hit her)
       const seen = new Map<number, { first: number; last: number; owner: number; tk: number }>(), state = new Map<number, string>();
       let lastStart = -1e9;
       for (let i = 0; i < 30 * 60 * 4 && !w.finished; i++) {
         const now = w.tick;
         const inp = bot.think(w); w.step({ ...inp, b: inp.b & ~BTN.DODGE });
-        expect(X<NinjaWorld>(w).ringsUp()).toBeLessThanOrEqual(2);
+        expect(X(w).ringsUp()).toBeLessThanOrEqual(2);
         for (const t of w.tele) if (t.tk !== undefined) { const s = seen.get(t.id); if (s) s.last = now; else seen.set(t.id, { first: now, last: now, owner: t.owner, tk: t.tk }); }
         for (const e of field(w)) {
           const was = state.get(e.id); state.set(e.id, e.alive ? e.state : 'dead');
@@ -276,7 +277,7 @@ describe('DES-043 §2 packs', () => {
   });
 
   it('stage 1: no member stands up alone; the whole pack does, 600 ticks after its last fell and with the player >= 15 m from all three spots', () => {
-    const w = mk(S1), W = X<NinjaWorld>(w), pk = packs(w)[5], [a, b, c] = pk.members;
+    const w = mk(S1), W = X(w), pk = packs(w)[5], [a, b, c] = pk.members;
     for (const e of field(w)) if (!pk.members.includes(e)) { e.alive = false; e.state = 'dead'; } // (nobody else fights her meanwhile)
     w.player.x = 0; w.player.z = 0; // the camp: > 15 m from the clearing pack
     W.kill(a); W.kill(b); steps(w, NINJA_HUNT.respawnTicks + 60);
@@ -290,16 +291,16 @@ describe('DES-043 §2 packs', () => {
   });
 
   it('stage 1: a waiting pack does not stand up while the player is within 15 m of any of its spots', () => {
-    const w = mk(S1), W = X<NinjaWorld>(w), pk = packs(w)[5], spot = pk.members[2];
+    const w = mk(S1), W = X(w), pk = packs(w)[5], spot = pk.members[2];
     for (const e of field(w)) if (!pk.members.includes(e)) { e.alive = false; e.state = 'dead'; }
     for (const m of pk.members) W.kill(m);
-    w.player.x = spot.sx + 14.9; w.player.z = spot.sz; X<World>(w).pushFromObstacles = () => false;
+    w.player.x = spot.sx + 14.9; w.player.z = spot.sz; X(w).pushFromObstacles = () => false;
     for (let i = 0; i < NINJA_HUNT.respawnTicks + 30; i++) { w.player.x = spot.sx + 14.9; w.player.z = spot.sz; w.step(NO_INPUT); }
     expect(pk.members.some((m) => m.alive)).toBe(false);
   });
 
   it('stage 1: kill 30 opens the way and drops every waiting pack; stages 2 and 3 never bring anyone back', () => {
-    const w = mk(S1), W = X<NinjaWorld>(w), pk = packs(w)[5];
+    const w = mk(S1), W = X(w), pk = packs(w)[5];
     w.player.x = 0; w.player.z = 0;
     w.kills = NINJA_HUNT.need - 3;
     for (const m of pk.members) W.kill(m);
@@ -307,20 +308,20 @@ describe('DES-043 §2 packs', () => {
     expect(w.gates.clearingExit).toBe(true); expect(pk.reviveAt).toBe(-1);
     steps(w, NINJA_HUNT.respawnTicks * 2);
     expect(pk.members.some((m) => m.alive)).toBe(false);
-    for (const rs of [S2, S3]) { const v = mk(rs), V = X<NinjaWorld>(v), q = packs(v)[0]; for (const m of q.members) V.kill(m); v.player.x = 0; v.player.z = 0; steps(v, NINJA_HUNT.respawnTicks + 60); expect(q.members.some((m) => m.alive)).toBe(false); }
+    for (const rs of [S2, S3]) { const v = mk(rs), V = X(v), q = packs(v)[0]; for (const m of q.members) V.kill(m); v.player.x = 0; v.player.z = 0; steps(v, NINJA_HUNT.respawnTicks + 60); expect(q.members.some((m) => m.alive)).toBe(false); }
   });
 
   it('a leader counts as 1 kill; with its minions dead it fights on alone; with it dead first nobody takes its place', () => {
-    const w = mk(S1), W = X<NinjaWorld>(w), pk = packs(w)[1], L = pk.members.find((m) => m.lead)!;
+    const w = mk(S1), W = X(w), pk = packs(w)[1], L = pk.members.find((m) => m.lead)!;
     W.kill(L); expect(w.kills).toBe(1); expect(pk.members.filter((m) => m.lead).length).toBe(1); expect(pk.members.filter((m) => m.alive && m.lead).length).toBe(0);
-    const v = mk(S1), V = X<NinjaWorld>(v), { L: L2 } = isolate(v, 1, 2);
+    const v = mk(S1), V = X(v), { L: L2 } = isolate(v, 1, 2);
     void V; expect(L2.alive).toBe(true); untilRound(v, L2); // alone, it still attacks
   });
 });
 
 describe('DES-043 §7 drops and §9 replay', () => {
   it('a bot run on ninja-roam-3 replays through the server path to the same result; 1 drop right per fall (leaders too), first 45 only', () => {
-    const w = mk(S1, 5, 'knight'), bot = new Bot(1), log = new InputLog();
+    const w = mk(S1, 5, 'knight'), bot = new Bot(1, { unstick: true }), log = new InputLog();
     for (let i = 0; i < 30 * 60 * 8 && !w.finished; i++) { const inp = bot.think(w); log.push(inp); w.step(inp); }
     const v = replayRun(5, log.data, undefined, { dodgeCdTicks: 17, start: 'normal', combatClass: 'knight' }, S1);
     expect(v.ok).toBe(true);
@@ -349,7 +350,7 @@ describe('DES-043 §7 drops and §9 replay', () => {
 
 describe('DES-043 §9 the stages stay beatable (a few seeds here; the 30-seed sweep is tools/qa/pack-leader-bots.ts)', () => {
   it.each(PACK_RULESETS.flatMap((r) => (['knight', 'mage', 'rogue'] as const).map((c) => [r, c] as const)))('%s, %s: the test bot (seed 4) beats the boss', (rs, cls) => {
-    const w = mk(rs, 4, cls), bot = new Bot(1);
+    const w = mk(rs, 4, cls), bot = new Bot(1, { unstick: true });
     for (let i = 0; i < 30 * 60 * 10 && !w.finished; i++) w.step(bot.think(w));
     expect(w.victory).toBe(true);
   });
