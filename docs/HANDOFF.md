@@ -1682,3 +1682,4 @@ npm install && npm test && npm run build && npm run server
 - `lane/codex-qa-1` `a583c09` (push แล้ว ยังไม่ merge): เครื่องมือ `ring-visibility.mjs` + สรุป perf ใต้ `?debug` · เจอจุดบังจริง: ฐานจอย/ปุ่ม Auto ไม่โปร่งเมื่อวงเตือนใหญ่มาถึง, เศษหินทับผู้เล่น · ผู้เล่นทับวงด้วยวงเท้าตัวเอง = false positive
 - คิว Codex 2026-12-07: งาน 1–6 เสร็จ (ใช้รายสัปดาห์ 44→49%) · งาน Blender (เยติ R5 → stomp → โกเลม ก) ทำฝั่ง Claude ผ่าน MCP ตาม ADR-029 · เยติกำลังทำ
 - Android / iPhone: ยังไม่ได้ทดสอบ
+- **`/seyrin/` อัปเดตแล้ว (เจ้าของ "Update /seyrin/" 2026-12-07):** gh-pages `a35f3a3` = main `549d45f` · หน้าเริ่ม v2 + หน้าโหลด + เสียงจริงเฉพาะ CC0 · smoke 3 ด่าน pageErrors 0 / bad 0 · มือถือจำลอง Low 30 fps, 101 calls / 244k สามเหลี่ยม · ตัวนับมอนขึ้น 69% แนวนอน / 100% แนวตั้ง · วงทองขึ้น · ภาพพื้นหลังหน้าเริ่มโหลดได้ (200) · Android / iPhone: ยังไม่ได้ทดสอบ
