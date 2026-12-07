@@ -19,6 +19,7 @@ import { ScreenShake, shakeOf, shakeOfLow, SHAKE, loadShakeStrength, type ShakeS
 import { liveScreenS } from './screenFactor.ts';
 import { ninjaTones, playTones, realReplaces } from './ninjaSfx.ts';
 import { fxAtlas } from '../render/fxAtlas.ts';
+import { fxBusy } from '../render/fxBusy.ts';
 import { WHITE_UV } from '../render/fxAtlasCells.ts';
 import { HitStop, heroClock } from './hitStop.ts';
 import { FEEL_LOW, R45, perLayer } from './fx45.ts';
@@ -77,6 +78,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null, opt: 
   const screen = {
     S: 1, reduced: false,
     pxPerM(x: number, y: number, z: number, d: V3 = cam.r) { view.project(x, y, z, pt); view.project(x + d[0], y + d[1], z + d[2], pt2); return pt.vis && pt2.vis ? Math.hypot(pt2.x - pt.x, pt2.y - pt.y) : 0; },
+    busy(x: number, y: number, z: number, r: number) { view.project(x, y, z, pt); if (pt.vis) fxBusy.add(pt.x, pt.y, r); },
     cap(x: number, z: number) {
       const w = world;
       if (!w) return 1;
@@ -102,7 +104,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null, opt: 
   const before = view.scene.onBeforeRender;
   view.scene.onBeforeRender = (...args) => {
     before.apply(view.scene, args);
-    buf.begin(); noteBuf.begin();
+    buf.begin(); noteBuf.begin(); fxBusy.clear();
     if (world && on) {
       core.quiet = grandLook(hero?.look?.()); core.noUlt = fireUltLook(hero?.look?.()); // DES-040 §1: the red fire ult draws it
       core.look = lookOf(hero?.look?.()); // DES-021 §4.2: the look of the body on screen (Seyrin's by default)

@@ -30,7 +30,7 @@ const CELLS = [
   { id: 'stroke8', kind: 'stroke', ramp: 0.1875 },
   { id: 'stroke10', kind: 'stroke', ramp: 0.15 },
   { id: 'ring', kind: 'unwrap', frame: 'circle_03', lo: 0.04, hi: 0.85, sector: 1, k: 0.55, pad: 0.7 },
-  { id: 'rune', kind: 'unwrap', frame: 'magic_02', lo: 0.05, hi: 0.75, sector: 8, k: 0.3, rMin: 0.35 },
+  { id: 'rune', kind: 'unwrap', frame: 'magic_02', lo: 0.05, hi: 0.75, sector: 8, k: 0.3, rMin: 0.35, line: 0.7 },
   { id: 'slash', frame: 'slash_02', lo: 0.04, hi: 0.8 },
   { id: 'scratch', frame: 'scratch_01', lo: 0.04, hi: 0.8 },
   { id: 'trace', frame: 'trace_04', lo: 0.05, hi: 0.7 },
@@ -137,6 +137,12 @@ try {
             const span = (2 * Math.PI) / cell.sector, a0 = -Math.PI / 2 - span / 2; // one sector centred on the top of the image
             const raw = unwrap(lum, N, inner, a0, span, Math.max(0, r0 - pad), Math.min(1, r1 + pad));
             a = raw.map((v) => ss(cell.lo, cell.hi, v));
+            // `line`: the beads sit on a soft line across the strip (the stroke profile at this share of alpha), so the stroke
+            // stays a readable line where the art's thin outlines vanish at 6-8 px (2026-12-07 first look: the field ring was barely there)
+            if (cell.line) for (let y = 0; y < inner; y++) for (let x = 0; x < inner; x++) {
+              const v = (y + 0.5) / inner, e = (0.5 - Math.abs(v - 0.5)) / 0.25;
+              a[y * inner + x] = Math.max(a[y * inner + x], cell.line * ramp(e));
+            }
             edge = 'repeat-u';
             if (tier.name === 'med') meta[cell.id] = { ...(meta[cell.id] ?? {}), band: [+(r0).toFixed(3), +(r1).toFixed(3)], sectorDeg: 360 / cell.sector };
           } else if (cell.kind === 'proj') {

@@ -58,5 +58,16 @@ export function quadFor(cell: FxCell, px: number): number {
   const a = FX_ART[cell];
   return px / Math.max(1e-3, Math.max(a[2] - a[0], a[3] - a[1]));
 }
+/** DES-045 §7 (fill): the part of a cell worth drawing, its art box (alpha >= 0.2) grown by `margin` (share of the cell) so the soft edge
+ *  under 0.2 stays: [x0, y0, x1, y1] as shares of the cell (y down, image rows), the UV rectangle of it [u0, v0, u1, v1] (v up), and the
+ *  long side of the art box. A sprite drawn as this rectangle instead of the whole clear cell covers a fraction of the pixels. */
+export function artCrop(cell: FxCell, margin = 0.04): { box: [number, number, number, number]; uv: [number, number, number, number]; long: number } {
+  const a = FX_ART[cell], x0 = Math.max(0, a[0] - margin), y0 = Math.max(0, a[1] - margin), x1 = Math.min(1, a[2] + margin), y1 = Math.min(1, a[3] + margin);
+  const p0 = cellPoint(cell, x0, y1), p1 = cellPoint(cell, x1, y0);
+  return { box: [x0, y0, x1, y1], uv: [p0[0], p0[1], p1[0], p1[1]], long: Math.max(1e-3, a[2] - a[0], a[3] - a[1]) };
+}
+const CROPS = new Map<FxCell, ReturnType<typeof artCrop>>();
+/** cached artCrop with the default margin */
+export const cropOf = (c: FxCell) => { let r = CROPS.get(c); if (!r) { r = artCrop(c); CROPS.set(c, r); } return r; };
 /** GPU bytes of the atlas a tier loads (RGBA8, no mipmaps) */
 export const atlasBytes = (low: boolean) => (low ? FX_ATLAS.low.px : FX_ATLAS.med.px) ** 2 * 4;

@@ -9,8 +9,8 @@
    "px": 512,
    "cellPx": 64,
    "gpuBytes": 1048576,
-   "sha256": "03b4959d45b7768df86cc34d3487deba60a4cd653d172444368d110e3903a2ae",
-   "bytes": 56836
+   "sha256": "4e8b4dea4240845b1111378627013f5dd6ff3f5e788c7f553fe70f717a597dab",
+   "bytes": 54781
   },
   {
    "tier": "med",
@@ -18,8 +18,8 @@
    "px": 1024,
    "cellPx": 128,
    "gpuBytes": 4194304,
-   "sha256": "b570bf6316094d55e0f25bdba60a84e855fa53dcbb985fa4df24d3ae36497b46",
-   "bytes": 180602
+   "sha256": "e65313e45970ac372975b83c0dfacbde8a94b54d8439ff0a87f8191e52746df6",
+   "bytes": 174816
   }
  ],
  "rgb": "white everywhere (clear texels too): the game tints with its vertex colour; alpha = smoothstep(lo, hi, luminance x source alpha)",
@@ -61,7 +61,8 @@
    "hi": 0.75,
    "sector": 8,
    "k": 0.3,
-   "rMin": 0.35
+   "rMin": 0.35,
+   "line": 0.7
   },
   {
    "id": "slash",

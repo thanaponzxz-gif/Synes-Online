@@ -94,11 +94,11 @@ const INIT = () => {
       }
       per[o.name] = (per[o.name] ?? 0) + a0 / (W * H); area += a0;
     });
-    let max = 0; for (const c of cnt) if (c > max) max = c;
-    return { coverage: area / (W * H), maxLayers: max, per };
+    let max = 0, at = -1; for (let i = 0; i < cnt.length; i++) if (cnt[i] > max) { max = cnt[i]; at = i; }
+    return { coverage: area / (W * H), maxLayers: max, maxAt: at < 0 ? null : [(at % gw) * G, Math.floor(at / gw) * G], per };
   };
 };
-const VFX_RE = 'ninja-fx|layered-fx|rock-burst-sprites|knight-sprite|hit-spark|mage|fire|meteor|bolt';
+const VFX_RE = '^(ninja-fx|layered-fx|rock-burst-sprites|knight-sprite|hit-spark|mage-|fire-ult|bolt)';
 
 async function open(cfg, mode, extra = '') {
   const [tierRaw, ori] = cfg.split('-'), tier = tierRaw.startsWith('low') ? 'low' : tierRaw, ratio = tierRaw === 'low06' ? 0.6 : 1;
@@ -168,6 +168,8 @@ async function sheet(name, title, rows, W, H) {
   fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
 }
 const keep = (cfg, mode, effect, label, f) => { const { png, ...rest } = f; report.frames.push({ cfg, mode, effect, label, ...rest }); return { label: `${label} · calls ${f.calls}`, png }; };
+/** step one tick at a time (no draw) until the player's hit lands; returns that step ({ tick, ev }) or null */
+async function untilHit(page, max) { for (let i = 0; i < max; i++) { const [st] = await step(page, 1, false); if (st.ev.some((e) => e.t === 'hit' && e.by)) return st; } return null; }
 /** the first step whose events match */
 const find = (evs, fn) => evs.find((s) => s.ev.some(fn));
 
@@ -182,7 +184,7 @@ async function mainSet(cfg) {
       await stage(page); await step(page, 30);
       // basic hit (combo step 0): +1 / +4 after the hit
       await page.keyboard.press('j');
-      let evs = await step(page, 14, false); const h = find(evs, (e) => e.t === 'hit' && e.by);
+      const h = await untilHit(page, 16); let evs;
       if (h) { await stepTo(page, h.tick + 1); add('basic', '+1t', await frame(page)); await stepTo(page, h.tick + 4); add('basic', '+4t', await frame(page)); }
       else report.errors.push(`${cfg} ${mode}: no basic hit`);
       await step(page, 40);
@@ -216,7 +218,7 @@ async function mainSet(cfg) {
       else report.errors.push(`${cfg} ${mode}: skill 3 pulses ${pulses.length}`);
       await step(page, 30);
       // a monster's blow on the player: a resting monster wakes up right in front of the player
-      await page.evaluate(() => { const w = window.__synes.world, p = w.player, a = w.actors.find((x) => x.hp >= 50000 && x.alive); if (a) Object.assign(a, { x: p.x, z: p.z - 1.3, state: 'idle', st: 0, active: true, hp: 99999 }); });
+      await page.evaluate(() => { const w = window.__synes.world, p = w.player, a = w.actors.find((x) => x.hp >= 50000 && x.alive); if (a) Object.assign(a, { x: p.x, z: p.z - 1.3, state: 'approach', st: 0, atk: '', active: true, hp: 99999 }); });
       let hurt = null;
       for (let i = 0; i < 240 && !hurt; i++) {
         const e1 = await page.evaluate(() => { const w = window.__synes.world; w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); return { tick: w.tick, hurt: (w.events ?? []).some((e) => e.t === 'hit' && !e.byPlayer) }; });
@@ -253,7 +255,7 @@ async function classSet() {
     for (const mode of ['before', 'after']) {
       const { ctx, page } = await open('low-land', mode, `&player=${cls}`); const frames = [];
       await stage(page); await step(page, 30);
-      await page.keyboard.press('j'); let evs = await step(page, 16, false); const h = find(evs, (e) => e.t === 'hit' && e.by);
+      await page.keyboard.press('j'); const h = await untilHit(page, 18); let evs;
       if (h) { await stepTo(page, h.tick + 1); frames.push(keep('low-land', mode, `class-${cls}`, 'basic +1t', await frame(page))); }
       else report.errors.push(`${cls} ${mode}: no basic hit`);
       await step(page, 40);
