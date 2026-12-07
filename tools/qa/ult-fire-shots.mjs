@@ -27,13 +27,14 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 let W = 844, H = 390, ORI = 'land';
 const ORIENTS = opt('orient', 'land').split(',');
 /** frame times after the press, in ticks (30 Hz): the three blows on 6 / 12 / 18 (the big meteor falls from 9); since the rain (owner
- *  2026-12-07) an extra meteor lands on 3 / 9 / 15 too, so the frame just after each of the six landings (4 7 10 13 16 19) is taken */
+ *  2026-12-07, team A 2 / 2 / 1) two meteors land on 6 and on 12, so the frames 2 ticks before and 1 after each blow are taken too */
 const AT = [0, 3, 4, 6, 7, 8, 10, 12, 13, 14, 16, 18, 19, 20, 22, 30, 60, 90, 120];
 const KEY_FRAMES = [16, 22, 90];
 /** the owner's concept, panel by panel (DES-041): each wave just before (the meteor coming in) and just after it lands */
 const PANELS = [[6, '01 in'], [8, '01 hit'], [12, '02 in'], [14, '02 hit'], [18, '03 in'], [20, '03 hit']];
-/** the rain (owner 2026-12-07): just after each of the six landings, each on its own spot in the circle (before = the same moments) */
-const RAIN = [[4, '1 extra'], [7, '2 = blow 1'], [10, '3 extra'], [13, '4 = blow 2'], [16, '5 extra'], [19, '6 = blow 3 (big)']];
+/** the rain (owner 2026-12-07, team A 2 / 2 / 1): each blow's meteors coming in, then just after they land, each on its own spot in the
+ *  circle (before = the same moments) */
+const RAIN = [[4, '01: 2 falling'], [7, '01: 2 landed'], [10, '02: 2 falling'], [13, '02: 2 landed'], [16, '03: big falling'], [19, '03: landed']];
 const report = { build: path.basename(build), sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
 
 async function open(tier, q) {
