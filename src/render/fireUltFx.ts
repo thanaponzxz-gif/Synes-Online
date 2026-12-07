@@ -2,8 +2,9 @@
 // main.ts wraps the hero hooks with it (`?fireult=0` = the older ult pictures). Picture only: it reads the sim's events after each step and
 // never writes the sim. Two draw calls while the ult shows, none after: the fire (one dynamic quad batch over atlas v03: Kenney CC0 cells +
 // the Elemental Magic LITE projectile, normal blending, depth-sorted) and the marks (the meteor storm field: thin golden rings with four
-// diamonds at the sim's real radius, and the white corner brackets over the locked monster). onMeteorImpact() tells a follower (the sound
-// lane) every meteor landing.
+// diamonds at the sim's real radius, and the white corner brackets over the locked monster). The rain of five meteors (owner 2026-12-07)
+// stays in the same single fire batch: more quads, no more draw calls. onMeteorImpact() tells a follower (the sound lane) every meteor
+// landing.
 // Under the warnings: renderOrder 6 with depth test vs the telegraphs' 10 without (ADR-005); inside a warning the fire drops to 15 %,
 // and around an enemy that is winding up an attack to 30 %, so neither a ring nor a ring-less tell is ever hidden by it.
 // The older layers (ninjaFx, the layered batch, the knight / mage sprites, the mage's grand effects) leave their own ult out for the
@@ -53,8 +54,11 @@ class MarkBatch {
   }
   dispose() { this.geo.dispose(); (this.mesh.material as MeshBasicMaterial).dispose(); this.mesh.removeFromParent(); }
 }
-/** DES-041: one call per meteor landing (its sim tick, where, which wave, main / extra, the big last one), for a sound or any follower.
- *  The sim's own `attack-pulse` of the ult (kind lumen_loom) marks the same three moments. Returns an unsubscribe. */
+/** DES-041: one call per meteor landing (its sim tick, where, its look, main / extra, the big last one, its place in the rain), for a
+ *  sound or any follower. Five landings per ult since the rain (owner 2026-12-07, team A 2 / 2 / 1), all on the sim's three blows, which
+ *  the sim's own `attack-pulse` (kind lumen_loom) also marks and the real ult sounds already play on (src/sound/realSfx.ts: ult_hit,
+ *  ult_hit, ult_final: three, as team A asks); `main` = the blow's own meteor, `main` false = its second one on the same tick. A sound
+ *  follower should play one sound per blow (the `main` one), so two landings on one tick do not stack. Returns an unsubscribe. */
 const followers = new Set<(e: FireImpact) => void>();
 export function onMeteorImpact(fn: (e: FireImpact) => void): () => void { followers.add(fn); return () => { followers.delete(fn); }; }
 /** the classes whose ult is the fire (DES-040 §1: the knight first, then the same style for every class) */
