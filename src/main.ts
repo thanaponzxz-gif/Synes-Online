@@ -10,6 +10,7 @@ import { View } from './render/view.ts';
 import { loadKit, kitLoaded, loadKitExtra, loadEnvLib } from './render/models.ts';
 import { loadForest } from './render/forest.ts';
 import { addWindleafPieces } from './render/windleaf.ts';
+import { addFrostPieces } from './render/frostDress.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
@@ -249,7 +250,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       // ?envlib=1: optional environment library (exp/env-sample-a hook; no-op when the GLB is missing)
       .then(async (ok) => { if (ok && Q.get('envlib') === '1' && Q.get('env') !== '0') await loadEnvLib('./assets/models/env_library_v01.glb'); return ok; }),
     // proof week (forest.ts): the forest_v1 set for stage 1's camp and first meadows; ?forest=0 = the old picture
-    view.forestOn && !Q.has('nokit') ? loadForest().then(async (f) => { if (f && ruleset === NINJA_WINDLEAF_RULESET && !(await addWindleafPieces(f))) f = null; view.forest = f; }) : null, // stage 2: + its extra forest_v1 pieces
+    view.forestOn && !Q.has('nokit') ? loadForest().then(async (f) => { if (f && ruleset === NINJA_WINDLEAF_RULESET && !(await addWindleafPieces(f))) f = null; if (f && ruleset === NINJA_STAGE2_FROST_RULESET) await addFrostPieces(f); view.forest = f; }) : null, // windleaf / frost lake: + their extra pieces
   ]);
   bar.style.width = '100%';
   if (Q.get('bossfx') !== 'v1') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }

@@ -42,6 +42,7 @@ import { bakeCards, buildCards, FarFade, CARD_KINDS, CARD_PX, type CardAtlas, ty
 import { farRule } from './farLod.ts';
 import { FOREST_GRASS_H, forestFromQuery, forestSouthFromQuery, forestPaths, forestCovers, buildForest, paintForestGround, paintForestSouthTrail, patchForestWater, type ForestSet, type ForestBuild } from './forest.ts';
 import { WINDLEAF, WINDLEAF_GRASS, windleafPaths, buildWindleaf, paintWindleafGround, paintCrystalGlow, type WindleafBuild } from './windleaf.ts';
+import { frostDressFromQuery, frostTakes, buildFrostDress, type FrostDressBuild, type KitSlot } from './frostDress.ts';
 import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patchFoliage, foliageUniforms, foliageFade, patchCrystal, crystalUniforms, crystalFade, patchRim, rimUniforms, rimmable, patchWater, paintGroundV2, type Backdrop, type Shafts } from './lookV2.ts';
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
@@ -172,6 +173,11 @@ export class View {
    *  set, gated by the level id (the frost lake shares the layout, not the id); `?forest=0` = the graybox picture */
   private windB: WindleafBuild | null = null;
   private get windleafHere() { return this.forestOn && this.L.id === NINJA_WINDLEAF_LEVEL.id; }
+  /** lane stage2-dressing (frostDress.ts): the frost lake's kit trees / rocks / bushes become forest_v1 models with snow, plus its own
+   *  edge plants, logs, ice shards and camp props; frost level only; `?frostdress=0` (or `?forest=0`) = the kit picture before */
+  private frostB: FrostDressBuild | null = null;
+  private readonly frostDressOn = frostDressFromQuery(this.flags);
+  private get frostDressHere() { return this.forestOn && this.frostDressOn && this.L === NINJA_STAGE2_FROST_LEVEL; }
   /** Kenney star_06 for the forest's crystal glints (ADR-022: the stage's designer picks the particles), loaded once on first use */
   private windGlint: Texture | null = null;
   private windGlintTex() { return (this.windGlint ??= new TextureLoader().load(WINDLEAF.glintSprite)); }
@@ -388,6 +394,7 @@ export class View {
     this.forestB?.dispose(); this.forestB = null; this.forestWater = null; this.forestCull = null;
     this.cardAtlas?.dispose(); this.cardAtlas = null;
     this.windB?.dispose(); this.windB = null;
+    this.frostB?.dispose(); this.frostB = null;
     this.fire?.dispose(); this.fire = null;
     const L = this.L, roam = L.roam;
     this.water?.dispose(); this.water = null;
@@ -581,6 +588,14 @@ export class View {
     // way to it (the obstacle ones are redrawn on their collision circles); glow mushrooms and the hollow's ruin columns stay
     const wset = this.windleafHere ? this.forest : null;
     if (wset) for (const name of Object.keys(place)) if (name.startsWith('tree') || name === 'bush' || name === 'rock_a' || name === 'rock_b' || name === 'flower_patch' || name === 'crystal_cluster') { delete place[name]; baseN.delete(name); }
+    // stage 2 frost lake (frostDress.ts): the kit trees / rocks / bushes / flower patches the frost scatter placed are drawn as set models
+    // on the same spots (footprint and height kept); the kit's ice crystals stay
+    const dset = this.frostDressHere ? this.forest : null, frostKit: KitSlot[] = [];
+    if (dset) for (const name of Object.keys(place)) if (frostTakes(name)) {
+      const dm = propDims(name, flattenPropMerged(name));
+      for (const m of place[name]) frostKit.push({ name, m, r: dm.r, h: dm.h });
+      delete place[name]; baseN.delete(name);
+    }
     if (fset) for (const name of Object.keys(place)) {
       if (!(name.startsWith('tree') || name === 'bush' || name === 'rock_a' || name === 'rock_b' || name === 'flower_patch')) continue;
       const base = baseN.get(name) ?? 0; let cut = 0;
@@ -663,6 +678,12 @@ export class View {
       this.addFarCards(wset, this.windB.group, 'windleaf_');
       if (this.cullOn) this.forestCull = this.forestCuller(this.windB.group);
     }
+    if (dset) {
+      this.frostB = buildFrostDress({ set: dset, L, field: this.fieldSDF, path: this.pathSDF, seed, low: this.q.tier === 'low', kit: frostKit, fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
+      this.env.add(this.frostB.group); this.envProf.forestItems = this.frostB.items;
+      this.frostB.group.updateMatrixWorld(true);
+      if (this.cullOn) this.forestCull = new InstanceCuller(this.frostB.group.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh));
+    }
     if (env && gctx) {
       const kitCasters = (pl: Record<string, Matrix4[]>) => {
         const out: Caster[] = [];
@@ -674,7 +695,7 @@ export class View {
         }
         return out;
       };
-      const casters: Caster[] = [...(this.forestB?.casters ?? []), ...(this.windB?.casters ?? []), ...kitCasters(place)];
+      const casters: Caster[] = [...(this.forestB?.casters ?? []), ...(this.windB?.casters ?? []), ...(this.frostB?.casters ?? []), ...kitCasters(place)];
       // grass: the camp -> clearing forest casters and the kit it had then (grassPlace), so its random stream is the one it had
       const grassCasters = this.forestB && this.forestSouth ? [...this.forestB.casters.slice(0, this.forestB.northCasters ?? this.forestB.casters.length), ...kitCasters(grassPlace)] : casters;
       // r3 (R4, no pop-in): contact shadows + grass are built here again, before the first frame, onto the canvas before its one upload
@@ -688,7 +709,7 @@ export class View {
     this.envGen++;
     // landmarks
     const put = (name: string, x: number, z: number, rot = 0, s = 1) => { const o = makeProp(name); o.position.set(x, 0, z); o.rotation.y = rot; o.scale.setScalar(s); this.env.add(o); return o; };
-    const camp2 = !!this.forestB || !!this.windB; // forest stages: forest.ts / windleaf.ts draw the tent, fences and signpost (same spots)
+    const camp2 = !!this.forestB || !!this.windB || !!this.frostB; // forest stages: forest.ts / windleaf.ts / frostDress.ts draw the tent, fences and signpost (same spots)
     if (!camp2) put('tent', -3.6, -1.2, 0.4);
     const fire = put('campfire', 1.6, 1.2);
     // DES-028 §3: the old cone flames give way to the crossed flame planes of SceneFire (same spot)
@@ -932,7 +953,7 @@ export class View {
     this.openingFx?.update(this.time);
     this.grass?.update(this.time);
     this.forestB?.update(this.time); this.forestWater?.update(this.time);
-    { const pv = this.actors.get(world.player.id); if (this.windB && pv) this.windB.tick(this.time, pv.root.position.x, pv.root.position.z, Math.max(0, this.atmosW)); }
+    { const pv = this.actors.get(world.player.id); if (this.windB && pv) this.windB.tick(this.time, pv.root.position.x, pv.root.position.z, Math.max(0, this.atmosW)); if (this.frostB && pv) this.frostB.tick(this.time, pv.root.position.x, pv.root.position.z); }
     if (this.springGem) { this.springGem.position.y = 1.3 + Math.sin(this.time * 2) * 0.12; this.springGem.rotation.y += dt; }
     this.particles.update(dt); this.rings.update(dt);
     this.skillFx?.update(world.tick, alpha, world.ps.cast);
