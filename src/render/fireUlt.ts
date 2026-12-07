@@ -111,22 +111,25 @@ export const FIRE_ULT = {
     crack: [0, 3.0, 4.4],
   },
   /** the flames keep burning from their blow until `ticks` (+ up to `jit`) after the LAST blow; shrink by `shrink`; full strength until
-   *  `hold` of their life, then fade out; core = a golden tongue inside */
-  burn: { ticks: 120, jit: 12, grow: 3, hold: 0.6, shrink: 0.3, wk: 0.8, a: 0.95, coreW: 0.6, coreH: 0.9, coreA: 0.85, crackA: 0.85, crackOut: 40 },
+   *  `hold` of their life, then fade out; core = a golden tongue inside. Team A (review 2026-12-07 §DES-041 "ลดภาพที่ค้าง"): the damage
+   *  ends 0.6 s after the press, so fire, cracks, smoke and embers are all gone within 30 ticks of the last blow (was 120-132 ticks): the
+   *  picture must not say "this ground keeps burning". Flames 24 + 6, cracks fade from +15 to +30, smoke puffs 2 ticks apart living 12-18,
+   *  the column 5 + 12 + 12, embers 16-26 (+ up to 3). */
+  burn: { ticks: 24, jit: 6, grow: 3, hold: 0.6, shrink: 0.3, wk: 0.8, a: 0.95, coreW: 0.6, coreH: 0.9, coreA: 0.85, crackA: 0.85, crackOut: 15 },
   /** 03: smoke round the monster (n per tier) */
-  smoke: { n: [2, 4], r: 0.9, delay: 6, ticks: [70, 95], y0: 1.6, rise: 3.6, s: [1.4, 3.2], a: 0.42, fadeIn: 8, drift: 0.6 },
+  smoke: { n: [2, 4], r: 0.9, delay: 6, gap: 2, ticks: [12, 18], y0: 1.6, rise: 3.6, s: [1.4, 3.2], a: 0.42, fadeIn: 8, drift: 0.6 },
   /** 03: a fire column on the burst point (quad sizes; the tongue art fills ~1/5 of the width and half the height) */
-  pillar: { h: 8.0, w: 4.0, side: 0.45, sideW: 2.8, sideH: 5.6, coreW: 1.8, coreH: 6.8, grow: 5, hold: 26, out: 16, a: 0.95, coreA: 0.95,
+  pillar: { h: 8.0, w: 4.0, side: 0.45, sideW: 2.8, sideH: 5.6, coreW: 1.8, coreH: 6.8, grow: 5, hold: 12, out: 12, a: 0.95, coreA: 0.95,
     glow: { s: 4.2, y: 2.4, life: 26, a: 0.5 } },
-  ember: { n: [4, 12], life: [40, 70], rise: 0.07, spread: 1.2, w: 0.2, h: 0.7, a: 0.9 },
+  ember: { n: [4, 12], life: [16, 26], rise: 0.07, spread: 1.2, w: 0.2, h: 0.7, a: 0.9 },
   /** the older rulesets (the sim's cone): the meteors land `at` m ahead */
   cone: { at: 2.8 },
   /** the meteor storm field (the concept: a thin golden ring with four diamonds round the monster): colours, line width (m), the inner
    *  ring's share of the radius and width, diamond size (m); brightness before 01 / after 01 / 02 / 03, a pulse on every landing; it fades
-   *  in, holds after the last landing, then fades out (ticks); the white corner brackets over the locked monster (size m, height = y0 + k x
+   *  in and, after the last landing, fades out at once over `out` ticks (team A: gone within 6 ticks); the white corner brackets over the locked monster (size m, height = y0 + k x
    *  its radius) */
   field: { col: 0xffc857, inner: 0xffe9a0, bracket: 0xfff6d8, w: 0.1, innerK: 0.86, innerW: 0.05, diamond: 0.42, a: [0.45, 0.6, 0.8, 1.0], pulse: 0.3, pulseTicks: 8,
-    fadeIn: 4, hold: 24, out: 30, cancelOut: 6, bracketS: 0.9, bracketY0: 1.4, bracketK: 1.6 },
+    fadeIn: 4, hold: 0, out: 6, cancelOut: 6, bracketS: 0.9, bracketY0: 1.4, bracketK: 1.6 },
 } as const;
 
 const HEAVY = NINJA.loom.hits.length - 1, TK_S = 1 / 30;
@@ -297,7 +300,7 @@ export class FireUltCore {
     if (!u.rows.size && u.cancel !== Infinity) return u.cancel + Math.max(FIRE_ULT.meteor.fade, FIRE_ULT.field.cancelOut) + 1;
     let last = u.start + NINJA.loom.hits[HEAVY];
     for (const t of u.rows.values()) last = Math.max(last, t);
-    return last + Math.max(FIRE_ULT.burn.ticks + FIRE_ULT.burn.jit, FIRE_ULT.smoke.delay + FIRE_ULT.smoke.ticks[1], FIRE_ULT.ember.life[1], FIRE_ULT.field.hold + FIRE_ULT.field.out) + 2;
+    return last + Math.max(FIRE_ULT.burn.ticks + FIRE_ULT.burn.jit, FIRE_ULT.smoke.delay + FIRE_ULT.smoke.gap * (FIRE_ULT.smoke.n[1] - 1) + FIRE_ULT.smoke.ticks[1], FIRE_ULT.ember.life[1] + 3, FIRE_ULT.field.hold + FIRE_ULT.field.out) + 2;
   }
 
   /** the quads at render time `t` (ticks, may be fractional). The array and its objects are reused: copy what you keep. */
@@ -376,7 +379,7 @@ export class FireUltCore {
         if (big) {
           const S = FIRE_ULT.smoke;
           for (let j = 0; j < S.n[tier]; j++) {
-            const lf = lerp(S.ticks[0], S.ticks[1], fireHash(u.id, 60, j)), as = age - S.delay - 4 * j;
+            const lf = lerp(S.ticks[0], S.ticks[1], fireHash(u.id, 60, j)), as = age - S.delay - S.gap * j;
             if (as < 0 || as >= lf) continue;
             const k = as / lf, an = fireHash(u.id, 61, j) * Math.PI * 2, sz = lerp(S.s[0], S.s[1], k);
             const dx = Math.cos(an) * S.r + (fireHash(u.id, 70, j) - 0.5) * S.drift * k, dz = Math.sin(an) * S.r + (fireHash(u.id, 80, j) - 0.5) * S.drift * k;

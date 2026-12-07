@@ -173,7 +173,7 @@ describe('the meteor ult on a skill-aim ruleset: a rain of five on the sim\'s th
     const tall = Math.max(...at(med.frames, run.t0 + NINJA.loom.hits[2] + 5).filter((s) => s.mode === 'up' && s.tag !== 'ember' && Math.hypot(s.x - run.ex, s.z - run.ez) < 1.3).map(artTop));
     expect(tall).toBeGreaterThan(2.5);
   });
-  it('the meteor storm field: the burst\'s real circle (ultR) round the locked enemy from the start, brighter after every wave, gone ~2 s after the last', () => {
+  it('the meteor storm field: the burst\'s real circle (ultR) round the locked enemy from the start, brighter with every wave, gone within 6 ticks of the last (team A)', () => {
     const byT = new Map<number, SimEvent[]>();
     for (const e of run.ev) { const tk = 'tick' in e && typeof e.tick === 'number' ? e.tick : e.t === 'action-start' ? e.startTick : -1; (byT.get(tk) ?? byT.set(tk, []).get(tk)!).push(e); }
     const k = new FireUltCore(), seen: number[] = [];
@@ -182,10 +182,10 @@ describe('the meteor ult on a skill-aim ruleset: a rain of five on the sim\'s th
       const f = k.field(t + 0.5); seen.push(f.length ? f[0].a : 0);
       if (t === run.t0 + 1) { expect(f).toHaveLength(1); expect([f[0].x, f[0].z, f[0].r]).toEqual([run.ex, run.ez, NINJA_SKILL_AIM.ultR]); }
     }
-    const before = (i: number) => seen[NINJA.loom.hits[i] - 1], after = (i: number) => seen[NINJA.loom.hits[i] + 5];
+    const before = (i: number) => seen[NINJA.loom.hits[i] - 1], after = (i: number) => Math.max(...seen.slice(NINJA.loom.hits[i], NINJA.loom.hits[i] + 6));
     expect(before(0)).toBeGreaterThan(0);
     expect(after(0)).toBeGreaterThan(before(0)); expect(after(1)).toBeGreaterThan(after(0)); expect(after(2)).toBeGreaterThan(after(1));
-    expect(seen[NINJA.loom.hits[2] + 70]).toBe(0);
+    expect(seen[NINJA.loom.hits[2] + 6]).toBe(0);
   });
   it('the last blow\'s meteor is the biggest of the rain', () => {
     const size = (n: number) => Math.max(...med.frames.flatMap((f) => f.s).filter((x) => x.tag === 'meteor' && x.n === n && x.mode === 'beam').map((x) => x.w));
@@ -222,10 +222,14 @@ describe('the meteor ult on a skill-aim ruleset: a rain of five on the sim\'s th
     let top = 0; for (const f of med.frames) for (const s of f.s) if (s.mode === 'up' && s.tag !== 'ember') top = Math.max(top, artTop(s));
     expect(top).toBeLessThanOrEqual(6);
   });
-  it('lasts clearly longer than skill 3 (its circle: cast + life + fade-out): at least 1.25 x, both tiers', () => {
-    const storm = NINJA.storm.spawnTick + NINJA.storm.life + 6, last = (f: typeof med.frames) => [...f].reverse().find((x) => x.s.length > 0)!;
-    expect(last(med.frames).t - run.t0).toBeGreaterThanOrEqual(1.25 * storm);
-    expect(last(low.frames).t - run.t0).toBeGreaterThanOrEqual(1.25 * storm);
+  it('team A "no picture that still looks like damage": fire, cracks, smoke and embers gone within 30 ticks of the last blow; the field within 6 (both tiers)', () => {
+    const lastHit = run.t0 + NINJA.loom.hits[2];
+    for (const r of [med, low]) {
+      const last = [...r.frames].reverse().find((x) => x.s.length > 0)!; // frames are drawn at t + 0.5
+      expect(last.t + 0.5 - lastHit).toBeLessThanOrEqual(30);
+      expect(last.t + 0.5 - lastHit).toBeGreaterThan(20); // still there for most of a second after the blow
+      expect(r.core.field(lastHit + 6 + 1e-6)).toEqual([]);
+    }
   });
   it('sparks fly out of every impact and come down', () => {
     const sp = med.frames.flatMap((f) => f.s).filter((s) => s.tag === 'spark');
