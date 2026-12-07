@@ -95,7 +95,7 @@ export class Music {
   }
   private start(bus: LaneBus, id: string, s: { b: AudioBuffer; lead: number }, e: MusicEntry, now: number, db = 0) {
     const g = bus.ctx.createGain(), lv = this.level(id, db);
-    if (this.o.eqPower) { g.gain.setValueAtTime(0, now); g.gain.setValueCurveAtTime(eqCurve(lv, true), now, this.o.fade); }
+    if (this.o.eqPower) { g.gain.setValueAtTime(0, now); eqRamp(g.gain, eqCurve(lv, true, 9), now, this.o.fade); }
     else { g.gain.setValueAtTime(FLOOR, now); g.gain.exponentialRampToValueAtTime(lv, now + this.o.fade); }
     g.connect(bus.amb);
     this.cur = { ctx: bus.ctx, id, db, g, srcs: new Set(), next: now + e.loopS, lead: s.lead, last: null };
@@ -122,7 +122,7 @@ export class Music {
     this.fading = p;
     const g = p.g.gain, v = Math.max(FLOOR, g.value);
     g.cancelScheduledValues(now);
-    if (this.o.eqPower && s > 0.1) { g.setValueAtTime(v, now); g.setValueCurveAtTime(eqCurve(v, false), now, s); }
+    if (this.o.eqPower && s > 0.1) { g.setValueAtTime(v, now); eqRamp(g, eqCurve(v, false, 9), now, s); }
     else g.setTargetAtTime(FLOOR, now, s / 4);
     for (const src of p.srcs) { try { src.stop(src === p.last?.src ? now + s : now + 0.05); } catch { /* already stopped */ } } // a loop crossover in progress: only the newer repeat fades
     setTimeout(() => { p.g.disconnect(); if (this.fading === p) this.fading = null; }, (s + 0.5) * 1000);
@@ -136,9 +136,11 @@ export class Music {
   stop(now: number) { this.fadeOut(now, 0.05); }
 }
 
-/** an equal-power fade (DES-046 §4): sin from 0 up to `to`, or cos from `from` down to 0, 32 points */
-export function eqCurve(level: number, up: boolean): Float32Array {
-  const n = 32, out = new Float32Array(n);
+/** an equal-power fade (DES-046 §4): sin from 0 up to `level`, or cos from `level` down to 0, `n` points */
+export function eqCurve(level: number, up: boolean, n = 32): Float32Array {
+  const out = new Float32Array(n);
   for (let i = 0; i < n; i++) { const k = i / (n - 1); out[i] = level * (up ? Math.sin((k * Math.PI) / 2) : Math.cos((k * Math.PI) / 2)); }
   return out;
 }
+/** the curve as linear ramps (setValueCurveAtTime throws when it overlaps another event; ramps cancel cleanly) */
+function eqRamp(p: AudioParam, c: Float32Array, at: number, dur: number) { for (let i = 1; i < c.length; i++) p.linearRampToValueAtTime(c[i], at + (dur * i) / (c.length - 1)); }
