@@ -32,15 +32,31 @@ export const LOOK_TIERS: Readonly<Record<Tier, LookTier>> = {
  *  (`leanX`), follows a boss behind the player (`leanBack`) and the whole view backs off `bossPerM` per metre past `bossFrom` m. */
 export const PORTRAIT_CAM = { pitch: 47, fov: 66, dist: 16.6, ahead: 2.34, aspect: 390 / 844, leanX: 0.45, leanBack: 0.6, bossFrom: 6, bossPerM: 0.05, bossMax: 0.45, nearFade: 0.55 } as const;
 
+const CAM_Q = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('cam') ?? '').toLowerCase() : '';
+/** the default landscape camera (DES-032 par.C candidate B) */
+export const DEFAULT_CAM = { pitch: 47, dist: 11.5, ahead: 1.5, bossDist: 14.5, bossLean: 0.35, nearFade: 0.55 } as const;
+/** Wide camera plan set A (docs/team/2026-12-05-wide-camera-plan.md; owner answered "A" 2026-12-05): opt-in with `?cam=wide` until
+ *  the phone heat test. Landscape pitch 50 deg / eye 16 m / fov 48 / look point 2.1 m ahead; boss fight eye = max(old 14.5, 16 + 2);
+ *  portrait eye x1.3; the player's pinch zoom 0.7-1.3. `backMax`: the eye's whole back-off (boss distance + the warning pull-back)
+ *  stays within this many times the default camera's eye distance at that moment (team B's reading of the plan's "~2.0x"). */
+export const WIDE_CAM = CAM_Q === 'wide';
+export const WIDE = {
+  cam: { pitch: 50, dist: 16, ahead: 2.1, bossDist: Math.max(DEFAULT_CAM.bossDist, 16 + 2), bossLean: 0.35, nearFade: 0.55 },
+  portraitK: 1.3, zoom: [0.7, 1.3] as [number, number], backMax: 2.0,
+  /** the sun's shadow box half size (m) for the larger view (plan item 5: ~24 m) */
+  shadowExtent: 24,
+} as const;
+
 /** picked values (team B, ADR-020 item 3; review by team A) */
 export const LOOK = {
   /** camera: pitch (deg below the horizon), eye distance from the look point (m), look point ahead of the player (m) */
-  // DES-032 par.C: candidate B (closer: the player about 50-60 px tall); ?cam=a = the old A (dist 13, ahead 2, boss 16.5 / 0.4)
-  cam: typeof location !== 'undefined' && new URLSearchParams(location.search).get('cam') === 'a'
+  // DES-032 par.C: candidate B (closer: the player about 50-60 px tall); ?cam=a = the old A (dist 13, ahead 2, boss 16.5 / 0.4);
+  // ?cam=wide = the wide camera plan's set A (WIDE above)
+  cam: CAM_Q === 'a'
     ? { pitch: 47, dist: 13, ahead: 2.0, bossDist: 16.5, bossLean: 0.4, nearFade: 0.55 }
-    : { pitch: 47, dist: 11.5, ahead: 1.5, bossDist: 14.5, bossLean: 0.35, nearFade: 0.55 },
+    : WIDE_CAM ? WIDE.cam : DEFAULT_CAM,
   /** shadow frustum half size around the look point (m) */
-  shadowExtent: 17,
+  shadowExtent: WIDE_CAM ? WIDE.shadowExtent : 17,
   /** sun offset from the look point (m): about 45 degrees up, from the right and a little toward the camera */
   sun: [12, 14, 5] as [number, number, number],
   /** blob shadow strength under actors when real shadows are on (contact shadow only) */

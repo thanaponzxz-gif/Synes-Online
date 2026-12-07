@@ -1,0 +1,66 @@
+{
+ "low-camp-z1.png": {
+  "changed": 77,
+  "share": 0.00023
+ },
+ "low-clearing-z1.png": {
+  "changed": 0,
+  "share": 0
+ },
+ "low-meadowC-z1.png": {
+  "changed": 0,
+  "share": 0
+ },
+ "low-meadowE-z1.png": {
+  "changed": 1,
+  "share": 0
+ },
+ "low-meadowEE-z1.png": {
+  "changed": 32,
+  "share": 0.0001
+ },
+ "low-meadowS-z1.png": {
+  "changed": 13,
+  "share": 0.00004
+ },
+ "low-meadowW-z1.png": {
+  "changed": 0,
+  "share": 0
+ },
+ "low-trail-z1.png": {
+  "changed": 5,
+  "share": 0.00002
+ },
+ "medium-camp-z1.png": {
+  "changed": 4,
+  "share": 0.00001
+ },
+ "medium-clearing-z1.png": {
+  "changed": 6,
+  "share": 0.00002
+ },
+ "medium-meadowC-z1.png": {
+  "changed": 111,
+  "share": 0.00034
+ },
+ "medium-meadowE-z1.png": {
+  "changed": 12,
+  "share": 0.00004
+ },
+ "medium-meadowEE-z1.png": {
+  "changed": 32,
+  "share": 0.0001
+ },
+ "medium-meadowS-z1.png": {
+  "changed": 24,
+  "share": 0.00007
+ },
+ "medium-meadowW-z1.png": {
+  "changed": 0,
+  "share": 0
+ },
+ "medium-trail-z1.png": {
+  "changed": 34,
+  "share": 0.0001
+ }
+}

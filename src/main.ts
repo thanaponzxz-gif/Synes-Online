@@ -18,6 +18,7 @@ import { fullscreenState, toggleFullscreen, isStandalone, heldOrientation, type 
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
+import { WIDE_CAM, WIDE } from './render/look.ts'; // wide camera plan set A (`?cam=wide`): its pinch range
 import { Hud } from './ui/hud.ts';
 import { DpsMeter, loadDps, saveDps } from './ui/dpsMeter.ts';
 import type { FKind } from './ui/floatCore.ts';
@@ -89,7 +90,7 @@ const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(
 /** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */
 let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
-attachCamGestures(canvas, view, () => input.press('attack')); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
+attachCamGestures(canvas, view, () => input.press('attack'), WIDE_CAM ? WIDE.zoom : undefined); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
 input.bindButton($('#btn-attack'), 'attack', true);
 input.bindButton($('#btn-dodge'), 'dodge');
 input.bindButton($('#btn-skill'), 'skill');
