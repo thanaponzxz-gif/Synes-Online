@@ -1,0 +1,573 @@
+{
+ "design": "DES-045 §7",
+ "grid": 8,
+ "gutterTexels": 2,
+ "files": [
+  {
+   "tier": "low",
+   "file": "public/assets/fx/kenney/fx_vfx_atlas_low_v01.png",
+   "px": 512,
+   "cellPx": 64,
+   "gpuBytes": 1048576,
+   "sha256": "03b4959d45b7768df86cc34d3487deba60a4cd653d172444368d110e3903a2ae",
+   "bytes": 56836
+  },
+  {
+   "tier": "med",
+   "file": "public/assets/fx/kenney/fx_vfx_atlas_v01.png",
+   "px": 1024,
+   "cellPx": 128,
+   "gpuBytes": 4194304,
+   "sha256": "b570bf6316094d55e0f25bdba60a84e855fa53dcbb985fa4df24d3ae36497b46",
+   "bytes": 180602
+  }
+ ],
+ "rgb": "white everywhere (clear texels too): the game tints with its vertex colour; alpha = smoothstep(lo, hi, luminance x source alpha)",
+ "cells": [
+  {
+   "id": "white",
+   "kind": "white"
+  },
+  {
+   "id": "stroke6",
+   "kind": "stroke",
+   "ramp": 0.25
+  },
+  {
+   "id": "stroke8",
+   "kind": "stroke",
+   "ramp": 0.1875
+  },
+  {
+   "id": "stroke10",
+   "kind": "stroke",
+   "ramp": 0.15
+  },
+  {
+   "id": "ring",
+   "kind": "unwrap",
+   "frame": "circle_03",
+   "lo": 0.04,
+   "hi": 0.85,
+   "sector": 1,
+   "k": 0.55,
+   "pad": 0.7
+  },
+  {
+   "id": "rune",
+   "kind": "unwrap",
+   "frame": "magic_02",
+   "lo": 0.05,
+   "hi": 0.75,
+   "sector": 8,
+   "k": 0.3,
+   "rMin": 0.35
+  },
+  {
+   "id": "slash",
+   "frame": "slash_02",
+   "lo": 0.04,
+   "hi": 0.8
+  },
+  {
+   "id": "scratch",
+   "frame": "scratch_01",
+   "lo": 0.04,
+   "hi": 0.8
+  },
+  {
+   "id": "trace",
+   "frame": "trace_04",
+   "lo": 0.05,
+   "hi": 0.7
+  },
+  {
+   "id": "flare",
+   "frame": "flare_01",
+   "lo": 0.02,
+   "hi": 0.6
+  },
+  {
+   "id": "star",
+   "frame": "star_09",
+   "lo": 0.03,
+   "hi": 0.75
+  },
+  {
+   "id": "magic",
+   "frame": "magic_02",
+   "lo": 0.05,
+   "hi": 0.75
+  },
+  {
+   "id": "circle",
+   "frame": "circle_03",
+   "lo": 0.04,
+   "hi": 0.85
+  },
+  {
+   "id": "smoke7",
+   "frame": "smoke_07",
+   "lo": 0.04,
+   "hi": 0.9
+  },
+  {
+   "id": "smoke5",
+   "frame": "smoke_05",
+   "lo": 0.04,
+   "hi": 0.9
+  },
+  {
+   "id": "crack",
+   "frame": "spark_02",
+   "lo": 0.42,
+   "hi": 0.85
+  },
+  {
+   "id": "dirt",
+   "frame": "dirt_01",
+   "lo": 0.04,
+   "hi": 0.8
+  },
+  {
+   "id": "smoke2",
+   "frame": "smoke_02",
+   "lo": 0.04,
+   "hi": 0.9
+  },
+  {
+   "id": "flame5",
+   "frame": "flame_05",
+   "lo": 0.03,
+   "hi": 0.7
+  },
+  {
+   "id": "flame6",
+   "frame": "flame_06",
+   "lo": 0.03,
+   "hi": 0.7
+  },
+  {
+   "id": "muzzle1",
+   "frame": "muzzle_01",
+   "lo": 0.04,
+   "hi": 0.75
+  },
+  {
+   "id": "muzzle3",
+   "frame": "muzzle_03",
+   "lo": 0.04,
+   "hi": 0.75
+  },
+  {
+   "id": "fire1",
+   "frame": "fire_01",
+   "lo": 0.04,
+   "hi": 0.8
+  },
+  {
+   "id": "proj",
+   "kind": "proj",
+   "frames": 8
+  }
+ ],
+ "measured": {
+  "stroke6": {
+   "index": 1,
+   "art": [
+    0,
+    0.145,
+    1,
+    0.855
+   ]
+  },
+  "stroke8": {
+   "index": 2,
+   "art": [
+    0,
+    0.105,
+    1,
+    0.895
+   ]
+  },
+  "stroke10": {
+   "index": 3,
+   "art": [
+    0,
+    0.081,
+    1,
+    0.911
+   ]
+  },
+  "ring": {
+   "band": [
+    0.676,
+    0.852
+   ],
+   "sectorDeg": 360,
+   "index": 4,
+   "art": [
+    0,
+    0.089,
+    1,
+    0.815
+   ]
+  },
+  "rune": {
+   "band": [
+    0.426,
+    0.629
+   ],
+   "sectorDeg": 45,
+   "index": 5,
+   "art": [
+    0,
+    0.056,
+    1,
+    0.927
+   ]
+  },
+  "slash": {
+   "index": 6,
+   "art": [
+    0.194,
+    0.484,
+    0.806,
+    0.863
+   ]
+  },
+  "scratch": {
+   "index": 7,
+   "art": [
+    0.145,
+    0.145,
+    0.855,
+    0.855
+   ]
+  },
+  "trace": {
+   "index": 8,
+   "art": [
+    0.435,
+    0.105,
+    0.573,
+    0.839
+   ]
+  },
+  "flare": {
+   "index": 9,
+   "art": [
+    0.315,
+    0.347,
+    0.685,
+    0.653
+   ]
+  },
+  "star": {
+   "index": 10,
+   "art": [
+    0.169,
+    0.113,
+    0.831,
+    0.847
+   ]
+  },
+  "magic": {
+   "index": 11,
+   "art": [
+    0.185,
+    0.177,
+    0.815,
+    0.815
+   ]
+  },
+  "circle": {
+   "index": 12,
+   "art": [
+    0.056,
+    0.056,
+    0.944,
+    0.944
+   ]
+  },
+  "smoke7": {
+   "index": 13,
+   "art": [
+    0.129,
+    0.153,
+    0.855,
+    0.79
+   ]
+  },
+  "smoke5": {
+   "index": 14,
+   "art": [
+    0.145,
+    0.129,
+    0.855,
+    0.782
+   ]
+  },
+  "crack": {
+   "index": 15,
+   "art": [
+    0.21,
+    0.185,
+    0.742,
+    0.871
+   ]
+  },
+  "dirt": {
+   "index": 16,
+   "art": [
+    0.137,
+    0.121,
+    0.839,
+    0.903
+   ]
+  },
+  "smoke2": {
+   "index": 17,
+   "art": [
+    0.226,
+    0.218,
+    0.806,
+    0.79
+   ]
+  },
+  "flame5": {
+   "index": 18,
+   "art": [
+    0.419,
+    0.234,
+    0.597,
+    0.726
+   ]
+  },
+  "flame6": {
+   "index": 19,
+   "art": [
+    0.403,
+    0.185,
+    0.613,
+    0.718
+   ]
+  },
+  "muzzle1": {
+   "index": 20,
+   "art": [
+    0.234,
+    0.21,
+    0.774,
+    0.935
+   ]
+  },
+  "muzzle3": {
+   "index": 21,
+   "art": [
+    0.274,
+    0.29,
+    0.645,
+    0.935
+   ]
+  },
+  "fire1": {
+   "index": 22,
+   "art": [
+    0.25,
+    0.226,
+    0.774,
+    0.798
+   ]
+  },
+  "proj0": {
+   "index": 23,
+   "art": [
+    0.363,
+    0.395,
+    0.806,
+    0.597
+   ]
+  },
+  "proj1": {
+   "index": 24,
+   "art": [
+    0.371,
+    0.395,
+    0.806,
+    0.605
+   ]
+  },
+  "proj2": {
+   "index": 25,
+   "art": [
+    0.306,
+    0.379,
+    0.798,
+    0.605
+   ]
+  },
+  "proj3": {
+   "index": 26,
+   "art": [
+    0.266,
+    0.363,
+    0.806,
+    0.613
+   ]
+  },
+  "proj4": {
+   "index": 27,
+   "art": [
+    0.274,
+    0.347,
+    0.806,
+    0.613
+   ]
+  },
+  "proj5": {
+   "index": 28,
+   "art": [
+    0.347,
+    0.403,
+    0.815,
+    0.621
+   ]
+  },
+  "proj6": {
+   "index": 29,
+   "art": [
+    0.274,
+    0.403,
+    0.815,
+    0.613
+   ]
+  },
+  "proj7": {
+   "index": 30,
+   "art": [
+    0.315,
+    0.395,
+    0.815,
+    0.605
+   ]
+  }
+ },
+ "kenney": {
+  "name": "Kenney Particle Pack 1.1",
+  "variant": "PNG (Black background)",
+  "zipSha256": "b631d4b07f7002549fdcf155f01141ad482f79f3440e4e301eed49ce5f1d8958",
+  "license": "CC0 1.0 (License.txt in the zip)",
+  "url": "https://kenney.nl/assets/particle-pack",
+  "frames": [
+   {
+    "frame": "circle_03",
+    "source": "PNG (Black background)/circle_03.png",
+    "sha256": "ecd5e1328a591878c9ad6055e551ff76a390ed5ca1a5bebee28dd850f875c00e",
+    "bytes": 47065
+   },
+   {
+    "frame": "magic_02",
+    "source": "PNG (Black background)/magic_02.png",
+    "sha256": "5aa9465da6c2ca15620e4f1f8f94cf141feb02b8274689d6ae36796484339ae5",
+    "bytes": 68717
+   },
+   {
+    "frame": "slash_02",
+    "source": "PNG (Black background)/slash_02.png",
+    "sha256": "4c226fe5bcc428ad8859f49832c1a933e31450dc0bafca8ab33610d15d3ea876",
+    "bytes": 28122
+   },
+   {
+    "frame": "scratch_01",
+    "source": "PNG (Black background)/scratch_01.png",
+    "sha256": "967678017abda8e0e55e320a268e166e293efa231f71ff774b523b282556caa0",
+    "bytes": 48136
+   },
+   {
+    "frame": "trace_04",
+    "source": "PNG (Black background)/trace_04.png",
+    "sha256": "a7c0e60352eebe0cdbb7a02e98b14c4558097bda5c86a7a2ae58eede56798143",
+    "bytes": 24865
+   },
+   {
+    "frame": "flare_01",
+    "source": "PNG (Black background)/flare_01.png",
+    "sha256": "439a58c4e3486031996af880a841067961218cb7f7cc513ded25dc480f50f840",
+    "bytes": 17953
+   },
+   {
+    "frame": "star_09",
+    "source": "PNG (Black background)/star_09.png",
+    "sha256": "e7536e5457e7b45f6c8e45201c0de4c9109fbc747a9666e99db11e975383c580",
+    "bytes": 32629
+   },
+   {
+    "frame": "smoke_07",
+    "source": "PNG (Black background)/smoke_07.png",
+    "sha256": "86016557bd1de779f1b31871fbcdb82630b913956ad8ac10fbe053a9a5ca5872",
+    "bytes": 64564
+   },
+   {
+    "frame": "smoke_05",
+    "source": "PNG (Black background)/smoke_05.png",
+    "sha256": "d45c9fb99de978e0558492e0a3517ca5f3d8fb4530724c22b1ede6c2f85b16b2",
+    "bytes": 67943
+   },
+   {
+    "frame": "spark_02",
+    "source": "PNG (Black background)/spark_02.png",
+    "sha256": "13950760bbc53b24d70226c55b9dd658278806f0cc0a03370af1af6b54466998",
+    "bytes": 100419
+   },
+   {
+    "frame": "dirt_01",
+    "source": "PNG (Black background)/dirt_01.png",
+    "sha256": "2bfbb14d4f99982db4712d224bcef3157e7035d09d3b76cb09b64e19946be6d7",
+    "bytes": 46644
+   },
+   {
+    "frame": "smoke_02",
+    "source": "PNG (Black background)/smoke_02.png",
+    "sha256": "34e8306ddf2ab493e58ea36b0e83db2b621a6296fe6ee72aa7ebb4f4554e099e",
+    "bytes": 86644
+   },
+   {
+    "frame": "flame_05",
+    "source": "PNG (Black background)/flame_05.png",
+    "sha256": "3c3dcda87c882027e268cc7dbae9aa121eb6af6ef24a51b140a794a7212d183a",
+    "bytes": 11404
+   },
+   {
+    "frame": "flame_06",
+    "source": "PNG (Black background)/flame_06.png",
+    "sha256": "174a44ab516a969b1b4bf4dfa75d9bb370de5b567bf8fb64966bf89862d6a45f",
+    "bytes": 13722
+   },
+   {
+    "frame": "muzzle_01",
+    "source": "PNG (Black background)/muzzle_01.png",
+    "sha256": "93bc6bad029daf7a67f4933f3ece8c306a0ab62cafc454cad25bcf512bd0a7a4",
+    "bytes": 80802
+   },
+   {
+    "frame": "muzzle_03",
+    "source": "PNG (Black background)/muzzle_03.png",
+    "sha256": "8ba49dd9cf63449496fcaecf8d552f15e7704c243714bf80309c9a6512fcd9f6",
+    "bytes": 58467
+   },
+   {
+    "frame": "fire_01",
+    "source": "PNG (Black background)/fire_01.png",
+    "sha256": "35fc73c16895d11e6782aba8d4a9b374cd09fad914429cef12d1f6612a38851b",
+    "bytes": 96339
+   }
+  ]
+ },
+ "projectile": {
+  "from": "public/assets/fx/kenney/fx_fire_ult_atlas_v03.png row 2 (y 512, 8 cells of 128 px, 2 px border dropped)",
+  "sha256": "df0d45b3d5531ee78bd948e5debf7052015219e7f3405739096da265b5721c7c",
+  "pack": "Elemental Magic VFX LITE (FREE), walrussoundqueen (itch.io)",
+  "license": "free in games, edits allowed, no resale / redistribution as a standalone asset (not CC0); owner approved the pack in this repo 2026-12-03"
+ }
+}

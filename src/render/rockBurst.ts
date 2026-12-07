@@ -14,7 +14,8 @@ export type Tier = 'low' | 'medium' | 'high';
 export type ThemeId = 'meadow' | 'frost' | 'windleaf' | 'canyon';
 export type PoolId = 'rock' | 'bit' | 'sprite';
 export type PieceKind = 'chunk' | 'shard' | 'pebble';
-export type SpriteKind = 'puff' | 'crack' | 'rubble';
+/** flare / glow: DES-045's ice core and soft glow (only with the DES-045 recipe) */
+export type SpriteKind = 'puff' | 'crack' | 'rubble' | 'flare' | 'glow';
 
 /** sRGB hex colours per stage theme (the stage's designer picks per theme, ADR-022; these are team B's picks until then) */
 export interface Theme { stone: readonly number[]; crystal: readonly number[]; dust: number; crack: number; rubble: number }
@@ -58,6 +59,23 @@ export const ROCK_BURST = {
   rubble: { size: 1.35, life: 38, alpha: 0.55, y: 0.04 },
   /** instance colours are capped so a lit piece stays under the bloom threshold (no extra bloom, DES-007 §3.4) */
   litMax: 0.78,
+} as const;
+
+/** DES-045 §2 (team A, owner approved 2026-12-07), the rock / ice row, on every tier: 3 stone + 2 shards (the old meshes) that live 24
+ *  ticks, the shards lumen / lumen-white / violet; one smoke_07 (grey, lumen-white on ice) Ø28 px 12 ticks .18; the spark_02 crack (dark
+ *  grey, violet on ice) Ø36 px 24 ticks .45; dirt_01 on Medium / High only Ø28 px 18 ticks .2; ice only: a lumen-white flare Ø8 px 2 ticks
+ *  .65 and a lumen glow Ø24 px 3 ticks .12. Medium / High may add one smoke (§2). No separate sparks: the shards are them. Sizes in
+ *  px are minimums on screen (rockBurstFx.ts), the metre sizes stay inside the sim's area. */
+export const ROCK45 = {
+  chunk: 3, shard: 2, life: 24,
+  smoke: { life: 12, alpha: 0.18, px: 28, rock: 0xaab4a2, ice: 0xc6faf6 },
+  crack: { life: 24, alpha: 0.45, px: 36, rock: 0x45483f, ice: 0xa78bfa },
+  dirt: { life: 18, alpha: 0.2, px: 28 },
+  flare: { life: 2, alpha: 0.65, px: 8, color: 0xc6faf6, y: 0.45, size: 0.3 },
+  glow: { life: 3, alpha: 0.12, px: 24, color: 0x5cf2e6, y: 0.45, size: 0.9 },
+  shardColors: [0x5cf2e6, 0xc6faf6, 0xa78bfa],
+  /** min long side of a thrown piece on screen (px) */
+  piecePx: 6,
 } as const;
 
 /** One burst: where, how big (the sim's real area), which way it throws, and what it is made of */
@@ -150,13 +168,17 @@ export class RockBurstCore {
   tier: Tier; theme: Theme;
   /** prefers-reduced-motion: no pebbles and no tumbling (the chunks still break out and settle) */
   still = false;
+  /** DES-045 §2: the rock / ice recipe (ROCK45) instead of the older counts, lives and sprites */
+  fx45 = false;
+  /** the frost stage: the burst is ice (DES-045 colours, flare and glow) */
+  ice = false;
   pools!: { rock: Pool<Piece>; bit: Pool<Piece>; sprite: Pool<Sprite> };
   /** what the last draw made (QA) */
   last = { rock: 0, bit: 0, sprite: 0, bursts: 0 };
   private bursts = 0;
   /** bursts made since the page opened (QA) */
   get total() { return this.bursts; }
-  constructor(theme: ThemeId, tier: Tier) { this.theme = THEMES[theme]; this.tier = tier; this.build(); }
+  constructor(theme: ThemeId, tier: Tier) { this.theme = THEMES[theme]; this.ice = theme === 'frost'; this.tier = tier; this.build(); }
 
   private build() {
     const C = ROCK_BURST.caps[this.tier];
@@ -168,14 +190,18 @@ export class RockBurstCore {
   }
   /** a tier change (settings) starts with empty pools of the new sizes */
   setTier(tier: Tier) { if (tier !== this.tier) { this.tier = tier; this.build(); } }
-  setTheme(theme: ThemeId) { this.theme = THEMES[theme]; }
+  setTheme(theme: ThemeId) { this.theme = THEMES[theme]; this.ice = theme === 'frost'; }
   clear() { this.pools.rock.clear(); this.pools.bit.clear(); this.pools.sprite.clear(); }
 
   /** how many of each the tier makes for a burst of radius r (QA / tests) */
   counts(r: number, amount = 1): Record<PieceKind | SpriteKind, number> {
+    if (this.fx45) { // DES-045 §2: 3 stone + 2 shards whatever the radius (a light kick: fewer), one smoke (+1 Medium / High), dirt on Medium / High
+      const low = this.tier === 'low', a = Math.min(1, amount), ice = this.ice ? 1 : 0;
+      return { chunk: Math.round(ROCK45.chunk * a), shard: Math.round(ROCK45.shard * a), pebble: 0, puff: low ? 1 : 2, crack: 1, rubble: low ? 0 : 1, flare: ice, glow: ice };
+    }
     const P = ROCK_BURST.per[this.tier], k = clamp(Math.sqrt(r / ROCK_BURST.unitR), ROCK_BURST.scale[0], ROCK_BURST.scale[1]) * amount;
     const n = (x: number) => Math.round(x * k);
-    return { chunk: n(P.chunk), shard: n(P.shard), pebble: this.still ? 0 : n(P.pebble), puff: Math.max(P.puff ? 1 : 0, n(P.puff)), crack: P.crack, rubble: P.rubble };
+    return { chunk: n(P.chunk), shard: n(P.shard), pebble: this.still ? 0 : n(P.pebble), puff: Math.max(P.puff ? 1 : 0, n(P.puff)), crack: P.crack, rubble: P.rubble, flare: 0, glow: 0 };
   }
 
   /** a burst that lands on render tick `tick` (the sim tick the impact was processed on) */
@@ -197,7 +223,7 @@ export class RockBurstCore {
       const vy = lerp(D.up[0], D.up[1], h4) * power;
       const flight = (2 * vy) / R.gravity;
       const sa = Math.sin(ang), ca = Math.cos(ang);
-      p.kind = kind; p.t0 = tick + Math.floor(hash01(id, i * 8 + 6) * (R.stagger + 1)); p.life = D.life;
+      p.kind = kind; p.t0 = tick + Math.floor(hash01(id, i * 8 + 6) * (R.stagger + 1)); p.life = this.fx45 ? ROCK45.life : D.life;
       p.x = s.x + sa * r0; p.z = s.z + ca * r0;
       // a chunk / shard starts half in the ground and breaks out of it; a pebble starts on it
       const flat = kind === 'shard' ? 0.42 : kind === 'chunk' ? 0.62 : 0.7;
@@ -206,11 +232,11 @@ export class RockBurstCore {
       p.vx = (sa * reach) / flight; p.vz = (ca * reach) / flight; p.vy = vy;
       p.e = D.e; p.f = D.f; p.nb = D.bounces;
       p.yaw = h0 * TAU; p.ax = (hash01(id, i * 8 + 7) * 2 - 1); p.az = (h1 * 2 - 1); p.spin = D.spin * (0.6 + 0.8 * h3);
-      const pal = kind === 'shard' ? T.crystal : T.stone;
+      const pal = kind === 'shard' ? (this.fx45 ? ROCK45.shardColors : T.crystal) : T.stone;
       p.color = pal[Math.floor(hash01(id, i * 8 + 8) * pal.length) % pal.length];
     };
     if (s.chunks !== false) {
-      const big = n.chunk + n.shard, shards = Math.round(big * cryst);
+      const big = n.chunk + n.shard, shards = this.fx45 ? n.shard : Math.round(big * cryst); // DES-045: always 3 stone + 2 shards
       for (let i = 0; i < big - shards; i++) throwOne('chunk', true);
       for (let i = 0; i < shards; i++) throwOne('shard', true);
     }
@@ -222,15 +248,19 @@ export class RockBurstCore {
       q.stretch = kind === 'puff' ? 1 : (s.stretch ?? 1); q.dx = s.dir?.[0] ?? 0; q.dz = s.dir?.[1] ?? 1;
       q.rot = hash01(id, 800 + k) * TAU; q.color = color; q.variant = hash01(id, 700 + k) < 0.5 ? 0 : 1;
     };
+    const X = ROCK45, ice = this.ice && this.fx45;
     if (s.crack !== false) {
-      for (let k = 0; k < n.crack; k++) sp('crack', k, s.x, s.z, r * R.crack.size, R.crack.life, T.crack);
-      for (let k = 0; k < n.rubble; k++) sp('rubble', 10 + k, s.x, s.z, r * R.rubble.size, R.rubble.life, T.rubble);
+      for (let k = 0; k < n.crack; k++) sp('crack', k, s.x, s.z, r * R.crack.size, this.fx45 ? X.crack.life : R.crack.life, this.fx45 ? (ice ? X.crack.ice : X.crack.rock) : T.crack);
+      for (let k = 0; k < n.rubble; k++) sp('rubble', 10 + k, s.x, s.z, r * R.rubble.size, this.fx45 ? X.dirt.life : R.rubble.life, T.rubble);
     }
     for (let k = 0; k < n.puff; k++) {
       const a = dirA + (hash01(id, 600 + k) * 2 - 1) * half, d = k === 0 ? 0 : r * R.puff.spread * (0.5 + 0.5 * hash01(id, 610 + k));
       const ox = s.ri !== undefined ? Math.sin(a) * lerp(s.ri, r, 0.4) : Math.sin(a) * d, oz = s.ri !== undefined ? Math.cos(a) * lerp(s.ri, r, 0.4) : Math.cos(a) * d;
-      sp('puff', 20 + k, s.x + ox, s.z + oz, r, R.puff.life, T.dust);
+      sp('puff', 20 + k, s.x + ox, s.z + oz, r, this.fx45 ? X.smoke.life : R.puff.life, this.fx45 ? (ice ? X.smoke.ice : X.smoke.rock) : T.dust);
     }
+    // DES-045: ice only, a small flash and a soft glow over the impact (no core on stone)
+    if (n.flare && s.chunks !== false) sp('flare', 40, s.x, s.z, X.flare.size, X.flare.life, X.flare.color);
+    if (n.glow && s.chunks !== false) sp('glow', 41, s.x, s.z, X.glow.size, X.glow.life, X.glow.color);
   }
 
   /** gives back every piece whose life is over at render tick t */
@@ -253,22 +283,26 @@ export class RockBurstCore {
       sink.piece(id, at.x, at.y - p.sy * 0.5 * fade, at.z, p.sx * k, p.sy * k, p.sz * k, p.ax * rot, p.yaw, p.az * rot, p.color);
       out[id]++;
     }
+    const X = ROCK45, air = (k: SpriteKind) => k === 'puff' || k === 'flare' || k === 'glow';
     for (const pass of [0, 1]) for (const q of this.pools.sprite.items) {
-      if (!q.live || (q.kind === 'puff') !== (pass === 1)) continue;
+      if (!q.live || air(q.kind) !== (pass === 1)) continue;
       const age = t - q.t0; if (age < 0) continue;
       const u = clamp(age / q.life, 0, 1);
       if (q.kind === 'puff') {
         const P = R.puff, w = q.size * lerp(P.size[0], P.size[1], 1 - (1 - u) * (1 - u));
-        const a = P.alpha * Math.min(1, age / 2) * (1 - u * u);
+        const a = this.fx45 ? X.smoke.alpha * Math.min(1, (age + 1) / 2) * (1 - u) : P.alpha * Math.min(1, age / 2) * (1 - u * u);
         sink.sprite('puff', q.variant, q.x, P.y + P.rise * u + w * 0.25, q.z, w, w, q.rot + u * 0.6, a, q.color);
       } else if (q.kind === 'crack') {
         const C = R.crack, g = Math.min(1, age / C.grow), w = q.size * (0.7 + 0.3 * g);
-        const a = C.alpha * (u < C.hold ? 1 : 1 - (u - C.hold) / (1 - C.hold));
+        const a = (this.fx45 ? X.crack.alpha : C.alpha) * (u < C.hold ? 1 : 1 - (u - C.hold) / (1 - C.hold));
         const rot = q.stretch !== 1 ? Math.atan2(q.dx, q.dz) : q.rot;
         sink.sprite('crack', 0, q.x, C.y, q.z, w, w * q.stretch, rot, a, q.color);
-      } else {
-        const B = R.rubble, a = B.alpha * Math.min(1, age / 2) * (1 - u * u);
+      } else if (q.kind === 'rubble') {
+        const B = R.rubble, a = this.fx45 ? X.dirt.alpha * Math.min(1, (age + 1) / 2) * (1 - u) : B.alpha * Math.min(1, age / 2) * (1 - u * u);
         sink.sprite('rubble', 0, q.x, B.y, q.z, q.size, q.size, q.rot, a, q.color);
+      } else { // DES-045 ice: the flash and the glow, facing the camera over the impact, fading out within their life
+        const L = q.kind === 'flare' ? X.flare : X.glow;
+        sink.sprite(q.kind, 0, q.x, L.y, q.z, q.size, q.size, 0, L.alpha * (1 - u), q.color);
       }
       out.sprite++;
     }
