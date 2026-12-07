@@ -1,5 +1,5 @@
 {
- "build": "dist-after3",
+ "build": "dist-after7",
  "note": "Edge + SwiftShader on a PC, not a phone",
  "at": [
   0,
@@ -65,19 +65,19 @@
      "t": 19,
      "bossWarnings": 1,
      "fireQuads": 45,
-     "nearWarnWithUlt": 3567,
+     "nearWarnWithUlt": 3557,
      "nearWarnWithoutUlt": 3536,
-     "ultAdds": 31,
-     "ultAddsShare": 0.009
+     "ultAdds": 21,
+     "ultAddsShare": 0.006
     },
     {
      "t": 26,
      "bossWarnings": 1,
      "fireQuads": 51,
-     "nearWarnWithUlt": 3664,
+     "nearWarnWithUlt": 3663,
      "nearWarnWithoutUlt": 3652,
-     "ultAdds": 12,
-     "ultAddsShare": 0.004
+     "ultAdds": 11,
+     "ultAddsShare": 0.003
     }
    ]
   },
@@ -99,9 +99,9 @@
      "t": 7,
      "bossWarnings": 1,
      "fireQuads": 34,
-     "nearWarnWithUlt": 3989,
+     "nearWarnWithUlt": 3988,
      "nearWarnWithoutUlt": 3998,
-     "ultAdds": -9,
+     "ultAdds": -10,
      "ultAddsShare": -0.003
     },
     {
@@ -117,37 +117,37 @@
      "t": 13,
      "bossWarnings": 1,
      "fireQuads": 51,
-     "nearWarnWithUlt": 4125,
+     "nearWarnWithUlt": 4124,
      "nearWarnWithoutUlt": 4100,
-     "ultAdds": 25,
-     "ultAddsShare": 0.008
+     "ultAdds": 24,
+     "ultAddsShare": 0.007
     },
     {
      "t": 16,
      "bossWarnings": 1,
      "fireQuads": 60,
-     "nearWarnWithUlt": 4248,
+     "nearWarnWithUlt": 4250,
      "nearWarnWithoutUlt": 4204,
-     "ultAdds": 44,
-     "ultAddsShare": 0.013
+     "ultAdds": 46,
+     "ultAddsShare": 0.014
     },
     {
      "t": 19,
      "bossWarnings": 1,
      "fireQuads": 75,
-     "nearWarnWithUlt": 4762,
+     "nearWarnWithUlt": 4754,
      "nearWarnWithoutUlt": 4730,
-     "ultAdds": 32,
-     "ultAddsShare": 0.01
+     "ultAdds": 24,
+     "ultAddsShare": 0.007
     },
     {
      "t": 26,
      "bossWarnings": 1,
-     "fireQuads": 90,
-     "nearWarnWithUlt": 5051,
+     "fireQuads": 86,
+     "nearWarnWithUlt": 5042,
      "nearWarnWithoutUlt": 5016,
-     "ultAdds": 35,
-     "ultAddsShare": 0.011
+     "ultAdds": 26,
+     "ultAddsShare": 0.008
     }
    ]
   },
@@ -205,19 +205,19 @@
      "t": 19,
      "bossWarnings": 1,
      "fireQuads": 45,
-     "nearWarnWithUlt": 5283,
+     "nearWarnWithUlt": 5273,
      "nearWarnWithoutUlt": 5236,
-     "ultAdds": 47,
-     "ultAddsShare": 0.014
+     "ultAdds": 37,
+     "ultAddsShare": 0.011
     },
     {
      "t": 26,
      "bossWarnings": 1,
      "fireQuads": 51,
-     "nearWarnWithUlt": 5096,
+     "nearWarnWithUlt": 5076,
      "nearWarnWithoutUlt": 5014,
-     "ultAdds": 82,
-     "ultAddsShare": 0.025
+     "ultAdds": 62,
+     "ultAddsShare": 0.019
     }
    ]
   },
@@ -239,9 +239,9 @@
      "t": 7,
      "bossWarnings": 1,
      "fireQuads": 34,
-     "nearWarnWithUlt": 6101,
+     "nearWarnWithUlt": 6100,
      "nearWarnWithoutUlt": 6121,
-     "ultAdds": -20,
+     "ultAdds": -21,
      "ultAddsShare": -0.006
     },
     {
@@ -266,28 +266,28 @@
      "t": 16,
      "bossWarnings": 1,
      "fireQuads": 60,
-     "nearWarnWithUlt": 6457,
+     "nearWarnWithUlt": 6452,
      "nearWarnWithoutUlt": 6387,
-     "ultAdds": 70,
-     "ultAddsShare": 0.021
+     "ultAdds": 65,
+     "ultAddsShare": 0.02
     },
     {
      "t": 19,
      "bossWarnings": 1,
      "fireQuads": 75,
-     "nearWarnWithUlt": 7220,
+     "nearWarnWithUlt": 7199,
      "nearWarnWithoutUlt": 7194,
-     "ultAdds": 26,
-     "ultAddsShare": 0.008
+     "ultAdds": 5,
+     "ultAddsShare": 0.002
     },
     {
      "t": 26,
      "bossWarnings": 1,
-     "fireQuads": 90,
-     "nearWarnWithUlt": 7718,
+     "fireQuads": 86,
+     "nearWarnWithUlt": 7706,
      "nearWarnWithoutUlt": 7683,
-     "ultAdds": 35,
-     "ultAddsShare": 0.011
+     "ultAdds": 23,
+     "ultAddsShare": 0.007
     }
    ]
   }
