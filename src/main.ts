@@ -235,6 +235,13 @@ function monlibLoad() {
     return { lib, ok };
   }, (err) => { monlibReady = null; throw err; }));
 }
+/** T1 trial (owner 2026-12-07 "อนุมัติ", docs/ASSETS.md): ?s2mons=1 on the frost lake draws its common enemies with the owner's
+ *  stage-2 models (golem = puffcap, yeti = thornling; render only, src/render/s2mons.ts). Off by default; other stages never load it. */
+const S2MONS = ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('s2mons') === '1';
+let s2Ready: Promise<typeof import('./render/s2mons.ts') | null> | null = null;
+function s2Load() {
+  return (s2Ready ??= import('./render/s2mons.ts').then(async (m) => ((await m.loadS2Mons()) ? m : ((s2Ready = null), null)), () => ((s2Ready = null), null)));
+}
 /** 1d: a load that failed or stalls ends on the start button of the same card (short text, no new screen): a tap reloads the page */
 let bootFailed = false, starting = false;
 function showRetry(err: unknown, text = 'โหลดไม่สำเร็จ · แตะเพื่อลองใหม่') {
@@ -396,6 +403,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     })();
     bootRest.catch((err) => { if (!starting) showRetry(err); }); // (a tap already waiting reports it itself)
     if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
+    if (S2MONS && Q.get('monlib') !== '0') void s2Load(); // T1 trial models load with the library ones
   }
   clearTimeout(stall);
   bootReady = true; (lane as import('./sound/lane.ts').SoundLane | null)?.prefetch(); // the start button is ready: now the real combat sounds may load (131 KB)
@@ -469,7 +477,10 @@ async function newRun() {
       const lib = got?.lib, ok = got?.ok ?? 0;
       // DES-023 §2: on the frost lake only the library monsters that suit it (white / blue / violet; no red)
       const only = lib && ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
-      view.monlibPick = lib && ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
+      const libPick = lib && ok ? (id: number, r: number, group?: string, kind?: string) => lib.makeMonlib(id, r, group, kind, only) : null;
+      // T1 trial: the owner's stage-2 models for the kinds they draw (a missing file keeps the library picture of that kind)
+      const s2 = S2MONS ? await Promise.race([s2Load(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]) : null;
+      view.monlibPick = s2 ? (id, r, group, kind, a) => (a && s2.makeS2Puppet(kind ?? '', r, a)) || (libPick?.(id, r, group, kind) ?? null) : libPick;
     }
   } // EXPERIMENT REQ-015: offline only, off by default
   if (title2?.loadingVisible) { title2.report('world', 1); title2.report('level', 0.15); await nextPaint(); } // v2: the % on screen before the level build

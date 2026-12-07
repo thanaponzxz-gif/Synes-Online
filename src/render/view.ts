@@ -76,7 +76,7 @@ function starGeo() {
 interface ActorView { a: Actor; root: Group; model: Group; parts: Record<string, Object3D>; px: number; pz: number; cx: number; cz: number; shadow: Mesh; stars: Group; flash: number; deathT: number; hopH: number;
   /** DES-008: every drawn mesh of the body (model + ✦ stars, not the ground shadow): its screen rect is the union of their
    *  posed boxes, so it follows swings, hops, the hit pop and the stars exactly */
-  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').MonlibPuppet; }
+  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').LibPuppet; }
 
 export class View {
   renderer: WebGLRenderer; scene = new Scene(); camera: PerspectiveCamera;
@@ -789,10 +789,10 @@ export class View {
   }
 
   /** EXPERIMENT ?dense (monlib.ts): a library picture for a small enemy, or null = the current model. Set by main.ts; null by default. */
-  monlibPick: ((id: number, r: number, group?: string, kind?: string) => import('./monlib.ts').MonlibPuppet | null) | null = null;
+  monlibPick: ((id: number, r: number, group?: string, kind?: string, a?: Actor) => import('./monlib.ts').LibPuppet | null) | null = null; // `a`: the live actor (read only; ?s2mons stage-2 trial times its clips from it)
 
   private addActor(a: Actor) {
-    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r, a.group, a.kind) ?? undefined : undefined; // one look per group + kind
+    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r, a.group, a.kind, a) ?? undefined : undefined; // one look per group + kind
     const model = lib ? lib.model : a.kind === 'player' ? makeHero() : a.kind === 'puffcap' ? makePuffcap() : a.kind === 'thornling' ? makeThornling() : makePrismback();
     const root = new Group(); root.add(model);
     root.scale.setScalar(lib ? 1 : a.kind === 'prismback' ? 1.05 : 1.22); // render-only: chibi read on small screens (hitbox unchanged)
