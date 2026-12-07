@@ -404,7 +404,7 @@ async function startGame() {
     else void import('./render/monlib.ts').then((m) => m.onMonlibProgress((done, total) => title2.report('mon', total ? done / total : 0)));
   }
   try {
-    sfx.unlock(); sfx.tap();
+    sfx.unlock(); sfx.tap(); lane?.startMusic(); // DES-046 §5: the start / loading screen music (if switched on) begins on this tap
     const el = document.documentElement as any;
     if (matchMedia('(pointer: coarse)').matches && !Q.has('bot')) {
       try { await (el.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()); } catch { /* iOS Safari / in-app browsers */ }

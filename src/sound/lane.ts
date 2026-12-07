@@ -15,12 +15,36 @@ import {
 } from './lanePlan.ts';
 import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
 import { CueMapper, RealSfx, realWanted, soundCredit } from './realSfx.ts';
-import { Music, musicFor } from './music.ts';
+import { Music, musicPlan, campWeight, heldDistance, CAMP_ZONE, START_TRACK, type MusicWant } from './music.ts';
+import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 
 export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean; /** set here once the real combat sounds are decoded */ realCombat?: boolean; /** which real sounds the build carries */ realIds?: ReadonlySet<string>; /** the UI tap (Sfx.tap): the real click replaces it */ tap?: () => void }
 /** offline: QA renders only (an OfflineAudioContext stepped with suspend(t) reads 'suspended' while the lane schedules) */
 export interface LaneOpts { look: () => string | null; camYaw: () => number; rock?: boolean; amb?: boolean; offline?: boolean; /** the real combat sounds (realSfx.ts); default: unless ?sfx=synth */ real?: boolean }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+
+// ------------------------------------------------------------------ DES-046 §4 / §6 ambience additions (CC0 400 Sounds Pack, ci.itch.io)
+/** the added loops: ids in the manifest's music section (lazy, one file at a time), only in builds whose SYNES_SFX_DIR carries them
+ *  (C:/SYNES_ASSETS/sfx/real-v03-cc0-amb); without them the bed is exactly as before */
+export const AMB_LOOPS = { wind: 'amb_wind', stream: 'amb_stream', pot: 'amb_pot' } as const;
+/** loop level into the ambience side (each file is peak-normalised like the music); trims per loop, set on the offline renders */
+export const AMB_LEVEL = 0.05;
+export const AMB_TRIM_DB: Readonly<Record<string, number>> = { amb_wind: 0, amb_stream: 0, amb_pot: 0 };
+/** the camp pot (forest.ts puts it at (0.5, 0.45)): heard within 4 m of it (DES-046 §6) */
+export const POT = { x: 0.5, z: 0.45, r: 4 } as const;
+/** the light lumen touch once on coming back into the camp: the Kenney glass hit already mapped for the game (DES-046 §6) */
+export const CAMP_CHIME = { id: 'glass', gain: 0.35 } as const;
+/** the one added loop for where the player is (DES-046 §4: at most one loop + one one-shot; §6: water only where water is) */
+export function ambPick(theme: string, s: { boss: boolean; atPot: boolean; nearStream: boolean }): string | null {
+  if (s.boss) return null; // the camp / field loops stop once the boss fight starts (the bed's tension takes over)
+  if (s.atPot) return AMB_LOOPS.pot;
+  if (theme === 'windleaf' && s.nearStream) return AMB_LOOPS.stream;
+  return AMB_LOOPS.wind;
+}
+/** the stream loop starts at this much of the bed's water target and stops under the lower one (no flip-flop) */
+const STREAM_ON = 0.3, STREAM_OFF = 0.18;
+/** a live tick for the music / loops between sim steps (start screen, loading, result card) */
+const TICK_MS = 250;
 /** the bed is re-aimed every this many sim steps (5 Hz), and at once on a boss event */
 const BED_EVERY = 6;
 
@@ -36,6 +60,12 @@ export class SoundLane {
   readonly real = new RealSfx(); private cues = new CueMapper();
   /** optional stage music (off by default; the pause-menu switch), from the same manifest */
   readonly music = new Music(() => this.real.music, () => this.real.base);
+  /** DES-046 §6: the added ambience loop (one at a time, equal-power 3 s crossfades); always on when the build has the files */
+  readonly amb = new Music(() => this.real.music, () => this.real.base, undefined, '', { level: AMB_LEVEL, trimDb: AMB_TRIM_DB, fade: CAMP_ZONE.fadeS, on: true, eqPower: true });
+  /** DES-046 §5: what the music should play now (the start tap sets the start track; every sim step after that) */
+  private want: MusicWant = { id: START_TRACK, db: 0 }; private wantAmb: string | null = null;
+  private campHeld = Infinity; private potHeld = Infinity; private chimeArmed = false; private nearStream = false;
+  private ticker: ReturnType<typeof setInterval> | null = null;
   constructor(host: Host, o: LaneOpts) {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
     this.host = host; this.o = { rock: q.get('rocksfx') !== '0', amb: q.get('amb') !== '0', offline: false, real: realWanted(q.toString()), ...o };
@@ -52,6 +82,21 @@ export class SoundLane {
     chk.addEventListener('change', () => this.music.setOn(chk.checked));
   }
   private bus(): LaneBus | null { const c = this.host.ctx, m = this.host.master; return c && m ? laneBus(c, m) : null; }
+  /** DES-046 §5: the start tap (a user gesture): the start / loading screen plays the start track if the music is on; the stage-1 camp
+   *  goes on with the same file (no restart). Called by main.ts right after sfx.unlock(). */
+  startMusic() { this.want = { id: START_TRACK, db: 0 }; this.ensureTick(); this.soundTick(); }
+  private ensureTick() { if (!this.ticker && !this.o.offline && typeof setInterval !== 'undefined') this.ticker = setInterval(() => this.soundTick(), TICK_MS); }
+  /** keep the music and the added loop where they should be (also between sim steps: loads finish, the result card, the loading screen) */
+  private soundTick() {
+    const c = this.host.ctx, bus = this.bus(); if (!c || !bus) return;
+    if (this.host.muted) { this.music.stop(c.currentTime); this.amb.stop(c.currentTime); return; } // the sound switch: nothing plays
+    if (c.state !== 'running' && !this.o.offline) return; // paused / tab away (sfx.suspend): picks up where it was on resume
+    if (!Object.keys(this.real.music).length) return; // this build carries no music / loops
+    const now = c.currentTime;
+    this.music.update(bus, this.want.id, now, this.want.db);
+    const amb = this.o.amb && this.wantAmb && (!this.o.offline || this.amb.has(this.wantAmb)) ? this.wantAmb : null; // offline QA renders: only loops loaded ahead (deterministic)
+    if (amb) this.amb.update(bus, amb, now); else this.amb.fadeOut(now);
+  }
 
   /** a new world: its stage decides the bed; boss warnings of the old world are forgotten */
   onRun(w: World) {
@@ -59,6 +104,24 @@ export class SoundLane {
     const theme = themeFor(w.ruleset);
     if (this.bed && this.bed.theme !== theme) { this.bed.stop(); this.bed = null; }
     this.theme = theme; this.geo = stageGeo(w.level, theme);
+    this.campHeld = Infinity; this.potHeld = Infinity; this.chimeArmed = false; this.nearStream = false;
+  }
+  /** DES-046 §4: the stage-1 camp (DES-044, a 'camp' circle at (0, 0) of the ninja meadow level): its centre, else null */
+  private camp(w: World) { if (w.level.id !== NINJA_LEVEL.id) return null; const s = w.level.walkable.find((x) => x.id === 'camp'); return s?.type === 'circle' ? s : null; }
+  /** DES-046 §4-6: the music cue + level and the added loop for this moment, and the camp chime (needs the real sounds decoded) */
+  private plan(w: World, bus: LaneBus, now: number) {
+    const camp = this.camp(w), p = w.player, boss = w.bossStarted && w.boss.alive && !w.victory;
+    if (camp) {
+      this.campHeld = heldDistance(this.campHeld, Math.hypot(p.x - camp.x, p.z - camp.z));
+      this.potHeld = heldDistance(this.potHeld, Math.hypot(p.x - POT.x, p.z - POT.z));
+      if (this.campHeld >= CAMP_ZONE.far) this.chimeArmed = true; // out in the field: the next walk back in gets the chime
+      else if (this.chimeArmed && this.campHeld <= CAMP_ZONE.near && !w.bossStarted && this.real.state === 'ready' && !this.host.muted) {
+        this.chimeArmed = false; this.real.play(bus, CAMP_CHIME, now + 0.01);
+      }
+    }
+    const water = this.last?.water ?? 0; this.nearStream = this.nearStream ? water > STREAM_OFF : water >= STREAM_ON;
+    this.want = musicPlan(this.theme, { bossFight: boss, victory: w.victory, down: w.ps.down, camp: camp && !w.bossStarted ? campWeight(this.campHeld) : 0 });
+    this.wantAmb = w.victory ? null : ambPick(this.theme, { boss: w.bossStarted && !w.victory, atPot: !!camp && !w.bossStarted && this.potHeld <= POT.r, nearStream: this.nearStream });
   }
 
   afterStep(w: World, evts: readonly SimEvent[]) {
@@ -90,7 +153,7 @@ export class SoundLane {
     if (warnMs) { duckLane(bus, warnMs, now); this.qa.ducks++; }
     if (this.o.rock && hits.length) this.rock(bus, w, hits, bossHit, now);
     if (this.o.amb && this.geo && (bossEvt || this.steps % BED_EVERY === 1)) this.ambience(bus, w, now, bossEvt);
-    if (this.real.state === 'ready' && (bossEvt || this.steps % BED_EVERY === 1)) this.music.update(bus, musicFor(this.theme, w.bossStarted && w.boss.alive && !w.victory), now);
+    if (bossEvt || this.steps % BED_EVERY === 1) { this.plan(w, bus, now); this.ensureTick(); if (this.real.state === 'ready') this.soundTick(); }
   }
 
   /** the real sounds are in: the synthesized combat sounds stand down (main.ts / ninjaFx.ts read host.realCombat), the credits say whose */
@@ -122,7 +185,10 @@ export class SoundLane {
   private ambience(bus: LaneBus, w: World, now: number, quick: boolean) {
     if (!this.bed) { this.bed = new Bed(bus, this.theme); this.bed.start(now); }
     const t = bedTargets(this.theme, this.geo!, { x: w.player.x, z: w.player.z }, { started: w.bossStarted, phase: w.phase, alive: w.boss.alive, victory: w.victory });
-    this.bed.set(t, now, quick ? 0.35 : 0.6); this.last = t;
+    this.last = t;
+    // DES-046 §6: a real loop that is playing stands in for its bed layer (the voice count stays), so the synthesized one steps back
+    const real = this.amb.playing, bed = { ...t, wind: real === AMB_LOOPS.wind ? 0 : t.wind, water: real === AMB_LOOPS.stream ? 0 : t.water };
+    this.bed.set(bed, now, quick ? 0.35 : 0.6);
     for (const s of this.bed.spec.sprinkles) {
       const rate = sprinkleRate(s.kind, t, !!s.calm), gap = () => lerp(s.gap[0], s.gap[1], this.rnd()) / Math.max(0.15, rate);
       if (this.next[s.kind] === undefined) this.next[s.kind] = now + gap();
@@ -135,5 +201,7 @@ export class SoundLane {
   }
 
   /** QA: the lane's live numbers */
-  report() { const b = this.host.ctx ? this.bus() : null; return { theme: this.theme, bed: !!this.bed?.running, bedSources: this.bed?.sourceCount ?? 0, targets: this.last, stats: b ? { ...b.stats, active: b.active.length } : null, qa: this.qa, real: { state: this.real.state, version: this.real.version, ...this.real.stats, combat: !!this.host.realCombat } }; }
+  report() { const b = this.host.ctx ? this.bus() : null; return { theme: this.theme, bed: !!this.bed?.running, bedSources: this.bed?.sourceCount ?? 0, targets: this.last, stats: b ? { ...b.stats, active: b.active.length } : null, qa: this.qa, real: { state: this.real.state, version: this.real.version, ...this.real.stats, combat: !!this.host.realCombat },
+    music: { on: this.music.on, want: this.want, playing: this.music.playing, db: this.music.db, voices: this.music.voices, ...this.music.stats },
+    amb: { want: this.wantAmb, playing: this.amb.playing, voices: this.amb.voices, ...this.amb.stats }, camp: { d: this.campHeld, pot: this.potHeld, armed: this.chimeArmed } }; }
 }

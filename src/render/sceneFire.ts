@@ -82,7 +82,14 @@ export class SceneFire {
   private glows = new Quads(this.glowTex, 24, 3, 'scene-fire-glow');
   private light: PointLight | null = null;
   private C = { gold: new Color(FIRE_HEX.gold), cream: new Color(FIRE_HEX.cream), lumen: new Color(FIRE_HEX.lumen) };
-  constructor(scene: Scene, low: boolean) {
+  /** camp flame heights / spark lift scale: 1, or less so the flame's top with its flicker stays under `pal.maxTop` (DES-046 §4) */
+  private hk = 1;
+  /** `pal` (DES-046 §4, `?evening=1` on stage 1): cream-gold + lumen flames whose top stays under maxTop; the same quads, no new draw */
+  constructor(scene: Scene, low: boolean, pal?: { gold: number; lumen: number; maxTop: number }) {
+    if (pal) {
+      this.C.gold.set(pal.gold); this.C.lumen.set(pal.lumen);
+      this.hk = Math.min(1, (pal.maxTop - FIRE.camp.y) / (Math.max(...FIRE.camp.h) * 1.12)); // 1.12 = the flicker's tallest scaleY
+    }
     scene.add(this.flames.mesh, this.glows.mesh);
     if (!low) { // one real light for the campfire nearest the player (DES-028 §3); none on Low
       this.light = new PointLight(FIRE_HEX.cream, FIRE.light.intensity, FIRE.light.distance, FIRE.light.decay);
@@ -119,13 +126,13 @@ export class SceneFire {
       ground(f.x, f.z, F.camp.glow, F.camp.glowA);
       for (let i = 0; i < 3; i++) { // three crossed planes: gold with a lumen foot, gold, then the cream core
         const a = (i * Math.PI) / 3, top = i === 2 ? C.cream : C.gold, bottom = i === 0 ? C.lumen : i === 2 ? C.cream : C.gold;
-        flame(f.x, f.z, Math.cos(a), Math.sin(a), F.camp.w[i], F.camp.y, F.camp.h[i], f.id + i, top, bottom, F.planeA[i]);
+        flame(f.x, f.z, Math.cos(a), Math.sin(a), F.camp.w[i], F.camp.y, F.camp.h[i] * this.hk, f.id + i, top, bottom, F.planeA[i]);
       }
       const T = s * 30, last = Math.floor(T / F.spark.every); // sparks: one born every 6 ticks, 24 ticks of life (at most 4 alive)
       for (let n = last; n > last - F.spark.life / F.spark.every; n--) {
         const age = T - n * F.spark.every;
         if (age < 0 || age >= F.spark.life) continue;
-        const k = age / F.spark.life, x = f.x + F.spark.sway * Math.sin(n + age / 5), y = F.camp.y + 0.4 + F.spark.rise * k;
+        const k = age / F.spark.life, x = f.x + F.spark.sway * Math.sin(n + age / 5), y = F.camp.y + (0.4 + F.spark.rise * k) * this.hk;
         if (!this.flames.quad()) break;
         const hw = F.spark.w / 2, al = F.spark.a * (1 - k);
         this.flames.vert(x - rx * hw, y, f.z - rz * hw, 0, 0, C.cream, al); this.flames.vert(x + rx * hw, y, f.z + rz * hw, 1, 0, C.cream, al);

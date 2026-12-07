@@ -15,31 +15,74 @@ export const MUSIC_FADE = 2.5;
 const FLOOR = 0.0001;
 /** which track: the boss fight's, else the stage theme's (meadow / frost / windleaf) */
 export const musicFor = (theme: string, bossFight: boolean) => (bossFight ? 'boss' : theme);
+
+// ------------------------------------------------------------------ DES-046 §4-5 music map (team A, owner approved 2026-12-07)
+/** DES-046 §4: the stage-1 camp's sound zone, measured from the camp's centre (DES-044, (0, 0)): camp up to `near`, field from `far`,
+ *  a smooth blend between; the distance used moves only after the player moved `hyst` from it (no flip-flop at an edge); level glides `fadeS` */
+export const CAMP_ZONE = { near: 4, far: 8, hyst: 1, fadeS: 3 } as const;
+/** DES-046 §5: the camp plays Peaceful Village 3 dB over the field ("leaving the camp: the same file, no restart, 3 dB down") */
+export const CAMP_DB = 3;
+/** DES-046 §5: on a defeat the stage's own track, 6 dB down (no celebration cue) */
+export const DEFEAT_DB = -6;
+/** the track the start screen (after the tap) and the loading screen play, and the stage-1 camp goes on with it (DES-046 §5) */
+export const START_TRACK = 'meadow';
+export interface MusicWant { id: string; db: number }
+export interface MusicMoment { bossFight: boolean; victory: boolean; down: boolean; /** 0 field … 1 camp (stage 1 only, else 0) */ camp: number }
+/** DES-046 §5 table: start / loading and the stage-1 camp + meadow = Peaceful Village (meadow), frost = Hidden Cavern, windleaf = Spirits
+ *  Forest, every boss = Battle Theme I, a win goes back to Peaceful Village, a defeat keeps the stage's track 6 dB down */
+export function musicPlan(theme: string, m: MusicMoment): MusicWant {
+  if (m.victory) return { id: START_TRACK, db: 0 };
+  if (m.down) return { id: theme, db: DEFEAT_DB };
+  if (m.bossFight) return { id: 'boss', db: 0 };
+  return { id: theme, db: theme === START_TRACK ? CAMP_DB * m.camp : 0 };
+}
+/** the camp weight for a distance from the camp's centre: 1 inside `near`, 0 beyond `far`, smooth between */
+export function campWeight(d: number) { const k = Math.max(0, Math.min(1, (CAMP_ZONE.far - d) / (CAMP_ZONE.far - CAMP_ZONE.near))); return k * k * (3 - 2 * k); }
+/** hysteresis on the distance: the value used follows the real one only once it moved `hyst` metres (or reached either end of the band) */
+export function heldDistance(held: number, d: number) { return !Number.isFinite(held) || Math.abs(d - held) >= CAMP_ZONE.hyst ? d : held; }
 const KEY = 'synes.music';
 /** ?music=1|0 wins, else the remembered switch, else off */
 export function musicWanted(search: string, stored: string | null): boolean { const q = new URLSearchParams(search).get('music'); return q === '1' ? true : q === '0' ? false : stored === '1'; }
 
-interface Playing { ctx: BaseAudioContext; id: string; g: GainNode; srcs: Set<AudioBufferSourceNode>; next: number; lead: number; last: { src: AudioBufferSourceNode; g: GainNode } | null }
+interface Playing { ctx: BaseAudioContext; id: string; db: number; g: GainNode; srcs: Set<AudioBufferSourceNode>; next: number; lead: number; last: { src: AudioBufferSourceNode; g: GainNode } | null }
+/** a second player on the same code (DES-046 §6 ambience loops): its own level / trims / fade, always on, an equal-power crossfade */
+export interface LoopOpts { level: number; trimDb: Readonly<Record<string, number>>; fade: number; on: boolean; eqPower: boolean }
 export class Music {
   on: boolean;
-  readonly stats = { started: 0, repeats: 0, fetched: 0, bytes: 0 };
+  readonly stats = { started: 0, repeats: 0, fetched: 0, bytes: 0, maxVoices: 0 };
   private bufs = new Map<string, { b: AudioBuffer; lead: number }>(); private loading = new Set<string>(); private cur: Playing | null = null;
+  /** the track fading out (one at most: a second switch inside a fade cuts the older one, DES-046 §4 "at most 2 voices during a fade") */
+  private fading: Playing | null = null;
   private entries: () => Record<string, MusicEntry>; private base: () => string; private fetcher: typeof fetch;
-  constructor(entries: () => Record<string, MusicEntry>, base: () => string, fetcher: typeof fetch = (...a) => fetch(...a), search = typeof location !== 'undefined' ? location.search : '') {
+  private o: LoopOpts;
+  constructor(entries: () => Record<string, MusicEntry>, base: () => string, fetcher: typeof fetch = (...a) => fetch(...a), search = typeof location !== 'undefined' ? location.search : '', opts?: Partial<LoopOpts>) {
     this.entries = entries; this.base = base; this.fetcher = fetcher;
+    this.o = { level: MUSIC_LEVEL, trimDb: MUSIC_TRIM_DB, fade: MUSIC_FADE, on: false, eqPower: false, ...opts };
     let stored: string | null = null; try { stored = localStorage.getItem(KEY); } catch { /* private mode */ }
-    this.on = musicWanted(search, stored);
+    this.on = opts?.on ?? musicWanted(search, stored);
   }
   get playing() { return this.cur?.id ?? null; }
+  /** the file of this id is decoded (ready to start at once) */
+  has(id: string) { return this.bufs.has(id); }
+  /** QA: sources playing now (every repeat of the playing track and of the one fading out) */
+  get voices() { return (this.cur?.srcs.size ?? 0) + (this.fading?.srcs.size ?? 0); }
+  /** QA: the level offset (dB) the playing track is at */
+  get db() { return this.cur?.db ?? 0; }
   setOn(on: boolean) { this.on = on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private mode */ } }
-  /** called a few times a second while the game runs */
-  update(bus: LaneBus, want: string, now: number) {
+  private level(id: string, db: number) { return this.o.level * 10 ** (((this.o.trimDb[id] ?? 0) + db) / 20); }
+  /** called a few times a second while the game runs; `db`: a level offset that glides over CAMP_ZONE.fadeS without a restart (DES-046 §5) */
+  update(bus: LaneBus, want: string, now: number, db = 0) {
     const e = this.on ? this.entries()[want] : undefined;
     if (!e) { this.fadeOut(now); return; }
     const ready = this.bufs.get(want);
     if (!ready) { void this.load(bus.ctx, want, e); return; } // starts on a later update once it is decoded
-    if (this.cur?.id !== want) { this.fadeOut(now); this.start(bus, want, ready, e, now); }
+    if (this.cur?.id !== want) { this.fadeOut(now); this.start(bus, want, ready, e, now, db); }
+    else if (Math.abs(this.cur.db - db) > 0.05) { // same file, a new level: glide there (camp <-> field), no restart
+      const g = this.cur.g.gain; this.cur.db = db;
+      g.cancelScheduledValues(now); g.setValueAtTime(Math.max(FLOOR, g.value), now); g.setTargetAtTime(this.level(want, db), now, CAMP_ZONE.fadeS / 3);
+    }
     this.keepLooping(e, now);
+    this.stats.maxVoices = Math.max(this.stats.maxVoices, this.voices);
   }
   private async load(ctx: BaseAudioContext, id: string, e: MusicEntry) {
     if (this.loading.has(id)) return; this.loading.add(id);
@@ -50,10 +93,12 @@ export class Music {
       this.bufs.set(id, { b, lead: lead / b.sampleRate });
     } catch { /* no file / cannot decode: stays silent */ }
   }
-  private start(bus: LaneBus, id: string, s: { b: AudioBuffer; lead: number }, e: MusicEntry, now: number) {
-    const g = bus.ctx.createGain(), lv = MUSIC_LEVEL * 10 ** ((MUSIC_TRIM_DB[id] ?? 0) / 20);
-    g.gain.setValueAtTime(FLOOR, now); g.gain.exponentialRampToValueAtTime(lv, now + MUSIC_FADE); g.connect(bus.amb);
-    this.cur = { ctx: bus.ctx, id, g, srcs: new Set(), next: now + e.loopS, lead: s.lead, last: null };
+  private start(bus: LaneBus, id: string, s: { b: AudioBuffer; lead: number }, e: MusicEntry, now: number, db = 0) {
+    const g = bus.ctx.createGain(), lv = this.level(id, db);
+    if (this.o.eqPower) { g.gain.setValueAtTime(0, now); g.gain.setValueCurveAtTime(eqCurve(lv, true), now, this.o.fade); }
+    else { g.gain.setValueAtTime(FLOOR, now); g.gain.exponentialRampToValueAtTime(lv, now + this.o.fade); }
+    g.connect(bus.amb);
+    this.cur = { ctx: bus.ctx, id, db, g, srcs: new Set(), next: now + e.loopS, lead: s.lead, last: null };
     this.cur.last = this.voice(s.b, now, 1); this.stats.started++;
   }
   /** one repeat: its own gain (for the crossover), into the track's gain; disconnected when it ends */
@@ -71,12 +116,29 @@ export class Music {
     p.last = nw; p.next = at + e.loopS; this.stats.repeats++;
   }
   /** fade the playing track out and let go of it */
-  fadeOut(now: number, s = MUSIC_FADE) {
+  fadeOut(now: number, s = this.o.fade) {
     const p = this.cur; if (!p) return; this.cur = null;
-    p.g.gain.cancelScheduledValues(now); p.g.gain.setTargetAtTime(FLOOR, now, s / 4);
-    for (const src of p.srcs) { try { src.stop(now + s); } catch { /* already stopped */ } }
-    setTimeout(() => p.g.disconnect(), (s + 0.5) * 1000);
+    if (this.fading) this.cut(this.fading, now); // a third track never sounds: the older fade ends at once
+    this.fading = p;
+    const g = p.g.gain, v = Math.max(FLOOR, g.value);
+    g.cancelScheduledValues(now);
+    if (this.o.eqPower && s > 0.1) { g.setValueAtTime(v, now); g.setValueCurveAtTime(eqCurve(v, false), now, s); }
+    else g.setTargetAtTime(FLOOR, now, s / 4);
+    for (const src of p.srcs) { try { src.stop(src === p.last?.src ? now + s : now + 0.05); } catch { /* already stopped */ } } // a loop crossover in progress: only the newer repeat fades
+    setTimeout(() => { p.g.disconnect(); if (this.fading === p) this.fading = null; }, (s + 0.5) * 1000);
+  }
+  private cut(p: Playing, now: number) {
+    const g = p.g.gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.max(FLOOR, g.value), now); g.linearRampToValueAtTime(0, now + 0.05);
+    for (const src of p.srcs) { try { src.stop(now + 0.06); } catch { /* already stopped */ } }
+    if (this.fading === p) this.fading = null;
   }
   /** at once (the sound switch went off) */
   stop(now: number) { this.fadeOut(now, 0.05); }
+}
+
+/** an equal-power fade (DES-046 §4): sin from 0 up to `to`, or cos from `from` down to 0, 32 points */
+export function eqCurve(level: number, up: boolean): Float32Array {
+  const n = 32, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const k = i / (n - 1); out[i] = level * (up ? Math.sin((k * Math.PI) / 2) : Math.cos((k * Math.PI) / 2)); }
+  return out;
 }

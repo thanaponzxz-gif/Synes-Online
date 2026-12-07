@@ -88,3 +88,42 @@ export const TONES: Tone[] = [
 ];
 
 export function toneById(id: string | null): Tone { return TONES.find((t) => t.id === id) ?? DEFAULT_TONE; }
+
+// ------------------------------------------------------------------ DES-046 evening mood (team A, owner approved 2026-12-07)
+/** the three stages DES-046 §2 gives evening values for; every other tone (canyon, goldbell, sunbloom, the gallery) stays as it is */
+export type EveningStage = 'meadow' | 'frost' | 'windleaf';
+type EveningValues = Pick<Tone, 'fog' | 'fogNear' | 'fogFar' | 'hemiSky' | 'hemiGround' | 'hemiI' | 'sun' | 'sunI' | 'exposure' | 'grassA' | 'grassB' | 'path' | 'pathEdge'>;
+/** DES-046 §2 tables, word for word ("ค่าขอทดลอง"; fog far is the stage's old value, so fogShift and the instance culler see the same far).
+ *  The rune (#5CF2E6) and treeMix are kept. The boss arenas keep their own ARENA_ATMOS / FROST_ARENA_ATMOS blend (atmosphere.ts, frost.ts). */
+export const EVENING: Readonly<Record<EveningStage, EveningValues>> = {
+  meadow: { fog: 0xc7c2e4, fogNear: 22, fogFar: 60, hemiSky: 0xddd9fa, hemiGround: 0x86b86c, hemiI: 1.6, sun: 0xfff0d2, sunI: 1.8, exposure: 1.0,
+    grassA: 0x86c95f, grassB: 0x6fb85a, path: 0xead1a4, pathEdge: 0xc9a77a },
+  frost: { fog: 0xc7d2ea, fogNear: 20, fogFar: 60, hemiSky: 0xdddff7, hemiGround: 0x8ea3bf, hemiI: 1.3, sun: 0xf2f6ff, sunI: 1.45, exposure: 0.92,
+    grassA: 0xd3dfea, grassB: 0xc6d4e2, path: 0xb9cbdd, pathEdge: 0x9fb6cc },
+  windleaf: { fog: 0xa8a4d8, fogNear: 24, fogFar: 64, hemiSky: 0xc3dbea, hemiGround: 0x4c7466, hemiI: 1.55, sun: 0xeaf6ff, sunI: 1.9, exposure: 1.0,
+    grassA: 0x5a9e6c, grassB: 0x4a8e66, path: 0xab9f82, pathEdge: 0x716c58 },
+};
+/** DES-046 §2: the field sun stands 61° up, 53° from +z toward +x on all three stages = the vector (8, 18, 6) (atmosphere.ts BASE_SUN_OFFSET) */
+export const EVENING_SUN: readonly [number, number, number] = [8, 18, 6];
+/** `?evening=1` turns the trial on; off by default (DES-046 §3: turning it on by default is the owner's call after §7) */
+export const eveningFromQuery = (q: URLSearchParams) => q.get('evening') === '1';
+/** which evening set a tone takes: the stage-1 meadow tone (dewlight, also after the opening / env / v2 passes), the frost lake, the windleaf forest */
+export function eveningStage(t: Tone): EveningStage | null {
+  if (t.id.startsWith('dewlight')) return 'meadow';
+  if (t.id.startsWith('frostglass')) return 'frost';
+  if (t.id.startsWith('windleaf')) return 'windleaf';
+  return null;
+}
+/** the tone with its stage's evening values; the id stays, so every look hook keyed on it (the v2 sky, ground patches, rim) is as before */
+export function eveningTone(t: Tone): Tone {
+  const k = eveningStage(t);
+  return k ? { ...t, ...EVENING[k], nameEn: t.nameEn + ' · Evening (DES-046)' } : t;
+}
+
+/** DES-046 §4: the stage-1 camp at dusk. The pool is painted into the ground canvas (no mesh, no light); the flames keep their quads. */
+export const CAMP_EVENING = {
+  /** firelight pool on the ground around the campfire (view.ts puts the fire at (1.6, 1.2) inside the DES-044 camp at (0, 0)) */
+  pool: { r: 2.5, core: 0xffe9a0, edge: 0xc6faf6, alpha: 0.12 },
+  /** flame colours (cream gold + lumen, no orange-red) and the flame's top including its flicker (m) */
+  flame: { gold: 0xffe9a0, lumen: 0x5cf2e6, maxTop: 1.2 },
+} as const;

@@ -27,7 +27,7 @@ import { SkillFx, castPose } from './skillfx.ts';
 import { SkillFxV } from './vfxskill.ts';
 import { StageVfx, makeHeroRing } from './vfx.ts';
 import { vfxVariant, VFX_STYLES, FXC } from './vfxstyle.ts';
-import { DEFAULT_TONE, type Tone } from './tones.ts';
+import { DEFAULT_TONE, CAMP_EVENING, EVENING_SUN, eveningFromQuery, eveningStage, eveningTone, type Tone } from './tones.ts';
 import { makeArenaFloor, makeArenaRuins, type ArenaFloor } from './arena.ts';
 import { makeArenaDeco, glowPillars, type ArenaDeco } from './arenaDeco.ts';
 import { ARENA_ATMOS, BASE_SUN_OFFSET, arenaWeight, makeGlowHalos, makeLightShafts } from './atmosphere.ts';
@@ -47,6 +47,22 @@ import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patc
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
 const LOOK_SUN = new Vector3(...LOOK.sun);
+/** DES-046 §2: the evening field sun (61° up, 53° from +z toward +x) */
+const EVENING_SUN_V = new Vector3(...EVENING_SUN);
+/** the campfire inside the DES-044 camp (every stage draws it here) */
+const CAMP_FIRE = { x: 1.6, z: 1.2 } as const;
+/** DES-046 §4: a soft firelight pool around the campfire, painted once into the ground canvas: cream gold at the fire, the lumen tint
+ *  #C6FAF6 toward the edge, alpha at most 0.12, fading to nothing at 2.5 m (no ring edge, no flicker: nothing like a warning) */
+export function paintCampPool(c: GroundCtx) {
+  const P = CAMP_EVENING.pool, g = c.g, rgba = (h: number, a: number) => `rgba(${(h >> 16) & 255},${(h >> 8) & 255},${h & 255},${a})`;
+  g.save();
+  g.translate(c.U(CAMP_FIRE.x), c.V(CAMP_FIRE.z)); g.scale(c.sx, c.sz); // metres from here on
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, P.r);
+  gr.addColorStop(0, rgba(P.core, P.alpha)); gr.addColorStop(0.35, rgba(P.core, P.alpha * 0.8));
+  gr.addColorStop(0.7, rgba(P.edge, P.alpha * 0.4)); gr.addColorStop(1, rgba(P.edge, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, P.r, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
 const HEAVY = new Set(['slam', 'charge']);
 const BOUNDS = { x0: -34, x1: 34, z0: -100, z1: 16 };
 
@@ -104,6 +120,13 @@ export class View {
   /** DES-004 step 1 (arena light + atmosphere); `?atmos=0`, `?glow=0`, `?rays=0` switch parts off for A/B shots */
   private readonly flags = new URLSearchParams(location.search);
   atmosOn = this.flags.get('atmos') !== '0';
+  /** DES-046 (owner approved 2026-12-07): `?evening=1` = the violet-gold evening on the meadow / frost / windleaf stages (tones.ts EVENING);
+   *  off by default. Numbers only: the same two lights, no pass, no mesh; the arenas keep their own blend */
+  readonly evening = eveningFromQuery(this.flags);
+  /** the evening is on and this stage's tone has evening values (false before the first applyTone) */
+  private get eveningNow() { return this.evening && !!this.tone && eveningStage(this.tone) !== null; }
+  /** DES-046 §4: the stage-1 camp at dusk (firelight pool in the ground canvas, cream-gold flames no taller than 1.2 m) */
+  private get campEvening() { return this.eveningNow && eveningStage(this.tone) === 'meadow' && this.L.id === NINJA_LEVEL.id; }
   /** ?opening=A|B: opening-scene look prototypes (opening.ts, docs/qa/opening-v01). null = the current look; every hook below is skipped */
   readonly opening = openingFromQuery(this.flags);
   private openingFx: ReturnType<typeof addOpeningProps> | null = null;
@@ -146,7 +169,7 @@ export class View {
   atmosW = 0;
   private sunOffset = new Vector3().copy(this.fieldSun());
   /** look: a lower warm sun from the front right, so every caster drops a visible shadow up-left */
-  private fieldSun() { return this.look ? LOOK_SUN : this.envArt?.sun ?? BASE_SUN_OFFSET; }
+  private fieldSun() { return this.eveningNow ? EVENING_SUN_V : this.look ? LOOK_SUN : this.envArt?.sun ?? BASE_SUN_OFFSET; }
   env = new Group();
   /** level being drawn (set by buildLevel from world.level; the path-only level until then) */
   private L: LevelDef = LEVEL;
@@ -259,6 +282,7 @@ export class View {
     if (this.opening) t = openingTone(t, this.opening);
     if (this.envArt) t = envTone(t);
     if (this.lookV2) t = lookV2Tone(t);
+    if (this.evening) t = eveningTone(t); // DES-046: last, so its table values are what the scene gets (the id and the look hooks stay)
     this.tone = t;
     this.scene.background = new Color(t.fog);
     this.scene.fog = new Fog(t.fog, t.fogNear, t.fogFar);
@@ -295,6 +319,7 @@ export class View {
     paintGround(gc);
     if (this.v2 && !this.frost) paintGroundV2(gc); // P-D: large soft colour patches, the paths left as painted (the tone is in the cache key)
     if (this.frost) paintFrostGround(gc, this.L);
+    if (this.campEvening) paintCampPool(gc); // DES-046 §4 (in the cache key: the evening tone + the level)
     this.groundCache = { key, canvas: c };
     this.envProf.paint = performance.now() - t0; Object.assign(this.envProf, paintProf);
     this.envProf.paintInBuild = this.envGen > 0 || this.building ? this.envProf.paint : 0;
@@ -700,7 +725,7 @@ export class View {
       const grassCasters = this.forestB && this.forestSouth ? [...this.forestB.casters.slice(0, this.forestB.northCasters ?? this.forestB.casters.length), ...kitCasters(grassPlace)] : casters;
       // r3 (R4, no pop-in): contact shadows + grass are built here again, before the first frame, onto the canvas before its one upload
       const t0 = performance.now();
-      if (!this.realShadows) bakeContactShadows(gctx, casters, env.sun);
+      if (!this.realShadows) bakeContactShadows(gctx, casters, this.eveningNow ? EVENING_SUN_V : env.sun); // DES-046: baked shadows follow the evening sun
       if (!this.frost) paintUnderTrees(gctx, casters); // (frost: no fallen leaves on the snow)
       this.envProf.bake = performance.now() - t0;
       if (this.flags.get('envgrass') !== '0' && !this.frost) { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters: grassCasters, avoid, mult: this.forestHere ? 3 : this.windB ? WINDLEAF_GRASS[this.q.tier] : 1, tall: this.forestHere || this.windB ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh); }
@@ -711,11 +736,11 @@ export class View {
     const put = (name: string, x: number, z: number, rot = 0, s = 1) => { const o = makeProp(name); o.position.set(x, 0, z); o.rotation.y = rot; o.scale.setScalar(s); this.env.add(o); return o; };
     const camp2 = !!this.forestB || !!this.windB || !!this.frostB; // forest stages: forest.ts / windleaf.ts / frostDress.ts draw the tent, fences and signpost (same spots)
     if (!camp2) put('tent', -3.6, -1.2, 0.4);
-    const fire = put('campfire', 1.6, 1.2);
+    const fire = put('campfire', CAMP_FIRE.x, CAMP_FIRE.z);
     // DES-028 §3: the old cone flames give way to the crossed flame planes of SceneFire (same spot)
     for (const n of ['flame', 'flame2', 'campfire_flame']) { const f = fire.getObjectByName(n); if (f) f.visible = false; }
     this.flames = [];
-    this.fire = new SceneFire(this.scene, this.q.tier === 'low'); this.fire.addCamp(1.6, 1.2);
+    this.fire = new SceneFire(this.scene, this.q.tier === 'low', this.campEvening ? CAMP_EVENING.flame : undefined); this.fire.addCamp(CAMP_FIRE.x, CAMP_FIRE.z);
     const lantern = (x: number, z: number) => this.fire!.addLantern(put('lantern_post', x, z));
     if (!camp2) put('signpost', 2.6, -4.2, -0.5);
     const wl = this.windleafHere; // stage 2: the stage-1 lantern spots stand inside stage 2's paths; its own spots (windleaf.ts)
