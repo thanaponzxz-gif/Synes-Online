@@ -1712,3 +1712,9 @@ npm install && npm test && npm run build && npm run server
 - ผลตรวจ: tsc ผ่าน · vitest 1485/1485 · golden + เทสต์จับเวลา 114/114 · lifecycle 20/20
 - **`/seyrin/` อัปเดตแล้ว:** gh-pages `cd5152d` = main `b21bf30` · เสียงชุด `real-v03-cc0` (Kenney + HydroGene + 400 Sounds Pack, ตัวกันตรวจทุกไฟล์เป็น CC0) · smoke 3 ด่าน pageErrors 0 / bad 0 · มือถือจำลอง Low 30 fps, 100 calls / 246k · Android / iPhone: ยังไม่ได้ทดสอบ
 - ตัวกันใน `pm-seyrin-publish.sh` เปลี่ยนเป็นตรวจแพ็กใน manifest (ชื่อไฟล์ชุด CC0 ซ้ำกับชุด Ovani)
+
+## 2026-12-08 (PM): เมืองหลัก #10 "Ancient Root Reborn" เริ่มงาน
+- เจ้าของเลือกคอนเซ็ปต์ #10 และเจนโมเดล 5 ตัว (ภาพคอนเซ็ปต์นอก repo `C:/SYNES_ASSETS/reference/main-city-10-2026-12-08/` · โมเดล `C:/SYNES_ASSETS/incoming/โมเดลเมืองหลัก ไว้ใช้ได้/` 31–46 MB/ไฟล์)
+- **ที่มาโมเดล (เจ้าของตอบ 2026-12-08):** "โมเดลเจนเองโดยใช้ภาพที่ให้ gpt สร้างขึ้นมาใหม่ตามความคิดสร้างสรรค์ของฉัน" = งานของเจ้าของ (ภาพ GPT → เจน 3D เอง) ตาม ADR-024 ไม่ต้องถามสิทธิ์ บันทึกที่มาเท่านั้น
+- **กฎของงานนี้:** โค้ดใช้ Fable 5.2 effort medium · ไม่ push / merge / deploy งานเมืองจนเจ้าของอนุมัติ · งาน Blender ผ่าน MCP (ADR-029)
+- กำลังทำ: Codex ทีม A ออกแบบ DES-051 (brief + ผังหลัก + asset manifest) · ตรวจโมเดล 5 ตัวผ่าน Blender MCP บนสำเนา (`C:/SYNES_ASSETS/_work/main-city-10/inspect/`) · ฮับแคมป์ (DES-050) จะทำให้สลับเป็นเมืองได้ภายหลัง
