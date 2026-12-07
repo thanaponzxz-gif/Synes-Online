@@ -34,6 +34,7 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
+import { ClassIdHud, CLASS_SKILL_NAMES } from './ui/classIdHud.ts';
 import { rulesetFromQuery, isNinja, packRulesetOf, classIdRuleset, classIdFor, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
@@ -71,7 +72,7 @@ const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true
  *  `simRuleset`. There is no ruleset with both pack leaders and the class kits yet: with both switches, ?classid=1 wins. */
 const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('classid') === '1' && classIdRuleset(ruleset) !== ruleset ? classIdRuleset(ruleset) : NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
 let classHud: { update(w: World, project: (id: number, h: number, out: { x: number; y: number; vis: boolean }) => { x: number; y: number; vis: boolean }): void; onEvents(e: SimEvent[]): void } | null = null;
-if (classIdFor(simRuleset)) void import('./ui/classIdHud.ts').then((m) => { classHud = new m.ClassIdHud((id) => hud.queueHint(id), $('#floaters')); }); // DES-049: marks by the skill buttons + class tips
+if (classIdFor(simRuleset)) classHud = new ClassIdHud((id) => hud.queueHint(id), document.querySelector('#floaters') as HTMLElement); // DES-049: marks by the skill buttons + class tips
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
@@ -362,7 +363,8 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       const draw = () => row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.id === pickId)));
       // DES-021 option A: the pick's weapon and skill names on the card, the how-to page, the Auto toggles and the buttons' labels
       const showPick = () => {
-        const p = kk.PLAYER_PICKS.find((x) => x.id === pickId) ?? kk.PLAYER_PICKS[0], info = $('#pick-info');
+        const p0 = kk.PLAYER_PICKS.find((x) => x.id === pickId) ?? kk.PLAYER_PICKS[0], info = $('#pick-info');
+        const p = classIdFor(simRuleset) && (p0.id === 'knight' || p0.id === 'ranger') ? { ...p0, skills: CLASS_SKILL_NAMES[p0.id] } : p0; // DES-049: the kit's own skill names (?classid=1)
         const b = document.createElement('b'); b.textContent = p.th;
         info.replaceChildren(b, ` · ${p.weapon} · สกิล ${p.skills[0]} / ${p.skills[1]} / ${p.skills[2]} · อัลติ ${p.skills[3]}`);
         const how = $('#howto-skills'), slot = ['สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'], keys = ['1 / L', '2', '3', '4'];

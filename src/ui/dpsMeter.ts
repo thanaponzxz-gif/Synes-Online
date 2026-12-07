@@ -27,7 +27,8 @@ export class DpsMeter {
     for (const e of events) {
       if (e.t === 'respawn') { this.hp.clear(); continue; }
       if (e.t !== 'hit' || !e.byPlayer || !e.sourceActionKind) continue;
-      this.core.add(now, e.sourceActionKind, effective(e.amount, this.hp.get(e.target) ?? e.amount));
+      const kind = e.sourceActionKind === 'echo_needle' && (w as { ciKit?: string | null }).ciKit ? 'spin_slash' : e.sourceActionKind; // DES-049: the ranger's slot 1 arrow counts as slot 1
+      this.core.add(now, kind, effective(e.amount, this.hp.get(e.target) ?? e.amount));
       this.hp.set(e.target, Math.max(0, (this.hp.get(e.target) ?? e.amount) - e.amount));
     }
     for (const a of w.actors) if (a.kind !== 'player') this.hp.set(a.id, a.alive ? a.hp : 0); // the sim's own value wins
