@@ -1,0 +1,131 @@
+/* Start screen v2 + loading screen "Twilight Violet" (owner mockup 2026-12-07, board 12 = the design). Every rule is under html.t2:
+   ?title=v1 (no .t2) keeps the old title card exactly. Still pictures and CSS only: no animation runs while the menu waits.
+   Palette: violet #A78BFA, blossom #FF9EC7, gold #FFC857, lumen #5CF2E6 on the painted navy-violet; never the warning orange / red. */
+.t2-hero, .t2-sub, #loading { display: none; }
+
+/* ---------- start (landscape: hero left, choices right) ---------- */
+.t2 #start { display: grid; grid-template-columns: 44% 1fr; align-items: center; overflow: hidden;
+  padding: 0 max(14px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); }
+.t2 .t2-hero { display: block; position: relative; height: 100%; min-height: 0; }
+.t2 .t2-hero::before { content: ''; position: absolute; left: 50%; top: 47%; width: min(74vh, 86%); aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.5) 0%, rgba(120, 90, 220, 0.22) 45%, rgba(120, 90, 220, 0) 70%); }
+.t2 .t2-circle { position: absolute; left: 50%; top: 47%; width: min(86vh, 98%); aspect-ratio: 1; transform: translate(-50%, -50%); color: #cdbcff;
+  filter: drop-shadow(0 0 3px rgba(205, 188, 255, 0.95)) drop-shadow(0 0 12px rgba(167, 139, 250, 0.75)); opacity: 0.92; }
+.t2 #t2-hero-img { position: absolute; left: 50%; bottom: 9%; height: 82%; max-width: 104%; transform: translateX(-50%); object-fit: contain;
+  filter: drop-shadow(0 10px 16px rgba(12, 6, 36, 0.55)); }
+.t2 .t2-plate { position: absolute; left: 50%; bottom: 4.5%; transform: translateX(-50%); min-width: min(240px, 82%); padding: 5px 30px 6px; text-align: center;
+  background: linear-gradient(180deg, rgba(64, 44, 140, 0.94), rgba(30, 20, 78, 0.94)); border: 1.5px solid #d3c4ff; border-radius: 8px;
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.7), inset 0 0 10px rgba(167, 139, 250, 0.35); }
+.t2 .t2-plate::before, .t2 .t2-plate::after { content: ''; position: absolute; top: 50%; width: 11px; height: 11px; background: #2c2070; border: 1.5px solid #d3c4ff;
+  transform: translateY(-50%) rotate(45deg); box-shadow: 0 0 6px rgba(167, 139, 250, 0.9); }
+.t2 .t2-plate::before { left: -7px; } .t2 .t2-plate::after { right: -7px; }
+.t2 .t2-plate b { display: block; font-size: clamp(20px, 6.4vh, 27px); line-height: 1.15; color: #fff; text-shadow: 0 0 8px rgba(196, 176, 255, 0.95); }
+.t2 .t2-plate small { display: block; font-size: 13px; line-height: 1.3; color: #e6ddff; }
+
+.t2 #start .card { margin: 0; max-width: none; padding: 0; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.t2 .logo { font-family: Georgia, 'Times New Roman', 'Noto Serif', serif; font-weight: 700; letter-spacing: 0.07em; line-height: 1; }
+.t2 .logo span { font-size: clamp(32px, 11.5vh, 56px); background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #fff; filter: none;
+  text-shadow: 0 2px 0 rgba(44, 26, 110, 0.95), 0 0 12px rgba(205, 188, 255, 0.9), 0 0 26px rgba(167, 139, 250, 0.6); }
+.t2 .logo small { font-size: clamp(11px, 3.3vh, 15px); letter-spacing: 0.55em; padding-left: 0.55em; color: #fff; margin-top: 3px; text-shadow: 0 0 8px rgba(205, 188, 255, 0.85); }
+.t2 #start .sub, .t2 #start .facts, .t2 .pick-title, .t2 #pick-info, .t2 #start .chips { display: none; }
+.t2 .t2-sub { display: block; margin: 8px 0 12px; font-size: clamp(13px, 4.1vh, 17px); color: #f1ecff; text-shadow: 0 1px 6px rgba(16, 8, 50, 0.95); }
+.t2 #pick-wrap { margin: 0 0 14px; width: 100%; }
+.t2 #pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 10px; width: 100%; max-width: 470px; margin: 0 auto; }
+.t2 #pick button { display: flex; align-items: center; gap: 7px; min-width: 0; height: 46px; min-height: 46px; padding: 3px 12px 3px 4px; border-radius: 99px;
+  border: 1.5px solid rgba(190, 172, 255, 0.75); background: linear-gradient(180deg, rgba(44, 32, 104, 0.9), rgba(22, 17, 62, 0.9)); color: #f4f0ff;
+  font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 8px rgba(167, 139, 250, 0.25); }
+.t2 #pick button[aria-checked='true'] { border-color: #ffe7a8; background: linear-gradient(180deg, #ffe39a 0%, #ffc857 58%, #eba73a 100%); color: #3b2500; font-weight: 700;
+  box-shadow: 0 0 14px rgba(255, 200, 87, 0.75); }
+.t2 .t2-avw { flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; border: 1.5px solid rgba(255, 255, 255, 0.8);
+  background: radial-gradient(circle at 50% 35%, #7a63d6, #2a2066); }
+.t2 .t2-av { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.85); transform-origin: 50% 22%; }
+.t2 .t2-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.t2 #btn-start { order: 1; position: relative; width: min(100%, 410px); min-width: 0; height: 60px; padding: 0 44px; border-radius: 12px; border: 2px solid #dccfff;
+  background: linear-gradient(180deg, #5d41b8 0%, #3c278c 55%, #2a1a6c 100%) no-repeat;
+  color: #fff; font-size: clamp(20px, 6.6vh, 28px); font-weight: 700; letter-spacing: 0.02em; text-shadow: 0 0 10px rgba(224, 210, 255, 0.95);
+  box-shadow: 0 0 16px rgba(167, 139, 250, 0.9), 0 0 36px rgba(167, 139, 250, 0.45), inset 0 0 14px rgba(205, 188, 255, 0.45); }
+/* the four-point sparkle at the right end and the diamond caps of the mockup button */
+.t2 #btn-start::before, .t2 #btn-start::after { content: ''; position: absolute; top: 50%; width: 13px; height: 13px; background: #2a1a6c; border: 2px solid #dccfff;
+  transform: translateY(-50%) rotate(45deg); box-shadow: 0 0 8px rgba(167, 139, 250, 0.95); }
+.t2 #btn-start::before { left: -9px; } .t2 #btn-start::after { right: -9px; }
+.t2 #btn-start:not(:disabled) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1c.6 5.6 5.4 10.4 11 11-5.6.6-10.4 5.4-11 11-.6-5.6-5.4-10.4-11-11C6.6 11.4 11.4 6.6 12 1Z' fill='%23fff3c4'/%3E%3C/svg%3E"),
+  linear-gradient(180deg, #5d41b8 0%, #3c278c 55%, #2a1a6c 100%); background-repeat: no-repeat; background-size: 18px 18px, 100% 100%; background-position: calc(100% - 20px) 50%, 0 0; }
+.t2 #btn-start:disabled { filter: saturate(0.55) brightness(0.82); opacity: 0.9; }
+.t2 #btn-start:active:not(:disabled) { transform: translateY(1px); }
+.t2 #start .progress { order: 2; width: min(100%, 410px); max-width: none; height: 3px; margin: 8px auto 0; background: rgba(205, 188, 255, 0.2); }
+.t2 #start:has(#btn-start:not(:disabled)) .progress { visibility: hidden; }
+.t2 #start .fine { order: 3; position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(5px, env(safe-area-inset-bottom)); margin: 0; font-size: 12px; opacity: 0.5; }
+
+/* ---------- start, portrait: logo / hero / choices / start button stacked, the button in the thumb zone ---------- */
+@media (orientation: portrait) {
+  .t2 #start { display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(26px, env(safe-area-inset-bottom)); }
+  .t2 #start .card { display: contents; }
+  .t2 .logo { order: 0; } .t2 .logo span { font-size: clamp(40px, 12vw, 58px); } .t2 .logo small { font-size: clamp(12px, 3.6vw, 16px); }
+  .t2 .t2-sub { order: 1; font-size: 16px; margin: 8px 0 4px; }
+  .t2 .t2-hero { order: 2; flex: 1 1 auto; width: 100%; max-width: 420px; min-height: 250px; height: auto; }
+  .t2 .t2-hero::before { width: min(66vw, 300px); top: 46%; }
+  .t2 .t2-circle { width: min(88vw, 380px); top: 46%; }
+  .t2 #t2-hero-img { height: 80%; bottom: 13%; }
+  .t2 .t2-plate { bottom: 2%; }
+  .t2 #pick-wrap { order: 3; margin: 10px 0 14px; }
+  .t2 #pick { gap: 9px 8px; }
+  .t2 #pick button { padding-right: 8px; font-size: 13.5px; gap: 6px; }
+  .t2 .t2-avw { width: 34px; height: 34px; }
+  .t2 #btn-start { order: 4; width: 100%; height: 62px; font-size: 27px; }
+  .t2 #start .progress { order: 5; }
+}
+
+/* ---------- loading: from the start tap to the first drawn frame of the scene ---------- */
+.t2 #loading { display: block; position: fixed; inset: 0; z-index: 70; color: #fff; overflow: hidden; transition: opacity 0.25s ease-out;
+  background: #171538 var(--l2-bg-land, none) center/cover no-repeat; }
+.t2 #loading.hidden { display: none; }
+.t2 #loading.out { opacity: 0; }
+.t2 .l2-head { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); text-align: center; width: max-content; max-width: 70%; }
+.t2 .l2-head .logo span { font-size: clamp(26px, 8.6vh, 40px); }
+.t2 .l2-head .logo small { font-size: clamp(10px, 2.8vh, 13px); }
+.t2 #l2-no { display: block; margin-top: 6px; font-size: clamp(14px, 4.4vh, 18px); color: #efe9ff; text-shadow: 0 1px 6px rgba(16, 8, 50, 0.95); }
+.t2 #l2-no[hidden] { display: none; }
+.t2 #l2-name { margin: 2px 0 0; font-size: clamp(28px, 10.5vh, 46px); font-weight: 800; line-height: 1.2;
+  text-shadow: 0 2px 0 rgba(40, 24, 104, 0.95), 0 0 14px rgba(205, 188, 255, 0.85), 0 0 30px rgba(167, 139, 250, 0.55); }
+.t2 .l2-rule { display: block; position: relative; width: 60%; height: 2px; margin: 8px auto 0; background: linear-gradient(90deg, transparent, #dccfff, transparent); }
+.t2 .l2-rule::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; background: #dccfff; transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 8px rgba(205, 188, 255, 0.95); }
+.t2 .l2-who { position: absolute; left: 21%; top: 47%; transform: translate(-50%, -50%); width: 170px; text-align: center; }
+.t2 .l2-ring { width: clamp(96px, 34vh, 138px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; overflow: hidden; border: 3px solid #dccfff;
+  background: radial-gradient(circle at 50% 38%, #7a63d6, #241c5c); box-shadow: 0 0 0 5px rgba(60, 40, 140, 0.55), 0 0 20px rgba(167, 139, 250, 0.95), inset 0 0 12px rgba(167, 139, 250, 0.6); }
+.t2 .l2-ring img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.75); transform-origin: 50% 24%; }
+.t2 #l2-pname { position: relative; display: inline-block; margin-top: -12px; padding: 4px 26px 5px; font-size: 18px; line-height: 1.2; color: #fff;
+  background: linear-gradient(180deg, #b7a3ff, #8a6ee6); clip-path: polygon(0 0, 100% 0, 93% 50%, 100% 100%, 0 100%, 7% 50%); text-shadow: 0 1px 3px rgba(30, 14, 90, 0.8); }
+.t2 .l2-bar { position: absolute; left: 30%; right: 8%; top: 70%; display: flex; align-items: center; gap: 16px; }
+.t2 .l2-track { flex: 1; height: 16px; border-radius: 99px; overflow: hidden; background: rgba(18, 12, 52, 0.88); border: 1.5px solid #cdbcff;
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.65); }
+/* the fill grows by transform (the compositor animates it even while the main thread builds the level; a width transition stalled there) */
+.t2 #l2-fill { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, #8a6ee6, #c7b5ff 72%, #f6d3ff);
+  box-shadow: 0 0 12px rgba(224, 206, 255, 0.95); transition: transform 0.2s ease-out; }
+.t2 #l2-pct { min-width: 3.1em; text-align: right; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(20px, 7vh, 30px); font-weight: 700;
+  text-shadow: 0 0 10px rgba(205, 188, 255, 0.9); }
+.t2 .l2-tip { position: absolute; left: 30%; right: 8%; top: 81%; margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 13px; line-height: 1.35; color: #ece6ff; text-shadow: 0 1px 4px rgba(10, 6, 30, 0.95); }
+.t2 .l2-tip svg { flex: none; width: 18px; height: 18px; color: #f3edff; filter: drop-shadow(0 0 4px rgba(205, 188, 255, 0.9)); }
+@media (orientation: portrait) {
+  .t2 #loading { background-image: var(--l2-bg-port, none); }
+  .t2 .l2-head { top: 6%; max-width: 92%; }
+  .t2 .l2-head .logo span { font-size: clamp(34px, 10vw, 46px); }
+  .t2 #l2-name { font-size: clamp(32px, 10vw, 44px); }
+  .t2 .l2-who { left: 50%; top: 44%; }
+  .t2 .l2-ring { width: clamp(120px, 36vw, 150px); }
+  .t2 .l2-bar { left: 7%; right: 7%; top: 64%; }
+  .t2 .l2-tip { left: 7%; right: 7%; top: 70%; }
+}
+@media (prefers-reduced-motion: reduce) { .t2 #loading, .t2 #l2-fill { transition: none; } }
+/* builds without the class picker: the circle alone (no hero picture, no name plate) */
+.t2 #start:not(.has-pick) #t2-hero-img, .t2 #start:not(.has-pick) .t2-plate { display: none; }
+.t2 #loading.out { pointer-events: none; }
+/* portrait: the class names are long (นักรบเถื่อน, นักย่องฮู้ด): two columns of chips; the bag button (vault from the title) goes to the top
+   right while the start screen shows, so it never covers the start button in the thumb zone */
+@media (orientation: portrait) {
+  .t2 #pick { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; max-width: 360px; }
+  .t2 #pick button { font-size: 14.5px; padding-right: 12px; }
+  html.t2 body.hud3:has(#start:not(.hidden)) #btn-bag { left: auto; bottom: auto; right: calc(var(--sr) + 10px); top: calc(var(--st) + 10px); }
+}

@@ -31,6 +31,12 @@ const extra: Species[] = [];
  *  the same result instead of returning early with what had arrived so far; a load that found nothing at all is asked again next time */
 let baseLoad: Promise<void> | null = null;
 const extraLoad = new Map<string, Promise<void>>();
+/** start screen v2 loading %: files finished / files asked for by the shared loads, and one listener (told the state at once) */
+const prog = { done: 0, total: 0 };
+let progFn: ((done: number, total: number) => void) | null = null;
+export function onMonlibProgress(fn: (done: number, total: number) => void) { progFn = fn; fn(prog.done, prog.total); }
+const asked = (n: number) => { prog.total += n; progFn?.(prog.done, prog.total); };
+const finished = <T,>(v: T) => { prog.done++; progFn?.(prog.done, prog.total); return v; };
 
 /** Loads whatever files are present, once. Never throws. Returns how many species are usable. `more` = stage-only files
  *  (FROST_FILES) loaded into their own list: only a makeMonlib() call whose `only` names them draws them. */
@@ -40,7 +46,8 @@ export async function loadMonlib(base = './assets/models/monlib/', skeletons = t
   if (add.length) {
     const p = (async () => {
       const got: Species[] = [];
-      await Promise.all(add.map(async (f) => { const s = await loadOne(loader, base, f); if (s) got.push(s); }));
+      asked(add.length);
+      await Promise.all(add.map(async (f) => { const s = finished(await loadOne(loader, base, f)); if (s) got.push(s); }));
       got.sort((a, b) => more.indexOf(a.name) - more.indexOf(b.name));
       extra.push(...got);
     })();
@@ -53,11 +60,12 @@ export async function loadMonlib(base = './assets/models/monlib/', skeletons = t
   return species.length + extra.length;
 }
 async function loadBase(loader: GLTFLoader, base: string, skeletons: boolean) {
-  await Promise.all(FILES.map(async (f) => { const s = await loadOne(loader, base, f); if (s) species.push(s); }));
+  asked(FILES.length + (skeletons ? SKELETONS.length : 0));
+  await Promise.all(FILES.map(async (f) => { const s = finished(await loadOne(loader, base, f)); if (s) species.push(s); }));
   if (skeletons) { // owner 2026-12-01: the KayKit skeletons join the pool (?kkmon=0 = without them)
     const clips = await kayKitClips();
     await Promise.all(SKELETONS.map(async (f) => {
-      const m = await kayKitModel('skel', f);
+      const m = finished(await kayKitModel('skel', f));
       if (!m || !clips.size) return;
       const c = {} as Record<Slot, AnimationClip | null>;
       for (const s of SLOTS) c[s] = clips.get(CLIPS.Skel[s]) ?? null;
