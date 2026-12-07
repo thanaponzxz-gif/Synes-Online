@@ -25,7 +25,8 @@ export function checkVisibility(scene: Scene, camera: Camera, player: Object3D, 
   scene.traverse(o => { if ((o as Mesh).isMesh && shown(o)) meshes.push(o as Mesh); });
   const ray = new Raycaster(), v = new Vector3(), ndc = new Vector2();
   const failures: { target: string; object: string; reason: string; x?: number; y?: number }[] = [];
-  const controls = [...document.querySelectorAll<HTMLElement>('#hud button, #top-right button, #stick-base, .act')].map(el => {
+  // DES-048 (lane/loot-rarity): the loot pouches (#loot-drops .ldrop) count like HUD controls: a visible pouch over a ring or the player fails
+  const controls = [...document.querySelectorAll<HTMLElement>('#hud button, #top-right button, #stick-base, .act, #loot-drops .ldrop')].map(el => {
     const b = el.getBoundingClientRect(); let alpha = 1, visible = true;
     for (let p: HTMLElement | null = el; p; p = p.parentElement) {
       const css = getComputedStyle(p); alpha *= Number(css.opacity);

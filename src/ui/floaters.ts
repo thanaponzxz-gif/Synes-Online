@@ -368,6 +368,15 @@ export class Floaters {
     return out;
   }
 
+  /** DES-048 §5: what a marker of another screen layer (the loot pouches, lootDrops.ts) must keep clear of in this frame: the areas the
+   *  last frame gathered (warnings + edge + 8 px, bodies + 6, enemy HP bars + 4, the visible HUD + 8) and the live numbers' boxes.
+   *  Read only: it reuses this frame's gather (no extra layout read). */
+  keepClear(out: Rect[]): Rect[] {
+    out.length = 0;
+    for (const p of this.prot) out.push(p);
+    for (const l of this.book.labels) if (l.alive) out.push(l.screen);
+    return out;
+  }
   // ------------------------------------------------------------------ protected areas (§6.1)
   private refreshScreen() {
     if (!this.screenDirty) return;

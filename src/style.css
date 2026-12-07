@@ -933,6 +933,127 @@ body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:focus-visible { outlin
   body.hud3 #victory .vbtns button { width: auto; flex: 1 1 0; height: calc(48 * var(--u)); }
 }
 
+/* ---------- DES-048 loot display (team A, owner approved 2026-12-07 "Approve DES-048"): the result card's item grid and the closed "?"
+   pouch of the field (src/ui/lootCard.ts, src/ui/lootDrops.ts, colours / shapes from src/ui/rarityLook.ts). Slots 64 CSS px (48 px
+   picture, 3 px rarity frame inside a 2 px ink edge), every slot / button >= 44 px; the item area only: the card's paper, ink, hero,
+   rank, stats and its two buttons keep their own rules (another lane restyles the buttons). Never the reserved warning orange / red. */
+#loot-drops { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#loot-drops .ldrop { position: absolute; left: 0; top: 0; display: block; width: 24px; height: 24px; will-change: transform, opacity; }
+#loot-drops .ldrop[hidden] { display: none; }
+#loot-drops .lpico { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 0 rgba(21, 17, 14, 0.55)); }
+
+#victory .vmode[hidden], #victory .vstatbtn[hidden], #victory .vloot[hidden], #victory .vlootd[hidden] { display: none; }
+#victory .vmode { font-weight: 800; font-size: max(13px, calc(13 * var(--u, 1px))); line-height: 1.3; }
+#victory .vmode.offline { color: #F6EFE0; background: #15110E; border-radius: 3px; padding: 3px 10px; }
+#victory .vstatbtn { min-height: 44px; padding: 0 12px; border: 2px solid #15110E; border-radius: 6px; background: #F6EFE0; color: #15110E; font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
+#victory .vstatbtn[aria-pressed="true"] { background: #15110E; color: #F6EFE0; }
+#victory .vloot { position: relative; z-index: 2; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; color: #15110E; }
+#victory .lgrid { display: grid; grid-template-columns: repeat(6, max(64px, calc(64 * var(--u, 1px)))); grid-auto-rows: max(64px, calc(64 * var(--u, 1px))); gap: 8px; }
+#victory .lslot { position: relative; box-sizing: border-box; width: 100%; height: 100%; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 2px solid #15110E; border-radius: 5px;
+  background: #FBF7EE; color: #15110E; font: inherit; cursor: pointer; outline: 3px solid var(--rc); outline-offset: -5px; -webkit-tap-highlight-color: transparent; }
+#victory .lslot.junk { outline-style: dashed; background: #EEF1F4; }
+#victory .lslot.on { box-shadow: 0 0 0 2px #F6EFE0, 0 0 0 4px #15110E; }
+#victory .lart { position: absolute; left: 50%; top: 50%; width: max(48px, calc(48 * var(--u, 1px))); height: max(48px, calc(48 * var(--u, 1px))); transform: translate(-50%, -50%); pointer-events: none; }
+#victory .lart > svg, #victory .lart > .lw { display: block; width: 100%; height: 100%; }
+#victory .lw { background-image: var(--loot-wpn); background-size: 300% 200%; background-repeat: no-repeat; }
+#victory .ltier { position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; pointer-events: none; }
+#victory .lnew, #victory .lplus, #victory .ljunk, #victory .lcnt { position: absolute; display: inline-flex; align-items: center; gap: 1px; font-weight: 900; line-height: 1; white-space: nowrap; pointer-events: none; }
+#victory .lnew { right: 3px; top: 3px; padding: 1px 3px 2px; font-size: 10px; color: #15110E; background: #F6EFE0; border: 1px solid #15110E; border-radius: 3px; }
+#victory .lplus { left: 3px; bottom: 3px; padding: 1px 3px 2px; font-size: 12px; color: #15110E; background: #F6EFE0; border: 1px solid #15110E; border-radius: 3px; }
+#victory .ljunk { left: 3px; bottom: 3px; padding: 1px 3px 2px; font-size: 11px; color: #15110E; background: #8FA3B8; border: 1px dashed #15110E; border-radius: 3px; }
+#victory .lcnt { right: 3px; bottom: 3px; padding: 1px 4px 2px; font-size: 14px; color: #F6EFE0; background: #15110E; border-radius: 3px; }
+#victory .lmail { width: 11px; height: 11px; margin-right: 1px; }
+#victory .lmore { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; outline-color: #15110E; outline-style: dotted; font-size: 12px; font-weight: 800; line-height: 1.15; }
+#victory .lmore b { font-size: 18px; }
+#victory .lstate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100%; font-size: 15px; font-weight: 900; text-align: center; }
+#victory .lstate p { margin: 0; }
+#victory .lretry, #victory .lclose { min-height: 44px; padding: 0 16px; border: 2px solid #15110E; border-radius: 6px; background: #F6EFE0; color: #15110E; font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; }
+#victory .lall { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+#victory .lallh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; font-size: 14px; font-weight: 900; }
+#victory .lrows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#victory .lrow { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 0; border-bottom: 1.5px dotted rgba(21, 17, 14, 0.3); }
+#victory .lrow .lart { position: relative; left: auto; top: auto; transform: none; flex: none; width: 40px; height: 40px; box-sizing: border-box; border: 2px solid #15110E; border-radius: 4px; outline: 3px solid var(--rc); outline-offset: -5px; background: #FBF7EE; padding: 3px; }
+#victory .lrow .lart.junk { outline-style: dashed; }
+#victory .lrow .ltier { left: 30px; top: 2px; }
+#victory .lrn { display: flex; flex-direction: column; min-width: 0; font-size: 14px; line-height: 1.25; }
+#victory .lrn small { font-size: 12px; font-weight: 700; color: rgba(21, 17, 14, 0.8); }
+#victory .vlootd { position: relative; z-index: 2; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; color: #15110E; font-size: 14px; line-height: 1.35; }
+#victory .vlootd p { margin: 0; }
+#victory .ldet { padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1.5px dotted rgba(21, 17, 14, 0.3); }
+#victory .ldt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
+#victory .ldt .ltier { position: static; flex: none; }
+#victory .ldt b { font-weight: 900; }
+#victory .lnewt { font-weight: 800; }
+#victory .lhint { font-size: 12px; font-weight: 700; color: rgba(21, 17, 14, 0.7); }
+#victory .lsum { font-size: 12.5px; font-weight: 700; line-height: 1.35; color: rgba(21, 17, 14, 0.88); }
+#victory .lsum small { font-size: 11.5px; }
+/* the card's own text reward stays for runs without a vault; with a vault its totals are in .vlootd (the items are the grid) */
+#victory .card.loot .reward { display: none; }
+
+/* landscape (844 x 390 at --u 1): card 800 x ~358. Hero left (196) · short stats (116) · the grid (464: 6 x 2 slots of 64, gaps 8) at
+   card x 312 y 108; header + rank y 0-62, the mode label + the 44 px long-stats button y 62-108, the picked slot's detail / the
+   totals y 244-300, the buttons y 300 (DES-048 §3: card (22,16,800,358), items (334,116,464,136), buttons y 310) */
+body.hud3 #victory .card.loot { grid-template-columns: calc(196 * var(--u)) calc(116 * var(--u)) calc(464 * var(--u)) minmax(0, 1fr);
+  grid-template-rows: calc(62 * var(--u)) calc(46 * var(--u)) calc(136 * var(--u)) calc(56 * var(--u)) calc(56 * var(--u));
+  grid-template-areas: "fig head head head" "fig meta mode mode" "fig stats loot ." "fig stats detail ." "fig btns btns btns"; }
+body.hud3 #victory .card.loot .vpaper { grid-row: 1 / 5; grid-column: 1 / 5; }
+body.hud3 #victory .card.loot .vhead { grid-area: head; margin: 0 calc(150 * var(--u)) 0 calc(24 * var(--u)); }
+body.hud3 #victory .card.loot .vrank { grid-area: head; justify-self: end; align-self: center; flex-direction: row; align-items: center; gap: calc(6 * var(--u)); margin-right: calc(28 * var(--u)); }
+body.hud3 #victory .card.loot .vrank::before { left: calc(-6 * var(--u)); right: calc(-6 * var(--u)); top: calc(-2 * var(--u)); bottom: calc(-2 * var(--u)); }
+body.hud3 #victory .card.loot .vrank .rswash { display: none; }
+body.hud3 #victory .card.loot .vrank .rlab { margin: 0; padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); font-size: calc(16 * var(--u)); }
+body.hud3 #victory .card.loot .rank, body.hud3 #victory .card.loot .rank:is(.rS, .rA, .rB, .rC) { margin: 0; font-size: calc(56 * var(--u)); -webkit-text-stroke-width: calc(2.5 * var(--u)); transform: rotate(-6deg); }
+body.hud3 #victory .card.loot .vmeta { grid-area: meta; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; margin: 0 calc(4 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(13 * var(--u)); line-height: 1.2; }
+body.hud3 #victory .card.loot .vmeta .sep { display: none; }
+body.hud3 #victory .card.loot .vmeta b { font-size: calc(15 * var(--u)); }
+body.hud3 #victory .card.loot .vmeta .bi { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
+body.hud3 #victory .card.loot .vmode { grid-area: mode; justify-self: start; align-self: center; position: relative; z-index: 2; max-width: calc(100% - 152 * var(--u)); margin-left: calc(4 * var(--u)); }
+body.hud3 #victory .card.loot .vstatbtn { grid-area: mode; justify-self: end; align-self: center; position: relative; z-index: 3; width: calc(120 * var(--u)); min-width: 104px; height: max(44px, calc(44 * var(--u))); margin-right: calc(28 * var(--u)); }
+body.hud3 #victory .card.loot .stats { grid-area: stats; grid-template-columns: 1fr; grid-template-rows: repeat(4, 1fr); margin: calc(6 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)); border-top: 0; border-bottom: 0; font-size: calc(12 * var(--u)); }
+body.hud3 #victory .card.loot .stats div { flex-direction: row; justify-content: flex-start; gap: calc(4 * var(--u)); border-left: 0; border-top: 1.5px solid rgba(21, 17, 14, 0.2); min-width: 0; }
+body.hud3 #victory .card.loot .stats div:first-child { border-top: 0; }
+body.hud3 #victory .card.loot .stats div span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.hud3 #victory .card.loot .stats .bi { width: calc(18 * var(--u)); height: calc(18 * var(--u)); margin: 0; }
+body.hud3 #victory .card.loot .stats b { margin-left: auto; font-size: calc(17 * var(--u)); }
+body.hud3 #victory .card.loot .vloot { grid-area: loot; }
+body.hud3 #victory .card.loot .vlootd { grid-area: detail; margin: calc(6 * var(--u)) 0 0; padding: 0 calc(4 * var(--u)); }
+body.hud3 #victory .card.loot.lootall .vloot { grid-row: 3 / 5; grid-column: 3; }
+body.hud3 #victory .card.loot.lootall .vlootd { display: none; }
+/* the long damage stats + the next-rank hint, opened from the 44 px button over the item area (the grid waits under it) */
+body.hud3 #victory .card.loot .slots, body.hud3 #victory .card.loot .rankinfo { display: none; }
+body.hud3 #victory .card.loot.statsopen .slots { display: grid; grid-area: loot; z-index: 4; margin: 0; padding: calc(4 * var(--u)) calc(8 * var(--u)); background: #F6EFE0; }
+body.hud3 #victory .card.loot.statsopen .rankinfo { display: block; grid-area: detail; z-index: 4; margin: 0; padding: calc(4 * var(--u)) calc(8 * var(--u)); background: #F6EFE0; align-self: stretch; }
+body.hud3 #victory .card.loot.statsopen :is(.vloot, .vlootd) { visibility: hidden; }
+
+@media (orientation: portrait) {
+  /* portrait (390 x 844 at --u 1): card 366 wide; header + rank, the mode label + button, a short hero strip with the stats, the 4 x 3
+     grid (280 x 208) centred, the detail / totals / mailbox scrolling inside, the buttons last (DES-048 §3: card (12,24,366,796)) */
+  body.hud3 #victory .card.loot { width: calc(366 * var(--u)); max-height: none;
+    grid-template-columns: calc(140 * var(--u)) minmax(0, 1fr);
+    grid-template-rows: calc(76 * var(--u)) calc(52 * var(--u)) calc(30 * var(--u)) calc(84 * var(--u)) calc(224 * var(--u)) calc(236 * var(--u)) calc(64 * var(--u));
+    grid-template-areas: "head head" "mode mode" "fig meta" "fig stats" "loot loot" "detail detail" "btns btns"; }
+  body.hud3 #victory .card.loot .vpaper { grid-row: 1 / 7; grid-column: 1 / 3; }
+  body.hud3 #victory .card.loot .vhead { margin: 0 calc(96 * var(--u)) 0 calc(14 * var(--u)); }
+  body.hud3 #victory .card.loot .vhead .vswash { left: calc(-14 * var(--u)); width: calc(100% + 28 * var(--u)); }
+  body.hud3 #victory .card.loot .vrank { margin-right: calc(14 * var(--u)); justify-content: flex-end; }
+  body.hud3 #victory .card.loot .rank, body.hud3 #victory .card.loot .rank:is(.rS, .rA, .rB, .rC) { font-size: calc(50 * var(--u)); }
+  body.hud3 #victory .card.loot .vrank .rlab { font-size: calc(14 * var(--u)); padding: calc(3 * var(--u)) calc(8 * var(--u)) calc(5 * var(--u)); }
+  body.hud3 #victory .card.loot .vmode { max-width: calc(100% - 150 * var(--u)); margin-left: calc(14 * var(--u)); }
+  body.hud3 #victory .card.loot .vstatbtn { margin-right: calc(14 * var(--u)); width: calc(118 * var(--u)); }
+  body.hud3 #victory .card.loot .vfig { margin: 0 calc(-6 * var(--u)) 0 calc(4 * var(--u)); }
+  body.hud3 #victory .card.loot .vmeta { flex-direction: row; align-items: center; gap: calc(10 * var(--u)); margin: 0 calc(14 * var(--u)) 0 calc(6 * var(--u)); }
+  body.hud3 #victory .card.loot .stats { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; margin: calc(2 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u)); }
+  body.hud3 #victory .card.loot .stats div { border-top: 0; border-left: 1.5px solid rgba(21, 17, 14, 0.2); padding-left: calc(4 * var(--u)); }
+  body.hud3 #victory .card.loot .stats div:nth-child(odd) { border-left: 0; padding-left: 0; }
+  body.hud3 #victory .card.loot .stats div:nth-child(n + 3) { border-top: 1.5px solid rgba(21, 17, 14, 0.2); }
+  body.hud3 #victory .card.loot .vloot { justify-self: center; align-self: start; width: max(280px, calc(280 * var(--u))); max-width: 100%; margin-top: calc(8 * var(--u)); }
+  body.hud3 #victory .card.loot .lgrid { grid-template-columns: repeat(4, max(64px, calc(64 * var(--u)))); }
+  body.hud3 #victory .card.loot .vlootd { margin: calc(8 * var(--u)) calc(16 * var(--u)) 0; padding: 0; }
+  body.hud3 #victory .card.loot.lootall .vloot { grid-row: 5 / 7; grid-column: 1 / 3; width: auto; justify-self: stretch; margin: calc(8 * var(--u)) calc(16 * var(--u)) 0; }
+  body.hud3 #victory .card.loot.statsopen .slots { grid-area: loot; margin: 0 calc(12 * var(--u)); }
+  body.hud3 #victory .card.loot.statsopen .rankinfo { grid-area: detail; margin: 0 calc(12 * var(--u)); }
+}
+
 /* ---------- Portrait play (owner 2026-12-04 "ทำรองรับจอแนวตั้ง"; his portrait mockup = team A's design. Team B measured it at 390x844
    and picked the details it leaves open, all listed in docs/HANDOFF.md for team A's review). Both HUD looks (body.hud3); look A adds
    the mockup's gold-glass shapes. --u = one px of the mockup: the safe area's width / 390. Top items hang from the top safe edge, bottom

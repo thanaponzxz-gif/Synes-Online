@@ -24,15 +24,17 @@ const count = (l?: Out[]) => (l ?? []).length;
 /** DES-037 par.H: the result card's items (the scroll area of the card): what was given, what went to the mailbox, the run's weapon */
 /** ADR-027: the words every offline trial item is shown with */
 export const OFFLINE_TEXT = OFFLINE_LABEL;
-export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null): string {
+/** `grid` (DES-048 §3): the result card shows the items as its picture grid and the offline label above it, so this text drops its own
+ *  item list and offline tag and keeps the totals (rank, gold, EXP, caps, level, bag / mailbox counts, the run's weapon, the store) */
+export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null, o: { grid?: boolean } = {}): string {
   const off = res.offline || store === 'offline';
   if (!res.verified) return `⚠ ตรวจผลไม่ผ่าน จึงไม่ได้รับของ <small>(${String(res.reason ?? res.error ?? 'no-reward')})</small>`;
   const r = res.reward!, items = res.items ?? [], w = res.loadout?.weapon;
   const pct = w ? weaponBonusPct(w.rarity, w.plus) : 0;
   return [
-    off ? `<b class="offline-tag">🧪 ${OFFLINE_TEXT}</b>` : '',
+    off && !o.grid ? `<b class="offline-tag">🧪 ${OFFLINE_TEXT}</b>` : '',
     `${off ? '🧪 ผลทดลอง' : '✅ บันทึกผลแล้ว'}${res.repeat ? ' (ผลเดิม)' : ''}: อันดับ <b>${r.rank}</b> · 💰 ${r.gold} ทอง · ✨ ${r.exp} EXP`,
-    items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
+    o.grid ? '' : items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
     capText(res.cut),
     levelText(res.level),
     items.length ? `เข้ากระเป๋า ${count(res.bag)} รายการ${count(res.mailed) ? ` · <b>กระเป๋าเต็ม ส่งจดหมาย ${count(res.mailed)} รายการ</b>` : ''} · เปิดดูที่ปุ่มกระเป๋ามุมขวาบน` : '',

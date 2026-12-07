@@ -3,28 +3,23 @@
 // Positions are DES-037 par.H's 844x390 design px, scaled by --vu from the safe area. The page covers the field and the HUD and opens only
 // when no run is open; nothing it shows decides anything: every move goes to the server with an operation id, and a lost answer is
 // asked for again with the SAME id (never a new roll).
-import { JUNK, MATS, RARITY, WEAPON_TH, MAX_PLUS, UPGRADE_VER, upgradeChance, upgradeRow, weaponBonusPct, PITY_FAILS, type ClassId, type JunkId, type MatId, type RarityId } from '../../shared/rules/loot.ts';
+import { JUNK, MATS, RARITY, WEAPON_TH, MAX_PLUS, UPGRADE_VER, upgradeChance, upgradeRow, weaponBonusPct, PITY_FAILS, type ClassId, type JunkId, type MatId } from '../../shared/rules/loot.ts';
 import { BAG_SLOTS, allJunkLines, junkCount, matCount, sellTotal, stackRoom, weaponLabel, type Mail, type Vault, type Weapon } from '../../shared/rules/vault.ts';
 import { BUY_MAX, LEVEL_EXP, PRICE_VER, PRICES, SHOP_IDS, levelOf, type LevelInfo } from '../../shared/rules/economy.ts';
 import type { World } from '../../shared/sim/world.ts';
 import { newOpId, type Net, type VaultView } from '../net.ts';
 import { SceneGuard } from './objective.ts';
 import { OFFLINE_LABEL } from '../offlineVault.ts';
+import { rarityMark, junkMark } from './rarityLook.ts';
 
 type Project = (x: number, y: number, z: number, out: { x: number; y: number; vis: boolean }) => unknown;
 type Tab = 'bag' | 'mail' | 'up' | 'shop';
 const PENDING = 'synes.pendingOp';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** a rarity mark: its shape in its colour + the name and the tier number (never colour alone, DES-037 par.A) */
-export function rarityMark(r: RarityId, withName = true): string {
-  const d = RARITY[r];
-  return `<i class="rar" data-shape="${d.shape}" style="--rc:${d.color}" aria-hidden="true"></i>${withName ? `<span class="rar-name" style="--rc:${d.color}">${d.nameTh} · ชั้น${d.tier}</span>` : ''}`;
-}
 const matShort: Record<MatId, string> = { dewlight_shard: 'น้ำค้าง', prism_horn_fragment: 'เขา' }; // a 48 px slot: the full name is in the detail panel
-/** DES-039 step B: junk is drawn as a slate price tag in a dashed slot (never a rarity shape or colour, never orange / red), with
- *  the words "ขยะ · ขายได้อย่างเดียว" in the detail panel. A CSS shape until the icon brief `ui_junk_*` is made and approved. */
-export const junkMark = (): string => '<i class="junk" aria-hidden="true"></i>';
+/** DES-048: the marks come from the shared rarity look (rarityLook.ts), the same as the result card and the field drops */
+export { rarityMark, junkMark };
 /** DES-039 step D: what buying `want` of a shop item would do for this vault and level (the client's preview; the server decides) */
 export function shopState(v: Vault, L: LevelInfo, id: MatId, want: number): { ok: true; id: MatId; n: number; gold: number; max: number } | { ok: false; id: MatId; n: number; gold: number; max: number; why: string } {
   const row = PRICES.buy[id];

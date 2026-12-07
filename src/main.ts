@@ -32,6 +32,9 @@ import { Sfx } from './audio.ts';
 import { Net, type RunTicket } from './net.ts';
 import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
+import { LootCard } from './ui/lootCard.ts';
+import { LootDrops } from './ui/lootDrops.ts';
+import { LootChime } from './sound/lootChime.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
 import { rulesetFromQuery, isNinja, skillAimFor, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
@@ -104,6 +107,13 @@ const view = new View(canvas);
 const hud = new Hud();
 const btnFade = new ButtonFade((x, y, z, out) => view.project(x, y, z, out));
 const lootUi = new LootUi(net, (x, y, z, out) => view.project(x, y, z, out)); // DES-037 par.H: bag button, kill note, vault page
+// DES-048 (team A, owner approved 2026-12-07): the result card's item grid, the closed "?" pouches at falls in runs with a vault (a DOM
+// layer under the damage numbers: +0 draw calls) and the confirmed-loot sound. None of them decides or guesses an item (ADR-002).
+const lootCard = new LootCard(document.querySelector('#victory .card') as HTMLElement, import.meta.env.BASE_URL);
+const dropLayer = document.createElement('div'); dropLayer.id = 'loot-drops'; dropLayer.setAttribute('aria-hidden', 'true');
+document.getElementById('floaters')!.before(dropLayer);
+const lootDrops = new LootDrops(dropLayer, (x, y, z, out) => view.project(x, y, z, out), (out) => hud.floaters.keepClear(out));
+const lootChime = new LootChime();
 const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(x, y, z, out), () => $('#banner').classList.contains('show'), $('#hint')); // DES-036 par.C
 /** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */
 let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
@@ -198,6 +208,12 @@ function finishCurrent(): Promise<any> {
   return finishing;
 }
 lootUi.inRun = () => state === 'playing' || state === 'paused' || !runClosed;
+/** DES-048 §3: "ตรวจอีกครั้ง" after a lost answer: ask again for the SAME run (same id, same log; never a new roll) */
+lootCard.onRetry = () => {
+  if (!world || (!ticket && !offRun)) return;
+  finishing = null; lootCard.pending();
+  void finishCurrent().then((res) => showResultOf(res));
+};
 lootUi.onBlocked = (t) => hud.showBanner(t, 1.6);
 (window as any).__synesLoot = lootUi;
 let state: 'menu' | 'playing' | 'paused' | 'done' | 'warp' = 'menu'; // 'warp': the run is over, the hero walks to the stage 2 gate (stageWarp.ts)
@@ -233,6 +249,17 @@ const qaLog: { t: number; e: string }[] = [];
   floatTraceTake() { return hud.floaters.qaTakeTrace(); },
   floatTraceBoxes() { return hud.floaters.qaTraceBoxes(); },
   floatBox(kind: Parameters<typeof hud.floaters.qaBox>[0], text: string, count: number) { return hud.floaters.qaBox(kind, text, count); },
+  /** QA (DES-048 §8): open the result card as a run with a vault would, then show `res` (the shape the server / offline vault answers:
+   *  a fixture of an authoritative result, never a roll made here); pending = stop at "กำลังตรวจของ" */
+  lootFixture(res: any, o: { offline?: boolean; persistent?: boolean; pending?: boolean } = {}) {
+    if (!world) return;
+    state = 'done'; objBox.hide(); lootDrops.stop();
+    hud.showVictory(world, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, offline: !!o.offline });
+    lootCard.open(!!o.offline, o.persistent ?? true);
+    if (!o.pending) showResultOf(res);
+  },
+  lootCardSlots() { return lootCard.qaSlots(); },
+  lootDrops() { return { live: lootDrops.book.list.length, falls: lootDrops.book.falls, ...lootDrops.qa, shown: [...document.querySelectorAll<HTMLElement>('#loot-drops .ldrop')].filter((e) => !e.hidden).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), e.style.opacity || '1']; }) }; },
 };
 
 // ------------------------------------------------------------------ boot
@@ -525,6 +552,7 @@ async function newRun() {
   view.buildLevel(world, 7);
   title2?.report('level', 1);
   seyrin?.onRun(world); lane?.onRun(world);
+  lootDrops.run(!!ticket?.loot || !!offRun); // DES-048 §5
   hud.netChip.textContent = ticket ? (ticket.loot && ticket.pct ? `ออนไลน์ · อาวุธ +${ticket.pct}%` : 'ออนไลน์') : 'ออฟไลน์';
   hud.netChip.title = ticket ? (ticket.loot ? 'รันฟาร์ม: ของจากมอนที่กำจัดจะเข้าคลังหลังจบรัน' : 'ผลและรางวัลจะถูกบันทึก') : offRun ? `โหมดออฟไลน์: ของทดลองเก็บในเครื่องนี้ ไม่บันทึกที่ server${offRun.pct ? ` · อาวุธ +${offRun.pct}%` : ''}` : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
   if (net.closedStale || (offRun && net.offline?.closedStale)) setTimeout(() => hud.showBanner('ปิดรันค้างเดิมแล้ว · ไม่ได้ของจากรันนั้น', 2.6), 400);
@@ -537,7 +565,13 @@ async function newRun() {
   (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };
   if (document.hidden) pause('hidden'); // 1e: the app was switched away while the run loaded: back = "แตะเพื่อเล่นต่อ" (it started on its own)
 }
-function showResultOf(res: any) { hud.setReward(rewardHtml(res, net.loot)); }
+function showResultOf(res: any) {
+  hud.setReward(rewardHtml(res, net.loot));
+  if (!lootCard.on) return;
+  // DES-048 §3/§6: the grid from the authoritative result; one sound for its highest tier, only the first time this result is shown
+  const tier = lootCard.fill(res, net.loot, net.offline?.persistent ?? true), id = String(res?.runId ?? ticket?.runId ?? offRun?.runId ?? '');
+  if (tier && id && lootChime.admit(id, tier, performance.now())) lane?.lootChime(tier);
+}
 
 
 // ------------------------------------------------------------------ loop
@@ -601,6 +635,7 @@ function frame(now: number) {
     numberClockInput({ state: state === 'warp' ? 'done' : state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
+  lootDrops.update(state === 'playing' || state === 'paused' ? world : null, state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1); // DES-048 §5 (after the HUD: its keep-clear areas are this frame's)
   hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view); hud02?.update(world);
   if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
@@ -642,7 +677,7 @@ function handleEvents(evts: SimEvent[]) {
         if (bot) setTimeout(() => $('#defeat').classList.remove('show'), 1200);
         break;
       case 'victory': onVictory(); break;
-      case 'death': if ((ticket?.loot || offRun) && world.actors.find((x) => x.id === e.id)?.kind !== 'prismback') lootUi.killNote(); break; // DES-037 par.B/H: no rarity shown during the fight
+      case 'death': if ((ticket?.loot || offRun) && world.actors.find((x) => x.id === e.id)?.kind !== 'prismback') lootUi.killNote(); lootDrops.onDeath(world, e.id); break; // DES-037 par.B/H: no rarity shown during the fight · DES-048 §5: the closed "?" pouch (runs with a vault only)
     }
   }
 }
@@ -656,6 +691,8 @@ async function onVictory() {
   const gate = NINJA_OK && hasWarp(ruleset); // owner 2026-12-07 + DES-050 §3: the gate stands behind the card; "ไปที่วาป" replaces "เริ่มใหม่"
   hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, offline: !ticket, ...(gate ? { warp: { label: warpText(ruleset, hubOn()).button, go: () => void startWarp() } } : {}) });
   if (gate) void raiseWarp(w);
+  lootDrops.stop();
+  if (ticket?.loot || offRun) lootCard.open(!ticket, net.offline?.persistent ?? true); else lootCard.off();
   if (!ticket && !offRun) return;
   const loot = !!ticket?.loot || !!offRun, res = await finishCurrent();
   setTimeout(() => showResultOf(res), loot ? 200 : 1500);
@@ -783,6 +820,7 @@ async function endExploration() {
   if ((!ticket?.loot && !offRun) || !world || state !== 'paused') return;
   resume(); state = 'done'; input.releaseAll(); objBox.hide();
   hud.showVictory(world, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, quit: true });
+  lootDrops.stop(); lootCard.open(!ticket, net.offline?.persistent ?? true);
   showResultOf(await finishCurrent());
 }
 

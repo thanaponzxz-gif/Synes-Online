@@ -15,7 +15,7 @@ import type { LaneBus } from './laneEngine.ts';
 export const REAL_IDS = ['swing', 'spin', 'hit', 'hit_heavy', 'hit_light', 'counter', 'glass', 'hurt', 'slam', 'storm', 'bolt', 'bow', 'arrow', 'fire_down', 'ult_hit', 'ult_final', 'fire_tail', 'ui_tap'] as const;
 export type RealId = (typeof REAL_IDS)[number];
 /** one sound to play: gain (x the sound's level), playback rate (pitch), an optional rate glide to rateTo over the sound, a delay (s), where */
-export interface Cue { id: RealId; gain: number; rate?: number; rateTo?: number; delay?: number; x?: number; z?: number }
+export interface Cue { id: RealId; gain: number; rate?: number; rateTo?: number; delay?: number; x?: number; z?: number; /** cut after this many seconds with a 15 ms fade (DES-048 §6 loot chime) */ dur?: number }
 
 /** each sound's level (team B's mix, tuned on the offline renders: docs/qa/sfx-real) */
 export const REAL_LEVEL: Readonly<Record<RealId, number>> = {
@@ -193,7 +193,7 @@ export class RealSfx {
     const fb = REAL_FALLBACK[cue.id], own = this.bufs.get(cue.id), list = own ?? (fb ? this.bufs.get(fb) : undefined); if (!list) return false;
     const setGain = this.gain.get(own ? cue.id : fb!) ?? 1;
     const n = this.turn.get(cue.id) ?? 0, s = list[n % list.length]; this.turn.set(cue.id, n + 1);
-    const ctx = bus.ctx, at = Math.max(t + (cue.delay ?? 0), ctx.currentTime), rate = cue.rate ?? 1, len = (s.b.duration - s.lead) / Math.min(rate, cue.rateTo ?? rate);
+    const ctx = bus.ctx, at = Math.max(t + (cue.delay ?? 0), ctx.currentTime), rate = cue.rate ?? 1, full = (s.b.duration - s.lead) / Math.min(rate, cue.rateTo ?? rate), len = cue.dur ? Math.min(cue.dur, full) : full;
     if (!admit(bus.active, ctx.currentTime, at, at + len + 0.02, 1, REAL_CAP)) { this.stats.dropped++; return false; }
     const src = ctx.createBufferSource(), g = ctx.createGain(), nodes: AudioNode[] = [src, g];
     src.buffer = s.b; src.playbackRate.setValueAtTime(rate, at);
@@ -204,7 +204,8 @@ export class RealSfx {
     head.connect(bus.real);
     bus.stats.made += nodes.length; bus.stats.liveNodes += nodes.length; this.stats.live++;
     src.onended = () => { for (const nd of nodes) nd.disconnect(); bus.stats.liveNodes -= nodes.length; this.stats.live--; };
-    src.start(at, s.lead); this.stats.played++;
+    if (cue.dur) { const v = g.gain.value; g.gain.setValueAtTime(v, Math.max(at, at + len - 0.015)); g.gain.linearRampToValueAtTime(0, at + len); }
+    src.start(at, s.lead); if (cue.dur) src.stop(at + len + 0.005); this.stats.played++;
     return true;
   }
 }

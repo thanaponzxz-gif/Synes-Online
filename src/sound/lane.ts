@@ -6,6 +6,7 @@
 // its timer used up), a pillar the boss broke, and the boss stopping short (wall). All bursts of one step make one sound.
 // Starts only after the first tap (the context is made by sfx.unlock), stops with the pause (sfx.suspend suspends the context),
 // follows the sound switch (muted: the bed is stopped, nothing is scheduled), and ducks under every telegraph.
+import { CHIME_GAIN, chimePlan } from './lootChime.ts';
 import type { SimEvent, World } from '../../shared/sim/world.ts';
 import { TICK } from '../../shared/data/tuning.ts';
 import { mulberry32 } from '../exp/sfxV2Plan.ts';
@@ -54,6 +55,15 @@ export class SoundLane {
   }
   private bus(): LaneBus | null { const c = this.host.ctx, m = this.host.master; return c && m ? laneBus(c, m) : null; }
 
+  /** DES-048 §6: the confirmed-loot sound for the highest tier of a result (Kenney click, CC0, through the real input so warnings duck
+   *  it). Silent when the build has no real sounds, when muted or before the first tap. true = it played. */
+  lootChime(tier: number): boolean {
+    const c = this.host.ctx, b = c ? this.bus() : null;
+    if (!c || !b || this.host.muted || this.real.state !== 'ready' || !this.real.has('ui_tap')) return false;
+    const t = c.currentTime + 0.01;
+    for (const n of chimePlan(tier)) this.real.play(b, { id: 'ui_tap', gain: CHIME_GAIN, rate: n.rate, delay: n.at, dur: n.dur }, t);
+    return true;
+  }
   /** a new world: its stage decides the bed; boss warnings of the old world are forgotten */
   onRun(w: World) {
     this.teles.clear(); this.steps = 0; this.seed = (w.seed >>> 0) || 1; this.rnd = mulberry32(this.seed); this.next = {};
