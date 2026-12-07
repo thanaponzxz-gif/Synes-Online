@@ -10,6 +10,10 @@ export class Sfx {
   ctx: AudioContext | null = null; master: GainNode | null = null; muted = false;
   /** true once the real combat sounds are decoded (src/sound/realSfx.ts): the synthesized swing / hit / hurt / dodge / skill sounds then stay quiet */
   realCombat = false;
+  /** which real sounds the build carries (owner 2026-12-07: /seyrin/ carries the CC0 ones only); unset = all of them */
+  realIds?: ReadonlySet<string>;
+  /** a synthesized sound stands down only where every real sound that replaces it is there */
+  covers(...need: string[]) { return this.realCombat && (!this.realIds || need.every((id) => this.realIds!.has(id))); }
   unlock() {
     if (this.ctx) { if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume(); return; } // (iOS: 'interrupted' after a call / lock)
     try {

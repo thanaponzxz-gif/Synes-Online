@@ -113,6 +113,20 @@ export function knotCues(who: string, x: number, z: number): Cue[] {
   }
 }
 
+/** a sound the build lacks may borrow a close one (owner 2026-12-07: /seyrin/ carries the CC0 sounds only, so the ranger's arrow hit
+ *  (Ovani) lands with the light hit (Kenney)); every other missing sound stays silent here and keeps its synthesized one (Sfx.covers) */
+export const REAL_FALLBACK: Readonly<Partial<Record<RealId, RealId>>> = { arrow: 'hit_light' };
+/** the credits line for the packs a build carries (manifest `packs`) */
+export function soundCredit(packs: readonly string[]): string {
+  const has = (p: string) => packs.includes(p), out: string[] = [];
+  if (has('ovani') && has('kenney')) out.push('เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว');
+  else if (has('ovani')) out.push('เสียงต่อสู้: Sound FX by Ovani Sound ตัดต่อแล้ว');
+  else if (has('kenney')) out.push('เสียงโดนและเสียงคลิก: Kenney (CC0) ตัดต่อแล้ว');
+  if (has('hydrogene')) out.push('เพลงประกอบ (ทดลอง): HydroGene (CC0)');
+  out.push('เสียงอื่นสังเคราะห์สดด้วย Web Audio');
+  return out.join(' · ');
+}
+
 /** ?sfx=synth (or v1) = the synthesized sounds even where the files are there */
 export const realWanted = (search: string) => { const v = new URLSearchParams(search).get('sfx'); return v !== 'synth' && v !== 'v1'; };
 /** sources the real sounds may keep alive together (they share the lane's list, so rocks / sprinkles yield to them) */
@@ -123,7 +137,7 @@ interface Manifest { version: string; packs?: Record<string, string>; sounds: Re
 /** the decoded sounds and the player. state: idle -> fetching -> fetched -> ready (or 'none': no files in this build / ?sfx=synth) */
 export class RealSfx {
   state: 'idle' | 'fetching' | 'fetched' | 'decoding' | 'ready' | 'none' = 'idle';
-  version = ''; base = './sfx/'; music: Record<string, MusicEntry> = {};
+  version = ''; base = './sfx/'; music: Record<string, MusicEntry> = {}; packs: string[] = [];
   readonly stats = { played: 0, dropped: 0, live: 0, bytes: 0, files: 0 };
   private raw = new Map<RealId, ArrayBuffer[]>(); private bufs = new Map<RealId, { b: AudioBuffer; lead: number }[]>(); private turn = new Map<RealId, number>();
   /** fetch the manifest and every sound file (no decode yet; music is fetched later, only when it is switched on). base = where the build put them */
@@ -132,7 +146,7 @@ export class RealSfx {
     this.state = 'fetching'; this.base = base;
     try {
       const r = await fetcher(base + 'manifest.json', { cache: 'no-store' }); if (!r.ok) throw new Error('no manifest');
-      const m = (await r.json()) as Manifest; this.version = m.version; this.music = m.music ?? {};
+      const m = (await r.json()) as Manifest; this.version = m.version; this.music = m.music ?? {}; this.packs = Object.keys(m.packs ?? {});
       await Promise.all(REAL_IDS.map(async (id) => {
         const s = m.sounds[id]; const files = s?.files ?? (s?.file ? [s.file] : []); if (!files.length) return;
         const got = await Promise.all(files.map(async (f) => { const a = await (await fetcher(base + f)).arrayBuffer(); this.stats.bytes += a.byteLength; this.stats.files++; return a; }));
@@ -162,11 +176,13 @@ export class RealSfx {
     return this.state === 'ready';
   }
   has(id: RealId) { return this.bufs.has(id); }
+  /** the sounds this build carries (decoded) */
+  ids(): ReadonlySet<string> { return new Set(this.bufs.keys()); }
   variants(id: RealId) { return this.bufs.get(id)?.length ?? 0; }
   /** play one cue at context time t (+ its delay) into the lane bus's real input; gain x the sound's level x distance; pan -1..1.
    *  A sound with several variants plays them in turn. */
   play(bus: LaneBus, cue: Cue, t: number, pan = 0, dist = 1): boolean {
-    const list = this.bufs.get(cue.id); if (!list) return false;
+    const fb = REAL_FALLBACK[cue.id], list = this.bufs.get(cue.id) ?? (fb ? this.bufs.get(fb) : undefined); if (!list) return false;
     const n = this.turn.get(cue.id) ?? 0, s = list[n % list.length]; this.turn.set(cue.id, n + 1);
     const ctx = bus.ctx, at = Math.max(t + (cue.delay ?? 0), ctx.currentTime), rate = cue.rate ?? 1, len = (s.b.duration - s.lead) / Math.min(rate, cue.rateTo ?? rate);
     if (!admit(bus.active, ctx.currentTime, at, at + len + 0.02, 1, REAL_CAP)) { this.stats.dropped++; return false; }

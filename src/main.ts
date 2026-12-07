@@ -522,15 +522,15 @@ function handleEvents(evts: SimEvent[]) {
     if (e.t === 'hit' && !e.byPlayer) { const c = world.ps.cause; qaLog.push({ t: tt, e: `hurt ${e.amount} by ${c?.enemyTh}/${c?.attackTh}` }); }
     else if (['player-down', 'perfect', 'boss-start', 'boss-phase', 'victory', 'checkpoint', 'respawn', 'gate', 'stun', 'hint', 'interrupt', 'potion', 'skill', 'skill-hit', 'skill-cancel', 'dodge-early'].includes(e.t)) qaLog.push({ t: tt, e: e.t + ('id' in e ? ' ' + e.id : '') + ('cause' in e ? ' ' + e.cause.attackTh : '') + ('long' in e ? (e.long ? ' long' : ' short') : '') });
     switch (e.t) {
-      // sfx.realCombat (owner 2026-12-05): the real combat sounds are in (src/sound/realSfx.ts plays them), the synthesized ones stand down
-      case 'swing': if (!sfx.realCombat) (v2 ?? sfx).swing(e.step); hud.dismissHintIf('attack'); break;
-      case 'hit': if (sfx.realCombat) break; if (e.byPlayer) (v2 ?? sfx).hit(e.crit); else sfx.hurt(); break;
-      case 'dodge': if (!sfx.realCombat) (v2 ?? sfx).dodge(); hud.dismissHintIf('dodge'); break;
+      // sfx.covers (owner 2026-12-05 / 12-07): where the build carries the real sound (src/sound/realSfx.ts plays it) the synthesized one stands down; a sound the build lacks keeps its synthesized one
+      case 'swing': if (!sfx.covers('swing')) (v2 ?? sfx).swing(e.step); hud.dismissHintIf('attack'); break;
+      case 'hit': if (e.byPlayer) { if (!sfx.covers('hit')) (v2 ?? sfx).hit(e.crit); } else if (!sfx.covers('hurt')) sfx.hurt(); break;
+      case 'dodge': if (!sfx.covers('swing')) (v2 ?? sfx).dodge(); hud.dismissHintIf('dodge'); break;
       case 'perfect': if (!ninjaFx) (v2 ?? sfx).perfect(); break; // ninja-roam-1 has its own tone (DES-007 §3.4, ninjaSfx.ts)
-      case 'skill': if (!v2 && !sfx.realCombat) sfx.skill(); break;
-      case 'skill-start': if (!sfx.realCombat) v2?.skillStart(e.slot); break;
+      case 'skill': if (!v2 && !sfx.covers('spin', 'slam', 'storm')) sfx.skill(); break;
+      case 'skill-start': if (!sfx.covers('spin', 'slam', 'storm')) v2?.skillStart(e.slot); break;
       // slots 2-3 reuse existing sounds (no new audio assets): Crescent = the heavy swing, Crystal = the skill chime (DES gives no sound spec)
-      case 'skill-hit': if (sfx.realCombat) break; if (v2) v2.skillHit(e.slot); else if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
+      case 'skill-hit': if (sfx.covers('spin', 'slam', 'storm')) break; if (v2) v2.skillHit(e.slot); else if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
       case 'heal': sfx.heal(); break;
       case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) { v2?.duck(Math.max(380, t.t * 1000)); sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge' || !!t.atk.heavy); } break; }
       case 'boss-start': case 'boss-phase': sfx.roar(); break;

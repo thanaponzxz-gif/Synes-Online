@@ -14,6 +14,12 @@ const HIT_HZ = [660, 740, 880], stepOfAction = new Map<number, number>(), heard 
 /** the tones the real combat sounds replace when a build carries them (src/sound/realSfx.ts, owner 2026-12-05); the monster wind-up,
  *  the mark chime and the perfect-dodge chime stay */
 export const REAL_REPLACES: ReadonlySet<string> = new Set(['hit', 'needle', 'spin', 'loom']);
+/** the tone groups a build's real sounds replace (unset = all of them): a group whose real sounds are missing keeps its tones */
+export function realReplaces(ids?: ReadonlySet<string>): ReadonlySet<string> {
+  if (!ids) return REAL_REPLACES;
+  const need: Record<string, string[]> = { hit: ['hit'], needle: ['bolt', 'bow'], spin: ['spin'], loom: ['ult_hit', 'ult_final'] };
+  return new Set(Object.keys(need).filter((g) => need[g].every((id) => ids.has(id))));
+}
 export function ninjaTones(events: readonly SimEvent[], skip?: ReadonlySet<string>): Tone[] {
   const all: Tone[] = [], out = { push: (...t: Tone[]) => { if (!skip?.has(cat)) all.push(...t); } }; let cat = '';
   for (const e of events) {

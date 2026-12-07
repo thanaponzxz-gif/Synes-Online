@@ -2,9 +2,10 @@
 // loading (nothing before the files are fetched, nothing in a build without them), and the player on a fake AudioContext
 // (ducked side of the lane bus, every node disconnected when the sound ends, the cap).
 import { describe, expect, it } from 'vitest';
-import { CueMapper, RealSfx, REAL_IDS, REAL_CAP, realWanted, CLASS_VOICE, voiceOf, type Cue } from '../src/sound/realSfx.ts';
+import { CueMapper, RealSfx, REAL_IDS, REAL_CAP, REAL_FALLBACK, realWanted, soundCredit, CLASS_VOICE, voiceOf, type Cue } from '../src/sound/realSfx.ts';
+import { Sfx } from '../src/audio.ts';
 import { laneBus } from '../src/sound/laneEngine.ts';
-import { ninjaTones, REAL_REPLACES } from '../src/seyrin/ninjaSfx.ts';
+import { ninjaTones, REAL_REPLACES, realReplaces } from '../src/seyrin/ninjaSfx.ts';
 import spec from '../tools/sfx/real-sfx-spec.json';
 
 const ids = (cs: Cue[]) => cs.map((c) => c.id);
@@ -168,5 +169,41 @@ describe('RealSfx loading and playing', () => {
     const bus = laneBus(c as unknown as BaseAudioContext, c.createGain());
     for (let i = 0; i < REAL_CAP + 6; i++) r.play(bus, { id: 'hit', gain: 1 }, 0);
     expect(r.stats.played).toBe(REAL_CAP); expect(r.stats.dropped).toBe(6);
+  });
+});
+
+// owner 2026-12-07: the public /seyrin/ carries only the CC0 sounds (Kenney hits / ring / glass / click, HydroGene music); the Ovani
+// ones stay out of the public repo. A sound the build lacks keeps its synthesized one; the arrow hit borrows the light hit.
+describe('a build with some of the real sounds (CC0 only)', () => {
+  const CC0 = ['hit', 'hit_heavy', 'hit_light', 'counter', 'glass', 'ui_tap'];
+  const cc0Manifest = { version: 'real-v02-cc0', packs: { kenney: 'Kenney (CC0)', hydrogene: 'HydroGene (CC0)' }, sounds: Object.fromEntries(CC0.map((id) => [id, { file: `${id}.m4a` }])) };
+  const cc0Files = { 'manifest.json': cc0Manifest, ...Object.fromEntries(CC0.map((id) => [`${id}.m4a`, 1])) };
+  it('carries just those sounds and knows its packs', async () => {
+    const r = new RealSfx(); await r.fetchAll('./sfx/', fakeFetch(cc0Files)); await r.decode(new Fake() as unknown as BaseAudioContext);
+    expect([...r.ids()].sort()).toEqual([...CC0].sort()); expect(r.packs).toEqual(['kenney', 'hydrogene']);
+  });
+  it('the synthesized swing / hurt / dodge / skill sounds stay; only the hit stands down', () => {
+    const s = new Sfx(); expect(s.covers('hit')).toBe(false); // nothing decoded yet
+    s.realCombat = true; s.realIds = new Set(CC0);
+    expect(s.covers('hit')).toBe(true); expect(s.covers('swing')).toBe(false); expect(s.covers('hurt')).toBe(false);
+    expect(s.covers('spin', 'slam', 'storm')).toBe(false);
+    s.realIds = undefined; expect(s.covers('swing')).toBe(true); expect(s.covers('spin', 'slam', 'storm')).toBe(true); // every sound carried
+  });
+  it('the ninja tones: the hit tone stands down, the bolt / spin / ult tones stay', () => {
+    expect([...realReplaces(new Set(CC0))]).toEqual(['hit']);
+    expect(realReplaces(undefined)).toBe(REAL_REPLACES);
+    expect([...realReplaces(new Set(REAL_IDS))].sort()).toEqual([...REAL_REPLACES].sort());
+  });
+  it("the ranger's arrow hit borrows the light hit; a missing swing stays silent (its synth plays instead)", async () => {
+    const r = new RealSfx(); await r.fetchAll('./sfx/', fakeFetch(cc0Files)); const c = new Fake(); await r.decode(c as unknown as BaseAudioContext);
+    const bus = laneBus(c as unknown as BaseAudioContext, c.createGain());
+    expect(r.play(bus, { id: 'arrow', gain: 1 }, 0)).toBe(true); expect(REAL_FALLBACK.arrow).toBe('hit_light');
+    expect(r.play(bus, { id: 'swing', gain: 1 }, 0)).toBe(false);
+  });
+  it('the credits name only the packs the build carries', () => {
+    expect(soundCredit(['kenney', 'hydrogene'])).not.toContain('Ovani');
+    expect(soundCredit(['kenney', 'hydrogene'])).toContain('Kenney'); expect(soundCredit(['kenney', 'hydrogene'])).toContain('HydroGene');
+    expect(soundCredit(['ovani', 'kenney', 'hydrogene'])).toContain('Ovani Sound');
+    expect(soundCredit([])).toBe('เสียงอื่นสังเคราะห์สดด้วย Web Audio');
   });
 });

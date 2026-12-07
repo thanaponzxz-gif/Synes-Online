@@ -14,10 +14,10 @@ import {
   type BedTargets, type RockHit, type StageGeo, type TeleFact, type Theme,
 } from './lanePlan.ts';
 import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
-import { CueMapper, RealSfx, realWanted } from './realSfx.ts';
+import { CueMapper, RealSfx, realWanted, soundCredit } from './realSfx.ts';
 import { Music, musicFor } from './music.ts';
 
-export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean; /** set here once the real combat sounds are decoded */ realCombat?: boolean; /** the UI tap (Sfx.tap): the real click replaces it */ tap?: () => void }
+export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean; /** set here once the real combat sounds are decoded */ realCombat?: boolean; /** which real sounds the build carries */ realIds?: ReadonlySet<string>; /** the UI tap (Sfx.tap): the real click replaces it */ tap?: () => void }
 /** offline: QA renders only (an OfflineAudioContext stepped with suspend(t) reads 'suspended' while the lane schedules) */
 export interface LaneOpts { look: () => string | null; camYaw: () => number; rock?: boolean; amb?: boolean; offline?: boolean; /** the real combat sounds (realSfx.ts); default: unless ?sfx=synth */ real?: boolean }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -95,9 +95,9 @@ export class SoundLane {
 
   /** the real sounds are in: the synthesized combat sounds stand down (main.ts / ninjaFx.ts read host.realCombat), the credits say whose */
   private realReady() {
-    this.host.realCombat = true;
+    this.host.realIds = this.real.ids(); this.host.realCombat = true;
     const p = typeof document !== 'undefined' ? document.getElementById('credit-sound') : null;
-    if (p) p.textContent = 'เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio';
+    if (p) p.textContent = soundCredit(this.real.packs);
     // the UI tap: the real click (Kenney Interface, CC0) instead of the synthesized one
     const prev = this.host.tap?.bind(this.host);
     if (prev && this.real.has('ui_tap')) this.host.tap = () => { const c = this.host.ctx, b = this.bus(); if (!c || !b || this.host.muted || !this.real.play(b, { id: 'ui_tap', gain: 1 }, c.currentTime)) prev(); };
