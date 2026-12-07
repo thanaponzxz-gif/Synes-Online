@@ -32,7 +32,7 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -61,6 +61,10 @@ let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }):
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
 let hudPortrait: { update(w: World, stage?: View): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_WINDLEAF_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : Q.get('hunt') === '0' ? NINJA_RULESET : NINJA_HUNT_RULESET) : rulesetFromQuery(Q); // DES-038: stage 1 = ninja-roam-2 (forest groups, 30 kills open the way); ?hunt=0 = the old ninja-roam-1 // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
+/** DES-043 pack leaders (team A, owner "Approve DES-043" 2026-12-07): ?leader=1 plays stage 1 / 2 / the wind-leaf forest on their leader
+ *  rulesets (ninja-roam-3 / ninja-stage2-3 / ninja-windleaf-2). `ruleset` stays the stage's own: pictures, sounds and tone are the stage's;
+ *  the sim, the server run and the trial vault use `simRuleset`. Not the default yet (lane/pack-leader handoff in docs/HANDOFF.md). */
+const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
@@ -401,11 +405,11 @@ async function newRun() {
   dpsMeter?.reset();
   variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : pickedClass(); // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
   finishing = null;
-  ticket = await net.start(variant, ruleset);
+  ticket = await net.start(variant, simRuleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   const dense = Q.has('dense') ? +Q.get('dense')! : 0; // DES-036 par.A: the 6 base enemies are the stage; ?dense=N stays a test mode
   // ADR-027: no server -> a stage 1 run with a class is a trial farming run kept in this browser (the same rules; never sent anywhere)
-  const off = !ticket && net.offline && offlineFarm(ruleset, variant, dense) ? net.offline.startRun(variant, ruleset, seed) : null;
+  const off = !ticket && net.offline && offlineFarm(simRuleset, variant, dense) ? net.offline.startRun(variant, simRuleset, seed) : null;
   offRun = off ? { runId: off.runId, pct: off.pct } : null;
   runClosed = !ticket?.loot && !offRun;
   ($('#btn-endrun') as HTMLButtonElement).hidden = !ticket?.loot && !offRun;
@@ -413,7 +417,7 @@ async function newRun() {
   // the new world stays local until its level is built: the frame loop must never draw or step a world whose level is not there yet
   // (the awaits below load the monster pictures: first run = 'reading update' every frame while they load; restart = the new world
   // stepped on the old level, its inputs pushed into the old log)
-  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset, ticket?.loadout ?? off?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run (ADR-027: the trial vault's)
+  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, simRuleset, ticket?.loadout ?? off?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run (ADR-027: the trial vault's)
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
   // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures

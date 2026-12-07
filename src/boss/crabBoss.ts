@@ -111,11 +111,12 @@ export async function withCrabBoss(view: View, inner: SeyrinHero | null): Promis
       inner?.onRun(w);
       free();
       world = w; bossId = w.boss.id; started = w.bossStarted;
-      fxOn = w.ruleset !== 'ninja-stage2-2'; // DES-023: Hymar has its own ice effects (hymarFx.ts); the crab is only its stand-in body
+      const frost = w.ruleset === 'ninja-stage2-2' || w.ruleset === 'ninja-stage2-3'; // (ninja-stage2-3: the same lake with DES-043 pack leaders)
+      fxOn = !frost; // DES-023: Hymar has its own ice effects (hymarFx.ts); the crab is only its stand-in body
       boss = asset.createInstance();
       // DES-023 stage 2 (ninja-stage2-2): the crab is the stand-in for Hymar until the owner's model exists: the same crab turned
       // icy blue (the instance owns its material copies, so the stage 1 crab is untouched)
-      if (w.ruleset === 'ninja-stage2-2') boss.root.traverse((o) => { const m = (o as Mesh).material as { color?: Color } | undefined; if ((o as Mesh).isMesh && m?.color) m.color.multiply(ICE_TINT); });
+      if (frost) boss.root.traverse((o) => { const m = (o as Mesh).material as { color?: Color } | undefined; if ((o as Mesh).isMesh && m?.color) m.color.multiply(ICE_TINT); });
       holder = new Group(); holder.name = 'crab-boss'; holder.add(boss.root); holder.scale.setScalar(1 / ROOT_SCALE);
       view.starsAt.set(bossId, [(S.maxYM + STARS.aboveM) / ROOT_SCALE, STARS.radiusM / ROOT_SCALE]);
       view.setOccluder(bossId, PROXY.radiusM, PROXY.heightM);

@@ -1,6 +1,6 @@
 // Synes Online — deterministic gameplay simulation (runs identically on client and server).
 // Rules: no engine/DOM imports, no Math.random/Date, no trig. Fixed tick = 1/30 s.
-import { PLAYER, TICK, SKILLS, CONE_INNER_R, type AttackDef, type EnemyKind, type EnemyTable } from '../data/tuning.ts';
+import { PLAYER, TICK, SKILLS, CONE_INNER_R, type AttackDef, type EnemyKind, type EnemyTable, type LeaderType } from '../data/tuning.ts';
 import { type LevelDef, type Shape } from '../data/level.ts';
 import { Rng } from './rng.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
@@ -81,6 +81,10 @@ export interface Telegraph {
   ri?: number; gap?: { dx: number; dz: number; cos: number }; safe?: { x: number; z: number; r: number }[]; group?: number;
   /** DES-023 S6: the ice prison's exit gaps, as the point in the middle of each gap on the wall line (outside the warned disc) */
   exits?: { x: number; z: number }[];
+  /** DES-043 pack leaders (PACK_RULESETS only; absent everywhere else): `tk` = the tick the owner resolves it on (updateTelegraphs
+   *  leaves it alone; its owner keeps `t` exact in whole ticks and removes it on that tick); `ci` = the radius of the all-round disc of a
+   *  cone (absent = CONE_INNER_R; 0 = a pure cone); `red` = it is drawn #FF3355 once this many ticks or fewer are left */
+  tk?: number; ci?: number; red?: number;
 }
 
 export interface Actor {
@@ -89,6 +93,9 @@ export interface Actor {
   group: string; sx: number; sz: number; // spawn
   tx: number; tz: number; ox: number; oz: number; dx: number; dz: number; travel: number;
   hitDone: boolean; atk: string; lastAtk: string; repeat: number; flinch: number; deadT: number;
+  /** DES-043 (PACK_RULESETS only; absent everywhere else): the actor's pack (shared/data/packs.ts) and, on a leader, its leader type.
+   *  A leader keeps its base kind (puffcap / thornling: its picture and drop table are the minion's) with NINJA_LEADER's numbers. */
+  pack?: number; lead?: LeaderType;
 }
 
 /** Active skill cast. tick = ticks elapsed since the start tick (0 on the start tick). Position/direction are locked at start. */
@@ -691,7 +698,7 @@ export class World {
     if (t.shape === 'cone') {
       const d = len(dx, dz);
       if (d > t.r + pad) return false;
-      if (d < CONE_INNER_R) return true;
+      if (d < (t.ci ?? CONE_INNER_R)) return true;
       return (dx * t.dx + dz * t.dz) / d >= t.cos;
     }
     const along = dx * t.dx + dz * t.dz;
