@@ -16,6 +16,7 @@ import type { View } from '../render/view.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { HeroAnimator, heroTick, type ClipPose } from '../seyrin/animPlan.ts';
 import { FULL_CLIPS, FPS } from '../seyrin/spec.ts';
+import { heroClock } from '../seyrin/hitStop.ts';
 
 const BASE = './assets/models/kaykit/';
 const ANIM_FILES = ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Rig_Medium_MovementAdvanced', 'Rig_Medium_CombatMelee', 'Rig_Medium_Special', 'Rig_Medium_Simulation'];
@@ -388,7 +389,7 @@ export async function loadKayKitPlayer(view: View, who: (typeof ADVENTURERS)[num
       if (!pup || !holder || !model || !root) return;
       if (holder.parent !== root) root.add(holder);
       model.visible = false;
-      const plan = animator.sample(world.tick - 2 + alpha); // the fall is the plan's `down` clip (sim ticks, held at its end)
+      const plan = animator.sample(heroClock.at(world.tick - 2 + alpha)); // DES-045 §5: a Low hit-stop holds the player's own clock. The fall is the plan's `down` clip (sim ticks, held at its end)
       pup.poseGroups([['U', toBlend(plan.upper, who, clips)], ['L', toBlend(plan.lower, who, clips)], ['A', toBlend(plan.additive, who, clips)]]);
       holder.rotation.set(0, model.rotation.y, 0);
       holder.position.y = plan.pelvisLift;

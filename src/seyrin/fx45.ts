@@ -1,0 +1,170 @@
+// DES-045 (team A, owner approved 2026-12-07): effects that read on a phone. The numbers of §2 / §3 / §5 and the drawing pieces they
+// need: soft strokes and sprites cut from the one VFX atlas (src/render/fxAtlasCells.ts). Pure: no engine, no DOM, no random
+// (spark directions come from a hash of the hit), so the player-VFX core (ninjaFxCore.ts) and the tests read it.
+// A picture of the sim only (ADR-002): sizes are CSS px on screen at 844 x 390 (x the screen factor S), turned into metres where the
+// piece is drawn; ground areas keep the sim's edge and grow inward only (§2). Every layer is normal blend; #FF7A1A / #FF3355 never.
+import { uvOf, quadFor, FX_ART, type FxCell } from '../render/fxAtlasCells.ts';
+
+export type V3 = [number, number, number];
+export type C4 = [number, number, number, number];
+/** a triangle sink that also takes UVs (FxBuf with an atlas); a triangle with no UV samples the white cell */
+export interface UvSink { tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4, ua?: readonly [number, number], ub?: readonly [number, number], uc?: readonly [number, number]): void; }
+
+/** sRGB hex -> linear rgb (what three.js Color gives for a hex under its default colour management) */
+export function lin(hex: number): V3 {
+  const f = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return [f((hex >> 16) & 255), f((hex >> 8) & 255), f(hex & 255)];
+}
+/** §2 colour codes; C / W only where §3 allows them (the ult's fire core, the counter knot); rock grey / crack for the rock burst */
+export const HEX = { L: 0x5cf2e6, T: 0x2bb3a3, V: 0xa78bfa, P: 0xff9ec7, H: 0xc6faf6, G: 0xffc857, C: 0xffe9a0, W: 0xfff6d8, rock: 0xaab4a2, crack: 0x45483f } as const;
+export type Code = keyof typeof HEX;
+export const RGB: Readonly<Record<Code, V3>> = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, lin(v)])) as Record<Code, V3>;
+
+/** one sprite layer: cell, colour, long side of its art in CSS px at 844 x 390, life in ticks, peak alpha */
+export interface Layer { cell: FxCell; c: Code; px: number; ticks: number; a: number; }
+/** a few short streaks (trace_04) flying out of a point: count, width x length px, life, alpha */
+export interface Streaks { c: Code; n: number; w: number; len: number; ticks: number; a: number; }
+
+/** DES-045 §2, the Low recipe. Medium / High: the same sizes and cores, streaks x 2 and one more smoke (§2 last paragraph) */
+export const R45 = {
+  basic: { core: { cell: 'flare', c: 'H', px: 8, ticks: 2, a: 0.85 } as Layer, stroke: { w: 6, len: 18, ticks: 4, a: 0.8 }, sparks: { c: 'H', n: 2, w: 2, len: 8, ticks: 4, a: 0.6 } as Streaks },
+  spin: { arc: { w: 6, tail: 5, a: 0.85 }, core: { cell: 'flare', c: 'H', px: 10, ticks: 2, a: 0.9 } as Layer, glow: { cell: 'flare', c: 'L', px: 24, ticks: 4, a: 0.16 } as Layer,
+    sparks: { c: 'L', n: 3, w: 2, len: 10, ticks: 5, a: 0.6 } as Streaks, ring: { c: 'L' as Code, w: 3, ticks: 6, a: 0.3 } },
+  knot: { slash: { c: 'L' as Code, w: 8, len: 32, ticks: 8, a: 0.9 }, core: { cell: 'flare', c: 'H', px: 12, ticks: 2, a: 0.9 } as Layer, glow: { cell: 'flare', c: 'L', px: 32, ticks: 4, a: 0.18 } as Layer,
+    sparks: { c: 'L', n: 4, w: 2, len: 12, ticks: 6, a: 0.65 } as Streaks, smoke: { cell: 'smoke7', c: 'T', px: 24, ticks: 8, a: 0.12 } as Layer, tear: { cell: 'crack', c: 'T', px: 28, w: 3, ticks: 8, a: 0.25 } },
+  storm: { rune: { c: 'V' as Code, w: 6, fade: 6, a: 0.8 }, star: { cell: 'star', c: 'H', px: 10, ticks: 2, a: 0.8 } as Layer, glow: { cell: 'flare', c: 'L', px: 28, ticks: 4, a: 0.16 } as Layer,
+    sparks: { c: 'L', n: 2, w: 2, len: 10, ticks: 4, a: 0.5 } as Streaks, edge: { c: 'L' as Code, w: 3, a: 0.3 }, landings: 4 },
+  hurt: { stroke: { cell: 'scratch', c: 'V', px: 16, ticks: 4, a: 0.7 } as Layer, core: { cell: 'flare', c: 'H', px: 6, ticks: 1, a: 0.6 } as Layer, sparks: { c: 'V', n: 2, w: 2, len: 6, ticks: 3, a: 0.5 } as Streaks },
+  /** §3: under a teal line (alpha <= .35) inside the same thickness, to lift a stroke off the sand */
+  under: { c: 'T' as Code, a: 0.3 },
+  /** §3: inside a warning ring every layer (cores too) together stays <= .15, near a monster winding up <= .30: the cap of ONE layer,
+   *  for up to 3 layers on the same pixel (1 - (1 - cap)^3 <= the rule) */
+  dim: { ring: 0.15, windup: 0.3, layers: 3, windupM: 1.2 },
+  /** Medium / High extras (§2) */
+  rich: { sparks: 2, smoke: 1 },
+} as const;
+/** the per-layer alpha cap that keeps `layers` stacked layers within a total of `total` */
+export const perLayer = (total: number, layers: number) => 1 - (1 - total) ** (1 / layers);
+
+/** §5 Low feel. Hit-stop and shake belong to the player's own hits only; warnings, the boss, monsters and the sim never stop */
+export const FEEL_LOW = {
+  hold: { basic: 1, skill: 2, ultLast: 2, window: 12, budget: 2 },
+  shake: { basic: [1, 3], skill: [2, 4], ultLast: [4, 6] },
+} as const;
+
+/** a deterministic 0..1 hash (no Math.random: the same replay draws the same picture) */
+export function hash01(a: number, b = 0): number {
+  let h = (Math.imul(a | 0, 0x9e3779b1) ^ Math.imul((b | 0) + 0x7f4a7c15, 0x85ebca6b)) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297a2d39) >>> 0; h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const col = (c: V3, a: number): C4 => [c[0], c[1], c[2], a < 0 ? 0 : a > 1 ? 1 : a];
+
+/** what the pieces need from the frame: the sink, the camera frame, CSS px per metre at a point (along a direction; 0 = not on
+ *  screen), the screen factor S, and the alpha cap at a ground point (1, or the §3 caps by warnings / wind-ups) */
+export interface Draw45 {
+  sink: UvSink; r: V3; u: V3; f: V3; S: number;
+  ppm(x: number, y: number, z: number, dir?: V3): number;
+  cap(x: number, z: number): number;
+  /** QA counters of this frame */
+  n: { sprites: number; strokes: number };
+}
+
+/** a camera-facing (or, with `flat`, ground-lying) sprite whose art's long side is `px` CSS px (x S); `rot` turns it in its plane.
+ *  Returns false when the point is not on screen. */
+export function sprite(d: Draw45, cell: FxCell, c: V3, px: number, rgb: V3, a: number, rot = 0, flat = false): boolean {
+  if (a <= 0.004) return false;
+  const ppm = d.ppm(c[0], c[1], c[2]);
+  if (!(ppm > 0)) return false;
+  a = Math.min(a, d.cap(c[0], c[2]));
+  if (a <= 0.004) return false;
+  const half = (quadFor(cell, px * d.S) / ppm) / 2, cs = Math.cos(rot), sn = Math.sin(rot);
+  const X: V3 = flat ? [cs, 0, sn] : add([d.r[0] * cs, d.r[1] * cs, d.r[2] * cs], d.u, sn);
+  const Y: V3 = flat ? [-sn, 0, cs] : add([d.u[0] * cs, d.u[1] * cs, d.u[2] * cs], d.r, -sn);
+  const [u0, v0, u1, v1] = uvOf(cell), C = col(rgb, a);
+  const p00 = add(add(c, X, -half), Y, -half), p10 = add(add(c, X, half), Y, -half), p11 = add(add(c, X, half), Y, half), p01 = add(add(c, X, -half), Y, half);
+  // the art's top (image row 0) is v1 with a flipped texture: Y up on screen = top of the image
+  d.sink.tri(p00, p10, p11, C, C, C, [u0, v0], [u1, v0], [u1, v1]);
+  d.sink.tri(p00, p11, p01, C, C, C, [u0, v0], [u1, v1], [u0, v1]);
+  d.n.sprites++;
+  return true;
+}
+
+/** `n` streaks (trace_04, long side along the way it flies) leaving `c` in the camera plane over their life; `seed` turns the fan */
+export function streaks(d: Draw45, s: Streaks, c: V3, age: number, seed: number, n = s.n, rgb: V3 = RGB[s.c]): void {
+  if (age < 0 || age >= s.ticks) return;
+  const q = age / s.ticks, a = s.a * (1 - q), ppm = d.ppm(c[0], c[1], c[2]);
+  if (!(ppm > 0)) return;
+  const base = hash01(seed, 7) * Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const ang = base + (i / n) * Math.PI * 2 + (hash01(seed, i) - 0.5) * 0.9, dirS: V3 = add([d.r[0] * Math.cos(ang), d.r[1] * Math.cos(ang), d.r[2] * Math.cos(ang)], d.u, Math.sin(ang));
+    const out = ((s.len * 0.6 + s.len * 1.4 * q) * d.S) / ppm; // they fly out a little over their life
+    // the trace art is vertical: turn it so its long side lies along the way it flies
+    sprite(d, 'trace', add(c, dirS, out), s.len, rgb, a, ang - Math.PI / 2);
+  }
+}
+
+/** the stroke cell for a line `px` wide: its edge ramp is ~1.5 px per side (§3) */
+export const strokeCell = (px: number): FxCell => (px >= 9.5 ? 'stroke10' : px >= 7.5 ? 'stroke8' : 'stroke6');
+
+/** a soft stroke through `pts` (any number >= 2). `side[i]` = the unit direction across the line at point i; the width is `px` CSS px
+ *  (x S) on screen but never under `minM` metres. `inward` (one per point or null): the point is the OUTER edge and the stroke grows
+ *  toward `inward[i]` (ground areas keep the sim's edge, §2). `alpha[i]` per point (taper and fade are the caller's). With `under`,
+ *  a teal line (§3) goes under it first, inside the same width. `cell` defaults to the stroke cell of that width; `uSpan` = how many
+ *  times the cell's u range repeats over the length (1: stretched once). */
+export function stroke(d: Draw45, pts: readonly V3[], side: readonly V3[], px: number, rgb: V3, alpha: readonly number[],
+  opt: { inward?: readonly V3[] | null; under?: boolean; cell?: FxCell; minM?: number; uRepeat?: number; uShift?: number } = {}): void {
+  const n = pts.length;
+  if (n < 2) return;
+  const cell = opt.cell ?? strokeCell(px), [u0, v0, u1, v1] = uvOf(cell);
+  // widths and the two edges of each point
+  const L: V3[] = [], Rr: V3[] = [], A: number[] = [], len: number[] = [0];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], sd = opt.inward?.[i] ?? side[i], ppm = d.ppm(p[0], p[1], p[2], sd);
+    const w = Math.max(opt.minM ?? 0, ppm > 0 ? (px * d.S) / ppm : opt.minM ?? 0.05);
+    if (opt.inward) { const inw = opt.inward[i]; L.push(p); Rr.push(add(p, inw, w)); }
+    else { L.push(add(p, side[i], -w / 2)); Rr.push(add(p, side[i], w / 2)); }
+    A.push(Math.min(alpha[i], d.cap(p[0], p[2])));
+    if (i) len.push(len[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]));
+  }
+  const total = len[n - 1] || 1, rep = opt.uRepeat ?? 1, shift = opt.uShift ?? 0;
+  // the unwrapped cells keep the smaller radius at the top of the image: an inward stroke puts its outer edge on the image's bottom
+  const vL = opt.inward ? v0 : v1, vR = opt.inward ? v1 : v0;
+  const layer = (c: V3, k: number) => {
+    for (let i = 0; i + 1 < n; i++) {
+      if (A[i] <= 0.004 && A[i + 1] <= 0.004) continue;
+      let s0 = (len[i] / total) * rep + shift, s1 = (len[i + 1] / total) * rep + shift;
+      if (rep !== 1 || shift) { const f = Math.floor((s0 + s1) / 2); s0 = Math.max(0, s0 - f); s1 = Math.min(1, s1 - f); } // the piece this quad is in
+      const ua = u0 + (u1 - u0) * s0, ub = u0 + (u1 - u0) * s1, ca = col(c, A[i] * k), cb = col(c, A[i + 1] * k);
+      d.sink.tri(L[i], Rr[i], Rr[i + 1], ca, ca, cb, [ua, vL], [ua, vR], [ub, vR]);
+      d.sink.tri(L[i], Rr[i + 1], L[i + 1], ca, cb, cb, [ua, vL], [ub, vR], [ub, vL]);
+    }
+  };
+  if (opt.under) layer(RGB[R45.under.c], R45.under.a);
+  layer(rgb, 1);
+  d.n.strokes++;
+}
+
+/** a ring on the ground (y up) round (x, z): the sim's radius r is its OUTER edge, it grows inward `px` CSS px (§2). `cell` 'ring'
+ *  (circle_03's band) or 'rune' (one sector of magic_02 repeated round it, beads kept round: each repeat ~1.6 x the width long);
+ *  `turn` shifts the pattern along (the rune's slow turn; 0 with reduced motion). */
+export function groundRing(d: Draw45, x: number, z: number, y: number, r: number, px: number, rgb: V3, a: number, cell: FxCell, segs: number, turn = 0): void {
+  if (a <= 0.004 || r <= 0) return;
+  let rep = 1;
+  if (cell === 'rune') { // two quads per bead, so no quad straddles two beads
+    const ppm = d.ppm(x, y, z, [1, 0, 0]), circ = 2 * Math.PI * r * (ppm > 0 ? ppm : 30);
+    rep = Math.max(6, Math.min(Math.floor(segs / 2), Math.round(circ / (1.6 * px * d.S))));
+    segs = rep * 2;
+  }
+  const pts: V3[] = [], inw: V3[] = [], al: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const th = (i / segs) * Math.PI * 2, cx = Math.cos(th), cz = Math.sin(th);
+    pts.push([x + cx * r, y, z + cz * r]); inw.push([-cx, 0, -cz]); al.push(a);
+  }
+  stroke(d, pts, inw, px, rgb, al, { inward: inw, cell, uRepeat: rep, uShift: turn });
+}
+
+/** the art box of a cell (QA, tests) */
+export const artOf = (c: FxCell) => FX_ART[c];

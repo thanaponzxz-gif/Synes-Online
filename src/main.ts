@@ -254,6 +254,10 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
   // 1f: every chunk of the ninja chain below asked for at once (it was ~15 round trips one after another, after the kit); the chain
   // still applies the wrappers one by one in the same order, so what it builds is the same
   const hud3 = !hudSkin2 && Q.get('hud') !== '2' && Q.get('hud') !== '1', mageFx = Q.get('magefx') !== '0';
+  // DES-045 (owner approved 2026-12-07): every class's skills / hits drawn by the layered recipe from the one VFX atlas (ninjaFx.ts);
+  // the older sprite layers (the mage's grand effects + sheets + bolt, the knight's Kenney sprites, the additive hit star) are not
+  // loaded with it. `?fx45=0` = the picture before, every older layer as it was
+  const fx45 = Q.get('fx45') !== '0', oldFx = mageFx && !fx45;
   const crabBoss = bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q) === 'crab';
   const pre = NINJA_OK && isNinja(ruleset) ? {
     qa: early(import('./seyrin/ninjaQa.ts')),
@@ -262,11 +266,11 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     kk: early(import('./exp/kaykit.ts')),
     label: early(import('./seyrin/reviewLabel.ts')),
     nfx: Q.get('nfx') !== '0' ? early(import('./seyrin/ninjaFx.ts')) : null,
-    mage: mageFx ? early(Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')])) : null,
-    mageSprites: mageFx && Q.get('magesprites') !== '0' ? early(import('./exp/mageSprites.ts')) : null,
-    bolt: mageFx ? early(import('./exp/mageBolt.ts')) : null,
+    mage: oldFx ? early(Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')])) : null,
+    mageSprites: oldFx && Q.get('magesprites') !== '0' ? early(import('./exp/mageSprites.ts')) : null,
+    bolt: oldFx ? early(import('./exp/mageBolt.ts')) : null,
     hitFeel: mageFx && Q.get('hitfeel') !== '0' ? early(import('./exp/hitFeel.ts')) : null,
-    knight: mageFx && Q.get('knightsprites') !== '0' ? early(import('./exp/knightSprites.ts')) : null,
+    knight: oldFx && Q.get('knightsprites') !== '0' ? early(import('./exp/knightSprites.ts')) : null,
     crab: crabBoss ? early(import('./boss/crabBoss.ts')) : null,
     hymar: ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0' ? early(import('./boss/hymarFx.ts')) : null,
     rock: Q.get('rock') !== '0' ? early(import('./render/rockBurstFx.ts')) : null,
@@ -367,16 +371,18 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       const partyN = Math.max(0, Math.min(3, +(Q.get('party') ?? 0) || 0)); // owner 2026-12-03: no companions by default; ?party=1..3 brings them back
       if (partyN > 0) seyrin = kk.withKayKitParty(view, seyrin, () => kk.playerChoice(pickId), partyN);
     }
-    if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await (pre?.nfx ?? import('./seyrin/ninjaFx.ts'))).withNinjaFx(view, sfx, seyrin)); // DES-007 §3.4 player VFX + sounds
+    if (Q.get('nfx') !== '0') ninjaFx = !!(seyrin = (await (pre?.nfx ?? import('./seyrin/ninjaFx.ts'))).withNinjaFx(view, sfx, seyrin, { fx45 })); // DES-007 §3.4 player VFX + sounds (+ DES-045)
     if (seyrin && Q.get('fx') === 'v2') { const v2 = await import('./exp/fxV2.ts'); seyrin = await v2.withFxV2(view, seyrin, v2.optionsFrom(Q)); } // P-AB prototype (flag only, NOT APPROVED): replaces the REQ-016 batch below
-    else if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off)
-    if (seyrin && mageFx) { // DES-026: the mage's grand skill effects (only drawn for the mage; ?magefx=0 = the older ones)
-      const [g, tx, kf] = await (pre?.mage ?? Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')]));
-      kf.GRAND_LOOKS.add('mage'); seyrin = g.withMageGrandFx(view, seyrin, tx.createMageGrandTextures());
-      if (Q.get('magesprites') !== '0') seyrin = (await (pre?.mageSprites ?? import('./exp/mageSprites.ts'))).withMageSprites(view, seyrin);
-      seyrin = (await (pre?.bolt ?? import('./exp/mageBolt.ts'))).withMageBolt(view, seyrin); // DES-031
-      if (Q.get('hitfeel') !== '0') seyrin = (await (pre?.hitFeel ?? import('./exp/hitFeel.ts'))).withHitFeel(view, seyrin); // DES-032 stage 1
-      if (Q.get('knightsprites') !== '0') seyrin = (await (pre?.knight ?? import('./exp/knightSprites.ts'))).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
+    else if (seyrin && Q.get('vfx3d') !== '0') seyrin = (await import('./exp/vfxLayered.ts')).withLayeredFx(view, seyrin, { fx45 }); // REQ-016 layered skill VFX (owner 2026-11-30: in the game; render only; ?vfx3d=0 = off); DES-045 draws the knot / field itself
+    if (seyrin && mageFx) { // DES-026: the mage's grand skill effects (only drawn for the mage; ?magefx=0 = the older ones); DES-045: none of the sprite layers
+      if (oldFx) {
+        const [g, tx, kf] = await (pre?.mage ?? Promise.all([import('./exp/mageGrandFx.ts'), import('./exp/mageGrandTextures.ts'), import('./exp/kaykitFx.ts')]));
+        kf.GRAND_LOOKS.add('mage'); seyrin = g.withMageGrandFx(view, seyrin, tx.createMageGrandTextures());
+        if (Q.get('magesprites') !== '0') seyrin = (await (pre?.mageSprites ?? import('./exp/mageSprites.ts'))).withMageSprites(view, seyrin);
+        seyrin = (await (pre?.bolt ?? import('./exp/mageBolt.ts'))).withMageBolt(view, seyrin); // DES-031
+      }
+      if (Q.get('hitfeel') !== '0') seyrin = (await (pre?.hitFeel ?? import('./exp/hitFeel.ts'))).withHitFeel(view, seyrin, { spark: !fx45 }); // DES-032 stage 1 (DES-045: its additive star gives way to the recipe; the flinch / tells / pull stay)
+      if (oldFx && Q.get('knightsprites') !== '0') seyrin = (await (pre?.knight ?? import('./exp/knightSprites.ts'))).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
     if (seyrin && Q.get('ultfeel') !== '0') seyrin = withUltFeel(view, seyrin); // DES-040 §5: push-in, 70 ms hold, longer shake (not on Low / reduced motion; ?ultfeel=0 = off)
     if (seyrin && Q.get('fireult') !== '0') seyrin = await (await import('./render/fireUltFx.ts')).withFireUlt(view, seyrin); // DES-040 §1 (owner 2026-12-04): the ult is a red fire for every class (?fireult=0 = the older ult pictures)
@@ -390,7 +396,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       if (crabBoss) step();
       if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await (pre?.hymar ?? import('./boss/hymarFx.ts'))).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
       if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') step();
-      if (Q.get('rock') !== '0') seyrin = await (await (pre?.rock ?? import('./render/rockBurstFx.ts'))).withRockBurst(view, seyrin, { ruleset }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
+      if (Q.get('rock') !== '0') seyrin = await (await (pre?.rock ?? import('./render/rockBurstFx.ts'))).withRockBurst(view, seyrin, { ruleset, fx45 }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
       if (Q.get('rock') !== '0') step();
       restFrac = 1;
     })();

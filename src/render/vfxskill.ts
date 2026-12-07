@@ -6,7 +6,7 @@
 // Differences from the current look (both options): no gold (warm) anywhere; Chime gets a blade light prep cue (Q26, no circle);
 // the Crescent sheet is tilted up toward the low camera; Crystal Break is lumen/violet instead of teal (read against the grass);
 // cracks stay thin cool lines with no outline or fill, so they do not read as an enemy telegraph (Q27).
-import { BufferGeometry, BufferAttribute, Mesh, MeshBasicMaterial, DoubleSide, Color, DynamicDrawUsage, Vector3, type Scene, type Object3D, type Camera } from 'three';
+import { BufferGeometry, BufferAttribute, Mesh, MeshBasicMaterial, DoubleSide, Color, DynamicDrawUsage, Vector3, type Scene, type Object3D, type Camera, type Texture } from 'three';
 import { SKILLS } from '../../shared/data/tuning.ts';
 import type { Tier } from './quality.ts';
 import { FXC, type VfxStyle } from './vfxstyle.ts';
@@ -24,19 +24,35 @@ type V3 = [number, number, number];
 /** One reusable dynamic mesh: pre-sized vertex buffers with RGBA vertex colours, rewritten each frame, hidden when empty. */
 export class FxBuf {
   readonly mesh: Mesh; private pos: Float32Array; private cols: Float32Array; private geo = new BufferGeometry(); n = 0; private cap: number;
-  constructor(scene: Scene, maxTris: number, order: number, depthTest = true) {
+  /** DES-045 §7: with an atlas, a third buffer of UVs; a triangle given no UV samples the atlas's white cell (= its vertex colour) */
+  private uvs: Float32Array | null = null; private atlas: (() => Texture) | null = null; private white: readonly [number, number] = [0.5, 0.5];
+  /** triangles written with a UV this frame (DES-045 §7 counts the sprite quads) */
+  uvTris = 0;
+  constructor(scene: Scene, maxTris: number, order: number, depthTest = true, atlas?: { tex: () => Texture; white: readonly [number, number] }) {
     this.cap = maxTris;
     this.pos = new Float32Array(maxTris * 9); this.cols = new Float32Array(maxTris * 12);
     const pa = new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage), ca = new BufferAttribute(this.cols, 4).setUsage(DynamicDrawUsage);
     this.geo.setAttribute('position', pa); this.geo.setAttribute('color', ca); this.geo.setDrawRange(0, 0);
-    // forceSinglePass: a transparent DoubleSide mesh would otherwise cost 2 draw calls
-    this.mesh = new Mesh(this.geo, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest, side: DoubleSide, fog: false, forceSinglePass: true }));
+    if (atlas) {
+      this.atlas = atlas.tex; this.white = atlas.white; this.uvs = new Float32Array(maxTris * 6);
+      this.geo.setAttribute('uv', new BufferAttribute(this.uvs, 2).setUsage(DynamicDrawUsage));
+    }
+    // forceSinglePass: a transparent DoubleSide mesh would otherwise cost 2 draw calls. With the atlas: premultipliedAlpha, so the
+    // shader multiplies colour by the final alpha once (texel x vertex colour) and blends ONE / ONE_MINUS_SRC_ALPHA (DES-045 §7)
+    this.mesh = new Mesh(this.geo, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest, side: DoubleSide, fog: false, forceSinglePass: true,
+      ...(atlas ? { map: atlas.tex(), premultipliedAlpha: true } : {}) }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; scene.add(this.mesh);
   }
-  begin() { this.n = 0; }
-  tri(a: ArrayLike<number>, b: ArrayLike<number>, c: ArrayLike<number>, ca: C4, cb: C4, cc: C4) {
+  begin() {
+    this.n = 0; this.uvTris = 0;
+    if (this.atlas) { const m = this.mesh.material as MeshBasicMaterial, t = this.atlas(); if (m.map !== t) m.map = t; } // a tier change swaps the atlas
+  }
+  tri(a: ArrayLike<number>, b: ArrayLike<number>, c: ArrayLike<number>, ca: C4, cb: C4, cc: C4, ua?: ArrayLike<number>, ub?: ArrayLike<number>, uc?: ArrayLike<number>) {
     if (this.n >= this.cap) return;
-    const o = this.n * 9, k = this.n * 12; this.n++;
+    const o = this.n * 9, k = this.n * 12;
+    if (ua) this.uvTris++;
+    if (this.uvs) { const u = this.n * 6; this.uvs.set(ua ?? this.white, u); this.uvs.set(ub ?? this.white, u + 2); this.uvs.set(uc ?? this.white, u + 4); }
+    this.n++;
     this.pos.set(a, o); this.pos.set(b, o + 3); this.pos.set(c, o + 6);
     this.cols.set(ca, k); this.cols.set(cb, k + 4); this.cols.set(cc, k + 8);
   }
@@ -44,9 +60,12 @@ export class FxBuf {
   end() {
     this.geo.setDrawRange(0, this.n * 3);
     // upload only the part written this frame (the buffers are sized for the worst case)
-    const pa = this.geo.attributes.position as BufferAttribute, ca = this.geo.attributes.color as BufferAttribute;
-    pa.clearUpdateRanges(); ca.clearUpdateRanges();
-    if (this.n > 0) { pa.addUpdateRange(0, this.n * 9); ca.addUpdateRange(0, this.n * 12); pa.needsUpdate = true; ca.needsUpdate = true; }
+    const pa = this.geo.attributes.position as BufferAttribute, ca = this.geo.attributes.color as BufferAttribute, ua = this.geo.attributes.uv as BufferAttribute | undefined;
+    pa.clearUpdateRanges(); ca.clearUpdateRanges(); ua?.clearUpdateRanges();
+    if (this.n > 0) {
+      pa.addUpdateRange(0, this.n * 9); ca.addUpdateRange(0, this.n * 12); pa.needsUpdate = true; ca.needsUpdate = true;
+      if (ua) { ua.addUpdateRange(0, this.n * 6); ua.needsUpdate = true; }
+    }
     this.mesh.visible = this.n > 0;
   }
   dispose() { this.geo.dispose(); (this.mesh.material as MeshBasicMaterial).dispose(); this.mesh.removeFromParent(); }

@@ -59,7 +59,8 @@ export const LFX = {
 
 interface Arc { x: number; z: number; fx: number; fz: number; }
 
-export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
+/** `fx45` (DES-045): the knot and the chime-storm field are drawn by ninjaFx.ts's layered recipe; this batch leaves them out (and samples nothing) */
+export function withLayeredFx(view: View, inner: SeyrinHero, opt: { fx45?: boolean } = {}): SeyrinHero {
   const buf = new FxBuf(view.scene, LFX.maxTris, 4, true);
   buf.mesh.name = 'layered-fx';
   const F = new Facing(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -488,11 +489,11 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
       for (const e of events) {
         switch (e.t) {
           case 'action-start':
-            if (e.kind === 'resonant_knot') knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, cancel: Infinity };
+            if (e.kind === 'resonant_knot' && !opt.fx45) knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, cancel: Infinity }; // DES-045: ninjaFx draws the knot
             if (e.kind === 'lumen_loom') loom = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, pulses: [], end: Infinity };
             if (e.kind === 'chime_storm') cast = { id: e.id, x: e.tx ?? e.x, z: e.tz ?? e.z, start: e.startTick, end: Infinity }; // DES-040 §3: where the sim will lay it
             break;
-          case 'field-spawn': storm = { id: e.id, x: e.x, z: e.z, at: e.tick, end: Infinity, pulses: [] }; break;
+          case 'field-spawn': if (!opt.fx45) storm = { id: e.id, x: e.x, z: e.z, at: e.tick, end: Infinity, pulses: [] }; break; // DES-045: ninjaFx draws the field
           case 'field-end': if (storm && storm.id === e.id && e.reason === 'respawn') storm = null; break;
           case 'action-cancel':
             if (knot && knot.id === e.id && knot.hit === Infinity) knot.cancel = e.tick;

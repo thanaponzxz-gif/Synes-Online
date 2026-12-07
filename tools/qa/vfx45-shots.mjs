@@ -1,0 +1,324 @@
+// DES-045 §9 (team A, owner approved 2026-12-07): before / after frames of the effects with the same seed, input, ticks, camera and HUD,
+// and the §7 budget measured on the same replay. "before" = the same build with ?fx45=0 (every older layer exactly as it was), "after"
+// = the default (the DES-045 recipe). Run it under heavylock:
+//   node tools/qa/vfx45-shots.mjs <static Seyrin build dir (SYNES_SEYRIN_PUBLIC=1)> <outDir> [--part main,classes,feel] [--configs low-land,...]
+// Configs: Low + Medium x landscape 844x390 + portrait 390x844, and Low at pixel ratio 0.6 (both orientations).
+// Moments (§9 item 1, ticks of the sim at 30 Hz; the picture shows the state after the step, as the game draws it):
+//   basic hit +1 / +4 after the hit · skill 1 (spin) T+6 / T+12 · skill 2 (knot) T+14 / T+18 · skill 3 (field) first pulse / last / last+6
+//   rock / ice +2 / +9 / +24 after the burst on stage 1 (the camp's sand, the meadow's grass) and stage 2 (snow) · a monster's blow on the
+//   player +0 / +2. T = the tick the action starts.
+// Budget per captured frame (§7): renderer.info calls / triangles of one full render (every pass); GPU texture bytes allocated, from a
+// WebGL hook (width x height x bytes per texel, all mip levels), the VFX share = textures uploaded from /assets/fx/; quad coverage of the
+// transparent VFX meshes (the triangles as sent, clear borders included) / the screen and the most layers on one 2x2 px cell.
+// The heaviest frame is reported, not the average. The screen shake is off in the frames (it moves the whole picture); the Low feel
+// (hit-stop, shake px, reduced motion, shake menu) is read from the game's own QA snapshot in --part feel.
+// LIMITS: Edge + SwiftShader on a PC, not a phone: calls / triangles / bytes / coverage transfer, frame times do not.
+import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
+import { chromium } from './pw.mjs';
+import { LAUNCH_ARGS } from './profiles.mjs';
+
+const args = process.argv.slice(2), pos = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
+const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const [build, out = 'qa-output/vfx45'] = pos;
+if (!build || !fs.existsSync(build)) { console.error('usage: vfx45-shots.mjs <build dir> <outDir> [--part main,classes,feel] [--configs low-land,...]'); process.exit(2); }
+const PARTS = opt('part', 'main,classes,feel').split(',');
+const ALL_CONFIGS = ['low-land', 'low-port', 'medium-land', 'medium-port', 'low06-land', 'low06-port'];
+const CONFIGS = opt('configs', ALL_CONFIGS.join(',')).split(',');
+fs.mkdirSync(out, { recursive: true });
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2' };
+const PORT = +(process.env.VFX45_PORT || 8141); // this lane's QA port
+const srv = http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(build, p); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
+await new Promise((r) => srv.listen(PORT, '127.0.0.1', r));
+const base = `http://127.0.0.1:${PORT}/`;
+const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const browser = await chromium.launch({ args: LAUNCH_ARGS, ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
+const report = { generatedAt: new Date().toISOString(), seed: 3, note: 'Edge + SwiftShader on a PC, not a phone. before = ?fx45=0, after = default, same build / seed / input / ticks', frames: [], feel: [], errors: [] };
+
+// ---- in-page helpers (init script): the GL texture hook, quad coverage of the VFX meshes
+const INIT = () => {
+  try { localStorage.setItem('synes.shake', 'off'); } catch { /* */ }
+  const P = WebGL2RenderingContext.prototype, live = new Map(); let unit = 0x84c0; const bound = new Map();
+  const bpp = (f) => (f === 0x881a ? 8 : f === 0x8814 ? 16 : f === 0x822f ? 4 : f === 0x8229 ? 1 : 4);
+  const cT = P.createTexture; P.createTexture = function () { const t = cT.call(this); live.set(t, { bytes: 0, src: '', w: 0, h: 0 }); return t; };
+  const dT = P.deleteTexture; P.deleteTexture = function (t) { live.delete(t); return dT.call(this, t); };
+  const aT = P.activeTexture; P.activeTexture = function (u) { unit = u; return aT.call(this, u); };
+  const bT = P.bindTexture; P.bindTexture = function (target, t) { if (target === this.TEXTURE_2D) bound.set(unit, t); return bT.call(this, target, t); };
+  const tS = P.texStorage2D; P.texStorage2D = function (target, levels, fmt, w, h) {
+    const r = live.get(bound.get(unit)); if (r && target === this.TEXTURE_2D) { let b = 0; for (let l = 0; l < levels; l++) b += Math.max(1, w >> l) * Math.max(1, h >> l) * bpp(fmt); Object.assign(r, { bytes: b, w, h, levels }); }
+    return tS.apply(this, arguments);
+  };
+  const tI = P.texImage2D; P.texImage2D = function (target, level, fmt) {
+    const r = live.get(bound.get(unit));
+    if (r && target === this.TEXTURE_2D) {
+      let w = 0, h = 0;
+      if (arguments.length >= 8) { w = arguments[3]; h = arguments[4]; } else { const s = arguments[5]; w = s?.width ?? 0; h = s?.height ?? 0; if (s?.src) r.src = s.src; }
+      if (level === 0) Object.assign(r, { w, h, bytes: w * h * bpp(fmt) }); else r.bytes += w * h * bpp(fmt);
+    }
+    return tI.apply(this, arguments);
+  };
+  const tsI = P.texSubImage2D; P.texSubImage2D = function () { const r = live.get(bound.get(unit)), s = arguments.length === 7 ? arguments[6] : null; if (r && s && s.src && !r.src) r.src = s.src; return tsI.apply(this, arguments); };
+  const gM = P.generateMipmap; P.generateMipmap = function (target) { const r = live.get(bound.get(unit)); if (r && r.w && !r.levels && !r.mip) { r.bytes = Math.round((r.bytes * 4) / 3); r.mip = true; } return gM.call(this, target); };
+  window.__texMem = () => {
+    let vfx = 0, all = 0; const list = [];
+    for (const r of live.values()) { all += r.bytes; if (/\/assets\/fx\//.test(r.src)) { vfx += r.bytes; list.push({ file: r.src.split('/').pop(), w: r.w, h: r.h, mips: !!(r.mip || r.levels > 1), bytes: r.bytes }); } }
+    return { vfx, all, list };
+  };
+  /** the transparent VFX meshes' triangles on screen: coverage (sum of areas / screen) and the most layers on one 2 x 2 px cell */
+  window.__vfxCover = (reSrc) => {
+    const re = new RegExp(reSrc), v = window.__synes.view, cam = v.camera, W = innerWidth, H = innerHeight, G = 2, gw = Math.ceil(W / G), gh = Math.ceil(H / G), cnt = new Uint16Array(gw * gh);
+    cam.updateMatrixWorld(); const PV = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).elements;
+    let area = 0; const per = {};
+    const pr = (m, x, y, z) => { const e = m; const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const cx = PV[0] * wx + PV[4] * wy + PV[8] * wz + PV[12], cy = PV[1] * wx + PV[5] * wy + PV[9] * wz + PV[13], cw = PV[3] * wx + PV[7] * wy + PV[11] * wz + PV[15];
+      return cw <= 1e-6 ? null : [((cx / cw + 1) / 2) * W, ((1 - cy / cw) / 2) * H]; };
+    v.scene.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || !re.test(o.name)) return;
+      for (let p = o; p; p = p.parent) if (!p.visible) return;
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material; if (!mat.transparent) return;
+      o.updateMatrixWorld(); const M = o.matrixWorld.elements, g = o.geometry, pos = g.attributes.position, idx = g.index;
+      const start = g.drawRange.start, count = Math.min(g.drawRange.count, idx ? idx.count : pos.count);
+      let a0 = 0;
+      for (let i = start; i + 2 < start + count; i += 3) {
+        const ia = idx ? idx.getX(i) : i, ib = idx ? idx.getX(i + 1) : i + 1, ic = idx ? idx.getX(i + 2) : i + 2;
+        const A = pr(M, pos.getX(ia), pos.getY(ia), pos.getZ(ia)), B = pr(M, pos.getX(ib), pos.getY(ib), pos.getZ(ib)), C = pr(M, pos.getX(ic), pos.getY(ic), pos.getZ(ic));
+        if (!A || !B || !C) continue;
+        const ar = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; a0 += ar;
+        const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]) / G)), x1 = Math.min(gw - 1, Math.ceil(Math.max(A[0], B[0], C[0]) / G));
+        const y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]) / G)), y1 = Math.min(gh - 1, Math.ceil(Math.max(A[1], B[1], C[1]) / G));
+        if ((x1 - x0) * (y1 - y0) > gw * gh) continue;
+        const e = (P0, P1, x, y) => (P1[0] - P0[0]) * (y - P0[1]) - (P1[1] - P0[1]) * (x - P0[0]);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const px = x * G + G / 2, py = y * G + G / 2, w0 = e(B, C, px, py), w1 = e(C, A, px, py), w2 = e(A, B, px, py);
+          if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) cnt[y * gw + x]++;
+        }
+      }
+      per[o.name] = (per[o.name] ?? 0) + a0 / (W * H); area += a0;
+    });
+    let max = 0; for (const c of cnt) if (c > max) max = c;
+    return { coverage: area / (W * H), maxLayers: max, per };
+  };
+};
+const VFX_RE = 'ninja-fx|layered-fx|rock-burst-sprites|knight-sprite|hit-spark|mage|fire|meteor|bolt';
+
+async function open(cfg, mode, extra = '') {
+  const [tierRaw, ori] = cfg.split('-'), tier = tierRaw.startsWith('low') ? 'low' : tierRaw, ratio = tierRaw === 'low06' ? 0.6 : 1;
+  const [W, H] = ori === 'port' ? [390, 844] : [844, 390];
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+  await ctx.addInitScript(INIT);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => report.errors.push(`${cfg} ${mode}: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) report.errors.push(`console ${cfg} ${mode}: ${m.text()}`); });
+  await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&qa${mode === 'before' ? '&fx45=0' : ''}${extra}`, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synes.world && window.__ninjaFx, null, { timeout: 180000 });
+  if (ratio !== 1) await page.evaluate((r) => window.__synes.view.setPixelRatio(r), ratio);
+  await page.evaluate(() => window.__synesQA.stepTicks(0));
+  return { ctx, page, W, H, tier, ratio };
+}
+/** three resting monsters ahead of the player (up the screen), everything else asleep; the field case keeps them inside the field */
+const stage = (page, spots = [[0, -2.2], [1.9, -3.2], [-2.1, -3.0]]) => page.evaluate((spots) => {
+  const w = window.__synes.world, p = w.player; p.fx = 0; p.fz = -1;
+  const mobs = w.actors.filter((a) => a.kind !== 'player' && a.kind !== 'prismback' && a.alive !== undefined && a !== w.boss);
+  mobs.forEach((a, i) => {
+    if (i < spots.length) Object.assign(a, { alive: true, hp: 99999, maxHp: 99999, x: p.x + spots[i][0], z: p.z + spots[i][1], state: 'recover', st: 1e9, active: true, flinch: 0, atk: '' });
+    else Object.assign(a, { active: false, state: 'idle' });
+  });
+  w.tele = [];
+}, spots);
+/** n sim ticks, the player kept alive and the resting monsters kept resting; returns the events of each step */
+const step = (page, n, draw = true) => page.evaluate(([n, draw]) => {
+  const w = window.__synes.world, evs = [];
+  for (let i = 0; i < n; i++) {
+    w.player.hp = w.player.maxHp;
+    for (const a of w.actors) if (a.kind !== 'player' && a.alive && a.st > 1e8) { a.state = 'recover'; a.hp = Math.max(a.hp, 50000); }
+    window.__synesQA.stepTicks(1, false);
+    evs.push({ tick: w.tick, ev: (w.events ?? []).map((e) => ({ t: e.t, kind: e.kind ?? e.sourceActionKind, by: e.byPlayer, target: e.target, pulse: e.pulseIndex })) });
+  }
+  if (draw) window.__synesQA.stepTicks(0);
+  return evs;
+}, [n, draw]);
+const stepTo = async (page, tick) => { const now = await page.evaluate(() => window.__synes.world.tick); return now < tick ? step(page, tick - now) : step(page, 0); };
+async function frame(page) {
+  const info = await page.evaluate((re) => {
+    const v = window.__synes.view, w = window.__synes.world;
+    v.renderer.info.reset(); v.renderer.info.autoReset = false; v.render(w, 1, 0);
+    const i = v.renderer.info.render, calls = i.calls, tris = i.triangles; v.renderer.info.autoReset = true;
+    const nf = window.__ninjaFx?.snapshot(), rb = window.__rockBurst?.last();
+    return { tick: w.tick, calls, tris, tex: window.__texMem(), cover: window.__vfxCover(re), sprites: nf?.n45?.sprites ?? null, strokes: nf?.n45?.strokes ?? null, fxTris: nf?.tris, rock: rb ?? null };
+  }, VFX_RE);
+  return { ...info, png: await page.screenshot() };
+}
+/** a sheet: one row per mode, one column per moment, every frame at its real size (1:1, no scaling) */
+async function sheet(name, title, rows, W, H) {
+  const cols = rows[0].frames.length, pad = 26, lab = 120;
+  const pg = await browser.newPage({ viewport: { width: 400, height: 300 } });
+  const url = await pg.evaluate(async ([rows, W, H, cols, pad, lab, title]) => {
+    const c = document.createElement('canvas'); c.width = lab + cols * (W + 4); c.height = pad + rows.length * (H + pad); const x = c.getContext('2d');
+    x.fillStyle = '#14181f'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.font = 'bold 15px sans-serif'; x.fillText(title, 8, 18);
+    for (let r = 0; r < rows.length; r++) {
+      const y = pad + r * (H + pad);
+      x.font = 'bold 15px sans-serif'; x.fillStyle = r ? '#7ef0c8' : '#f0c87e'; x.fillText(rows[r].label, 8, y + 40);
+      for (let k = 0; k < cols; k++) {
+        const f = rows[r].frames[k], img = new Image(); img.src = 'data:image/png;base64,' + f.b64; await img.decode();
+        x.drawImage(img, lab + k * (W + 4), y + 18); x.font = '12px sans-serif'; x.fillStyle = '#ddd'; x.fillText(f.label, lab + k * (W + 4) + 4, y + 14);
+      }
+    }
+    return c.toDataURL('image/jpeg', 0.9);
+  }, [rows.map((r) => ({ label: r.label, frames: r.frames.map((f) => ({ label: f.label, b64: f.png.toString('base64') })) })), W, H, cols, pad, lab, title]);
+  await pg.close();
+  fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
+}
+const keep = (cfg, mode, effect, label, f) => { const { png, ...rest } = f; report.frames.push({ cfg, mode, effect, label, ...rest }); return { label: `${label} · calls ${f.calls}`, png }; };
+/** the first step whose events match */
+const find = (evs, fn) => evs.find((s) => s.ev.some(fn));
+
+// ---- the main set: every effect at its moments, before and after, per config. One page per mode for the skills + the monster's blow
+// (they follow each other with time to fade between), one for the stage-1 rock bursts (sand, then grass), one for the frost lake (snow).
+async function mainSet(cfg) {
+  const shots = {}; let dims = null;
+  for (const mode of ['before', 'after']) {
+    const add = (effect, label, f) => { (shots[effect] ??= { before: [], after: [] })[mode].push(keep(cfg, mode, effect, label, f)); };
+    {
+      const { ctx, page, W, H } = await open(cfg, mode); dims = [W, H];
+      await stage(page); await step(page, 30);
+      // basic hit (combo step 0): +1 / +4 after the hit
+      await page.keyboard.press('j');
+      let evs = await step(page, 14, false); const h = find(evs, (e) => e.t === 'hit' && e.by);
+      if (h) { await stepTo(page, h.tick + 1); add('basic', '+1t', await frame(page)); await stepTo(page, h.tick + 4); add('basic', '+4t', await frame(page)); }
+      else report.errors.push(`${cfg} ${mode}: no basic hit`);
+      await step(page, 40);
+      // skill 1 spin: T+6 / T+12
+      await page.keyboard.press('1'); evs = await step(page, 3, false);
+      let s = find(evs, (e) => e.t === 'action-start' && e.kind === 'spin_slash');
+      if (s) { for (const k of [6, 12]) { await stepTo(page, s.tick + k); add('skill1', `T+${k}`, await frame(page)); } }
+      else report.errors.push(`${cfg} ${mode}: no skill 1`);
+      await step(page, 40);
+      // skill 2 knot: T+14 / T+18
+      await page.keyboard.press('2'); evs = await step(page, 3, false);
+      s = find(evs, (e) => e.t === 'action-start' && e.kind === 'resonant_knot');
+      if (s) { for (const k of [14, 18]) { await stepTo(page, s.tick + k); add('skill2', `T+${k}`, await frame(page)); } }
+      else report.errors.push(`${cfg} ${mode}: no skill 2`);
+      await step(page, 40);
+      // skill 3 field: one tick at a time; every pulse and its +6 are captured, the first pulse, the last and the last + 6 are kept
+      await page.keyboard.press('3');
+      let first = null, last = null, lastPlus = null, pend = null, end = false; const pulses = [];
+      for (let i = 0; i < 150 && !end; i++) {
+        const [st] = await step(page, 1, false);
+        if (st.ev.some((e) => e.t === 'field-end')) end = true;
+        if (pend !== null && st.tick === pend) { await step(page, 0); lastPlus = await frame(page); pend = null; }
+        if (st.ev.some((e) => e.t === 'attack-pulse' && e.kind === 'chime_storm')) {
+          pulses.push(st.tick); await step(page, 0); const f = await frame(page);
+          if (!first) first = f; last = f; lastPlus = null; pend = st.tick + 6;
+        }
+      }
+      if (pend !== null) { await stepTo(page, pend); lastPlus = await frame(page); }
+      report.frames.push({ cfg, mode, effect: 'skill3-pulses', pulses });
+      if (first && last && lastPlus) { add('skill3', 'first pulse', first); add('skill3', 'last pulse', last); add('skill3', 'last +6t', lastPlus); }
+      else report.errors.push(`${cfg} ${mode}: skill 3 pulses ${pulses.length}`);
+      await step(page, 30);
+      // a monster's blow on the player: a resting monster wakes up right in front of the player
+      await page.evaluate(() => { const w = window.__synes.world, p = w.player, a = w.actors.find((x) => x.hp >= 50000 && x.alive); if (a) Object.assign(a, { x: p.x, z: p.z - 1.3, state: 'idle', st: 0, active: true, hp: 99999 }); });
+      let hurt = null;
+      for (let i = 0; i < 240 && !hurt; i++) {
+        const e1 = await page.evaluate(() => { const w = window.__synes.world; w.player.hp = w.player.maxHp; window.__synesQA.stepTicks(1, false); return { tick: w.tick, hurt: (w.events ?? []).some((e) => e.t === 'hit' && !e.byPlayer) }; });
+        if (e1.hurt) hurt = e1.tick;
+      }
+      if (hurt) { await step(page, 0); add('hurt', '+0t', await frame(page)); await step(page, 2); add('hurt', '+2t', await frame(page)); }
+      else report.errors.push(`${cfg} ${mode}: no monster blow on the player`);
+      await ctx.close();
+    }
+    // rock / ice bursts: the camp's sand (in front of the player), the meadow's grass (the player moved 6.5 m north), the frost lake's snow
+    for (const [q, list] of [['', [['sand', 0], ['grass', 6.5]]], ['&stage=2', [['snow', 0]]]]) {
+      const { ctx, page } = await open(cfg, mode, q); await stage(page, []); await step(page, 20);
+      for (const [surface, move] of list) {
+        if (move) await page.evaluate((m) => { const p = window.__synes.world.player; p.z -= m; }, move);
+        await step(page, 10);
+        const t0 = await page.evaluate(() => { const w = window.__synes.world, p = w.player; window.__rockBurst?.test({ x: p.x + 0.4, z: p.z - 2.6, r: 1.6, crystal: 0.3 }); return w.tick; });
+        for (const k of [2, 9, 24]) { await stepTo(page, t0 + k); add(`rock-${surface}`, `+${k}t`, await frame(page)); }
+        await step(page, 30);
+      }
+      await ctx.close();
+    }
+  }
+  for (const [effect, m] of Object.entries(shots)) {
+    if (!m.before.length || m.before.length !== m.after.length) { report.errors.push(`${cfg} ${effect}: frames before ${m.before.length}, after ${m.after.length}`); if (!m.before.length || !m.after.length) continue; }
+    const n = Math.min(m.before.length, m.after.length);
+    await sheet(`${effect}-${cfg}`, `DES-045 ${effect} · ${cfg} · seed 3 · same input and ticks`, [{ label: 'before (fx45=0)', frames: m.before.slice(0, n) }, { label: 'after', frames: m.after.slice(0, n) }], dims[0], dims[1]);
+  }
+}
+
+// ---- every class: a basic hit +1 and the knot T+14 (its silhouette), Low landscape
+async function classSet() {
+  for (const cls of ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded']) {
+    const rows = [];
+    for (const mode of ['before', 'after']) {
+      const { ctx, page } = await open('low-land', mode, `&player=${cls}`); const frames = [];
+      await stage(page); await step(page, 30);
+      await page.keyboard.press('j'); let evs = await step(page, 16, false); const h = find(evs, (e) => e.t === 'hit' && e.by);
+      if (h) { await stepTo(page, h.tick + 1); frames.push(keep('low-land', mode, `class-${cls}`, 'basic +1t', await frame(page))); }
+      else report.errors.push(`${cls} ${mode}: no basic hit`);
+      await step(page, 40);
+      await page.keyboard.press('2'); evs = await step(page, 3, false); const s = find(evs, (e) => e.t === 'action-start' && e.kind === 'resonant_knot');
+      if (s) { await stepTo(page, s.tick + 14); frames.push(keep('low-land', mode, `class-${cls}`, 'skill 2 T+14', await frame(page))); }
+      rows.push({ label: mode, frames });
+      await ctx.close();
+    }
+    if (rows.every((r) => r.frames.length === 2)) await sheet(`class-${cls}-low-land`, `DES-045 §6 ${cls} · Low 844x390 · basic hit +1 and skill 2 T+14`, rows, 844, 390);
+  }
+}
+
+// ---- the Low feel (§5): the held picture time and the shake px at quarter ticks after the hit, from the game's own QA hook
+// (__ninjaFx.feelAt), with reduced motion, with the shake menu off, and on Medium (which keeps its own older values)
+async function feelSet() {
+  for (const [name, init, reduced] of [['low-full', 'full', 'no-preference'], ['low-reduced', 'full', 'reduce'], ['low-shake-off', 'off', 'no-preference'], ['medium-full', 'full', 'no-preference']]) {
+    const tier = name.startsWith('medium') ? 'medium' : 'low';
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: reduced });
+    await ctx.addInitScript((v) => { try { localStorage.setItem('synes.shake', v); } catch { /* */ } }, init);
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => report.errors.push(`feel ${name}: ${e.message}`));
+    await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&qa`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__ninjaFx, null, { timeout: 180000 });
+    await stage(page); await step(page, 30);
+    const rows = [];
+    for (const [key, kind] of [['j', 'attack'], ['1', 'spin_slash'], ['2', 'resonant_knot']]) {
+      await page.keyboard.press(key);
+      let T = null;
+      for (let i = 0; i < 24 && T === null; i++) { const [st] = await step(page, 1, false); if (st.ev.some((e) => e.t === 'hit' && e.by && e.kind === kind)) T = st.tick - 1; }
+      if (T === null) { rows.push({ key, kind, hit: null }); await step(page, 40); continue; }
+      const q = await page.evaluate((T) => { const out = []; for (let j = 0; j <= 28; j++) { const tt = T + j / 4, f = window.__ninjaFx.feelAt(tt); out.push({ tt, held: f.held, x: +f.x.toFixed(3), y: +f.y.toFixed(3), lowFeel: f.lowFeel }); } return out; }, T);
+      rows.push({ key, kind, hit: T, heldTicks: q.filter((s) => s.held < s.tt - 1e-9).length / 4 + 0.25 * (q.some((s) => s.held < s.tt - 1e-9) ? 1 : 0),
+        maxShakePx: Math.max(...q.map((s) => Math.max(Math.abs(s.x), Math.abs(s.y)))), shakeTicks: q.filter((s) => Math.abs(s.x) + Math.abs(s.y) > 1e-3).length / 4, samples: q });
+      await step(page, 50);
+    }
+    report.feel.push({ name, tier, reducedMotion: reduced, shakeMenu: init, rows });
+    await ctx.close();
+  }
+}
+
+try {
+  if (PARTS.includes('feel')) { await feelSet(); console.log('feel done'); }
+  if (PARTS.includes('main')) for (const cfg of CONFIGS) { await mainSet(cfg); console.log(`main ${cfg} done`); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
+  if (PARTS.includes('classes')) { await classSet(); console.log('classes done'); }
+} catch (e) { report.errors.push('run: ' + (e?.stack || e)); console.error(e); }
+finally {
+  // the budget: the heaviest frame per (config, mode) and the after - before change on the same moment
+  const byKey = new Map(); for (const f of report.frames) if (f.calls !== undefined) byKey.set(`${f.cfg}|${f.effect}|${f.label}|${f.mode}`, f);
+  const budget = [];
+  for (const cfg of [...new Set(report.frames.map((f) => f.cfg))]) {
+    const after = report.frames.filter((f) => f.cfg === cfg && f.mode === 'after' && f.calls !== undefined), before = report.frames.filter((f) => f.cfg === cfg && f.mode === 'before' && f.calls !== undefined);
+    if (!after.length) continue;
+    const dCalls = after.map((f) => { const b = byKey.get(`${f.cfg}|${f.effect}|${f.label}|before`); return b ? { effect: f.effect, label: f.label, d: f.calls - b.calls, after: f.calls, before: b.calls } : null; }).filter(Boolean);
+    const dCover = after.map((f) => { const b = byKey.get(`${f.cfg}|${f.effect}|${f.label}|before`); return b ? { effect: f.effect, label: f.label, d: f.cover.coverage - b.cover.coverage, after: f.cover.coverage, before: b.cover.coverage } : null; }).filter(Boolean);
+    const worst = (arr, k) => arr.reduce((m, x) => (!m || x[k] > m[k] ? x : m), null);
+    budget.push({
+      cfg,
+      callsDeltaMax: worst(dCalls, 'd'), callsMaxAfter: worst(after, 'calls') && { effect: worst(after, 'calls').effect, label: worst(after, 'calls').label, calls: worst(after, 'calls').calls }, callsMaxBefore: worst(before, 'calls')?.calls,
+      spriteQuadsMax: Math.max(...after.map((f) => f.sprites ?? 0)),
+      vfxTexAfterMax: Math.max(...after.map((f) => f.tex.vfx)), vfxTexBeforeMax: Math.max(0, ...before.map((f) => f.tex.vfx)), vfxTexList: worst(after, 'calls')?.tex.list,
+      coverDeltaMax: worst(dCover, 'd'), layersMaxAfter: Math.max(...after.map((f) => f.cover.maxLayers)), layersMaxBefore: Math.max(0, ...before.map((f) => f.cover.maxLayers)),
+    });
+  }
+  report.budget = budget;
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+  await browser.close(); srv.close();
+  console.log(JSON.stringify(budget, null, 1)); console.log(`errors ${report.errors.length}`);
+}

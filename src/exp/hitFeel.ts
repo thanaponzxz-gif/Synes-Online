@@ -22,10 +22,12 @@ export const HIT_FEEL = {
 const WHITE = lin(0xc7faf6), GOLD = lin(0xffc857);
 interface Spark { x: number; z: number; t0: number; life: number; w: number; col: number[] }
 
-export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
-  const tex = new TextureLoader().load(`${import.meta.env.BASE_URL}assets/fx/kenney/fx_kenney_star_06.png`); tex.colorSpace = SRGBColorSpace;
+/** `spark: false` (DES-045): no additive hit star at all (its texture is not even loaded); the flinch, the tells and the pull stay */
+export function withHitFeel(view: View, inner: SeyrinHero, opt: { spark?: boolean } = {}): SeyrinHero {
+  const sparkOn = opt.spark !== false;
+  const tex = sparkOn ? new TextureLoader().load(`${import.meta.env.BASE_URL}assets/fx/kenney/fx_kenney_star_06.png`) : null; if (tex) tex.colorSpace = SRGBColorSpace;
   const geo = new PlaneGeometry(1, 1), pool: Mesh[] = [];
-  for (let i = 0; i < HIT_FEEL.max; i++) {
+  for (let i = 0; i < (sparkOn ? HIT_FEEL.max : 0); i++) {
     const m = new Mesh(geo, new MeshBasicMaterial({ map: tex, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false }));
     m.visible = false; m.frustumCulled = false; m.renderOrder = 7; m.name = 'hit-spark'; view.scene.add(m); pool.push(m);
   }
@@ -68,7 +70,7 @@ export function withHitFeel(view: View, inner: SeyrinHero): SeyrinHero {
       else if (e.t === 'hit' && e.byPlayer && e.amount > 0) {
         const step = e.sourceActionKind === 'attack' ? steps.get(e.sourceActionId ?? -1) ?? 0 : 2, S = HIT_FEEL.spark;
         if (sparks.length >= HIT_FEEL.max) sparks.shift();
-        sparks.push({ x: e.x, z: e.z, t0: now, life: S.ticks[step], w: S.w[step], col: e.counterApplied ? GOLD : WHITE });
+        if (sparkOn) sparks.push({ x: e.x, z: e.z, t0: now, life: S.ticks[step], w: S.w[step], col: e.counterApplied ? GOLD : WHITE });
         const a = w.actors.find((x) => x.id === e.target);
         if (a && a.kind !== 'prismback' && a.state !== 'windup') {
           const d = dirs.get(e.sourceActionId ?? -1); let dx = a.x - w.player.x, dz = a.z - w.player.z; const l = Math.hypot(dx, dz);

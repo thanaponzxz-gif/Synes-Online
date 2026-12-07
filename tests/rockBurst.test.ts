@@ -91,7 +91,7 @@ describe('rock burst: counts per tier', () => {
       else expect(rec.pieces.some((p) => p.pool === 'rock')).toBe(true);
     }
     expect(made.low).toBeLessThan(made.medium); expect(made.medium).toBeLessThan(made.high);
-    expect(new RockBurstCore('meadow', 'medium').counts(1.5)).toEqual({ ...ROCK_BURST.per.medium });
+    expect(new RockBurstCore('meadow', 'medium').counts(1.5)).toEqual({ ...ROCK_BURST.per.medium, flare: 0, glow: 0 }); // flare / glow: DES-045 ice only
   });
   it('a bigger area throws more and larger pieces, within the scale bounds', () => {
     const c = new RockBurstCore('meadow', 'high');

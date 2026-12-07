@@ -58,6 +58,20 @@ export function shakeOf(e: SimEvent, c: ShakeCtx): ShakeAsk | null {
   }
 }
 
+/** DES-045 §5 (owner approved 2026-12-07): the light shake on Low, feedback of the player's OWN hits only (a monster's blow, the
+ *  boss, pillars: nothing). Basic 1 px / 3 ticks, a skill's hit 2 px / 4 ticks, the ult's last wave 4 px / 6 ticks (its earlier
+ *  waves as a skill: team B's reading). Max px per axis; a running shake yields only to a stronger one, so hits never add up. */
+export function shakeOfLow(e: SimEvent, table: { basic: readonly [number, number]; skill: readonly [number, number]; ultLast: readonly [number, number] }): ShakeAsk | null {
+  if (e.t !== 'hit' || !e.byPlayer || !(e.amount > 0)) return null;
+  const k = e.sourceActionKind as NinjaActionKind | undefined, i = e.pulseIndex ?? 0, aid = e.sourceActionId ?? -1, id = { actionId: aid, key: `L${aid}:${i}` };
+  if (k === 'attack') return ask(table.basic, 'D', id);
+  if (k === 'spin_slash') return ask(table.skill, i % 2 ? '-D' : 'D', id);
+  if (k === 'resonant_knot') return ask(table.skill, 'D', id);
+  if (k === 'chime_storm') return ask(table.skill, 'V', id);
+  if (k === 'lumen_loom') return i >= SHAKE.loom.length - 1 ? ask(table.ultLast, 'V', id) : ask(table.skill, 'D', id);
+  return null;
+}
+
 export class ScreenShake {
   private start = -Infinity; private amp = 0; private dur = 1; private ux = 1; private uy = 0;
   private seen: string[] = [];
