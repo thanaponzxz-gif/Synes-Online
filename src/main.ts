@@ -15,6 +15,7 @@ import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
 import { FrameCap, PHONE_FPS, capOn, loadCapSaved, saveCap } from './render/frameCap.ts';
+import { PerfSession, formatPerf } from './qa/perfSummary.ts';
 import { fullscreenState, toggleFullscreen, isStandalone, heldOrientation, type FsDoc, type FsOrientation } from './ui/fullscreen.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
@@ -133,6 +134,18 @@ let tierName = pref === 'auto' ? guessTier() : pref;
 // owner 2026-12-04 "Low + 30fps on phones": phones draw at most 30 frames a second (pause-menu switch; ?fps=60 / ?fps=30 for QA)
 const phoneLike = matchMedia('(pointer: coarse)').matches;
 const frameCap = new FrameCap(capOn({ mobile: phoneLike, q: Q.get('fps'), saved: loadCapSaved() }) ? PHONE_FPS : 0);
+const perfSession = Q.has('debug') ? new PerfSession() : null;
+let perfBlock: HTMLPreElement | null = null;
+if (perfSession) {
+  Object.defineProperty(window, '__perfSummary', { configurable: true, get: () => perfSession.summary(performance.now(), tierName, frameCap.fps) });
+  perfBlock = document.createElement('pre'); perfBlock.id = 'perf-summary';
+  perfBlock.style.cssText = 'white-space:pre-wrap;font:11px/1.4 monospace;text-align:left;margin:8px 0';
+  document.querySelector('#paused .card')!.append(perfBlock);
+}
+if (Q.has('qa') || Q.has('debug')) (window as any).__ringVisibility = () => {
+  if (!world) throw new Error('Run not started');
+  return view.qaVisibility(world);
+};
 const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio, undefined, frameCap.fps || 60);
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
@@ -507,6 +520,8 @@ function frame(now: number) {
   if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
+    if (state === 'playing' && !qaFrozen && !document.hidden) perfSession!.sample(now, info.render.calls, info.render.triangles, mem?.usedJSHeapSize ?? null);
+    else perfSession!.idle();
     $('#debug').textContent = `fps ${adaptive.fps.toFixed(0)}${frameCap.fps ? ' (cap ' + frameCap.fps + ')' : ''}  tier ${tierName}  px ${view.pixelRatio.toFixed(2)}\ncalls ${info.render.calls}  tris ${info.render.triangles}\nkit ${perf.kit ? 'glb' : 'procedural'}  heap ${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`;
   }
 }
@@ -570,6 +585,7 @@ async function endExploration() {
 
 // ------------------------------------------------------------------ menus & lifecycle
 function pause(reason: 'menu' | 'hidden' | 'auto') {
+  if (perfSession && perfBlock) { perfSession.idle(); perfBlock.textContent = formatPerf(perfSession.summary(performance.now(), tierName, frameCap.fps)); }
   if (state !== 'playing') return;
   state = 'paused'; input.releaseAll(); sfx.suspend(); dispatchEvent(new Event('synes-pause'));
   if (world) $('#pause-objective').textContent = objBox.current(world) ? `เป้าหมาย: ${objBox.current(world)}` : ''; // DES-036 par.C: readable in the menu too
