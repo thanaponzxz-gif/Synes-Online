@@ -1,4 +1,4 @@
-# DES-045 เอฟเฟกต์อ่านง่ายบนมือถือ (ทีม A, 2026-12-07) · สถานะ: รอเจ้าของอนุมัติ
+# DES-045 เอฟเฟกต์อ่านง่ายบนมือถือ (ทีม A, 2026-12-07) · สถานะ: **เจ้าของอนุมัติ 2026-12-07** ("Approve DES-045") รวม §4 ปิด bloom ทั้งฉากระหว่างอัลติ และ §5 feel แบบเบาบน Low
 ## 1. สรุป
 **ข้อเท็จจริง:** อ่าน diagnosis, PROJECT_SYNES §1–2, รีวิว DES-040+041 วันนี้, ASSETS และโค้ด ninjaFxCore/ninjaFx, fireUlt/fireUltFx, rockBurst/rockBurstFx, look/quality/post, vfxLayered/kaykitFx แล้ว เปิดภาพ meteor Low +0.73s, layered Low knot-cut และ rock-burst s2-hymar-slam-low: ไฟเล็กเมื่อเทียบเลขดาเมจ เส้นสกิลแข็ง และเศษน้ำแข็งแยกเป็นก้อนชัดกว่าฝุ่น โค้ดสกิลหลักไม่มี texture; Low ไม่มี post และ ratio 0.6–1; fire atlas ยังไม่ได้ตั้ง premultiply โดยชัดแจ้ง ขอบดำเป็นข้อสงสัย ยังไม่ยืนยันจากไฟล์ต้นฉบับ
 
