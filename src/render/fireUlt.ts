@@ -34,8 +34,9 @@ import type { SimEvent } from '../../shared/sim/world.ts';
 import { NINJA, NINJA_SKILL_AIM } from '../../shared/data/tuning.ts';
 
 /** sRGB hex (the team's colour study, 2026-12-04): blood / body / crimson = the flame, core = golden yellow, hot = the white-hot heart,
- *  smoke = near-black red. #FFC857 (palette gold) is not used in the fire itself (mixed with crimson it comes within 54.5 of #FF7A1A); it
- *  is the field's line on the ground, where no red is drawn under it. */
+ *  smoke = near-black red. #FFC857 (palette gold) is not used anywhere in the ult: mixed with crimson it comes within 54.5 of #FF7A1A, and
+ *  as the field's outer line it gave near-warning pixels on Medium (team A review 2026-12-07: 0 such pixels on the ground or a gold ring),
+ *  so the field's lines are the pale gold core colour (FIRE_ULT.field). */
 export const FIRE_ULT_COLOURS = { blood: 0x7a0e1a, body: 0x8e1126, crimson: 0xb3132f, core: 0xffe9a0, hot: 0xfff6d8, smoke: 0x2a0a12 } as const;
 export type FireCell = 'tongue' | 'tongue2' | 'erupt' | 'erupt2' | 'ball' | 'smoke' | 'ember' | 'flash' | 'proj' | 'crack';
 /** atlas cell index (fx_fire_ult_atlas_v03.png: 8 Kenney cells of 256 px, the 8 projectile frames of 128 px from index 8, the crack at
@@ -128,7 +129,7 @@ export const FIRE_ULT = {
    *  ring's share of the radius and width, diamond size (m); brightness before 01 / after 01 / 02 / 03, a pulse on every landing; it fades
    *  in and, after the last landing, fades out at once over `out` ticks (team A: gone within 6 ticks); the white corner brackets over the locked monster (size m, height = y0 + k x
    *  its radius) */
-  field: { col: 0xffc857, inner: 0xffe9a0, bracket: 0xfff6d8, w: 0.1, innerK: 0.86, innerW: 0.05, diamond: 0.42, a: [0.45, 0.6, 0.8, 1.0], pulse: 0.3, pulseTicks: 8,
+  field: { col: 0xffe9a0, inner: 0xffe9a0, bracket: 0xfff6d8, w: 0.1, innerK: 0.86, innerW: 0.05, diamond: 0.42, a: [0.45, 0.6, 0.8, 1.0], pulse: 0.3, pulseTicks: 8,
     fadeIn: 4, hold: 0, out: 6, cancelOut: 6, bracketS: 0.9, bracketY0: 1.4, bracketK: 1.6 },
 } as const;
 

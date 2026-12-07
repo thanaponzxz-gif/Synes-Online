@@ -214,8 +214,12 @@ describe('the meteor ult on a skill-aim ruleset: a rain of five on the sim\'s th
       if (s.mode === 'face' && s.tag !== 'spark') expect(s.y, s.tag).toBeGreaterThanOrEqual(0.8);
     }
   });
-  it('the field and its markers are golden lines (never a warning colour, never filled)', () => {
-    expect(FIRE_ULT.field.col).toBe(0xffc857); expect(FIRE_ULT.field.inner).toBe(0xffe9a0); expect(FIRE_ULT.field.bracket).toBe(0xfff6d8);
+  it('the field and its markers are pale golden lines: mixed with the fire and any ground they never come within 60 of a warning colour (team A: 0 near-warning pixels on a gold ring)', () => {
+    const lines = [FIRE_ULT.field.col, FIRE_ULT.field.inner, FIRE_ULT.field.bracket].map(rgb), under = [...Object.values(FIRE_ULT_COLOURS).map(rgb), ...GROUNDS];
+    let min = Infinity;
+    for (const l of lines) for (const u of under) for (const g of GROUNDS) for (let a = 0; a <= 1.0001; a += 0.05) for (let b = 0; a + b <= 1.0001; b += 0.05) min = Math.min(min, near([0, 1, 2].map((i) => a * l[i] + b * u[i] + (1 - a - b) * g[i])));
+    expect(min).toBeGreaterThanOrEqual(60);
+    expect(lines).not.toContainEqual(rgb(0xffc857)); // the palette gold drifts toward #FF7A1A (Medium, over the fire)
     expect(FIRE_ULT.field.w).toBeLessThanOrEqual(0.12);
   });
   it('is not tall enough to fill the screen (no standing flame over 6 m)', () => {
