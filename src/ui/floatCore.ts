@@ -11,7 +11,7 @@
 export type FKind = 'damage' | 'bonus' | 'hurt' | 'heal' | 'perfect' | 'stagger' | 'interrupt' | 'early' | 'total' | 'part';
 export type FQuality = 'medium' | 'low';
 /** k: optional name of a protected area (QA: which kind of area refused or retired a label) */
-export interface Rect { l: number; t: number; r: number; b: number; k?: string }
+export interface Rect { l: number; t: number; r: number; b: number; k?: string; id?: number }
 
 export const NUMERIC: Record<FKind, boolean> = { damage: true, bonus: true, hurt: true, heal: true, perfect: false, stagger: false, interrupt: false, early: false, total: true, part: true };
 /** §5.2: most important first (DES-040: the total after the player's own status words, its small numbers last) */
@@ -405,6 +405,8 @@ export class FloatBook {
   stats: FStats = zeroStats();
   /** QA: the last 40 labels dropped for lack of room (actor rect on screen, R size, the refusal of each pattern) */
   dropLog: { t: number; kind: FKind; actor: number; a: Rect; R: { w: number; h: number }; why: string[] }[] = [];
+  /** QA only (off in the game): the target's own body does not refuse its own new number (measures that reading of DES-047 §5) */
+  ownFree = false;
   /** QA: called for every placement attempt when set (off in normal play) */
   onAttempt: ((a: Attempt) => void) | null = null;
   /** called when a label leaves (life over, safety, replaced, cleared) so the DOM layer can return its element to the pool */
@@ -529,10 +531,14 @@ export class FloatBook {
     return st;
   }
   /** why a rect (already padded) may not be here: the safe view edge, a protected area, another label, or null */
-  private colRefusal(r: Rect, geo: Geo, others: readonly Rect[]): string | null {
+  private colRefusal(r: Rect, geo: Geo, others: readonly Rect[], actor = -1): string | null {
     const m = COL.edge;
     if (r.l < geo.safe.l + m - TOL || r.r > geo.safe.r - m + TOL || r.t < geo.safe.t + m - TOL || r.b > geo.safe.b - m + TOL) return 'edge';
-    for (const p of geo.prot) if (hits(r, p)) return 'prot:' + (p.k ?? '?');
+    for (const p of geo.prot) if (hits(r, p)) {
+      const own = (p.k === 'body' || p.k === 'player') && p.id === actor; // QA: the target's own body (pose, ✦, hit pop) vs another body
+      if (own && this.ownFree) continue;
+      return 'prot:' + (own ? 'own' : p.k ?? '?');
+    }
     for (const o of others) if (hits(r, o)) return 'label';
     return null;
   }
@@ -604,10 +610,10 @@ export class FloatBook {
     for (const lift of col ? [col.lift] : COL.lifts) {
       // the new number's whole rise, then every row that moves up, at this lift and this x only (§5)
       const own = this.sweep({ ...probe, born: this.clock } as Label, A, lift, 0, COL.pad);
-      let bad = this.colRefusal(own, geo, others);
+      let bad = this.colRefusal(own, geo, others, e.actor);
       for (const u of stay) if (!bad) {
         const to = Math.max(u.rowTo, rowOffset(u.box.h, box.h));
-        const r = this.sweep(u, A, lift, to, COL.pad); bad = this.colRefusal(r, geo, others);
+        const r = this.sweep(u, A, lift, to, COL.pad); bad = this.colRefusal(r, geo, others, e.actor);
       }
       if (bad) { why.push(`${lift}:${bad}`); continue; }
       if (victim) { this.retire(victim, 'replaced'); this.compact(); }
@@ -620,6 +626,7 @@ export class FloatBook {
         col: e.actor, lift, rowFrom: 0, rowTo: 0, rowAt: at, mask: [], hide: false };
       this.labels.push(made);
       this.count('created', e.kind);
+      for (const w of why) this.stats.why['lifted ' + w] = (this.stats.why['lifted ' + w] ?? 0) + 1; // QA: what kept a shown number off A
       report('col', { R: { ...own }, uid: made.uid, lift, w: box.w, h: box.h, why: [...why] });
       return made;
     }

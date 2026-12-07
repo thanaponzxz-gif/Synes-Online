@@ -200,6 +200,8 @@ const qaLog: { t: number; e: string }[] = [];
   floatAttempts() { return hud.floaters.drain(); },
   floatPerfReset(deep = false) { hud.floaters.perfReset(deep); },
   floatClear() { hud.floaters.clear(); },
+  /** QA only: DES-047 measurement switch, the target's own body does not refuse its own new number (default off) */
+  floatOwnFree(on: boolean) { hud.floaters.book.ownFree = !!on; },
   /** QA, with the sim frozen: let the game's own frame loop run the damage-number clock in real time (the scene and HUD timers hold) */
   floatLive(on: boolean) { qaFloatLive = !!on; },
   floatPaintState() { return hud.floaters.paintState(); },

@@ -403,7 +403,7 @@ export class Floaters {
     // 2. bodies of everything still drawn (+6), and the enemy HP bars (+4)
     const q1 = performance.now();
     const a: Rect = { l: 0, t: 0, r: 0, b: 0 };
-    for (const x of w.actors) if (this.host!.actorRect(x.id, a) === 0) prot.push(tag(grow(a, 6 * S), x.id === w.player.id ? 'player' : 'body'));
+    for (const x of w.actors) if (this.host!.actorRect(x.id, a) === 0) { const g = tag(grow(a, 6 * S), x.id === w.player.id ? 'player' : 'body'); g.id = x.id; prot.push(g); }
     for (const b of bars) prot.push(tag(grow(b, 4 * S), 'bar'));
     // 3. visible HUD (+8); touch zones without a picture are not reserved
     // QA deep mode only: flush any pending style/layout of the whole page first, so the HUD reads below are timed without it

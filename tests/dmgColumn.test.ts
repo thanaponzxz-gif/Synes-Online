@@ -171,6 +171,16 @@ describe('DES-047 §5 conflicts', () => {
     b.ingest([hit(1, 5)], s.geo);
     expect(nums(b).length).toBe(0); expect(b.stats.dropPlace).toBe(1);
   });
+  it('QA: the target\'s own body refusing A is counted as prot:own (another body stays prot:body); the ownFree switch, off in the game, skips only its own body', () => {
+    const s = one();
+    s.prot.push({ l: 394, r: 446, t: 120, b: 286, k: 'body', id: 1 }); // its own body + 6 with a hop / ✦: over A and both lifts
+    const b = new FloatBook(); b.ingest([hit(1, 5)], s.geo);
+    expect(b.ownFree).toBe(false); expect(nums(b).length).toBe(0); expect(b.stats.why['0:prot:own']).toBe(1);
+    const f = new FloatBook(); f.ownFree = true; f.ingest([hit(1, 5)], s.geo); f.frame(s.geo);
+    expect(nums(f).length).toBe(1); expect(nums(f)[0].lift).toBe(0); expect(nums(f)[0].mask.length).toBe(1); // in flight: masked, not moved
+    s.prot[0].id = 2; const o = new FloatBook(); o.ownFree = true; o.ingest([hit(1, 5)], s.geo);
+    expect(nums(o).length).toBe(0); expect(o.stats.why['0:prot:body']).toBe(1);
+  });
   it('a warning that reaches a number ends it in that frame; a body or HUD moving over it only masks those pixels', () => {
     const s = one(), b = new FloatBook();
     b.ingest([hit(1, 5, { src: 1 })], s.geo); b.frame(s.geo);
