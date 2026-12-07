@@ -159,13 +159,14 @@ export class S2Puppet implements LibPuppet {
     if (!alive) { this.atk = null; this.to(this.loco.idle, 0.2); } // no death clip: the idle pose, the view shrinks the model (trial)
     else {
       const left = impactTicks(a);
-      if (left !== null && a.state === 'windup' && (!this.atk || this.atk.follow)) this.startAttack(a.atk, left); // a new tell (seen from its first tick: update runs every frame, culled or not)
+      const fresh = left !== null && a.state === 'windup' && (!this.atk || this.atk.follow);
+      if (fresh) this.startAttack(a.atk, left); // a new tell (seen from its first tick: update runs every frame, culled or not)
       if (this.atk && !this.atk.follow) {
         const k = this.atk;
         if (left === null) { // the chain ended: on time = play the rest, early (an interrupt) = back to standing
           if (k.since + TICK >= k.left * TICK) this.follow(); else { this.atk = null; this.to(this.loco.idle, FADE); }
         } else {
-          if (left !== k.left) { k.left = left; k.since = 0; } else k.since += dt;
+          if (left !== k.left) { k.left = left; k.since = 0; } else if (!fresh) k.since += dt; // (the tell's own frame starts at its tick)
           if (left <= 0) this.follow();
           else { // never ahead of the sim: the clip time of the latest tick, plus at most one tick of render time
             const t = this.impactT - (left * TICK - Math.min(k.since, TICK * 0.999)) * k.ts;
@@ -202,7 +203,7 @@ export class S2Puppet implements LibPuppet {
     this.atkAct.timeScale = this.atk.ts;
   }
   /** QA: the attack clip's time and whether it is past the impact */
-  qa() { return { clip: this.cur?.getClip().name ?? null, time: this.atkAct.time, impactT: this.impactT, ts: this.atk?.ts ?? null, follow: this.atk?.follow ?? false, walkRate: this.loco.walk?.timeScale ?? 0, speed: this.speed }; }
+  qa() { return { clip: this.cur?.getClip().name ?? null, curTime: this.cur?.time ?? 0, time: this.atkAct.time, impactT: this.impactT, ts: this.atk?.ts ?? null, follow: this.atk?.follow ?? false, walkRate: this.loco.walk?.timeScale ?? 0, speed: this.speed }; }
 }
 
 /** a stage-2 model for this enemy, or null (kind not mapped / file missing: the caller keeps its own picture) */
