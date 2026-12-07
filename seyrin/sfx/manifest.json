@@ -1,0 +1,87 @@
+{
+ "version": "real-v02-cc0",
+ "packs": {
+  "kenney": "Kenney Impact Sounds 1.0 / Interface Sounds 1.0 (CC0, kenney.nl)",
+  "hydrogene": "HydroGene, 28 High Quality 16-bit RPG Music (CC0, https://hydrogene.itch.io/high-quality-16-bit-music)"
+ },
+ "sampleRate": 44100,
+ "sounds": {
+  "hit": {
+   "files": [
+    "hit_0.m4a",
+    "hit_1.m4a",
+    "hit_2.m4a",
+    "hit_3.m4a",
+    "hit_4.m4a"
+   ],
+   "pack": "kenney"
+  },
+  "hit_heavy": {
+   "files": [
+    "hit_heavy_0.m4a",
+    "hit_heavy_1.m4a",
+    "hit_heavy_2.m4a",
+    "hit_heavy_3.m4a",
+    "hit_heavy_4.m4a"
+   ],
+   "pack": "kenney"
+  },
+  "hit_light": {
+   "files": [
+    "hit_light_0.m4a",
+    "hit_light_1.m4a",
+    "hit_light_2.m4a",
+    "hit_light_3.m4a",
+    "hit_light_4.m4a"
+   ],
+   "pack": "kenney"
+  },
+  "counter": {
+   "files": [
+    "counter_0.m4a",
+    "counter_1.m4a"
+   ],
+   "pack": "kenney"
+  },
+  "glass": {
+   "files": [
+    "glass_0.m4a",
+    "glass_1.m4a",
+    "glass_2.m4a"
+   ],
+   "pack": "kenney"
+  },
+  "ui_tap": {
+   "files": [
+    "ui_tap.m4a"
+   ],
+   "pack": "kenney"
+  }
+ },
+ "music": {
+  "meadow": {
+   "file": "music_meadow.m4a",
+   "pack": "hydrogene",
+   "loopS": 60,
+   "xfadeS": 2
+  },
+  "frost": {
+   "file": "music_frost.m4a",
+   "pack": "hydrogene",
+   "loopS": 60,
+   "xfadeS": 2
+  },
+  "windleaf": {
+   "file": "music_windleaf.m4a",
+   "pack": "hydrogene",
+   "loopS": 54.638,
+   "xfadeS": 2
+  },
+  "boss": {
+   "file": "music_boss.m4a",
+   "pack": "hydrogene",
+   "loopS": 59.179,
+   "xfadeS": 2
+  }
+ }
+}
