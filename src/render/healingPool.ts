@@ -3,7 +3,7 @@
 // look that does not. Team B drew it under ADR-016; team A reviews it afterwards (docs/design/TEAMB-2026-12-07-owner-fixes.md §3).
 // A low pool of clear water in a ring of mossy stones: no ring of light, no crystal, nothing floating. The water is the forest
 // pond's colours (deep 0x1d5f7e -> shallow 0x4fb3c6 at the rim) with slow ripple rings, and a few small bubbles rise and pop now
-// and then (a living spring). About the old basin's size (stones out to 1.57 m; plants keep off r 1.7, forest.ts springClear 2.1).
+// and then (a living spring) with a soft lumen tint (PM 2026-12-07: soft sparkle allowed, no rings, no crystals). About the old basin's size (stones out to 1.57 m; plants keep off r 1.7, forest.ts springClear 2.1).
 // Render only (the sim's spring, its radius and the refill rule are unchanged). 3 draw calls: stones (one InstancedMesh), water,
 // bubbles. Built from primitives and one 128 px canvas texture; no asset file. Ninja stages only (view.ts; ?spring=old = the kit prop).
 import {
@@ -28,8 +28,11 @@ function waterTexture(): CanvasTexture {
   const rad = g.createRadialGradient(h, h, 0, h, h, h);
   rad.addColorStop(0, css(deep)); rad.addColorStop(0.62, css(deep.clone().lerp(sh, 0.45))); rad.addColorStop(1, css(sh));
   g.fillStyle = rad; g.fillRect(0, 0, S, S);
-  g.lineWidth = 1.6; // ripple rings, pale and thin
-  for (const [r, a] of [[14, 0.28], [27, 0.2], [41, 0.14], [54, 0.1]] as const) { g.beginPath(); g.arc(h, h, r, 0, Math.PI * 2); g.strokeStyle = `rgba(230,252,255,${a})`; g.stroke(); }
+  g.lineWidth = 1.4; // a few small drop ripples, off centre (no ring round the middle: nothing that reads as a warning or the warp gate)
+  for (const [x, y, rs] of [[40, 50, [5, 10, 15]], [86, 38, [4, 8]], [72, 88, [5, 10, 14]], [34, 84, [4, 7]]] as const) {
+    rs.forEach((r, k) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.strokeStyle = `rgba(230,252,255,${0.3 - k * 0.08})`; g.stroke(); });
+  }
+  for (let k = 0; k < 16; k++) { const a = h01(k + 400) * Math.PI * 2, r = 8 + h01(k + 440) * 48; g.fillStyle = 'rgba(200,255,250,0.55)'; g.fillRect(h + Math.cos(a) * r, h + Math.sin(a) * r, 1.6, 1.6); } // glints
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
 }
 
@@ -54,7 +57,7 @@ export function makeHealingPool(): HealingPool {
   // bubbles: a few small pale dots that rise 0.25 m from the water and vanish (not light: normal blending is too faint, additive is soft)
   const pos = new Float32Array(POOL.bubbles * 3), bg = new BufferGeometry();
   const attr = new BufferAttribute(pos, 3); attr.setUsage(DynamicDrawUsage); bg.setAttribute('position', attr);
-  const bubbles = new Points(bg, new PointsMaterial({ color: 0xe6fbff, size: 0.07, transparent: true, opacity: 0.75, depthWrite: false, blending: AdditiveBlending }));
+  const bubbles = new Points(bg, new PointsMaterial({ color: 0xc8fff9, size: 0.07, transparent: true, opacity: 0.75, depthWrite: false, blending: AdditiveBlending }));
   bubbles.frustumCulled = false;
   group.add(water, stones, bubbles);
   return {
