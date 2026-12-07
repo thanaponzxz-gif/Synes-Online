@@ -197,7 +197,8 @@ export class RockBurstCore {
   counts(r: number, amount = 1): Record<PieceKind | SpriteKind, number> {
     if (this.fx45) { // DES-045 §2: 3 stone + 2 shards whatever the radius (a light kick: fewer), one smoke (+1 Medium / High), dirt on Medium / High
       const low = this.tier === 'low', a = Math.min(1, amount), ice = this.ice ? 1 : 0;
-      return { chunk: Math.round(ROCK45.chunk * a), shard: Math.round(ROCK45.shard * a), pebble: 0, puff: low ? 1 : 2, crack: 1, rubble: low ? 0 : 1, flare: ice, glow: ice };
+      // ice already stacks a flare and a glow over its centre: one smoke and no dirt there on every tier (at most 4 layers, §7)
+      return { chunk: Math.round(ROCK45.chunk * a), shard: Math.round(ROCK45.shard * a), pebble: 0, puff: low || ice ? 1 : 2, crack: 1, rubble: low || ice ? 0 : 1, flare: ice, glow: ice };
     }
     const P = ROCK_BURST.per[this.tier], k = clamp(Math.sqrt(r / ROCK_BURST.unitR), ROCK_BURST.scale[0], ROCK_BURST.scale[1]) * amount;
     const n = (x: number) => Math.round(x * k);

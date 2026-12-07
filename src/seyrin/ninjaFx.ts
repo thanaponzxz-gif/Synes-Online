@@ -79,6 +79,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null, opt: 
     S: 1, reduced: false,
     pxPerM(x: number, y: number, z: number, d: V3 = cam.r) { view.project(x, y, z, pt); view.project(x + d[0], y + d[1], z + d[2], pt2); return pt.vis && pt2.vis ? Math.hypot(pt2.x - pt.x, pt2.y - pt.y) : 0; },
     busy(x: number, y: number, z: number, r: number) { view.project(x, y, z, pt); if (pt.vis) fxBusy.add(pt.x, pt.y, r); },
+    rockNear(x: number, z: number, t: number) { return fxBusy.groundNear(x, z, t); },
     cap(x: number, z: number) {
       const w = world;
       if (!w) return 1;

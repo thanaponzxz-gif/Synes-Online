@@ -6,6 +6,14 @@ export const fxBusy = {
   rects: [] as number[],
   clear() { this.rects.length = 0; },
   add(x: number, y: number, r: number) { this.rects.push(x - r, y - r, x + r, y + r); },
+  /** ground spots where a rock / ice burst throws its own dust this moment (world x, z, radius m, the last sim tick): another layer's smoke
+   *  and ground tear there give way to it (smoke first, §7). rockBurstFx.ts adds them on the step the burst starts, before the frame */
+  ground: [] as { x: number; z: number; r: number; until: number }[],
+  addGround(x: number, z: number, r: number, until: number) { this.ground.push({ x, z, r, until }); if (this.ground.length > 16) this.ground.shift(); },
+  groundNear(x: number, z: number, t: number, pad = 0.5): boolean {
+    for (const g of this.ground) if (t <= g.until && Math.hypot(x - g.x, z - g.z) <= g.r + pad) return true;
+    return false;
+  },
   /** a square of half size r at (x, y) overlaps one of them */
   hits(x: number, y: number, r: number): boolean {
     const R = this.rects;

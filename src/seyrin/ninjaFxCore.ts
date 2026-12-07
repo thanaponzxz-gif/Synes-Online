@@ -26,7 +26,7 @@ export interface FxPlayer { id: number; fx: number; fz: number; counterReady: bo
 /** CSS px that one metre along `dir` (default: the camera's right) covers on screen at a world point (0 = not on screen), the
  *  screen factor S of DES-008, and whether the viewer asked for reduced motion; `cap(x, z)` (DES-045 §3): the alpha cap of one effect
  *  layer at a ground point: 1, or less inside a warning / near a monster winding up */
-export interface FxScreen { pxPerM(x: number, y: number, z: number, dir?: V3): number; S: number; reduced?: boolean; cap?(x: number, z: number): number; busy?(x: number, y: number, z: number, rPx: number): void; }
+export interface FxScreen { pxPerM(x: number, y: number, z: number, dir?: V3): number; S: number; reduced?: boolean; cap?(x: number, z: number): number; busy?(x: number, y: number, z: number, rPx: number): void; rockNear?(x: number, z: number, t: number): boolean; }
 /** DES-010 §11.2 item 2: the few annotations that must stay readable when the faded crab is in front of them go to a second sink
  *  (drawn without depth test, under the warnings). `player`: the player is hidden by a fading actor; `mark(id)`: that target is fading */
 export interface FxNotes { sink: FxSink; player: boolean; mark(target: number): boolean; }
@@ -128,6 +128,9 @@ export class NinjaFxCore {
     const P = this.pal;
     return h === 'lumen' ? P.lumen : h === 'hi' ? P.white : h === 'violet' ? P.violet : h === 'gold' ? P.gold : h === 'teal' ? P.teal ?? P.lumen : h === 'blossom' ? P.blossom ?? P.violet : P.orchid ?? P.violet;
   }
+  /** DES-045 §6: a skill stroke in the class's own hue (mage violet, rogue blossom, barbarian teal, knight lumen-white); Seyrin keeps
+   *  the recipe's colour `dflt` */
+  private classHue(dflt: V3): V3 { return this.look === LOOKS.seyrin ? dflt : this.hue(this.look.s45.edge.hue); }
   /** Low tier: one shadow line, the mark's dots do not spread */
   low: boolean;
   constructor(pal: FxPal, low: boolean) { this.pal = pal; this.low = low; }
@@ -476,7 +479,7 @@ export class NinjaFxCore {
         if (a <= 0) this.knot = null;
         else {
           const KS = R45.knot.slash;
-          this.arc45(d45, kn, R, cosH, K.y0, K.y1, KS.w, RGB[KS.c], a * KS.a, K.segs, true);
+          this.arc45(d45, kn, R, cosH, K.y0, K.y1, KS.w, this.classHue(RGB[KS.c]), a * KS.a, K.segs, false); // no teal under-line: it is the 5th layer over a hit; §6: the class's hue
           if (kn.gold) for (const g of [-K.rimGap, K.rimGap]) this.arc45(d45, kn, R + g, cosH, K.y0 + g, K.y1 + g, 3, gold, a * K.alpha, K.segs, false);
         }
       } else if (t >= kn.hit && !d45) {
@@ -510,7 +513,7 @@ export class NinjaFxCore {
               const q = i / n, an = face + k + head - tail * (1 - q), dx = Math.cos(an), dz = Math.sin(an);
               pts.push([sp.x + dx * R, SPN.y, sp.z + dz * R]); inw.push([-dx, 0, -dz]); al.push(aa * Math.min(1, q / 0.75) * Math.min(1, (1 - q) / 0.08 + 0.4));
             }
-            stroke(d45, pts, inw, Math.max(A2.w, this.look.s45.edge.px), white, al, { inward: inw, under: true });
+            stroke(d45, pts, inw, Math.max(A2.w, this.look.s45.edge.px), this.classHue(white), al, { inward: inw, under: true }); // §6: the class's hue
           }
         } else if (a > 0) for (const k of [1, -1]) {
           const o: Arc = { x: sp.x, z: sp.z, fx: k * (sp.fx * c - sp.fz * s), fz: k * (sp.fx * s + sp.fz * c) };
@@ -573,7 +576,9 @@ export class NinjaFxCore {
     const kn = this.quiet ? null : this.knot, KN = R45.knot;
     if (kn && kn.hit !== Infinity) {
       const age = th - kn.hit, R = NINJA.knot.range;
-      if (age >= 0 && age < KN.tear.ticks) { // the tear lies along the facing inside the cone; the smoke stands over the cut
+      // a rock / ice burst on the cut throws its own dust and crack there: the knot's smoke and tear give way to it (§7, smoke first)
+      const rock = !!screen.rockNear?.(kn.x + kn.fx * R * 0.55, kn.z + kn.fz * R * 0.55, kn.hit);
+      if (!rock && age >= 0 && age < KN.tear.ticks) { // the tear lies along the facing inside the cone; the smoke stands over the cut
         sprite(d, KN.tear.cell, [kn.x + kn.fx * R * 0.55, 0.04, kn.z + kn.fz * R * 0.55], KN.tear.px, RGB[KN.tear.c], KN.tear.a * (1 - age / KN.tear.ticks), Math.atan2(-kn.fx, kn.fz), true);
         const smokes = this.low ? 1 : 1 + R45.rich.smoke;
         for (let i = 0; i < smokes; i++) {

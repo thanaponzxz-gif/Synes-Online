@@ -178,7 +178,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
           // the ring-visibility finding: dust over the player hid the body. A piece whose square overlaps the body is not drawn
           if (body && pa.vis && pa.x + r > body[0] && pa.x - r < body[2] && pa.y + r > body[1] && pa.y - r < body[3]) return;
           // §7: at most 4 layers on a pixel, smoke goes first: no dust over this frame's hit cores (ninjaFx drew them just before)
-          if (kind === 'puff' && pa.vis && fxBusy.hits(pa.x, pa.y, r * 0.6)) return;
+          if (kind === 'puff' && pa.vis && fxBusy.hits(pa.x, pa.y, r)) return;
         }
       }
       const cs = Math.cos(rot), sn = Math.sin(rot), hw = w / 2, hh = h / 2;
@@ -208,6 +208,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   const fire = (list: BurstSpec[], tick: number, source: string) => {
     for (const b of list) {
       core.burst(b, tick);
+      if (fx45 && b.chunks !== false) fxBusy.addGround(b.x, b.z, b.r, tick + ROCK45.smoke.life + 2); // DES-045 §7: this dust wins over another layer's smoke here
       if (followers.size) { const ev: RockBurstEvent = { tick, x: b.x, z: b.z, r: b.r, material: materialOf(themeId, b), heavy: b.chunks !== false, source }; for (const f of followers) f(ev); }
     }
   };
@@ -263,7 +264,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   return {
     blade: () => inner?.blade?.() ?? null,
     look: () => inner?.look?.() ?? null,
-    onRun(w) { inner?.onRun(w); core.clear(); teles.clear(); },
+    onRun(w) { inner?.onRun(w); core.clear(); teles.clear(); fxBusy.ground.length = 0; },
     // the clock also moves on every step (as if alpha = 1), so a frame drawn without beforeRender (QA, a still frame) never shows stale ages
     afterStep(w, events) { inner?.afterStep(w, events); observe(w, events); rt = w.tick - 1; lastWorld = w; },
     beforeRender(w, alpha, dt) { inner?.beforeRender(w, alpha, dt); rt = w.tick - 2 + alpha; lastWorld = w; },

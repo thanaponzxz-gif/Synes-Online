@@ -108,7 +108,7 @@ async function open(cfg, mode, extra = '') {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => report.errors.push(`${cfg} ${mode}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) report.errors.push(`console ${cfg} ${mode}: ${m.text()}`); });
-  await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&qa${mode === 'before' ? '&fx45=0' : ''}${extra}`, { waitUntil: 'load' });
+  await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&qa&ult=1${mode === 'before' ? '&fx45=0' : ''}${extra}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synes.world && window.__ninjaFx, null, { timeout: 180000 });
   if (ratio !== 1) await page.evaluate((r) => window.__synes.view.setPixelRatio(r), ratio);
   await page.evaluate(() => window.__synesQA.stepTicks(0));
