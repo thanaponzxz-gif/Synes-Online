@@ -143,6 +143,10 @@ let tierName = pref === 'auto' ? guessTier() : pref;
 // owner 2026-12-04 "Low + 30fps on phones": phones draw at most 30 frames a second (pause-menu switch; ?fps=60 / ?fps=30 for QA)
 const phoneLike = matchMedia('(pointer: coarse)').matches;
 const frameCap = new FrameCap(capOn({ mobile: phoneLike, q: Q.get('fps'), saved: loadCapSaved() }) ? PHONE_FPS : 0);
+if (Q.has('qa') || Q.has('debug')) (window as any).__ringVisibility = () => { // QA only (copied from lane/codex-qa-1 for the DES-047 ring check)
+  if (!world) throw new Error('Run not started');
+  return view.qaVisibility(world);
+};
 const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio, undefined, frameCap.fps || 60);
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
