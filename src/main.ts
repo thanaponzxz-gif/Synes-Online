@@ -293,7 +293,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
   }
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
     btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
-    const say = (await (pre?.qa ?? import('./seyrin/ninjaQa.ts'))).attachNinjaQa(input, $('#btn-ult'));
+    const say = (await (pre?.qa ?? import('./seyrin/ninjaQa.ts'))).attachNinjaQa(input, $('#btn-ult'), () => world); // the world: the ult tap is held until the sim takes it (owner 2026-12-07)
     if (!hudSkin2 && Q.get('hud') === '2') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=2 = the bronze DES-013 skin, ?hud=1 = the DES-002 buttons (before/after)
     else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await (pre?.hud3 ?? import('./ui/hudSkin3.ts'))).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu

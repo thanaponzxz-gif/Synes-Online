@@ -457,6 +457,11 @@ body.hud3 .act.ult.ready .mnum { color: var(--yl); }
 body.hud3 .act.ult.pop { animation: ultpop 0.27s ease-out 1; }
 @keyframes ultpop { 0% { transform: scale(1); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { body.hud3 .act.ult.pop { animation: none; } }
+/* owner 2026-12-07 ("อันติหลอดเต็มแล้วกดใช้ไม่ได้"): a tap during a combo step / skill / Auto's attack is held until that move ends
+   (src/seyrin/ultHold.ts, at most 0.8 s): the ult button breathes in lumen meanwhile, both HUD looks */
+#btn-ult.ult-wait { animation: ultwait 0.24s ease-in-out infinite alternate; }
+@keyframes ultwait { from { filter: drop-shadow(0 0 1px rgba(92, 242, 230, 0.4)); } to { filter: drop-shadow(0 0 8px rgba(92, 242, 230, 0.95)) brightness(1.18); } }
+@media (prefers-reduced-motion: reduce) { #btn-ult.ult-wait { animation: none; filter: drop-shadow(0 0 6px rgba(92, 242, 230, 0.9)); } }
 body.hud3 #hud #btn-potion.empty { --fill: var(--off); opacity: 1; }
 body.hud3 #btn-potion.empty .ico { opacity: 0.4; }
 body.hud3 #btn-potion .count { right: calc(-2 * var(--u)); bottom: calc(-2 * var(--u)); min-width: calc(24 * var(--u)); height: calc(20 * var(--u)); padding: 0 4px; display: flex; align-items: center; justify-content: center; background: var(--cr); color: var(--k); border: 2px solid var(--k); border-radius: calc(7 * var(--u)); font-size: max(12px, calc(13 * var(--u))); font-weight: 900; line-height: 1; box-sizing: border-box; }
