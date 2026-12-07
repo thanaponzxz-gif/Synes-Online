@@ -9,18 +9,18 @@
 // enemy damage on the player (by source actor id; a source killed this tick does nothing) -> meter, triggers.
 //
 // The fields the renderer / HUD / Auto / test bot already read (`ps`) are mirrored from `ns` at the end of every tick.
-import { NINJA, NINJA_SKILL_AIM, NINJA_DES042, NINJA_LEADER, TICK, type AttackDef, type LeaderType } from '../data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM, NINJA_DES042, NINJA_LEADER, NINJA_CLASS_ID, TICK, type AttackDef, type LeaderType } from '../data/tuning.ts';
 import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph } from './world.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
 import { len, norm, dist, dist2, turnToward } from './math.ts';
-import { NINJA_RULESET, skillAimFor, autoBossFor, type NinjaRuleset } from './ruleset.ts';
+import { NINJA_RULESET, skillAimFor, autoBossFor, classIdFor, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
-import { classNumbers, type ClassNums } from './ninjaClass.ts';
+import { classNumbers, classIdKit, classIdNumbers, classIdField, type ClassNums, type ClassField, type ClassIdKit } from './ninjaClass.ts';
 import { loadoutPct, type Loadout } from './loadout.ts';
 
-const N = NINJA;
+const N = NINJA, CI = NINJA_CLASS_ID;
 /** DES-037 par.D: the damage the weapon's % applies to: the basic attack (and the bolt), skills 1-3 and the ult */
 const WEAPON_KINDS: ReadonlySet<NinjaActionKind> = new Set<NinjaActionKind>(['attack', 'spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom']);
 const freshNeedles = (): number[] => Array.from({ length: N.needle.charges }, () => 0);
@@ -39,10 +39,13 @@ export interface NinjaAction {
   pull?: { id: number; m: number }[];
   /** DES-040 §3: skill 3 aimed at a locked enemy: where its circle will be laid (absent = where she stands, the old rule) */
   tx?: number; tz?: number;
+  /** DES-049 knight slot 2: the damage its spent ตราปราการ add (set on the press; absent = none) */
+  bonus?: number;
 }
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
-export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
-export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; /** DES-031 mage bolt: its combo step (undefined = the old needle) */ step?: number; }
+export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; /** DES-049 slot 3 (class-identity kit): its own size, pulses and life (absent = the chime storm) */ ci?: ClassField; }
+export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; /** DES-031 mage bolt: its combo step (undefined = the old needle) */ step?: number;
+  /** DES-049 ranger (class-identity kit only): the arrow of slot 1 / 2, and where any of her arrows was released */ sk?: 1 | 2; ox?: number; oz?: number; }
 /** DES-043: a pack (shared/data/packs.ts): members in spawn order, its anchor (the leader's spot), `mode` (idle at home / fighting /
  *  walking home), the last tick of fighting (a member woke, started or landed a round, or was hit), and (stage 1 hunt) the tick the
  *  whole pack may stand up again (-1 = not waiting) */
@@ -84,6 +87,11 @@ export class NinjaWorld extends World {
     /** id source for actions and needles */
     seq: 1,
   };
+  /** DES-049: the class-identity kit this run plays ('knight' / 'ranger' on a class-identity ruleset, else null = today's kit) */
+  readonly ciKit: ClassIdKit | null;
+  /** DES-049 class state (not part of `ns`: the older rulesets' state stays what it was). wards = the knight's ตราปราการ, all gone at
+   *  wardUntil; trail = the ranger's ตราเปลี่ยนมุม: the marked enemy, its end tick, the reference point and the tick of the last bonus */
+  ci = { wards: 0, wardUntil: 0, trail: null as { target: number; until: number; x: number; z: number; lastAt: number } | null };
   /** actor whose AI is running (enemy hits are queued with it as the source) */
   protected src = 0;
   protected hurtQ: Hurt[] = [];
@@ -101,6 +109,7 @@ export class NinjaWorld extends World {
     super(seed, variant, ruleset);
     this.weaponPct = loadoutPct(loadout);
     this.skillAim = skillAimFor(ruleset);
+    this.ciKit = classIdFor(ruleset) ? classIdKit(variant.combatClass) : null;
     const d41 = autoBossFor(ruleset); // DES-042: more HP, and Auto fights the boss
     this.auto.bossFight = d41;
     const p = this.player;
@@ -170,6 +179,36 @@ export class NinjaWorld extends World {
     const ns = this.ns, a = ns.action;
     if (a && now >= a.start + a.end) ns.action = null;
     if (ns.mark && now >= ns.mark.at + N.mark.ticks) this.dropMark('time', now);
+    if (this.ci.wards > 0 && now >= this.ci.wardUntil) this.setWards(0, 'time', now);
+    if (this.ci.trail && now >= this.ci.trail.until) this.dropTrail('time', now);
+  }
+
+  // ---------------------------------------------------------------- DES-049 class state
+  protected setWards(n: number, reason: 'gain' | 'spend' | 'time' | 'fall', now: number, bonus?: number) {
+    if (n === this.ci.wards && reason !== 'gain') return;
+    this.ci.wards = n;
+    this.events.push(bonus === undefined ? { t: 'class-ward', n, tick: now, reason } : { t: 'class-ward', n, tick: now, reason, bonus });
+  }
+  protected dropTrail(reason: 'moved' | 'time' | 'target-death' | 'fall', now: number) {
+    const t = this.ci.trail;
+    if (!t) return;
+    this.ci.trail = null;
+    this.events.push({ t: 'class-trail', target: t.target, tick: now, reason });
+  }
+  /** the ranger's bonus for a basic arrow released at (ox, oz) that hit `e`: checked at the hit, against the stored release point */
+  protected trailBonus(e: Actor, ox: number, oz: number, now: number): number {
+    const t = this.ci.trail, T = CI.ranger.trail;
+    if (!t || t.target !== e.id || now - t.lastAt < T.gapTicks || dist2(ox, oz, t.x, t.z) < T.minM * T.minM) return 0;
+    t.x = ox; t.z = oz; t.lastAt = now;
+    this.events.push({ t: 'class-trail', target: e.id, tick: now, reason: 'bonus', x: ox, z: oz });
+    return T.bonus;
+  }
+  /** READ ONLY, for the HUD / pictures (DES-049 §6): the class state as numbers; null = this run has no class-identity kit */
+  classState(): { kit: ClassIdKit; wards: number; wardMax: number; wardLeft: number; trailTarget: number; trailLeft: number; trailReady: boolean; trailX: number; trailZ: number; trailMinM: number } | null {
+    if (!this.ciKit) return null;
+    const c = this.ci, t = c.trail, T = CI.ranger.trail;
+    return { kit: this.ciKit, wards: c.wards, wardMax: CI.knight.ward.max, wardLeft: c.wards > 0 ? Math.max(0, c.wardUntil - this.tick) : 0,
+      trailTarget: t?.target ?? 0, trailLeft: t ? Math.max(0, t.until - this.tick) : 0, trailReady: !!t && this.tick - t.lastAt >= T.gapTicks, trailX: t?.x ?? 0, trailZ: t?.z ?? 0, trailMinM: T.minM };
   }
 
   // ---------------------------------------------------------------- 2. commands
@@ -198,7 +237,11 @@ export class NinjaWorld extends World {
       this.face(sAim); this.begin('chime_storm', 0, this.C.storm.end, sAim[0], sAim[1], now, lock ? this.castPoint(lock, sAim) : undefined);
     } else if (edges & BTN.SKILL2 && now >= ns.readyAt[1]) { // slot 2 = the knot
       ns.readyAt[1] = now + this.C.knot.cdTicks;
-      this.face(sAim); this.begin('resonant_knot', 0, this.C.knot.end, sAim[0], sAim[1], now);
+      this.face(sAim); const kn = this.begin('resonant_knot', 0, this.C.knot.end, sAim[0], sAim[1], now);
+      if (this.ciKit === 'knight' && this.ci.wards > 0) { kn.bonus = this.ci.wards * CI.knight.ward.bonus; this.setWards(0, 'spend', now, kn.bonus); } // DES-049 §3: spent on the press, hit or miss
+    } else if (this.ciKit === 'ranger' && edges & BTN.SKILL && now >= ns.readyAt[0]) { // DES-049 ranger slot 1 = one marking arrow
+      ns.readyAt[0] = now + this.C.spin.cdTicks;
+      this.face(sAim); this.begin('echo_needle', 0, CI.ranger.seal.end, sAim[0], sAim[1], now);
     } else if (edges & BTN.SKILL && now >= ns.readyAt[0]) { // slot 1 = spin slash
       ns.readyAt[0] = now + this.C.spin.cdTicks;
       this.face(sAim); const sp = this.begin('spin_slash', 0, N.spin.end, sAim[0], sAim[1], now);
@@ -263,7 +306,7 @@ export class NinjaWorld extends World {
   get mage(): boolean { return this.variant.combatClass === 'mage'; }
   /** DES-035: the numbers of this run's class (fixed for the run) */
   private cn: ClassNums | null = null;
-  get C(): ClassNums { return (this.cn ??= classNumbers(this.variant.combatClass)); }
+  get C(): ClassNums { return (this.cn ??= this.ciKit ? classIdNumbers(this.ciKit) : classNumbers(this.variant.combatClass)); }
   /** the basic attack is a flying bolt (DES-031 mage, DES-035 ranger) */
   get ranged(): boolean { return this.C.ranged; }
   get knight(): boolean { return this.variant.combatClass === 'knight'; }
@@ -398,7 +441,8 @@ export class NinjaWorld extends World {
     }
     if (a.state !== 'approach') { if (kind === 'puffcap') this.puffcap(a); else this.thornling(a); return; }
     a.st -= TICK;
-    const d = this.chase(a, D.speed, M.startR - 0.2);
+    const slow = this.ciKit ? this.fieldSlow(a) : 0; // DES-049 knight slot 3: only this walk-in is slowed, never a tell, a hop or a rush
+    const d = this.chase(a, slow ? (D.speed * (100 - slow)) / 100 : D.speed, M.startR - 0.2);
     if (this.packs) { // DES-043: ask the shared queue (grantAttack); the gap and the ring cap are checked there
       this.request(a, d <= M.startR && a.flinch <= 0 && !this.bossStarted && !this.lineBlocked(a.x, a.z, p.x, p.z, 0), { a, d, kind });
       return;
@@ -429,6 +473,13 @@ export class NinjaWorld extends World {
       this.addTele(a, D.nameTh, atk, a.x, a.z, dx, dz, atk.windup, false);
       this.hint('line');
     }
+  }
+
+  /** DES-049: the slow (%) of the strongest class field whose circle touches this monster's, 0 = none */
+  protected fieldSlow(e: Actor): number {
+    let s = 0;
+    for (const f of this.ns.fields) if (f.ci && f.ci.slowPct > s && dist2(e.x, e.z, f.x, f.z) <= (f.ci.radius + e.r) * (f.ci.radius + e.r)) s = f.ci.slowPct;
+    return s;
   }
 
   protected override updateTelegraphs() {
@@ -464,6 +515,7 @@ export class NinjaWorld extends World {
     super.kill(e);
     if (this.victory && this.run.end < 0) this.run.end = this.tick;
     if (this.ns.mark?.target === e.id) this.dropMark('target-death', this.tick);
+    if (this.ci.trail?.target === e.id) this.dropTrail('target-death', this.tick);
     const pk = this.packOf.get(e.id);
     if (pk) { // DES-043 §2: no single monster comes back; on the hunt stage the whole pack does, once its last member fell
       this.reviveAt.delete(e.id); this.atkReq.delete(e.id); this.leadRound.delete(e.id); this.homeProg.delete(e.id);
@@ -679,6 +731,7 @@ export class NinjaWorld extends World {
         if (k !== S.hit) break;
         if (this.ranged) { // one bolt along the direction fixed at the start; no melee pulse
           const n: Needle = { id: this.ns.seq++, actionId: a.id, x: p.x, z: p.z, dx: a.fx, dz: a.fz, moves: 0, stunGain: false, step: a.step };
+          if (this.ciKit === 'ranger') { n.ox = p.x; n.oz = p.z; } // DES-049: the release point, for the mark's angle rule
           this.ns.needles.push(n);
           this.events.push({ t: 'needle-spawn', id: n.id, actionId: a.id, tick: now, x: n.x, z: n.z, dx: n.dx, dz: n.dz, bolt: true, step: a.step });
         } else this.areaPulse(a, 0, p.x, p.z, S.range, N.combo.cosHalf, S.dmg, now);
@@ -690,6 +743,7 @@ export class NinjaWorld extends World {
         break;
       }
       case 'echo_needle':
+        if (this.ciKit === 'ranger') { if (k === CI.ranger.seal.release) this.classArrow(a, 1, now); break; }
         if (k === N.needle.releaseTick) {
           const n: Needle = { id: this.ns.seq++, actionId: a.id, x: p.x, z: p.z, dx: a.fx, dz: a.fz, moves: 0, stunGain: false };
           this.ns.needles.push(n);
@@ -700,12 +754,16 @@ export class NinjaWorld extends World {
         if (k === this.C.storm.spawnTick) {
           const f: Field = { id: this.ns.seq++, actionId: a.id, x: a.tx ?? a.x, z: a.tz ?? a.z, at: now, stunGain: false }; // DES-040 §3: on the locked enemy when aimed
           this.ns.fields.push(f);
-          this.events.push({ t: 'field-spawn', id: f.id, actionId: a.id, tick: now, x: f.x, z: f.z, r: N.storm.radius });
+          if (this.ciKit) f.ci = classIdField(this.ciKit);
+          this.events.push({ t: 'field-spawn', id: f.id, actionId: a.id, tick: now, x: f.x, z: f.z, r: f.ci ? f.ci.radius : N.storm.radius });
+          if (f.ci) this.fieldPulse(f, now); // DES-049: the first pulse falls on the tick it appears (10 from the press)
         }
         break;
       case 'shadow_thread': break;
       case 'resonant_knot':
-        if (k === this.C.knot.hit) this.areaPulse(a, 0, a.x, a.z, N.knot.range, N.knot.cosHalf, this.C.knot.dmg, now);
+        if (k !== this.C.knot.hit) break;
+        if (this.ciKit === 'ranger') this.classArrow(a, 2, now); // DES-049: one arrow, no cone
+        else this.areaPulse(a, 0, a.x, a.z, N.knot.range, N.knot.cosHalf, this.C.knot.dmg + (a.bonus ?? 0), now);
         break;
       case 'lumen_loom': {
         const j = (N.loom.hits as readonly number[]).indexOf(k);
@@ -718,6 +776,14 @@ export class NinjaWorld extends World {
         break;
       case 'dodge': break;
     }
+  }
+
+  /** DES-049 ranger slots 1 / 2: one arrow along the direction locked on the press, flying as the basic bolt does */
+  protected classArrow(a: NinjaAction, sk: 1 | 2, now: number) {
+    const p = this.player;
+    const n: Needle = { id: this.ns.seq++, actionId: a.id, x: p.x, z: p.z, dx: a.fx, dz: a.fz, moves: 0, stunGain: false, sk, ox: p.x, oz: p.z };
+    this.ns.needles.push(n);
+    this.events.push({ t: 'needle-spawn', id: n.id, actionId: a.id, tick: now, x: n.x, z: n.z, dx: n.dx, dz: n.dz, bolt: true });
   }
 
   protected hittable(e: Actor): boolean { return e.kind !== 'player' && e.alive && (e.kind !== 'prismback' || this.bossStarted); }
@@ -741,6 +807,14 @@ export class NinjaWorld extends World {
   /** chime_storm field: on pulse ticks every enemy whose circle touches the radius takes a hit (the rain falls from above: no line
    *  of sight); after the owner fell it still hurts but gives no meter; gone `life` ticks after it appeared */
   protected fieldPulse(f: Field, now: number) {
+    if (f.ci) { // DES-049 slot 3: its own pulse ticks, size and life; no line of sight, no counter (as the chime storm)
+      const k = now - f.at, idx = f.ci.pulses.indexOf(k), R = f.ci.radius;
+      if (k >= f.ci.life) { this.removeField(f, 'time', now); return; }
+      if (idx < 0) return;
+      this.events.push({ t: 'attack-pulse', actionId: f.actionId, kind: 'chime_storm', pulseIndex: idx, tick: now, x: f.x, z: f.z, fx: 0, fz: 0 });
+      this.deal(f.actionId, 'chime_storm', idx, this.actors.filter((e) => this.hittable(e) && dist2(e.x, e.z, f.x, f.z) <= (R + e.r) * (R + e.r)), f.ci.dmg, false, this.ns.down ? null : f, now);
+      return;
+    }
     const S = N.storm, k = now - f.at, j = k - S.firstPulse;
     if (k >= S.life) { this.removeField(f, 'time', now); return; }
     if (j < 0 || j % S.every !== 0 || j / S.every >= S.pulses) return;
@@ -775,7 +849,7 @@ export class NinjaWorld extends World {
   protected deal(actionId: number, kind: NinjaActionKind, idx: number, targets: Actor[], base: number, eatsMark: boolean, gain: { stunGain: boolean } | null, now: number) {
     if (!targets.length) return;
     const ns = this.ns, counter = now < ns.counterUntil && kind !== 'chime_storm' && kind !== 'lumen_loom', mark = ns.mark; // DES-034 par.B / DES-035 par.D1: the circle and the ult neither get nor use up the counter
-    const weapon = this.weaponPct !== 0 && WEAPON_KINDS.has(kind); // DES-037 par.D: never the echo needle or a source that is not the weapon
+    const weapon = this.weaponPct !== 0 && (WEAPON_KINDS.has(kind) || (this.ciKit !== null && kind === 'echo_needle')); // DES-037 par.D: never the echo needle or a source that is not the weapon
     const plan = targets.map((e) => {
       const stunned = e.state === 'stunned', markHit = eatsMark && mark !== null && mark.target === e.id;
       const knot = kind === 'resonant_knot' && stunned ? this.C.knot.stunnedBonus : 0;
@@ -807,7 +881,7 @@ export class NinjaWorld extends World {
     // DES-028 par.4: one meter gain per (action, pulse) that took HP off at least one enemy; never the ult, never after the owner fell
     if (!ns.down && plan.some((h) => h.amount > 0)) {
       const M = N.meter;
-      this.meterGain += kind === 'attack' ? M.attack[(gain as { step?: number } | null)?.step ?? 0] ?? 0 : kind === 'spin_slash' ? M.spin : kind === 'resonant_knot' ? M.knot : kind === 'chime_storm' ? M.storm : 0;
+      this.meterGain += kind === 'attack' ? M.attack[(gain as { step?: number } | null)?.step ?? 0] ?? 0 : kind === 'spin_slash' ? M.spin : kind === 'resonant_knot' ? M.knot : kind === 'chime_storm' ? M.storm : this.ciKit !== null && kind === 'echo_needle' ? M.spin : 0; // DES-049: the ranger's slot 1 arrow = slot 1's gain
     }
     // + stunnedHit once per action for hurting a stunned target (combo, skills 1-3; never the ult; never after the owner fell)
     if (gain && !gain.stunGain && kind !== 'lumen_loom' && !ns.down && plan.some((h) => h.stunned)) { gain.stunGain = true; this.meterGain += N.meter.stunnedHit; }
@@ -826,7 +900,7 @@ export class NinjaWorld extends World {
     const w = this.walkLimit(n.x, n.z, n.dx, n.dz, reach, R);
     if (w < reach) scenery.push(w);
     // a bolt born inside an enemy's circle (the enemy stands on the mage) touches it at once: the ray test only sees circles ahead (team B fix, DES-031)
-    for (const e of this.actors) if (this.hittable(e)) foes.push({ s: n.step !== undefined && dist2(n.x, n.z, e.x, e.z) <= (e.r + R) * (e.r + R) ? 0 : rayCircle(n.x, n.z, n.dx, n.dz, e.x, e.z, e.r + R), e });
+    for (const e of this.actors) if (this.hittable(e)) foes.push({ s: (n.step !== undefined || n.sk !== undefined) && dist2(n.x, n.z, e.x, e.z) <= (e.r + R) * (e.r + R) ? 0 : rayCircle(n.x, n.z, n.dx, n.dz, e.x, e.z, e.r + R), e });
     let first = Infinity;
     for (const s of scenery) if (s <= reach && s < first) first = s;
     for (const f of foes) if (f.s <= reach && f.s < first) first = f.s;
@@ -841,7 +915,14 @@ export class NinjaWorld extends World {
       this.events.push({ t: 'needle-hit', id: n.id, target: hit.id, x: n.x, z: n.z });
       this.removeNeedle(n, 'hit');
       const owner = !this.ns.down; // after the owner fell a needle still hurts, but leaves no mark and no meter
-      if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], this.C.boltDmg[n.step] ?? this.C.boltDmg[0], false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
+      if (n.sk !== undefined) { // DES-049 ranger: slot 1 marks the one enemy it really hit; slot 2 is damage only
+        this.deal(n.actionId, n.sk === 1 ? 'echo_needle' : 'resonant_knot', 0, [hit], n.sk === 1 ? this.C.spin.dmg : this.C.knot.dmg, false, owner ? n : null, now);
+        if (n.sk === 1 && owner && hit.alive) {
+          if (this.ci.trail && this.ci.trail.target !== hit.id) this.dropTrail('moved', now);
+          this.ci.trail = { target: hit.id, until: now + CI.ranger.trail.lifeTicks, x: n.ox!, z: n.oz!, lastAt: -1e9 };
+          this.events.push({ t: 'class-trail', target: hit.id, tick: now, reason: 'set', x: n.ox!, z: n.oz! });
+        }
+      } else if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], (this.C.boltDmg[n.step] ?? this.C.boltDmg[0]) + (owner && n.ox !== undefined ? this.trailBonus(hit, n.ox, n.oz!, now) : 0), false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
       else {
         this.deal(n.actionId, 'echo_needle', 0, [hit], N.needle.dmg, false, owner ? n : null, now);
         if (owner && hit.alive) this.setMark(hit.id, now);
@@ -887,6 +968,7 @@ export class NinjaWorld extends World {
           a.perfect = true; this.stats.perfect++;
           ns.counterUntil = now + N.counterEcho.ticks; this.meterGain += N.meter.perfect;
           this.events.push({ t: 'perfect', x: p.x, z: p.z, dodgeId: a.id });
+          if (this.ciKit === 'knight') { this.ci.wardUntil = now + CI.knight.ward.lifeTicks; this.setWards(Math.min(CI.knight.ward.max, this.ci.wards + 1), 'gain', now); } // DES-049 §3: only a perfect dodge gives one
           this.hint('perfect');
         }
         continue;
@@ -904,6 +986,7 @@ export class NinjaWorld extends World {
     p.hp = 0; ns.down = true; ns.downTick = now; this.stats.deaths++; this.died = true;
     this.cancelAction(now);
     this.dropMark('player-death', now);
+    this.setWards(0, 'fall', now); this.dropTrail('fall', now);
     ns.counterUntil = 0; this.setMeter(0);
     this.tele = [];
     this.auto.onDown(this);
@@ -914,6 +997,7 @@ export class NinjaWorld extends World {
     for (const n of this.ns.needles.slice()) this.removeNeedle(n, 'respawn');
     for (const f of this.ns.fields.slice()) this.removeField(f, 'respawn', this.tick);
     this.lastHit.id = 0; this.lastHit.at = -1e9;
+    this.ci.wards = 0; this.ci.wardUntil = 0; this.ci.trail = null;
     super.respawn();
     this.mobNext = 0; this.mobT0.clear(); this.mobStun.clear(); this.basicTok.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
     if (this.packs) { // DES-043: every pack is home again (World put the living ones back on their spots); dead ones keep their revive time

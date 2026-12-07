@@ -54,6 +54,9 @@ export type SimEvent =
   | { t: 'auto-off'; reason: 'boss' | 'down' }
   | { t: 'checkpoint'; id: string } | { t: 'victory' }
   // ---- ninja-roam-1 (DES-007 §8.3): payloads are sim values; ticks are the sim tick the thing happened on
+  /** DES-049 (class-identity rulesets only): the knight's ตราปราการ count changed / the ranger's ตราเปลี่ยนมุม was set, gave its bonus or ended */
+  | { t: 'class-ward'; n: number; tick: number; reason: 'gain' | 'spend' | 'time' | 'fall'; /** spend: the damage slot 2 got */ bonus?: number }
+  | { t: 'class-trail'; target: number; tick: number; reason: 'set' | 'bonus' | 'moved' | 'time' | 'target-death' | 'fall'; /** set / bonus: the new reference point */ x?: number; z?: number }
   | { t: 'action-start'; id: number; kind: NinjaActionKind; step: number; startTick: number; x: number; z: number; fx: number; fz: number; /** DES-040 §3: skill 3 aimed at a locked enemy: where its circle will be laid */ tx?: number; tz?: number }
   | { t: 'action-cancel'; id: number; kind: NinjaActionKind; tick: number }
   /** a damage moment of an action, sent even when it hits nothing (x,z = origin; shadow_thread: the walked segment x,z -> ex,ez) */

@@ -275,3 +275,33 @@ export const NINJA_LEADER = {
         tipTh: 'วงกลมตกตรงจุดที่คุณยืน ให้เดินออกจากวงก่อนวงหมดเวลา แล้วตีสวนตอนมันพัก ✦' } },
   } as Record<LeaderType, LeaderDef>,
 } as const;
+/** DES-049 "อาชีพละเอกลักษณ์" (team A; owner approved 2026-12-07), round 1: knight + ranger. Read ONLY by the class-identity rulesets
+ *  (CLASS_ID_RULESETS, shared/sim/ruleset.ts) and only for those two classes; every other class keeps the NINJA kit there. Kept out of
+ *  NINJA so the tuning hash of every older ninja ruleset stays what it was. Every number is DES-049 §3 / §4 (30 Hz ticks, metres).
+ *  Not listed = unchanged from NINJA: both basic attacks (knight 10 / 12 / 20 melee, ranger 6 / 7 / 12 bolts), the knight's slot 1
+ *  (spin 14 x 2 + the pull, CD 120), the shared ult, the meter gains (slot 1 = 6, slot 2 = 12, slot 3 = 2 per pulse) and the counter.
+ *  Slot 2 has NO "+12 on a stunned target" in this kit (DES-049 §4: the boss's own x1.5 while stunned stays).
+ *  Fields (slot 3): `pulses` = ticks after the field appeared (it appears on cast tick `spawnTick` and pulses at once, so the pulses
+ *  fall on ticks 10 / 25 / 40 / 55 from the press); `life` counts from the same tick (team B reading of "อายุ": the ranger's 46 only
+ *  holds its last pulse that way). */
+export const NINJA_CLASS_ID = {
+  knight: {
+    /** ตราปราการ: +1 per perfect dodge, at most `max`, all gone `lifeTicks` after the latest gain; slot 2 spends all on its press for +`bonus` each */
+    ward: { max: 2, lifeTicks: 90, bonus: 8 },
+    /** slot 2 คมตราปราการ: the knot's 90 degree cone, 3.2 m; W/A/R 12/1/9 */
+    seal: { hit: 12, end: 22, cdTicks: 210, dmg: 32 },
+    /** slot 3 เขตยืนหยัด: a circle on the locked enemy; common monsters walking in (approach) inside it are `slowPct` % slower */
+    ground: { spawnTick: 10, end: 18, cdTicks: 240, radius: 2.5, life: 60, pulses: [0, 15, 30, 45], dmg: 8, slowPct: 20 },
+  },
+  ranger: {
+    /** ตราเปลี่ยนมุม: slot 1's arrow marks the one enemy it hits for `lifeTicks`; a basic arrow that hits it gets +`bonus` when it was
+     *  released >= `minM` from the reference point (where the marking arrow was released, then where the last bonus arrow was) and
+     *  >= `gapTicks` after the last bonus */
+    trail: { lifeTicks: 120, bonus: 4, minM: 1.5, gapTicks: 30 },
+    /** slot 1 ศรตราทาง / slot 2 ศรเจาะช่อง: one arrow each (the bolt's own flight: NINJA.mageBolt), W/A/R 5/1/6 and 10/1/9 */
+    seal: { release: 5, end: 12, cdTicks: 120, dmg: 16 },
+    opening: { release: 10, end: 20, cdTicks: 180, dmg: 36 },
+    /** slot 3 ศรสานพื้น: a circle on the locked enemy */
+    volley: { spawnTick: 10, end: 18, cdTicks: 240, radius: 2.8, life: 46, pulses: [0, 15, 30, 45], dmg: 8, slowPct: 0 },
+  },
+} as const;

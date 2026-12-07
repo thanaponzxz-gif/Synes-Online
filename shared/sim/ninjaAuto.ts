@@ -17,7 +17,7 @@
 //    ('recover'). The telegraph rule is the same as above: Auto never walks into a warning (nor into the line a charging boss still has
 //    ahead of it), never walks out of one and never dodges, so every boss move is the player's to dodge (DES-042 §2).
 // Pure and deterministic: + - * / sqrt and comparisons only, no random, no clock.
-import { NINJA, TICK, HYMAR } from '../data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM, TICK, HYMAR } from '../data/tuning.ts';
 import { BTN, quantize, type TickInput } from './input.ts';
 import { norm, dist, dist2 } from './math.ts';
 import { AutoState, zonesAt } from './auto.ts';
@@ -245,7 +245,15 @@ export class NinjaAuto extends AutoState {
     const sight = !nw.lineBlocked(p.x, p.z, e.x, e.z, 0);
     let want = 0, aim: [number, number] = [0, 0];
     const opening = e.state === 'stunned' || (this.bossMode(w) && e.state === 'recover'); // DES-042: on the boss also its rest after a move
-    if (sk[1] && nw.ready(2) && opening && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
+    // DES-049: a class-identity kit is used as the hand would use it (same mechanics, same damage; Auto reads nothing ahead): the
+    // ranger's arrows (slots 1 / 2) from the bolt's range with a clear line, slot 3 when its circle can be laid on the target
+    const kit = nw.ciKit, bolt = N.mageBolt.aimRange;
+    if (kit && sk[1] && nw.ready(2) && opening && sight && (kit === 'ranger' ? edge <= bolt : d <= N.knot.range + e.r)) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); }
+    else if (kit && sk[2] && nw.ready(3) && sight && d <= NINJA_SKILL_AIM.castReach) want = BTN.SKILL3;
+    else if (kit === 'ranger' && sk[0] && nw.ready(1) && sight && edge <= bolt) want = BTN.SKILL;
+    else if (kit === 'ranger') { if (sight && edge <= (this.hold ? bolt : N.mageBolt.standM)) want = BTN.ATTACK; }
+    else if (kit) { if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL; else if (sight && edge <= N.combo.steps[0].range) want = BTN.ATTACK; }
+    else if (sk[1] && nw.ready(2) && opening && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
     else if (sk[2] && nw.ready(3) && d <= A.stormM + e.r) want = BTN.SKILL3; // owner 2026-12-03: Auto uses slots 1-3 (the circle is laid where she stands); the ult stays manual
     else if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL;
     else if (sight && edge <= (nw.ranged ? (this.hold ? N.mageBolt.aimRange : N.mageBolt.standM) : N.combo.steps[0].range)) want = BTN.ATTACK; // mage: shoots from the standing range, or from up to 6 m while a telegraph stops the walk // the combo aims itself; a centred stick = no drift

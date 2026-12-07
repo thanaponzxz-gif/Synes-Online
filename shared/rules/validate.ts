@@ -4,7 +4,7 @@ import { createWorld } from '../sim/createWorld.ts';
 import { InputLog, isV2Log, LOG_OP } from '../sim/input.ts';
 import { unpackAuto } from '../sim/auto.ts';
 import { type RunVariant, DEFAULT_VARIANT } from '../sim/variant.ts';
-import { type Ruleset, DEFAULT_RULESET, HUNT_RULESETS } from '../sim/ruleset.ts';
+import { type Ruleset, DEFAULT_RULESET, HUNT_RULESETS, stageRuleset } from '../sim/ruleset.ts';
 import { TICK } from '../data/tuning.ts';
 import type { Loadout } from '../sim/loadout.ts';
 
@@ -25,7 +25,7 @@ export interface ReplayVerdict {
 export function killsOf(w: World, ruleset: Ruleset = DEFAULT_RULESET): string[] {
   const out: string[] = [];
   let i = 0;
-  if (!(HUNT_RULESETS as readonly string[]).includes(ruleset)) { // the old list, unchanged (DES-043: ninja-roam-3 is a hunt stage too)
+  if (!(HUNT_RULESETS as readonly string[]).includes(stageRuleset(ruleset))) { // the old list, unchanged (DES-043: ninja-roam-3 is a hunt stage too)
     for (const a of w.actors) {
       if (a.kind === 'player') continue;
       if (a.kind === 'prismback') { if (!a.alive) out.push('boss'); continue; }
