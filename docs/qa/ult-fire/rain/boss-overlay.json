@@ -1,0 +1,296 @@
+{
+ "build": "dist-after3",
+ "note": "Edge + SwiftShader on a PC, not a phone",
+ "at": [
+  0,
+  7,
+  10,
+  13,
+  16,
+  19,
+  26
+ ],
+ "runs": [
+  {
+   "orient": "land",
+   "tier": "low",
+   "pressTick": 68,
+   "frames": [
+    {
+     "t": 0,
+     "bossWarnings": 1,
+     "fireQuads": 0,
+     "nearWarnWithUlt": 3341,
+     "nearWarnWithoutUlt": 3341,
+     "ultAdds": 0,
+     "ultAddsShare": 0
+    },
+    {
+     "t": 7,
+     "bossWarnings": 1,
+     "fireQuads": 26,
+     "nearWarnWithUlt": 3305,
+     "nearWarnWithoutUlt": 3302,
+     "ultAdds": 3,
+     "ultAddsShare": 0.001
+    },
+    {
+     "t": 10,
+     "bossWarnings": 1,
+     "fireQuads": 32,
+     "nearWarnWithUlt": 3283,
+     "nearWarnWithoutUlt": 3276,
+     "ultAdds": 7,
+     "ultAddsShare": 0.002
+    },
+    {
+     "t": 13,
+     "bossWarnings": 1,
+     "fireQuads": 34,
+     "nearWarnWithUlt": 3275,
+     "nearWarnWithoutUlt": 3254,
+     "ultAdds": 21,
+     "ultAddsShare": 0.006
+    },
+    {
+     "t": 16,
+     "bossWarnings": 1,
+     "fireQuads": 39,
+     "nearWarnWithUlt": 3313,
+     "nearWarnWithoutUlt": 3288,
+     "ultAdds": 25,
+     "ultAddsShare": 0.008
+    },
+    {
+     "t": 19,
+     "bossWarnings": 1,
+     "fireQuads": 45,
+     "nearWarnWithUlt": 3567,
+     "nearWarnWithoutUlt": 3536,
+     "ultAdds": 31,
+     "ultAddsShare": 0.009
+    },
+    {
+     "t": 26,
+     "bossWarnings": 1,
+     "fireQuads": 51,
+     "nearWarnWithUlt": 3664,
+     "nearWarnWithoutUlt": 3652,
+     "ultAdds": 12,
+     "ultAddsShare": 0.004
+    }
+   ]
+  },
+  {
+   "orient": "land",
+   "tier": "medium",
+   "pressTick": 68,
+   "frames": [
+    {
+     "t": 0,
+     "bossWarnings": 1,
+     "fireQuads": 0,
+     "nearWarnWithUlt": 3820,
+     "nearWarnWithoutUlt": 3820,
+     "ultAdds": 0,
+     "ultAddsShare": 0
+    },
+    {
+     "t": 7,
+     "bossWarnings": 1,
+     "fireQuads": 34,
+     "nearWarnWithUlt": 3989,
+     "nearWarnWithoutUlt": 3998,
+     "ultAdds": -9,
+     "ultAddsShare": -0.003
+    },
+    {
+     "t": 10,
+     "bossWarnings": 1,
+     "fireQuads": 40,
+     "nearWarnWithUlt": 4014,
+     "nearWarnWithoutUlt": 4020,
+     "ultAdds": -6,
+     "ultAddsShare": -0.002
+    },
+    {
+     "t": 13,
+     "bossWarnings": 1,
+     "fireQuads": 51,
+     "nearWarnWithUlt": 4125,
+     "nearWarnWithoutUlt": 4100,
+     "ultAdds": 25,
+     "ultAddsShare": 0.008
+    },
+    {
+     "t": 16,
+     "bossWarnings": 1,
+     "fireQuads": 60,
+     "nearWarnWithUlt": 4248,
+     "nearWarnWithoutUlt": 4204,
+     "ultAdds": 44,
+     "ultAddsShare": 0.013
+    },
+    {
+     "t": 19,
+     "bossWarnings": 1,
+     "fireQuads": 75,
+     "nearWarnWithUlt": 4762,
+     "nearWarnWithoutUlt": 4730,
+     "ultAdds": 32,
+     "ultAddsShare": 0.01
+    },
+    {
+     "t": 26,
+     "bossWarnings": 1,
+     "fireQuads": 90,
+     "nearWarnWithUlt": 5051,
+     "nearWarnWithoutUlt": 5016,
+     "ultAdds": 35,
+     "ultAddsShare": 0.011
+    }
+   ]
+  },
+  {
+   "orient": "port",
+   "tier": "low",
+   "pressTick": 68,
+   "frames": [
+    {
+     "t": 0,
+     "bossWarnings": 1,
+     "fireQuads": 0,
+     "nearWarnWithUlt": 5087,
+     "nearWarnWithoutUlt": 5087,
+     "ultAdds": 0,
+     "ultAddsShare": 0
+    },
+    {
+     "t": 7,
+     "bossWarnings": 1,
+     "fireQuads": 26,
+     "nearWarnWithUlt": 5050,
+     "nearWarnWithoutUlt": 5045,
+     "ultAdds": 5,
+     "ultAddsShare": 0.002
+    },
+    {
+     "t": 10,
+     "bossWarnings": 1,
+     "fireQuads": 32,
+     "nearWarnWithUlt": 4987,
+     "nearWarnWithoutUlt": 4970,
+     "ultAdds": 17,
+     "ultAddsShare": 0.005
+    },
+    {
+     "t": 13,
+     "bossWarnings": 1,
+     "fireQuads": 34,
+     "nearWarnWithUlt": 4996,
+     "nearWarnWithoutUlt": 4971,
+     "ultAdds": 25,
+     "ultAddsShare": 0.008
+    },
+    {
+     "t": 16,
+     "bossWarnings": 1,
+     "fireQuads": 39,
+     "nearWarnWithUlt": 5063,
+     "nearWarnWithoutUlt": 5029,
+     "ultAdds": 34,
+     "ultAddsShare": 0.01
+    },
+    {
+     "t": 19,
+     "bossWarnings": 1,
+     "fireQuads": 45,
+     "nearWarnWithUlt": 5283,
+     "nearWarnWithoutUlt": 5236,
+     "ultAdds": 47,
+     "ultAddsShare": 0.014
+    },
+    {
+     "t": 26,
+     "bossWarnings": 1,
+     "fireQuads": 51,
+     "nearWarnWithUlt": 5096,
+     "nearWarnWithoutUlt": 5014,
+     "ultAdds": 82,
+     "ultAddsShare": 0.025
+    }
+   ]
+  },
+  {
+   "orient": "port",
+   "tier": "medium",
+   "pressTick": 68,
+   "frames": [
+    {
+     "t": 0,
+     "bossWarnings": 1,
+     "fireQuads": 0,
+     "nearWarnWithUlt": 5816,
+     "nearWarnWithoutUlt": 5816,
+     "ultAdds": 0,
+     "ultAddsShare": 0
+    },
+    {
+     "t": 7,
+     "bossWarnings": 1,
+     "fireQuads": 34,
+     "nearWarnWithUlt": 6101,
+     "nearWarnWithoutUlt": 6121,
+     "ultAdds": -20,
+     "ultAddsShare": -0.006
+    },
+    {
+     "t": 10,
+     "bossWarnings": 1,
+     "fireQuads": 40,
+     "nearWarnWithUlt": 6158,
+     "nearWarnWithoutUlt": 6165,
+     "ultAdds": -7,
+     "ultAddsShare": -0.002
+    },
+    {
+     "t": 13,
+     "bossWarnings": 1,
+     "fireQuads": 51,
+     "nearWarnWithUlt": 6233,
+     "nearWarnWithoutUlt": 6229,
+     "ultAdds": 4,
+     "ultAddsShare": 0.001
+    },
+    {
+     "t": 16,
+     "bossWarnings": 1,
+     "fireQuads": 60,
+     "nearWarnWithUlt": 6457,
+     "nearWarnWithoutUlt": 6387,
+     "ultAdds": 70,
+     "ultAddsShare": 0.021
+    },
+    {
+     "t": 19,
+     "bossWarnings": 1,
+     "fireQuads": 75,
+     "nearWarnWithUlt": 7220,
+     "nearWarnWithoutUlt": 7194,
+     "ultAdds": 26,
+     "ultAddsShare": 0.008
+    },
+    {
+     "t": 26,
+     "bossWarnings": 1,
+     "fireQuads": 90,
+     "nearWarnWithUlt": 7718,
+     "nearWarnWithoutUlt": 7683,
+     "ultAdds": 35,
+     "ultAddsShare": 0.011
+    }
+   ]
+  }
+ ],
+ "errors": []
+}
