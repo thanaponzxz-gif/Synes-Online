@@ -1,0 +1,50 @@
+[
+ {
+  "name": "stage1",
+  "q": "offline&autostart&start=boss&seed=7",
+  "before": {
+   "auto": true,
+   "hp": 150,
+   "maxHp": 150,
+   "hpText": "150 / 150"
+  },
+  "after": {
+   "bossStarted": true,
+   "auto": true,
+   "target": true,
+   "bossHpPct": 47,
+   "hp": 44,
+   "down": false,
+   "barHidden": false,
+   "hold": "",
+   "autoOff": false,
+   "tick": 548
+  },
+  "errors": [],
+  "httpErrors": []
+ },
+ {
+  "name": "hymar",
+  "q": "offline&autostart&start=boss&seed=7&stage=2",
+  "before": {
+   "auto": true,
+   "hp": 150,
+   "maxHp": 150,
+   "hpText": "150 / 150"
+  },
+  "after": {
+   "bossStarted": true,
+   "auto": true,
+   "target": true,
+   "bossHpPct": 56,
+   "hp": 60,
+   "down": false,
+   "barHidden": false,
+   "hold": "inside",
+   "autoOff": false,
+   "tick": 557
+  },
+  "errors": [],
+  "httpErrors": []
+ }
+]

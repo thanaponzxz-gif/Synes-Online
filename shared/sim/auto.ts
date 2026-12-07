@@ -14,6 +14,7 @@
 //    filtered enemies are inside its area, else Crescent Cut if >= 1 is inside its cone, else a normal attack.
 //  - Manual input wins; Auto pauses until the manual input is neutral and the player's own action (swing/dodge/cast/drink) has ended.
 //  - Leaving every zone (boss approach / arena) or the boss starting turns Auto off; it is never turned back on by itself.
+//    DES-042 (rulesets in AUTO_BOSS_RULESETS only, `bossFight`): neither turns it off; NinjaAuto fights the boss once it has started.
 //  - Death clears target + pending input; with keep-after-respawn the respawn point becomes the new centre, otherwise Auto is off.
 import { PLAYER, SKILLS, TICK, type EnemyKind } from '../data/tuning.ts';
 import { type LevelDef, type Shape } from '../data/level.ts';
@@ -91,6 +92,8 @@ export function zonesAt(w: World, x: number, z: number): number {
 }
 /** Auto may run here: not in the boss approach/arena and the boss fight has not started */
 export const autoAllowedHere = (w: World): boolean => !w.bossStarted && zonesAt(w, w.player.x, w.player.z) !== 0;
+/** DES-042: the Auto controls are shown (the sim keeps Auto on): everywhere on a ruleset where Auto fights the boss, else autoAllowedHere */
+export const autoShown = (w: World): boolean => w.auto.bossFight || autoAllowedHere(w);
 const kindBit = (k: string): number => { const i = (AUTO_KINDS as readonly string[]).indexOf(k); return i < 0 ? 0 : 1 << i; };
 const idleAction = (ps: World['ps']) => ps.swingT <= 0 && ps.dodgeT <= 0 && !ps.cast && ps.castT <= 0 && ps.drinkT <= 0 && ps.bufAttack <= 0 && ps.bufDodge <= 0;
 
@@ -106,6 +109,9 @@ export class AutoState {
   lastB = 0;
   /** centre distance minus the target radius at which Auto presses attack (the ninja uses her combo-1 range) */
   protected attackReach: number = ATTACK_EXTRA;
+  /** DES-042: this ruleset lets Auto fight the boss (set once by the world: autoBossFor). Then leaving the zones and the boss fight never
+   *  switch Auto off; NinjaAuto takes the boss as its only target once the fight has started. false = the old rule, unchanged. */
+  bossFight = false;
 
   /** Apply a settings snapshot (from the input log). Turning it on saves the position as the centre. */
   apply(w: World, c: AutoCmd) {
@@ -131,7 +137,7 @@ export class AutoState {
   /** Called once per tick before the player update. Returns the input the sim should use this tick. */
   resolve(w: World, inp: TickInput): TickInput {
     if (!this.s.enabled) return inp;
-    if (!autoAllowedHere(w)) { this.off(w, 'boss'); return inp; }
+    if (!this.bossFight && !autoAllowedHere(w)) { this.off(w, 'boss'); return inp; }
     if (inp.mx !== 0 || inp.mz !== 0 || inp.b !== 0) { this.paused = true; this.lastB = 0; return inp; } // manual wins this tick
     if (this.paused) { if (!idleAction(w.ps)) return inp; this.paused = false; this.lastB = 0; }
     return this.think(w);

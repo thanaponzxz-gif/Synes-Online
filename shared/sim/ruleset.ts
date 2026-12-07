@@ -1,7 +1,7 @@
 // Ruleset versions (DES-006 §1). Separate from the input-log format version (v1/v2, shared/sim/input.ts): the log says HOW inputs
 // are encoded, the ruleset says WHICH combat numbers the sim uses. It travels in the run envelope (start request / run record), never
 // in the 8-bit input tuple. No engine/DOM imports.
-import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, NINJA_SKILL_AIM, type EnemyTable } from '../data/tuning.ts';
+import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, NINJA_SKILL_AIM, NINJA_DES042, type EnemyTable } from '../data/tuning.ts';
 import { LEVEL, type LevelDef } from '../data/level.ts';
 import { ROAM_LEVEL } from '../data/roam.ts';
 import { NINJA_LEVEL, NINJA_HUNT_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
@@ -43,6 +43,10 @@ export const isNinja = (r: Ruleset): r is NinjaRuleset => (NINJA_RULESETS as rea
  *  before (the golden five: tests/ninjaGolden.test.ts) keep the old rule: skills go where the stick / the facing points. */
 export const SKILL_AIM_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET];
 export const skillAimFor = (r: Ruleset): boolean => (SKILL_AIM_RULESETS as readonly string[]).includes(r);
+/** DES-042 (owner 2026-12-05): the rulesets where Auto also fights the boss and the player has NINJA_DES042.maxHp HP. The golden five
+ *  (tests/ninjaGolden.test.ts) keep NINJA.maxHp and Auto switching itself off in the boss area. */
+export const AUTO_BOSS_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET];
+export const autoBossFor = (r: Ruleset): boolean => (AUTO_BOSS_RULESETS as readonly string[]).includes(r);
 export const DEFAULT_RULESET: Ruleset = 'combat-1';
 /** Logs / run records without the field are `combat-1` with all old combo values. */
 /** Owner picked combo A (2026-11-21): its permanent name is `combat-2` (same numbers as combo-A, DES-006 §1). New clients use it
@@ -94,6 +98,7 @@ export function tuningHash(r: Ruleset): string {
   if (r === 'roam-1') o.level = ROAM_LEVEL; // the field layout decides outcomes too; older rulesets keep their old hash
   if (r === NINJA_STAGE2_FROST_RULESET) o.boss = HYMAR; // DES-023: this ruleset's boss runs Hymar's numbers
   if (skillAimFor(r)) o.skillAim = NINJA_SKILL_AIM; // DES-040 §3: skills go to the locked enemy (a new rule: these hashes change)
+  if (autoBossFor(r)) o.des042 = NINJA_DES042; // DES-042: player HP and Auto in the boss fight (a new rule: these hashes change)
   const s = canon(o);
   return fnv(s, 0x811c9dc5).toString(16).padStart(8, '0') + fnv(s, 0x9e3779b1).toString(16).padStart(8, '0');
 }
