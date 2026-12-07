@@ -351,7 +351,7 @@ export class FireUltCore {
           const up = lerp(SP.up[0], SP.up[1], fireHash(u.id, 1000 + n, q)), ts = age * TK_S, y = 0.4 + up * ts - 0.5 * SP.g * ts * ts;
           if (y < 0) continue;
           const sz = lerp(SP.size[0], SP.size[1], fireHash(u.id, 1100 + n, q)) * mk;
-          this.add('spark', 'flash', 'face', m.x + Math.cos(an) * sp * ts, y, m.z + Math.sin(an) * sp * ts, sz, sz, q % 3 ? C.core : C.crimson, 1 - age / lf, 2);
+          this.add('spark', 'flash', 'face', m.x + Math.cos(an) * sp * ts, y, m.z + Math.sin(an) * sp * ts, sz, sz, q % 3 ? C.core : C.hot, 1 - age / lf, 2); // never red: they fall to the ground (team A: red only on standing flames, meteors, smoke)
         }
         // the eruption under the monster (02, 03)
         const E = I.erupt;

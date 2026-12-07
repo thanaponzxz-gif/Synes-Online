@@ -13,7 +13,9 @@ import { chromium } from './pw.mjs';
 
 const args = process.argv.slice(2), pos = args.filter((a) => !a.startsWith('--'));
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const tag = opt('tag', 'after'), pos2 = pos.filter((a) => a !== tag);
+const tag = opt('tag', 'after'), ZOOM = +opt('zoom', '1'), pos2 = pos.filter((a) => a !== tag && a !== opt('zoom', ''));
+// --zoom Z: the player's pinch zoom (View.camZoom, 0.7 = closest .. 1.45 = farthest; 1 = the designed framing), for team A's 'red <= 5 % at
+// every zoom' (review 2026-12-07); the control run uses the same zoom
 const [build, out = 'docs/qa/ult-fire', tiersArg = 'low,medium'] = pos2, withClasses = args.includes('--classes');
 if (!build || !fs.existsSync(build)) { console.error('usage: ult-fire-shots.mjs <build dir> [outDir] [tiers] [--classes]'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
@@ -35,7 +37,7 @@ const PANELS = [[6, '01 in'], [8, '01 hit'], [12, '02 in'], [14, '02 hit'], [18,
 /** the rain (owner 2026-12-07, team A 2 / 2 / 1): each blow's meteors coming in, then just after they land, each on its own spot in the
  *  circle (before = the same moments) */
 const RAIN = [[4, '01: 2 falling'], [7, '01: 2 landed'], [10, '02: 2 falling'], [13, '02: 2 landed'], [16, '03: big falling'], [19, '03: landed']];
-const report = { build: path.basename(build), sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
+const report = { build: path.basename(build), zoom: ZOOM, sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
 
 async function open(tier, q) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -59,6 +61,7 @@ async function open(tier, q) {
     });
     w.tele = [];
   });
+  if (ZOOM !== 1) await page.evaluate((z) => { window.__synes.view.camZoom = z; }, ZOOM);
   await step(page, 30); // the camera settles
   return { ctx, page };
 }

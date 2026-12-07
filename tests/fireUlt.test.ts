@@ -240,6 +240,14 @@ describe('the meteor ult on a skill-aim ruleset: a rain of five on the sim\'s th
     expect(sp.length).toBeGreaterThan(20);
     for (const s of sp) expect(s.y).toBeGreaterThanOrEqual(0);
   });
+  it('team A\'s red rule: red only on standing flames, the meteors and smoke; a red fireball / flash only at >= 0.8 m (both tiers)', () => {
+    const RED = new Set<number>([FIRE_ULT_COLOURS.blood, FIRE_ULT_COLOURS.body, FIRE_ULT_COLOURS.crimson]);
+    for (const f of [...med.frames, ...low.frames]) for (const s of f.s) {
+      if (!RED.has(s.col)) continue;
+      const ok = s.mode === 'up' || s.tag === 'meteor' || (s.mode === 'face' && s.y >= 0.8);
+      expect(ok, `${s.tag} ${s.cell} ${s.mode} y ${s.y.toFixed(2)}`).toBe(true);
+    }
+  });
   it('red leads: at the last impact the red area is larger than the gold', () => {
     const f = at(med.frames, run.t0 + NINJA.loom.hits[2] + 2);
     let red = 0, gold = 0; for (const s of f) { const k = s.w * s.h * s.a; if (s.col === FIRE_ULT_COLOURS.core || s.col === FIRE_ULT_COLOURS.hot) gold += k; else if (s.col !== FIRE_ULT_COLOURS.smoke) red += k; }
