@@ -641,8 +641,9 @@ async function startWarp() {
   const ns = (w as unknown as { ns?: { action: unknown; fields?: { id: number }[]; needles?: unknown[] } }).ns;
   if (ns) { // the run is over and closed: the finished world is the picture's now
     ns.action = null; // the blow that felled the boss may still be "running": the legs are free now
-    // a skill circle still alive at the win never gets its end from a stopped sim: end it for the pictures (no ring stays round the hero)
-    const ends: SimEvent[] = (ns.fields ?? []).map((f) => ({ t: 'field-end', id: f.id, tick: w.tick, reason: 'time' }));
+    // a skill circle still alive at the win never gets its end from a stopped sim: end it for the pictures at once (reason 'respawn' =
+    // the effect layers drop it now, as on a reset; 'time' would leave the knight's circle, cast on the boss = under the gate, 3 s more)
+    const ends: SimEvent[] = (ns.fields ?? []).map((f) => ({ t: 'field-end', id: f.id, tick: w.tick, reason: 'respawn' }));
     ns.fields = []; ns.needles = [];
     (w as unknown as { mirror?(now: number): void }).mirror?.(w.tick);
     if (ends.length) { view.onEvents(ends, w); seyrin?.afterStep(w, ends); }
