@@ -1,5 +1,5 @@
 {
- "build": "dist-after3",
+ "build": "dist-after7",
  "note": "Edge + SwiftShader on a PC, real time (no qafreeze), not a phone",
  "runs": [
   {
