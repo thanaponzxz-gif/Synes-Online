@@ -8,7 +8,8 @@ font_brush_num_v01.woff   family "SynesBrushNum"   = subset of Knewave by Tyler 
 
 Made by tools/art/fonts/brush-fonts.mjs (Google Fonts css2 text= subset, name table renamed, WOFF 1.0). Registered in docs/ASSETS.md.
 
-Thai UI font candidates (owner 2026-12-07), loaded only with ?font=a|b|c (src/ui/uiFont.ts); the default stays system-ui.
+Thai UI fonts (owner 2026-12-07, picked A Kanit): Kanit is the default UI font (src/ui/uiFont.ts); ?font=system = the old system-ui
+stack (nothing fetched). B and C are not used: they stay only for comparison with ?font=b|c and are never fetched otherwise.
 Subsets of SIL OFL 1.1 fonts with NO Reserved Font Name, so they keep their names; the licence texts sit next to them, unchanged.
 
 font_ui_kanit_regular_v01.woff2 / font_ui_kanit_bold_v01.woff2    A = Kanit (Cadson Demak), Copyright 2020 The Kanit Project Authors  -> OFL-Kanit.txt

@@ -3,6 +3,7 @@
 // "default" = no ?font at all (Kanit since the owner picked A, 2026-12-07); "system" sends ?font=system.
 //   node tools/qa/font-shots.mjs <url> <outDir> [fonts=system,a,b,c] [orients=landscape,portrait]
 //   node tools/qa/font-shots.mjs <url> <outDir> --timing <runs> [fonts]     (tap-to-play only: real time, no shots)
+//     add --net <downKbps>,<rttMs> to throttle the network for the timing runs (Chromium emulation, cache off), e.g. --net 9000,150
 // Screens per font x orientation: start · hud (a fight, sim frozen and stepped with the test bot) · objective (crop of the objective
 // box + tip line) · pause (the pause / settings menu) · result (the result card after a win) · bag + shop (the offline trial vault
 // after that win). Each screen gets a layout check: text cut by its box (overflow / ellipsis), button text outside its button, and
@@ -13,7 +14,8 @@ import { chromium } from './pw.mjs';
 
 const args = process.argv.slice(2);
 const timingAt = args.indexOf('--timing'); const timingRuns = timingAt === -1 ? 0 : +args[timingAt + 1];
-const pos = timingAt === -1 ? args : args.filter((_, i) => i !== timingAt && i !== timingAt + 1);
+const netAt = args.indexOf('--net'); const NET = netAt === -1 ? null : args[netAt + 1].split(',').map(Number);
+const pos = args.filter((_, i) => !(timingAt !== -1 && (i === timingAt || i === timingAt + 1)) && !(netAt !== -1 && (i === netAt || i === netAt + 1)));
 const [url, out = 'font-shots', fontsArg = 'system,a,b,c', orientsArg = 'landscape,portrait'] = pos;
 const FONTS = fontsArg.split(','); const ORIENTS = orientsArg.split(',');
 const SIZE = { landscape: [844, 390], portrait: [390, 844] };
@@ -27,7 +29,12 @@ const fontQ = (f) => (f === 'default' ? '' : `&font=${f}`);
 
 async function open(vw, vh, q) {
   const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  await ctx.addInitScript(() => performance.setResourceTimingBufferSize?.(5000)); // the boot fetches more than the default 250 entries
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  if (NET) { // a slow phone network: every byte the boot fetches shares it, so a font that competed with the game would show here
+    const cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: NET[1], downloadThroughput: (NET[0] * 1000) / 8, uploadThroughput: (NET[0] * 1000) / 8 / 4 });
+  }
   await page.goto(`${base}?offline&q=low&seed=3&player=knight${q}&nc=${Date.now()}`);
   return { ctx, page, errors };
 }
@@ -74,7 +81,7 @@ const step = async (page, js, until, ms, ticks = 12) => { const t0 = Date.now();
   const done = await page.evaluate(({ js, until, ticks }) => { const w = window.__synes.world; new Function('w', js)(w); window.__synesQA.stepTicks(ticks); return new Function('w', `return (${until})(w)`)(w); }, { js, until, ticks });
   if (done) return true; } return false; };
 
-const res = { url: base, at: new Date().toISOString(), fonts: {}, timing: {} };
+const res = { url: base, at: new Date().toISOString(), net: NET ? { downKbps: NET[0], rttMs: NET[1] } : null, fonts: {}, timing: {} };
 
 if (timingRuns) {
   // tap-to-play: page open -> start button ready, tap -> first frame of play (real time, no freezing), N runs per font, landscape
@@ -87,11 +94,16 @@ if (timingRuns) {
       await page.click('#btn-start');
       await page.waitForFunction(() => window.__synes?.perf?.firstPlayFrameMs > 0, null, { timeout: 120000 });
       const p = await page.evaluate(() => window.__synes.perf); const fs2 = await fontsSettled(page);
-      rows.push({ readyMs: Math.round(ready), gameReadyMs: Math.round(p.readyMs), tapToPlayMs: Math.round(p.firstPlayFrameMs - tap), picked: fs2.picked, body: fs2.body, fonts: fs2.faces, errors });
+      // what the boot downloaded before the start button was ready, and when the UI font files finished (resource timing)
+      const net = await page.evaluate((ready) => { const rs = performance.getEntriesByType('resource');
+        const kb = (l) => Math.round(l.reduce((t, r) => t + (r.transferSize || r.encodedBodySize || 0), 0) / 1024);
+        const font = rs.filter((r) => /font_ui_/.test(r.name));
+        return { kbBeforeReady: kb(rs.filter((r) => r.responseEnd <= ready)), fontKb: kb(font), fontDoneMs: font.length ? Math.round(Math.max(...font.map((r) => r.responseEnd))) : null }; }, ready);
+      rows.push({ readyMs: Math.round(ready), gameReadyMs: Math.round(p.readyMs), tapToPlayMs: Math.round(p.firstPlayFrameMs - tap), ...net, picked: fs2.picked, body: fs2.body, fonts: fs2.faces, errors });
       await ctx.close();
     }
     const med = (k) => { const v = rows.map((r) => r[k]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
-    res.timing[f + ':median'] = { readyMs: med('readyMs'), tapToPlayMs: med('tapToPlayMs') };
+    res.timing[f + ':median'] = { readyMs: med('readyMs'), tapToPlayMs: med('tapToPlayMs'), kbBeforeReady: med('kbBeforeReady'), fontDoneMs: med('fontDoneMs') };
     console.log(f, JSON.stringify(res.timing[f + ':median']));
   }
   fs.writeFileSync(path.join(out, 'timing.json'), JSON.stringify(res, null, 1));
