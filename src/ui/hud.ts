@@ -257,7 +257,7 @@ export class Hud {
     (el.querySelector('.replay') as HTMLButtonElement).onclick = () => { el.classList.remove('show'); onReplay(); };
     const camp = el.querySelector('.camp') as HTMLButtonElement | null;
     if (camp) { camp.hidden = !more.onCamp; camp.onclick = () => { el.classList.remove('show'); more.onCamp?.(); }; }
-    // owner 2026-12-07: after the stage 1 boss, "ไปด่าน 2 ›" closes the card and opens the warp gate (src/stageWarp.ts)
+    // owner 2026-12-07: after the stage 1 boss, "ไปที่วาร์ป ›" closes the card and opens the warp gate (src/stageWarp.ts)
     const warp = el.querySelector('.warp') as HTMLButtonElement | null;
     if (warp) { warp.hidden = !more.warp; if (more.warp) warp.textContent = more.warp.label; warp.onclick = () => { el.classList.remove('show'); more.warp?.go(); }; }
     el.querySelector('.vbtns')?.classList.toggle('three', !!more.warp && !!more.onCamp);

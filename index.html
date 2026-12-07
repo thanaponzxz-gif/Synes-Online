@@ -185,9 +185,16 @@
     <div class="rankinfo"></div>
     <p class="next">พื้นที่ถัดไป: <b>ซากหุบหมอก</b> (กำลังพัฒนา)</p>
   </div>
-  <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button><button class="warp" hidden>ไปด่าน 2 ›</button></div>
+  <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button><button class="warp" hidden>ไปที่วาร์ป ›</button></div>
 </div></div>
-<!-- the warp to stage 2 (owner 2026-12-07): the lumen flash as the hero steps into the gate (src/stageWarp.ts) -->
+<!-- the post-boss warp (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง"; src/stageWarp.ts): the card the gate opens, and the
+     lumen flash as the hero goes on to the next stage. Labels and destinations come from WARP_TO. -->
+<div id="warpcard" class="overlay" role="dialog" aria-modal="true" aria-labelledby="warpcard-title"><div class="card">
+  <button class="close" type="button" aria-label="ปิด">✕</button>
+  <h2 id="warpcard-title">วาร์ปแสง</h2>
+  <p class="wask">จะไปต่อ หรือกลับ?</p>
+  <div class="vbtns"><button class="back camp" type="button">กลับแคมป์</button><button class="next warp" type="button">ไปด่านต่อไป ›</button></div>
+</div></div>
 <div id="warp-flash" aria-hidden="true"></div>
 
 <script>

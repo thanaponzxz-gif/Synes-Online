@@ -849,26 +849,40 @@ body.hud3 #victory .vbtns { grid-area: btns; position: relative; z-index: 3; dis
 /* the two buttons (owner 2026-12-07 "แก้ปุ่มไม่เข้ากัน"; mockup 12 zoomed 4x): cut-corner plates, not the bold-toon HUD buttons (no black ink
    edge, no drop). "เริ่มใหม่" = a gold plate with a deeper gold foot; "กลับแคมป์" = a navy plate inside a thin silver line. The shapes are
    drawn by ::before (rim) and ::after (face) with one clip-path, so the whole rectangle stays the tap area (>= 44 px tall). */
-body.hud3 #victory .vbtns button { --cut: calc(11 * var(--u)); position: relative; isolation: isolate; width: calc(236 * var(--u)); height: calc(46 * var(--u)); min-height: 44px; margin: 0; padding: 0; flex: none;
+body.hud3 :is(#victory, #warpcard) .vbtns button { --cut: calc(11 * var(--u)); position: relative; isolation: isolate; width: calc(236 * var(--u)); height: calc(46 * var(--u)); min-height: 44px; margin: 0; padding: 0; flex: none;
   border: 0; border-radius: 0; background: none; box-shadow: none; font-size: max(16px, calc(19 * var(--u))); font-weight: 900; letter-spacing: 0.01em; }
-body.hud3 #victory .vbtns button::before, body.hud3 #victory .vbtns button::after { content: ''; position: absolute; z-index: -1; pointer-events: none;
+body.hud3 :is(#victory, #warpcard) .vbtns button::before, body.hud3 :is(#victory, #warpcard) .vbtns button::after { content: ''; position: absolute; z-index: -1; pointer-events: none;
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-body.hud3 #victory .vbtns button::before { inset: 0; }
+body.hud3 :is(#victory, #warpcard) .vbtns button::before { inset: 0; }
 body.hud3 #victory .vbtns .replay { color: #1E1404; text-shadow: 0 1px 0 rgba(255, 244, 196, 0.55); }
 body.hud3 #victory .vbtns .replay::before { background: #C98612; }
 body.hud3 #victory .vbtns .replay::after { inset: 0 0 calc(3 * var(--u)); background: linear-gradient(180deg, #FFE45A 0%, #FFD034 45%, #FBBE28 100%); }
-body.hud3 #victory .vbtns .camp { color: #F4F1EA; }
-body.hud3 #victory .vbtns .camp::before { background: linear-gradient(180deg, #E6E8EE 0%, #A9AEBD 100%); }
-body.hud3 #victory .vbtns .camp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #2A3352 0%, #18203A 55%, #141B32 100%); }
-/* "ไปด่าน 2 ›" (owner 2026-12-07 warp; team B's pick under ADR-016, team A reviews): the same cut-corner plate in the warp gate's own
+body.hud3 :is(#victory, #warpcard) .vbtns .camp { color: #F4F1EA; }
+body.hud3 :is(#victory, #warpcard) .vbtns .camp::before { background: linear-gradient(180deg, #E6E8EE 0%, #A9AEBD 100%); }
+body.hud3 :is(#victory, #warpcard) .vbtns .camp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #2A3352 0%, #18203A 55%, #141B32 100%); }
+/* "ไปที่วาร์ป ›" and the warp card's "ไปด่านต่อไป ›" (owner 2026-12-07 warp; team B's pick under ADR-016, team A reviews): the same cut-corner plate in the warp gate's own
    colours, violet face inside a lumen line, so it reads as the door it opens. Three plates share the row when it is there. */
-body.hud3 #victory .vbtns .warp { color: #FFFFFF; text-shadow: 0 1px 2px rgba(20, 8, 60, 0.6); }
-body.hud3 #victory .vbtns .warp::before { background: linear-gradient(180deg, #B8FFF8 0%, #5CF2E6 100%); }
-body.hud3 #victory .vbtns .warp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #8F72F2 0%, #6A4FD6 55%, #5A3FC2 100%); }
+body.hud3 :is(#victory, #warpcard) .vbtns .warp { color: #FFFFFF; text-shadow: 0 1px 2px rgba(20, 8, 60, 0.6); }
+body.hud3 :is(#victory, #warpcard) .vbtns .warp::before { background: linear-gradient(180deg, #B8FFF8 0%, #5CF2E6 100%); }
+body.hud3 :is(#victory, #warpcard) .vbtns .warp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #8F72F2 0%, #6A4FD6 55%, #5A3FC2 100%); }
 body.hud3 #victory .vbtns.three { gap: calc(16 * var(--u)); }
+/* the warp card (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง"): the result card's dry-brush paper, the title on its ink
+   stroke, the two plates ("กลับแคมป์" navy, "ไปด่านต่อไป ›" = the gate's violet + the stage's name under it), a ✕ to step back out */
+#warpcard .card { position: relative; width: calc(470 * var(--u, 1px)); max-width: 94vw; padding: calc(26 * var(--u, 1px)) calc(30 * var(--u, 1px)) calc(26 * var(--u, 1px)); text-align: center; }
+#warpcard h2 { margin: 0; } #warpcard .wask { margin: calc(6 * var(--u, 1px)) 0 calc(16 * var(--u, 1px)); }
+#warpcard .vbtns { display: flex; justify-content: center; gap: calc(18 * var(--u, 1px)); }
+#warpcard .vbtns button small { display: block; font-size: max(11px, calc(12 * var(--u, 1px))); font-weight: 700; opacity: 0.92; margin-top: 1px; }
+#warpcard .close { position: absolute; right: 2px; top: 2px; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font-size: 20px; line-height: 44px; }
+body.hud3 #warpcard { background: radial-gradient(ellipse at 50% 50%, rgba(8, 10, 22, 0.35), rgba(4, 6, 14, 0.7)); }
+body.hud3 #warpcard .card { background: var(--brush-paper) center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: none; color: #15110E;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-weight: 600; font-size: calc(15 * var(--u)); }
+body.hud3 #warpcard h2 { display: inline-block; padding: calc(6 * var(--u)) calc(34 * var(--u)); background: var(--brush-ink-title) center / 100% 100% no-repeat; color: #FFE7A3; font-size: calc(26 * var(--u)); font-weight: 900; letter-spacing: 0.02em; }
+body.hud3 #warpcard .vbtns button { width: calc(196 * var(--u)); height: calc(54 * var(--u)); }
+body.hud3 #warpcard .close { color: #15110E; }
+@media (orientation: portrait) { body.hud3 #warpcard .vbtns { gap: calc(12 * var(--u)); } body.hud3 #warpcard .vbtns button { width: auto; flex: 1 1 0; min-height: 52px; } }
 body.hud3 #victory .vbtns.three button { width: calc(198 * var(--u)); }
-body.hud3 #victory .vbtns button:active { transform: translateY(2px); }
-body.hud3 #victory .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
+body.hud3 :is(#victory, #warpcard) .vbtns button:active { transform: translateY(2px); }
+body.hud3 :is(#victory, #warpcard) .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {
   body.hud3 #victory { align-items: flex-start; overflow-y: auto; }
   body.hud3 #victory .card { width: calc(370 * var(--u)); max-width: 100%; margin: auto 0; font-size: calc(14 * var(--u));

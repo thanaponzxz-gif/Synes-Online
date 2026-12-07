@@ -42,7 +42,8 @@ import { AutoBar, AutoPanel } from './ui/autoPanel.ts';
 import { AUTO_KINDS, autoShown, defaultAuto, packAuto, type AutoSettings } from '../shared/sim/auto.ts';
 import { dist } from '../shared/sim/math.ts';
 import { numberClockInput } from './ui/numberClock.ts';
-import { warpFor, warpSpot, insideWarp, warpUrl, arrivedByWarp, withoutWarp } from './stageWarp.ts';
+import { warpFor, warpSpot, insideWarp, warpUrl, arrivedByWarp, withoutWarp, WarpTrigger, type WarpTarget, type WarpDest } from './stageWarp.ts';
+import { installInkVars } from './ui/brushCard.ts';
 import type { TickInput } from '../shared/sim/input.ts';
 
 // flags: ?debug / ?bot etc. locally; artifact hosting only passes a plain #name, so mirror a few as hashes
@@ -614,17 +615,18 @@ async function onVictory() {
 /** "กลับแคมป์": back to the title card, after the server closed a farming run (its items are given before the page reloads) */
 function toCamp() { void finishCurrent().finally(() => location.reload()); }
 
-// ------------------------------------------------------------------ the warp to stage 2 (owner 2026-12-07, src/stageWarp.ts)
+// ------------------------------------------------------------------ the post-boss warp (owner 2026-12-07, src/stageWarp.ts)
 // The run is over and closed (finishCurrent took the log when the boss fell): from here the finished world is only the picture's. The
 // hero walks with the stick through the sim's own movePlayer (pillars, walls), never logged or sent; nothing else in it moves.
-let warp: { gate: import('./render/warpGate.ts').WarpGate; spot: { x: number; z: number }; going: boolean } | null = null;
+// Stepping into the gate opens the warp card (#warpcard): on to the next stage, or back to the camp (WARP_TO decides both).
+let warp: { gate: import('./render/warpGate.ts').WarpGate; spot: { x: number; z: number }; going: boolean; trig: WarpTrigger; to: WarpTarget } | null = null;
 async function startWarp() {
   const w = world!, to = warpFor(ruleset);
   if (!to || !NINJA_OK) return;
   sfx.tap();
   if (!warp) {
     const { WarpGate } = await import('./render/warpGate.ts'), spot = warpSpot(w.level);
-    warp = { gate: new WarpGate(view.scene, spot.x, spot.z), spot, going: false };
+    warp = { gate: new WarpGate(view.scene, spot.x, spot.z), spot, going: false, trig: new WarpTrigger(insideWarp(w.player.x, w.player.z, spot)), to };
   }
   const ns = (w as unknown as { ns?: { action: unknown } }).ns;
   if (ns) ns.action = null; // the blow that felled the boss may still be "running": the legs are free now
@@ -633,29 +635,43 @@ async function startWarp() {
   state = 'warp'; acc = 0; last = performance.now();
   hud.showBanner(to.walkHint, 4);
 }
+const warpCard = $('#warpcard');
 function warpTick() {
-  const w = world!, g = warp!;
+  const w = world!, g = warp!, open = warpCard.classList.contains('show');
   view.beforeTick();
-  const i = input.sample(), stick: TickInput = g.going ? { mx: 0, mz: 0, b: 0 } : { mx: i.mx, mz: i.mz, b: 0 };
+  const i = input.sample(), stick: TickInput = g.going || open ? { mx: 0, mz: 0, b: 0 } : { mx: i.mx, mz: i.mz, b: 0 };
   (w as unknown as { movePlayer(i: TickInput, now: number): void }).movePlayer(stick, w.tick);
   w.tick++;
   seyrin?.afterStep(w, []);
-  if (!g.going && g.gate.ready && insideWarp(w.player.x, w.player.z, g.spot)) void enterWarp();
+  if (!g.going && g.trig.step(insideWarp(w.player.x, w.player.z, g.spot), g.gate.ready, open)) openWarpCard(g.to);
 }
-async function enterWarp() {
-  const g = warp!; g.going = true; g.gate.enter(); sfx.tap();
+function openWarpCard(to: WarpTarget) {
+  installInkVars(); input.releaseAll(); sfx.tap();
+  warpCard.querySelector('h2')!.textContent = to.title; warpCard.querySelector('.wask')!.textContent = to.ask;
+  const put = (sel: string, d: WarpDest) => {
+    const b = warpCard.querySelector(sel) as HTMLButtonElement;
+    b.replaceChildren(d.label, ...(d.kind === 'stage' ? [Object.assign(document.createElement('small'), { textContent: d.sub })] : []));
+    b.onclick = () => { warpCard.classList.remove('show'); void warpGo(d); };
+  };
+  put('.next', to.next); put('.back', to.back);
+  warpCard.classList.add('show');
+}
+async function warpGo(d: WarpDest) {
+  sfx.tap();
+  if (d.kind === 'camp') { toCamp(); return; }
+  const g = warp!; g.going = true; g.gate.enter();
   $('#warp-flash').classList.add('on');
-  const url = warpUrl(location.href, runClassId);
+  const url = warpUrl(location.href, runClassId, d);
   await Promise.all([finishCurrent().catch(() => null), new Promise((r) => setTimeout(r, 650))]); // a farming run is closed before the page goes
   location.assign(url);
 }
 /** the pause button while walking to the gate: back to the result card (the gate stays) */
 function warpBack() {
   if (state !== 'warp' || warp?.going) return;
-  state = 'done'; document.body.classList.remove('warping'); input.releaseAll();
+  state = 'done'; document.body.classList.remove('warping'); input.releaseAll(); warpCard.classList.remove('show');
   $('#victory').classList.add('show');
 }
-function warpClear() { warp?.gate.dispose(); warp = null; document.body.classList.remove('warping'); $('#warp-flash').classList.remove('on'); }
+function warpClear() { warp?.gate.dispose(); warp = null; document.body.classList.remove('warping'); $('#warp-flash').classList.remove('on'); warpCard.classList.remove('show'); }
 /** DES-037 par.B: "จบการสำรวจ" in the pause menu: the server replays the run so far; items for the monsters that really died */
 async function endExploration() {
   if ((!ticket?.loot && !offRun) || !world || state !== 'paused') return;

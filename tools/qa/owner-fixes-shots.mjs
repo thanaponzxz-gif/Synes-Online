@@ -3,8 +3,9 @@
 // (1) result = the result card after a stage 1 win (stage 1 hunt = the /seyrin/ default, from the pre-boss checkpoint; Auto fights the
 //              boss a while, then the boss is set to 1 HP and hit), with the buttons' boxes (>= 44 px tall) and every card line on screen.
 // With warp=1 (the lane's build) also:
-// (2) gate   = "ไปด่าน 2 ›" tapped: the card closes, the gate rises where the boss stood (shot after it has risen);
-// (3) walk   = the hero is walked toward the gate by the keyboard (the stick's twin) until it steps in: the flash, then the page;
+// (2) gate   = "ไปที่วาร์ป ›" tapped: the card closes, the gate rises where the boss stood (shot after it has risen);
+// (3) walk   = the hero is walked toward the gate by the keyboard (the stick's twin) until it steps in: the warp card opens (shot,
+//              its buttons' boxes), "ไปด่านต่อไป ›" is tapped: the flash, then the page;
 // (4) arrive = the stage 2 page the warp opened: its address (stage=2, the class, no warp left), the ruleset's stage name, the class.
 // (5) ultwait (landscape only) = the sim frozen mid-combo, a full meter, the ult key: the button shows "waiting" until the step ends.
 // (6) spring = the stage 1 spring checkpoint (owner: "Keep, new look"): the hero stands 3.5 m in front of it (every tag: before/after).
@@ -57,13 +58,19 @@ for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]
         await page.keyboard.down('KeyW');
         let shot = false; const t0 = Date.now(); r.walkFrames = 0;
         while (Date.now() - t0 < 12000) {
-          const s = await page.evaluate(() => ({ st: window.__synes?.state, z: window.__synes?.world.player.z, flash: document.querySelector('#warp-flash')?.classList.contains('on') })).catch(() => null);
+          const s = await page.evaluate(() => ({ st: window.__synes?.state, z: window.__synes?.world.player.z, card: document.querySelector('#warpcard')?.classList.contains('show') })).catch(() => null);
           if (!s) break; r.walkFrames++;
           if (!shot && s.st === 'warp' && Math.abs(s.z - (-80)) < 2.6) { shot = true; await page.screenshot({ path: path.join(out, `${tag}-${orient}-walk.png`) }); }
-          if (s.flash) { r.flash = true; await page.screenshot({ path: path.join(out, `${tag}-${orient}-flash.png`) }).catch(() => {}); break; }
+          if (s.card) { r.cardOpened = true; break; }
           await sleep(100);
         }
         await page.keyboard.up('KeyW').catch(() => {});
+        // the warp card: its buttons (>= 44 px), the shot, then "ไปด่านต่อไป ›"
+        await sleep(600);
+        r.warpCard = await page.evaluate(() => ({ title: document.querySelector('#warpcard h2')?.textContent, buttons: [...document.querySelectorAll('#warpcard button')].map((b) => { const q = b.getBoundingClientRect(); return { text: b.textContent, w: Math.round(q.width), h: Math.round(q.height), onScreen: q.right <= innerWidth + 0.5 && q.bottom <= innerHeight + 0.5 && q.left >= -0.5 && q.top >= -0.5 }; }) }));
+        await page.screenshot({ path: path.join(out, `${tag}-${orient}-warpcard.png`) });
+        const next = await page.$('#warpcard .next');
+        if (next) { await next.tap(); await sleep(250); r.flash = await page.evaluate(() => document.querySelector('#warp-flash')?.classList.contains('on')).catch(() => null); await page.screenshot({ path: path.join(out, `${tag}-${orient}-flash.png`) }).catch(() => {}); }
         await page.waitForURL(/[?&]stage=2/, { timeout: 15000 }).catch(() => {});
         r.navigatedTo = page.url().replace(/^.*\?/, '?').replace(/&nc=\d+/, '');
         const arrived = await until(page, '(() => window.__synes?.state === "playing")()', 240000);

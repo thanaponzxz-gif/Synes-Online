@@ -1,19 +1,35 @@
-// Owner 2026-12-07 ("เอาไปไว้หลังบอสตาย ให้มีวาปขึ้นมาเพื่อไปด่าน2"): after the stage 1 boss falls, a warp gate takes the player to
-// stage 2 (the frost lake, ?stage=2 = ninja-stage2-2) with the same class. The owner's order is the design (ADR-016); team B chose the
-// details below and team A reviews them afterwards (docs/design/TEAMB-2026-12-07-owner-fixes.md).
-// Flow: the result card gets a third choice "ไปด่าน 2 ›" → the card closes and the gate rises where the boss stood → the player walks
-// into it with the stick → a lumen flash → the page opens stage 2 with the class picked (?stage=2&player=<class>&warp=1), which starts
-// at once (the first touch there brings back the sound and the full screen, which a new page cannot keep by itself).
+// Owner 2026-12-07 ("เอาไปไว้หลังบอสตาย ให้มีวาปขึ้นมาเพื่อไปด่าน2", then "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง"): after the stage 1 boss
+// falls, a warp gate rises; stepping into it offers a choice: on to the next stage (stage 1 -> stage 2, the frost lake) with the same
+// class, or back (to the camp until a town exists). The owner's order is the design (ADR-016); team B chose the details below and
+// team A reviews them afterwards (docs/design/TEAMB-2026-12-07-owner-fixes.md).
+// Flow: the result card gets a third choice "ไปที่วาร์ป ›" → the card closes and the gate rises where the boss stood → the player walks
+// into it with the stick → the warp card: "ไปด่านต่อไป ›" (a lumen flash, then the next stage's page, which starts at once) or
+// "กลับแคมป์" (as the result card's own: the title card at the camp). ✕ closes the card; the gate takes the hero again after it stepped out.
+// The destination is data (WARP_TO below, per stage), so a later town / hub (DES-050, with team A) is a new entry, not new code. It is
+// kept here, client side, and not as a `warpTo` field in the shared level data: the ninja rulesets' tuning hash covers their whole
+// level (shared/sim/ruleset.ts tuningHash), so a new field there would change every recorded hash for a presentation-only choice.
 // Client only: the run was closed when the boss fell (the server already has the whole log); the walk to the gate moves the finished
 // world's hero picture and is never logged or sent. Pure helpers here (no DOM, no three.js), tested in tests/stageWarp.test.ts.
 import type { Ruleset } from '../shared/sim/ruleset.ts';
 
-/** the rulesets whose boss opens the warp: stage 1 (the hunt, the default on /seyrin/, and ?hunt=0). Stage 2's own end has no warp yet
- *  (stage 3 has no number from the owner: the wind-leaf forest is ?stage=windleaf), and the graybox stages 3-5 have none. */
-export const WARP_FROM: readonly Ruleset[] = ['ninja-roam-2', 'ninja-roam-1'];
-export interface WarpTarget { stage: string; button: string; walkHint: string }
+/** where a warp leads. `stage`: another stage's page (`query` = the address settings that open it, `ruleset` = the stage it opens);
+ *  `camp`: the title card at the camp (= the result card's "กลับแคมป์" today; a town / hub later: DES-050) */
+export type WarpDest =
+  | { kind: 'stage'; ruleset: Ruleset; query: Readonly<Record<string, string>>; label: string; sub: string }
+  | { kind: 'camp'; label: string };
+export interface WarpDef { next: WarpDest; back: WarpDest }
+const TO_FROST: WarpDest = { kind: 'stage', ruleset: 'ninja-stage2-2', query: { stage: '2' }, label: 'ไปด่านต่อไป ›', sub: 'ด่าน 2 · ทะเลสาบผลึกเยือกแข็ง' };
+const TO_CAMP: WarpDest = { kind: 'camp', label: 'กลับแคมป์' };
+/** per stage: where its boss's warp leads. Stage 1 (the hunt = the /seyrin/ default, and ?hunt=0) -> stage 2. Stage 2's own end has no
+ *  warp yet (the owner has not numbered stage 3; the wind-leaf forest is ?stage=windleaf); the graybox stages 3-5 have none. */
+export const WARP_TO: Readonly<Partial<Record<Ruleset, WarpDef>>> = {
+  'ninja-roam-2': { next: TO_FROST, back: TO_CAMP },
+  'ninja-roam-1': { next: TO_FROST, back: TO_CAMP },
+};
+export interface WarpTarget extends WarpDef { button: string; walkHint: string; title: string; ask: string }
 export function warpFor(r: Ruleset): WarpTarget | null {
-  return WARP_FROM.includes(r) ? { stage: '2', button: 'ไปด่าน 2 ›', walkHint: 'เดินเข้าวาร์ปแสงเพื่อไปด่าน 2' } : null;
+  const d = WARP_TO[r];
+  return d ? { ...d, button: 'ไปที่วาร์ป ›', walkHint: 'เดินเข้าวาร์ปแสง', title: 'วาร์ปแสง', ask: 'จะไปต่อ หรือกลับ?' } : null;
 }
 
 /** where the gate stands: the boss's own start spot (open ground at the back of the arena, clear of the pillars) */
@@ -26,13 +42,24 @@ export function insideWarp(px: number, pz: number, spot: { x: number; z: number 
   const dx = px - spot.x, dz = pz - spot.z;
   return dx * dx + dz * dz <= WARP_ENTER_R * WARP_ENTER_R;
 }
+/** the gate opens its card when the hero is in it and was out of it since the card last closed (a ✕ does not reopen it at once) */
+export class WarpTrigger {
+  private armed: boolean;
+  constructor(startInside: boolean) { this.armed = !startInside; }
+  /** once per tick: true = open the card now */
+  step(inside: boolean, ready: boolean, cardOpen: boolean): boolean {
+    if (!inside) { this.armed = true; return false; }
+    if (!ready || cardOpen || !this.armed) return false;
+    this.armed = false; return true;
+  }
+}
 
-/** the stage 2 address: the same page and settings, stage 2, the class picked, `warp=1`; a stage 1 test start (start=boss) and the
- *  stage 1 hunt switch are dropped. `playerId` = the picked KayKit class (absent = the page's own pick from localStorage). */
-export function warpUrl(href: string, playerId: string | undefined, to = '2'): string {
+/** the next stage's address: the same page and settings, the destination's query, the class picked, `warp=1`; a stage 1 test start
+ *  (start=boss) and the stage 1 hunt switch are dropped. `playerId` = the picked KayKit class (absent = the page's own pick). */
+export function warpUrl(href: string, playerId: string | undefined, dest: WarpDest = TO_FROST): string {
   const u = new URL(href);
   for (const k of ['stage', 'hunt', 'start', 'warp', 'autostart']) u.searchParams.delete(k);
-  u.searchParams.set('stage', to);
+  if (dest.kind === 'stage') for (const [k, v] of Object.entries(dest.query)) u.searchParams.set(k, v);
   if (playerId) u.searchParams.set('player', playerId);
   u.searchParams.set('warp', '1');
   return u.toString();
