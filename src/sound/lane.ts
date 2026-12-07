@@ -14,10 +14,12 @@ import {
   type BedTargets, type RockHit, type StageGeo, type TeleFact, type Theme,
 } from './lanePlan.ts';
 import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
+import { CueMapper, RealSfx, realWanted } from './realSfx.ts';
+import { Music, musicFor } from './music.ts';
 
-export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean }
+export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean; /** set here once the real combat sounds are decoded */ realCombat?: boolean; /** the UI tap (Sfx.tap): the real click replaces it */ tap?: () => void }
 /** offline: QA renders only (an OfflineAudioContext stepped with suspend(t) reads 'suspended' while the lane schedules) */
-export interface LaneOpts { look: () => string | null; camYaw: () => number; rock?: boolean; amb?: boolean; offline?: boolean }
+export interface LaneOpts { look: () => string | null; camYaw: () => number; rock?: boolean; amb?: boolean; offline?: boolean; /** the real combat sounds (realSfx.ts); default: unless ?sfx=synth */ real?: boolean }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 /** the bed is re-aimed every this many sim steps (5 Hz), and at once on a boss event */
 const BED_EVERY = 6;
@@ -30,9 +32,24 @@ export class SoundLane {
   private host: Host; private teles = new Map<number, { left: number; fact: TeleFact }>();
   private steps = 0; private seed = 1; private rnd = mulberry32(1); private next: Record<string, number> = {};
   private lastRock = -9; private lastDust = -9;
+  /** the real combat sounds (owner 2026-12-05): files only in builds made with SYNES_SFX_DIR */
+  readonly real = new RealSfx(); private cues = new CueMapper();
+  /** optional stage music (off by default; the pause-menu switch), from the same manifest */
+  readonly music = new Music(() => this.real.music, () => this.real.base);
   constructor(host: Host, o: LaneOpts) {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-    this.host = host; this.o = { rock: q.get('rocksfx') !== '0', amb: q.get('amb') !== '0', offline: false, ...o };
+    this.host = host; this.o = { rock: q.get('rocksfx') !== '0', amb: q.get('amb') !== '0', offline: false, real: realWanted(q.toString()), ...o };
+    if (!this.o.real) this.real.state = 'none';
+  }
+  /** fetch the real sounds' files (main.ts calls it once the start button is ready, so nothing slows the loading screen) */
+  prefetch(base = './sfx/') { if (this.o.real) void this.real.fetchAll(base).then((ok) => { if (ok) this.musicSwitch(); }); }
+  /** the build has music: show the pause-menu switch (index.html #row-music) and follow it */
+  private musicSwitch() {
+    if (typeof document === 'undefined' || !Object.keys(this.real.music).length) return;
+    const row = document.getElementById('row-music'), chk = document.getElementById('chk-music') as HTMLInputElement | null;
+    if (!row || !chk) return;
+    row.hidden = false; chk.checked = this.music.on;
+    chk.addEventListener('change', () => this.music.setOn(chk.checked));
   }
   private bus(): LaneBus | null { const c = this.host.ctx, m = this.host.master; return c && m ? laneBus(c, m) : null; }
 
@@ -65,12 +82,32 @@ export class SoundLane {
     this.steps++;
     const c = this.host.ctx, bus = this.bus();
     if (!c || !bus) return; // before the first tap
-    if (this.host.muted) { if (this.bed) { this.bed.stop(c.currentTime, 0.05); this.bed = null; } return; }
+    if (this.host.muted) { if (this.bed) { this.bed.stop(c.currentTime, 0.05); this.bed = null; } this.music.stop(c.currentTime); return; }
+    if (this.real.state === 'fetched') void this.real.decode(c).then((ok) => { if (ok) this.realReady(); }); // the first tap made the context
     if (c.state !== 'running' && !this.o.offline) { this.qa.skippedPaused++; return; } // paused (suspended): nothing is scheduled
     const now = c.currentTime;
+    if (this.real.state === 'ready') this.playReal(bus, w, evts, now);
     if (warnMs) { duckLane(bus, warnMs, now); this.qa.ducks++; }
     if (this.o.rock && hits.length) this.rock(bus, w, hits, bossHit, now);
     if (this.o.amb && this.geo && (bossEvt || this.steps % BED_EVERY === 1)) this.ambience(bus, w, now, bossEvt);
+    if (this.real.state === 'ready' && (bossEvt || this.steps % BED_EVERY === 1)) this.music.update(bus, musicFor(this.theme, w.bossStarted && w.boss.alive && !w.victory), now);
+  }
+
+  /** the real sounds are in: the synthesized combat sounds stand down (main.ts / ninjaFx.ts read host.realCombat), the credits say whose */
+  private realReady() {
+    this.host.realCombat = true;
+    const p = typeof document !== 'undefined' ? document.getElementById('credit-sound') : null;
+    if (p) p.textContent = 'เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio';
+    // the UI tap: the real click (Kenney Interface, CC0) instead of the synthesized one
+    const prev = this.host.tap?.bind(this.host);
+    if (prev && this.real.has('ui_tap')) this.host.tap = () => { const c = this.host.ctx, b = this.bus(); if (!c || !b || this.host.muted || !this.real.play(b, { id: 'ui_tap', gain: 1 }, c.currentTime)) prev(); };
+  }
+  private playReal(bus: LaneBus, w: World, evts: readonly SimEvent[], now: number) {
+    const p = w.player, yaw = this.o.camYaw();
+    for (const cue of this.cues.map(evts, this.o.look(), w.tick)) {
+      const dx = (cue.x ?? p.x) - p.x, dz = (cue.z ?? p.z) - p.z;
+      this.real.play(bus, cue, now + 0.005, cue.x === undefined ? 0 : panOf(dx, dz, yaw) * 0.6, distGain(Math.hypot(dx, dz)));
+    }
   }
 
   private rock(bus: LaneBus, w: World, hits: RockHit[], boss: boolean, now: number) {
@@ -98,5 +135,5 @@ export class SoundLane {
   }
 
   /** QA: the lane's live numbers */
-  report() { const b = this.host.ctx ? this.bus() : null; return { theme: this.theme, bed: !!this.bed?.running, bedSources: this.bed?.sourceCount ?? 0, targets: this.last, stats: b ? { ...b.stats, active: b.active.length } : null, qa: this.qa }; }
+  report() { const b = this.host.ctx ? this.bus() : null; return { theme: this.theme, bed: !!this.bed?.running, bedSources: this.bed?.sourceCount ?? 0, targets: this.last, stats: b ? { ...b.stats, active: b.active.length } : null, qa: this.qa, real: { state: this.real.state, version: this.real.version, ...this.real.stats, combat: !!this.host.realCombat } }; }
 }

@@ -7,7 +7,7 @@ import { PerspectiveCamera, OrthographicCamera, InstancedMesh, BoxGeometry, Mesh
 import { MonlibPuppet, type Species } from '../src/render/monlib.ts';
 import { StillFrame } from '../src/render/stillFrame.ts';
 import { PuppetCuller, PUPPET_MARGIN, type PuppetView } from '../src/render/puppetCull.ts';
-import { InstanceCuller } from '../src/render/instanceCull.ts';
+import { InstanceCuller, placeHash, thinShare } from '../src/render/instanceCull.ts';
 
 /** a game-like camera: high behind the player, looking down the stage (-z) */
 const cam = (x = 0, z = 0) => { const c = new PerspectiveCamera(48, 844 / 390, 0.5, 90); c.position.set(x, 9, z + 9); c.lookAt(x, 0, z - 2); c.updateMatrixWorld(); return c; };
@@ -155,5 +155,65 @@ describe('A3 InstanceCuller', () => {
     const { im } = grid(), c = new InstanceCuller([im], 0), far = cam(0, -400);
     c.update(far, null); expect(im.count).toBe(0); expect(im.visible).toBe(false);
     c.update(cam(), null); expect(im.visible).toBe(true);
+  });
+});
+
+// Wide camera plan step 2 (docs/team/2026-12-05-wide-camera-plan.md): distance rules on top of the view test, measured from the eye
+// to each instance's base; the kept set is worked out again only after the camera moved 0.5 m (or turned / the near fade moved).
+describe('step 2 distance rules (InstanceCuller CullRule)', () => {
+  const keptPts = (im: InstancedMesh) => { const M = new Matrix4(), P = new Vector3(), out: Vector3[] = []; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M); out.push(P.setFromMatrixPosition(M).clone()); } return out; };
+  it('far: no model past the distance, every model in view within it is kept (same as without the rule)', () => {
+    const camera = cam(0, -20), a = grid(), b = grid();
+    new InstanceCuller([a.im], 2).update(camera, null);
+    new InstanceCuller([b.im], 2, () => ({ far: 25 })).update(camera, null);
+    const near = keptPts(a.im).filter((p) => p.distanceTo(camera.position) <= 25).length, withRule = keptPts(b.im);
+    expect(withRule.every((p) => p.distanceTo(camera.position) <= 25)).toBe(true);
+    expect(withRule.length).toBe(near); expect(withRule.length).toBeLessThan(a.im.count);
+  });
+  it('near: only instances at least this far (the far cards)', () => {
+    const camera = cam(0, -20), { im } = grid();
+    new InstanceCuller([im], 2, () => ({ near: 25 })).update(camera, null);
+    expect(im.count).toBeGreaterThan(0); expect(keptPts(im).every((p) => p.distanceTo(camera.position) >= 25)).toBe(true);
+  });
+  it('thin: all kept up to d0, the share falls with distance, none past d2; the same plants on every update (no flicker)', () => {
+    expect(thinShare([10, 20, 0.25, 30], 5)).toBe(1); expect(thinShare([10, 20, 0.25, 30], 20)).toBeCloseTo(0.25); expect(thinShare([10, 20, 0.25, 30], 31)).toBe(0);
+    expect(thinShare([10, 20, 0.25, 30], 15)).toBeCloseTo(0.625); expect(thinShare([10, 20, 0.25, 30], 25)).toBeCloseTo(0.125);
+    const camera = cam(0, -20), a = grid(), b = grid();
+    new InstanceCuller([a.im], 2).update(camera, null);
+    const c = new InstanceCuller([b.im], 2, () => ({ thin: [12, 18, 0.25, 22] })); c.update(camera, null);
+    const all = keptPts(a.im), kept = keptPts(b.im), d = (p: Vector3) => p.distanceTo(camera.position);
+    expect(kept.filter((p) => d(p) <= 12).length).toBe(all.filter((p) => d(p) <= 12).length);
+    expect(kept.some((p) => d(p) > 22)).toBe(false);
+    expect(kept.length).toBeLessThan(all.length);
+    const first = kept.map((p) => `${p.x},${p.z}`).join(';');
+    c.update(cam(0, -24), null); c.update(camera, null); // away and back: the same plants
+    expect(keptPts(b.im).map((p) => `${p.x},${p.z}`).join(';')).toBe(first);
+  });
+  it('placeHash: fixed per place, spread over [0, 1)', () => {
+    expect(placeHash(3.25, -7.5)).toBe(placeHash(3.25, -7.5));
+    const hs = Array.from({ length: 400 }, (_, i) => placeHash((i % 20) * 0.9, Math.floor(i / 20) * 0.9));
+    expect(Math.min(...hs)).toBeGreaterThanOrEqual(0); expect(Math.max(...hs)).toBeLessThan(1);
+    expect(hs.filter((h) => h < 0.5).length).toBeGreaterThan(150); expect(hs.filter((h) => h < 0.5).length).toBeLessThan(250);
+  });
+  it('nearGone: an instance wholly inside the near fade is left out (all its pixels are dithered away), not when it casts a real shadow', () => {
+    const camera = cam(0, 0), a = grid(), b = grid();
+    new InstanceCuller([a.im], 2).update(camera, null);
+    new InstanceCuller([b.im], 2, () => ({ nearGone: true })).update(camera, null, 14);
+    const R = Math.hypot(0.5, 1, 0.5); // the box's sphere
+    const gone = keptPts(a.im).filter((p) => p.distanceTo(camera.position) + R + 0.5 < 14).length;
+    expect(gone).toBeGreaterThan(0); expect(b.im.count).toBe(a.im.count - gone);
+    const s = grid(); s.im.castShadow = true;
+    const sun = new OrthographicCamera(-30, 30, 30, -30, 1, 80); sun.position.set(0, 40, 0); sun.lookAt(0, 0, 0); sun.updateMatrixWorld();
+    const c0 = grid(); c0.im.castShadow = true; new InstanceCuller([c0.im], 2).update(camera, sun);
+    new InstanceCuller([s.im], 2, () => ({ nearGone: true })).update(camera, sun, 14);
+    expect(s.im.count).toBe(c0.im.count);
+  });
+  it('works the set out again only after the camera moved 0.5 m (the 2 m margin covers less), turned, or the near fade moved', () => {
+    const { im } = grid(), c = new InstanceCuller([im], 2, () => ({ far: 30 }));
+    const camera = cam(0, 0); expect(c.update(camera, null)).toBe(true);
+    const v = im.instanceMatrix.version;
+    camera.position.z -= 0.3; camera.updateMatrixWorld(); expect(c.update(camera, null)).toBe(false); expect(im.instanceMatrix.version).toBe(v);
+    camera.position.z -= 6; camera.updateMatrixWorld(); expect(c.update(camera, null)).toBe(true);
+    const n = im.count; camera.rotateY(0.2); camera.updateMatrixWorld(); expect(c.update(camera, null)).toBe(true); expect(im.count).not.toBe(n);
   });
 });

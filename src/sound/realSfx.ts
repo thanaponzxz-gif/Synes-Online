@@ -1,0 +1,185 @@
+// Real combat sounds (owner 2026-12-05: "การฟันทำไมเป็นเสียงโน้ต"; ADR-028 in docs/DECISIONS.md). Recorded sounds from license-checked
+// packs (Ovani Sound Starter Pack Vol. 1; Kenney Impact / Interface Sounds, CC0) replace the synthesized combat notes: each class's
+// swing / bow / bolt, a blow landing (several variants played in turn), the player being hit, the dodge, skills 1-3, the ult (fire
+// rushing down + three impacts, the last the heaviest), and the UI tap.
+// The files are not in this public repo: a build carries them only when it was made with SYNES_SFX_DIR (tools/dev/realSfx.ts); no
+// files or ?sfx=synth = the old synthesized sounds, unchanged. Loading: fetched once the start button is ready (nothing before it),
+// decoded at the first tap (when the AudioContext exists). Every sound goes through the lane bus's `real` input, so it is ducked
+// (and its warn band cut) under every warning with the rock sounds: the warn stays the clearest cue.
+// Warnings, the monsters' wind-up tones, the perfect dodge chime and the mark chime stay as they are.
+// Pure part (cue mapping) first, Web Audio part (RealSfx) after.
+import type { SimEvent } from '../../shared/sim/world.ts';
+import { admit } from '../exp/sfxV2Plan.ts';
+import type { LaneBus } from './laneEngine.ts';
+
+export const REAL_IDS = ['swing', 'spin', 'hit', 'hit_heavy', 'hit_light', 'counter', 'glass', 'hurt', 'slam', 'storm', 'bolt', 'bow', 'arrow', 'fire_down', 'ult_hit', 'ult_final', 'fire_tail', 'ui_tap'] as const;
+export type RealId = (typeof REAL_IDS)[number];
+/** one sound to play: gain (x the sound's level), playback rate (pitch), an optional rate glide to rateTo over the sound, a delay (s), where */
+export interface Cue { id: RealId; gain: number; rate?: number; rateTo?: number; delay?: number; x?: number; z?: number }
+
+/** each sound's level (team B's mix, tuned on the offline renders: docs/qa/sfx-real) */
+export const REAL_LEVEL: Readonly<Record<RealId, number>> = {
+  swing: 0.55, spin: 0.75, hit: 0.9, hit_heavy: 1, hit_light: 0.8, counter: 0.45, glass: 0.6, hurt: 0.8, slam: 0.9, storm: 0.8, bolt: 0.6, bow: 0.6, arrow: 0.7,
+  fire_down: 0.85, ult_hit: 0.9, ult_final: 1, fire_tail: 0.45, ui_tap: 0.5,
+};
+/** the kinds of action that are a skill (the ult is lumen_loom) */
+const SKILL = new Set(['spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom']);
+/** per class (the body's KayKit id; null = the placeholder, read as the knight): how its blade swings and what its blows sound like */
+export interface ClassVoice { swing: number | null; swingGain: number; hit: RealId; hitHeavy: RealId; hitRate: number; shot: RealId | null }
+export const CLASS_VOICE: Readonly<Record<string, ClassVoice>> = {
+  knight: { swing: 1, swingGain: 1, hit: 'hit', hitHeavy: 'hit_heavy', hitRate: 1, shot: null },
+  barbarian: { swing: 0.85, swingGain: 1.1, hit: 'hit_heavy', hitHeavy: 'hit_heavy', hitRate: 0.92, shot: null }, // the axe: every blow heavy
+  rogue: { swing: 1.22, swingGain: 0.8, hit: 'hit_light', hitHeavy: 'hit', hitRate: 1.05, shot: null }, // daggers: quick and light
+  rogue_hooded: { swing: 1.22, swingGain: 0.8, hit: 'hit_light', hitHeavy: 'hit', hitRate: 1.05, shot: null },
+  ranger: { swing: null, swingGain: 0, hit: 'arrow', hitHeavy: 'arrow', hitRate: 1, shot: 'bow' }, // shoots on every step (DES-035)
+  mage: { swing: null, swingGain: 0, hit: 'hit', hitHeavy: 'hit_heavy', hitRate: 1.15, shot: 'bolt' },
+};
+export const voiceOf = (look: string | null) => CLASS_VOICE[look ?? 'knight'] ?? CLASS_VOICE.knight;
+
+/** sim events -> cues. Keeps the little state a cue needs (which action a hit came from, one sound per pulse) */
+export class CueMapper {
+  private act = new Map<number, { kind: string; step: number }>();
+  private heard = new Set<string>();
+  private lastSkillHit = -99; private lastHurt = -99; private lastLegacyHit = -99; private lastStormPulse = -99;
+  /** look = the body's KayKit id; tick = the sim tick these events belong to */
+  map(events: readonly SimEvent[], look: string | null, tick: number): Cue[] {
+    const out: Cue[] = [], v = voiceOf(look), who = look ?? 'knight';
+    for (const e of events) {
+      switch (e.t) {
+        case 'action-start': {
+          this.act.set(e.id, { kind: e.kind, step: e.kind === 'attack' ? e.step : 0 }); if (this.act.size > 24) this.act.delete(this.act.keys().next().value!);
+          if (e.kind === 'attack' && v.swing !== null) out.push({ id: 'swing', gain: ([0.85, 0.9, 1][e.step] ?? 1) * v.swingGain, rate: ([1, 1.08, 0.9][e.step] ?? 1) * v.swing, x: e.x, z: e.z });
+          if (e.kind === 'lumen_loom') out.push({ id: 'fire_down', gain: 1, rate: 1.15, rateTo: 0.8, x: e.x, z: e.z }); // falling pitch: the fire rushes down
+          break;
+        }
+        case 'dodge': out.push({ id: 'swing', gain: 0.55, rate: 1.32 }); break;
+        case 'attack-pulse':
+          if (e.kind === 'spin_slash') out.push({ id: 'spin', gain: 1, rate: (e.pulseIndex ? 1.12 : 1) * (who === 'barbarian' ? 0.88 : who.startsWith('rogue') || who === 'ranger' ? 1.15 : 1), x: e.x, z: e.z });
+          else if (e.kind === 'resonant_knot') out.push(...knotCues(who, e.x, e.z));
+          else if (e.kind === 'chime_storm' && who === 'ranger' && tick - this.lastStormPulse >= 6) { this.lastStormPulse = tick; out.push({ id: 'arrow', gain: 0.5, rate: 1.1, x: e.x, z: e.z }); } // arrow rain lands
+          else if (e.kind === 'lumen_loom') {
+            if (e.pulseIndex >= 2) out.push({ id: 'ult_final', gain: 1, x: e.x, z: e.z }, { id: 'fire_tail', gain: 1, delay: 0.3, x: e.x, z: e.z });
+            else out.push({ id: 'ult_hit', gain: e.pulseIndex ? 0.85 : 0.7, rate: e.pulseIndex ? 0.95 : 1.08, x: e.x, z: e.z });
+          }
+          break;
+        case 'field-spawn':
+          if (this.act.get(e.actionId)?.kind === 'chime_storm' || !this.act.has(e.actionId)) out.push(who === 'ranger' ? { id: 'bow', gain: 1, rate: 0.8, x: e.x, z: e.z } : { id: 'storm', gain: 1, x: e.x, z: e.z });
+          break;
+        case 'needle-spawn': {
+          const shot = v.shot ?? 'bow', st = e.step ?? 0;
+          out.push(e.bolt ? { id: shot, gain: 1, rate: [1.05, 1, 0.9][st] ?? 1, x: e.x, z: e.z } : { id: shot, gain: 0.6, rate: 1.3, x: e.x, z: e.z });
+          break;
+        }
+        case 'hit': {
+          if (!e.byPlayer) { if (tick - this.lastHurt >= 3) { this.lastHurt = tick; out.push({ id: 'hurt', gain: 1 }); } break; }
+          if (e.amount <= 0) break;
+          if (e.sourceActionId === undefined) { // the older rulesets: no source, one sound per tick
+            if (tick - this.lastLegacyHit >= 1) { this.lastLegacyHit = tick; out.push({ id: e.crit ? 'hit_heavy' : 'hit', gain: 1, x: e.x, z: e.z }); }
+            break;
+          }
+          const key = `${e.sourceActionId}:${e.pulseIndex ?? 0}`; if (this.heard.has(key)) break; // one sound per blow however many it hits
+          this.heard.add(key); if (this.heard.size > 48) this.heard.delete(this.heard.values().next().value!);
+          const a = this.act.get(e.sourceActionId), kind = a?.kind ?? 'attack';
+          if (SKILL.has(kind)) {
+            if (kind === 'lumen_loom' || (kind === 'resonant_knot' && KNOT_COVERS.has(who))) break; // their own impact sound covers the blow
+            if (tick - this.lastSkillHit < 3) break; // skill pulses: at most one hit sound per 0.1 s
+            this.lastSkillHit = tick; out.push({ id: v.hit, gain: kind === 'chime_storm' ? 0.45 : 0.6, rate: 1.12 * v.hitRate, x: e.x, z: e.z });
+          } else {
+            const heavy = e.crit || (a?.step ?? 0) >= 2;
+            out.push({ id: heavy ? v.hitHeavy : v.hit, gain: 1, rate: v.hitRate, x: e.x, z: e.z });
+          }
+          if (e.counterApplied) out.push({ id: 'counter', gain: 1, x: e.x, z: e.z });
+          break;
+        }
+        // the older rulesets (`combat-2`, roam-1): their own swing / skill events
+        case 'swing': out.push({ id: 'swing', gain: 0.9, rate: [1, 1.08, 0.9][e.step] ?? 1 }); break;
+        case 'skill-hit': out.push(e.slot === 1 ? { id: 'spin', gain: 1, x: e.x, z: e.z } : e.slot === 2 ? { id: 'slam', gain: 1, x: e.x, z: e.z } : { id: 'storm', gain: 1, x: e.x, z: e.z }); break;
+        case 'respawn': this.heard.clear(); break;
+      }
+    }
+    return out;
+  }
+}
+/** classes whose skill 2 has a ground impact of its own (its hits add nothing) */
+const KNOT_COVERS = new Set(['knight', 'barbarian', 'mage']);
+/** skill 2 per class: knight / mage ground slam, barbarian crystal split, ranger scatter shot, rogue double cut, hooded rogue point-blank shot */
+export function knotCues(who: string, x: number, z: number): Cue[] {
+  switch (who) {
+    case 'barbarian': return [{ id: 'slam', gain: 1, rate: 0.92, x, z }, { id: 'glass', gain: 1, delay: 0.03, x, z }];
+    case 'ranger': return [{ id: 'bow', gain: 1, rate: 0.9, x, z }, { id: 'bow', gain: 0.7, rate: 1.05, delay: 0.07, x, z }];
+    case 'rogue': return [{ id: 'swing', gain: 0.9, rate: 1.3, x, z }, { id: 'swing', gain: 0.9, rate: 1.4, delay: 0.09, x, z }];
+    case 'rogue_hooded': return [{ id: 'bow', gain: 1, rate: 0.85, x, z }];
+    default: return [{ id: 'slam', gain: 1, x, z }];
+  }
+}
+
+/** ?sfx=synth (or v1) = the synthesized sounds even where the files are there */
+export const realWanted = (search: string) => { const v = new URLSearchParams(search).get('sfx'); return v !== 'synth' && v !== 'v1'; };
+/** sources the real sounds may keep alive together (they share the lane's list, so rocks / sprinkles yield to them) */
+export const REAL_CAP = 24;
+
+export interface MusicEntry { file: string; loopS: number; xfadeS: number; pack?: string }
+interface Manifest { version: string; packs?: Record<string, string>; sounds: Record<string, { file?: string; files?: string[] }>; music?: Record<string, MusicEntry> }
+/** the decoded sounds and the player. state: idle -> fetching -> fetched -> ready (or 'none': no files in this build / ?sfx=synth) */
+export class RealSfx {
+  state: 'idle' | 'fetching' | 'fetched' | 'decoding' | 'ready' | 'none' = 'idle';
+  version = ''; base = './sfx/'; music: Record<string, MusicEntry> = {};
+  readonly stats = { played: 0, dropped: 0, live: 0, bytes: 0, files: 0 };
+  private raw = new Map<RealId, ArrayBuffer[]>(); private bufs = new Map<RealId, { b: AudioBuffer; lead: number }[]>(); private turn = new Map<RealId, number>();
+  /** fetch the manifest and every sound file (no decode yet; music is fetched later, only when it is switched on). base = where the build put them */
+  async fetchAll(base = './sfx/', fetcher: typeof fetch = fetch): Promise<boolean> {
+    if (this.state !== 'idle') return this.state !== 'none';
+    this.state = 'fetching'; this.base = base;
+    try {
+      const r = await fetcher(base + 'manifest.json', { cache: 'no-store' }); if (!r.ok) throw new Error('no manifest');
+      const m = (await r.json()) as Manifest; this.version = m.version; this.music = m.music ?? {};
+      await Promise.all(REAL_IDS.map(async (id) => {
+        const s = m.sounds[id]; const files = s?.files ?? (s?.file ? [s.file] : []); if (!files.length) return;
+        const got = await Promise.all(files.map(async (f) => { const a = await (await fetcher(base + f)).arrayBuffer(); this.stats.bytes += a.byteLength; this.stats.files++; return a; }));
+        this.raw.set(id, got);
+      }));
+      this.state = this.raw.size ? 'fetched' : 'none';
+    } catch { this.state = 'none'; }
+    return this.state === 'fetched';
+  }
+  /** decode on the context (after the first tap). lead = encoder delay before the sound starts, skipped when playing */
+  async decode(ctx: BaseAudioContext): Promise<boolean> {
+    if (this.state !== 'fetched') return this.state === 'ready';
+    this.state = 'decoding';
+    await Promise.all([...this.raw].map(async ([id, list]) => {
+      const done: { b: AudioBuffer; lead: number }[] = [];
+      for (const a of list) {
+        try {
+          const b = await ctx.decodeAudioData(a.slice(0)), d = b.getChannelData(0);
+          let lead = 0; const cap = Math.min(d.length, Math.floor(b.sampleRate * 0.12)); while (lead < cap && Math.abs(d[lead]) < 1e-3) lead++; // the 50 ms pad + encoder delay
+          done.push({ b, lead: lead / b.sampleRate });
+        } catch { /* a file this browser cannot decode: that variant stays silent */ }
+      }
+      if (done.length) this.bufs.set(id, done);
+    }));
+    this.raw.clear();
+    this.state = this.bufs.size ? 'ready' : 'none';
+    return this.state === 'ready';
+  }
+  has(id: RealId) { return this.bufs.has(id); }
+  variants(id: RealId) { return this.bufs.get(id)?.length ?? 0; }
+  /** play one cue at context time t (+ its delay) into the lane bus's real input; gain x the sound's level x distance; pan -1..1.
+   *  A sound with several variants plays them in turn. */
+  play(bus: LaneBus, cue: Cue, t: number, pan = 0, dist = 1): boolean {
+    const list = this.bufs.get(cue.id); if (!list) return false;
+    const n = this.turn.get(cue.id) ?? 0, s = list[n % list.length]; this.turn.set(cue.id, n + 1);
+    const ctx = bus.ctx, at = Math.max(t + (cue.delay ?? 0), ctx.currentTime), rate = cue.rate ?? 1, len = (s.b.duration - s.lead) / Math.min(rate, cue.rateTo ?? rate);
+    if (!admit(bus.active, ctx.currentTime, at, at + len + 0.02, 1, REAL_CAP)) { this.stats.dropped++; return false; }
+    const src = ctx.createBufferSource(), g = ctx.createGain(), nodes: AudioNode[] = [src, g];
+    src.buffer = s.b; src.playbackRate.setValueAtTime(rate, at);
+    if (cue.rateTo) src.playbackRate.linearRampToValueAtTime(cue.rateTo, at + len);
+    g.gain.value = cue.gain * REAL_LEVEL[cue.id] * dist; src.connect(g);
+    let head: AudioNode = g;
+    if (pan && typeof ctx.createStereoPanner === 'function') { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); head = p; nodes.push(p); }
+    head.connect(bus.real);
+    bus.stats.made += nodes.length; bus.stats.liveNodes += nodes.length; this.stats.live++;
+    src.onended = () => { for (const nd of nodes) nd.disconnect(); bus.stats.liveNodes -= nodes.length; this.stats.live--; };
+    src.start(at, s.lead); this.stats.played++;
+    return true;
+  }
+}

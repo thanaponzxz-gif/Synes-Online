@@ -11,9 +11,13 @@ const LOOM_HZ = [587.33, 783.99, 1174.66];
 /** DES-032 stage 1: a hit that took HP sounds 660 / 740 / 880 Hz by combo step (skills 880); a counter hit sounds 880 + 1320 Hz instead */
 const boltIds = new Set<number>(); // a bolt's landing is heard as the hit tone, not the needle tone
 const HIT_HZ = [660, 740, 880], stepOfAction = new Map<number, number>(), heard = new Set<string>();
-export function ninjaTones(events: readonly SimEvent[]): Tone[] {
-  const out: Tone[] = [];
+/** the tones the real combat sounds replace when a build carries them (src/sound/realSfx.ts, owner 2026-12-05); the monster wind-up,
+ *  the mark chime and the perfect-dodge chime stay */
+export const REAL_REPLACES: ReadonlySet<string> = new Set(['hit', 'needle', 'spin', 'loom']);
+export function ninjaTones(events: readonly SimEvent[], skip?: ReadonlySet<string>): Tone[] {
+  const all: Tone[] = [], out = { push: (...t: Tone[]) => { if (!skip?.has(cat)) all.push(...t); } }; let cat = '';
   for (const e of events) {
+    cat = e.t === 'hit' ? 'hit' : e.t === 'needle-spawn' || e.t === 'needle-hit' ? 'needle' : e.t === 'attack-pulse' ? (e.kind === 'spin_slash' ? 'spin' : 'loom') : e.t;
     if (e.t === 'mob-tell') out.push({ hz: 330, ms: 100, delayMs: 0 }, { hz: 660, ms: 66, delayMs: Math.max(0, e.hit - 6) * 1000 / 30 }); // DES-034 par.B: the ring-less tell is heard too
     if (e.t === 'action-start') { stepOfAction.set(e.id, e.kind === 'attack' ? e.step : 2); if (stepOfAction.size > 16) stepOfAction.delete(stepOfAction.keys().next().value!); }
     if (e.t === 'hit' && e.byPlayer && e.amount > 0 && e.sourceActionId !== undefined) {
@@ -29,7 +33,7 @@ export function ninjaTones(events: readonly SimEvent[]): Tone[] {
     else if (e.t === 'perfect') out.push({ hz: 1174.66, ms: 100, delayMs: 0 });
     else if (e.t === 'attack-pulse' && e.kind === 'lumen_loom' && LOOM_HZ[e.pulseIndex]) out.push({ hz: LOOM_HZ[e.pulseIndex], ms: 80, delayMs: 0 });
   }
-  return out;
+  return all;
 }
 
 /** plays the tones through the game's SFX bus (the master gain of audio.ts), so mute and pause act on them too */

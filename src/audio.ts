@@ -8,6 +8,8 @@ export function masterLimiterCurve(n = 4097): Float32Array<ArrayBuffer> {
 }
 export class Sfx {
   ctx: AudioContext | null = null; master: GainNode | null = null; muted = false;
+  /** true once the real combat sounds are decoded (src/sound/realSfx.ts): the synthesized swing / hit / hurt / dodge / skill sounds then stay quiet */
+  realCombat = false;
   unlock() {
     if (this.ctx) { if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume(); return; } // (iOS: 'interrupted' after a call / lock)
     try {

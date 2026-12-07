@@ -9,8 +9,10 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 const TAP_PX = 10, TAP_MS = 300;
 
-export function attachCamGestures(el: HTMLElement, cam: { camYaw: number; camZoom: number }, onTap: () => void = () => {}) {
+/** `zoom`: the pinch / wheel range (default 0.7-1.45; the wide camera set uses 0.7-1.3, look.ts WIDE.zoom) */
+export function attachCamGestures(el: HTMLElement, cam: { camYaw: number; camZoom: number }, onTap: () => void = () => {}, zoom: readonly [number, number] = [ZOOM_MIN, ZOOM_MAX]) {
   el.style.touchAction = 'none';
+  const [zMin, zMax] = zoom;
   const pts = new Map<number, { x: number; y: number }>();
   let pinch = 0, zoom0 = 1, moved = 0, t0 = 0, most = 0;
   const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -28,7 +30,7 @@ export function attachCamGestures(el: HTMLElement, cam: { camYaw: number; camZoo
     if (pts.size === 1) {
       const a = cam.camYaw - dx * TURN;
       cam.camYaw = a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
-    } else if (pts.size === 2 && pinch > 0) cam.camZoom = clamp(zoom0 * pinch / Math.max(1, spread()), ZOOM_MIN, ZOOM_MAX);
+    } else if (pts.size === 2 && pinch > 0) cam.camZoom = clamp(zoom0 * pinch / Math.max(1, spread()), zMin, zMax);
   });
   const end = (e: PointerEvent) => {
     if (!pts.delete(e.pointerId)) return;
@@ -39,5 +41,5 @@ export function attachCamGestures(el: HTMLElement, cam: { camYaw: number; camZoo
     else if (quick && most === 2) { cam.camYaw = 0; cam.camZoom = 1; } // two still fingers = the designed framing back
   };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(t, end);
-  el.addEventListener('wheel', (e) => { e.preventDefault(); cam.camZoom = clamp(cam.camZoom * Math.exp(e.deltaY * 0.0012), ZOOM_MIN, ZOOM_MAX); }, { passive: false });
+  el.addEventListener('wheel', (e) => { e.preventDefault(); cam.camZoom = clamp(cam.camZoom * Math.exp(e.deltaY * 0.0012), zMin, zMax); }, { passive: false });
 }

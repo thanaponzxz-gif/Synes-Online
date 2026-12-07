@@ -1,0 +1,568 @@
+{
+ "land-low-field-default.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 70.4,
+  "heroW": 55.6,
+  "heroAt": [
+   422,
+   264
+  ],
+  "monsters": 4,
+  "monPx": [
+   62,
+   27.4,
+   25.8,
+   26.3
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 10.86,
+  "fog": [
+   34,
+   60
+  ],
+  "calls": 111,
+  "tris": 248162,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "land-low-field-wide.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 48.8,
+  "heroW": 39,
+  "heroAt": [
+   422,
+   259
+  ],
+  "monsters": 5,
+  "monPx": [
+   14.2,
+   45.3,
+   22.4,
+   21.5,
+   21.8
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 15.07,
+  "fog": [
+   38,
+   64
+  ],
+  "calls": 115,
+  "tris": 291056,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "land-low-boss-default.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 53.1,
+  "heroW": 43,
+  "heroAt": [
+   422,
+   279
+  ],
+  "monsters": 1,
+  "monPx": [
+   161.2
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [
+   "btn-skill:1"
+  ],
+  "eye": 13.16,
+  "fog": [
+   14,
+   52
+  ],
+  "calls": 41,
+  "tris": 47983,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ },
+ "land-low-boss-wide.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 40.9,
+  "heroW": 33.8,
+  "heroAt": [
+   422,
+   277
+  ],
+  "monsters": 1,
+  "monPx": [
+   133.4
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 16.44,
+  "fog": [
+   17,
+   55
+  ],
+  "calls": 41,
+  "tris": 47983,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ },
+ "port-low-field-default.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 72.1,
+  "heroW": 56.2,
+  "heroAt": [
+   195,
+   520
+  ],
+  "monsters": 7,
+  "monPx": [
+   19.8,
+   16,
+   28.3,
+   29.3,
+   26.8,
+   36,
+   65.7
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [
+   "btn-pause×puffcap",
+   "btn-pause×thornling"
+  ],
+  "overTele": [],
+  "eye": 15.42,
+  "fog": [
+   34,
+   60
+  ],
+  "calls": 134,
+  "tris": 202208,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "port-low-field-wide.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 55.2,
+  "heroW": 42.7,
+  "heroAt": [
+   195,
+   515
+  ],
+  "monsters": 10,
+  "monPx": [
+   16.8,
+   13.9,
+   25.2,
+   25.9,
+   24,
+   31.8,
+   51.1,
+   12.5,
+   12.4,
+   12.2
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 19.95,
+  "fog": [
+   38.4,
+   64.4
+  ],
+  "calls": 143,
+  "tris": 211958,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "port-low-boss-default.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 67.3,
+  "heroW": 53.3,
+  "heroAt": [
+   195,
+   518
+  ],
+  "monsters": 1,
+  "monPx": [
+   203.8
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 15.42,
+  "fog": [
+   14,
+   52
+  ],
+  "calls": 39,
+  "tris": 47543,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ },
+ "port-low-boss-wide.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 51.5,
+  "heroW": 40.3,
+  "heroAt": [
+   195,
+   513
+  ],
+  "monsters": 1,
+  "monPx": [
+   160.9
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 19.95,
+  "fog": [
+   18.4,
+   56.4
+  ],
+  "calls": 43,
+  "tris": 52093,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ },
+ "land-medium-field-default.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 70.4,
+  "heroW": 55.6,
+  "heroAt": [
+   422,
+   264
+  ],
+  "monsters": 4,
+  "monPx": [
+   62,
+   27.4,
+   25.8,
+   26.3
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 10.86,
+  "fog": [
+   34,
+   60
+  ],
+  "calls": 205,
+  "tris": 863420,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "land-medium-field-wide.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 48.8,
+  "heroW": 39,
+  "heroAt": [
+   422,
+   259
+  ],
+  "monsters": 5,
+  "monPx": [
+   14.2,
+   45.3,
+   22.4,
+   21.5,
+   21.8
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 15.07,
+  "fog": [
+   38,
+   64
+  ],
+  "calls": 206,
+  "tris": 921778,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "land-medium-boss-default.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 53.1,
+  "heroW": 43,
+  "heroAt": [
+   422,
+   279
+  ],
+  "monsters": 1,
+  "monPx": [
+   161.2
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [
+   "btn-skill:1"
+  ],
+  "eye": 13.16,
+  "fog": [
+   14,
+   52
+  ],
+  "calls": 78,
+  "tris": 92627,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ },
+ "land-medium-boss-wide.png": {
+  "size": [
+   844,
+   390
+  ],
+  "heroPx": 40.9,
+  "heroW": 33.8,
+  "heroAt": [
+   422,
+   277
+  ],
+  "monsters": 1,
+  "monPx": [
+   133.4
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 16.44,
+  "fog": [
+   17,
+   55
+  ],
+  "calls": 80,
+  "tris": 93015,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ },
+ "port-medium-field-default.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 72.1,
+  "heroW": 56.2,
+  "heroAt": [
+   195,
+   520
+  ],
+  "monsters": 7,
+  "monPx": [
+   19.8,
+   16,
+   28.3,
+   29.3,
+   26.8,
+   36,
+   65.7
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [
+   "btn-pause×puffcap",
+   "btn-pause×thornling"
+  ],
+  "overTele": [],
+  "eye": 15.42,
+  "fog": [
+   34,
+   60
+  ],
+  "calls": 231,
+  "tris": 785092,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "port-medium-field-wide.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 55.2,
+  "heroW": 42.7,
+  "heroAt": [
+   195,
+   514
+  ],
+  "monsters": 10,
+  "monPx": [
+   16.8,
+   13.9,
+   25.2,
+   25.9,
+   24,
+   31.8,
+   51.1,
+   12.5,
+   12.4,
+   12.2
+  ],
+  "tele": 0,
+  "telePts": 0,
+  "teleInFrame": null,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 19.95,
+  "fog": [
+   38.4,
+   64.4
+  ],
+  "calls": 243,
+  "tris": 790954,
+  "tick": 110,
+  "bossStarted": false,
+  "errors": []
+ },
+ "port-medium-boss-default.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 67.3,
+  "heroW": 53.3,
+  "heroAt": [
+   195,
+   518
+  ],
+  "monsters": 1,
+  "monPx": [
+   203.8
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 15.42,
+  "fog": [
+   14,
+   52
+  ],
+  "calls": 76,
+  "tris": 92187,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ },
+ "port-medium-boss-wide.png": {
+  "size": [
+   390,
+   844
+  ],
+  "heroPx": 51.5,
+  "heroW": 40.3,
+  "heroAt": [
+   195,
+   513
+  ],
+  "monsters": 1,
+  "monPx": [
+   160.9
+  ],
+  "tele": 1,
+  "telePts": 16,
+  "teleInFrame": 1,
+  "overHero": [],
+  "overMon": [],
+  "overTele": [],
+  "eye": 19.95,
+  "fog": [
+   18.4,
+   56.4
+  ],
+  "calls": 82,
+  "tris": 97125,
+  "tick": 99,
+  "bossStarted": true,
+  "errors": []
+ }
+}

@@ -10,6 +10,7 @@ import { View } from './render/view.ts';
 import { loadKit, kitLoaded, loadKitExtra, loadEnvLib } from './render/models.ts';
 import { loadForest } from './render/forest.ts';
 import { addWindleafPieces } from './render/windleaf.ts';
+import { addFrostPieces } from './render/frostDress.ts';
 import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
@@ -18,6 +19,7 @@ import { fullscreenState, toggleFullscreen, isStandalone, heldOrientation, type 
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
+import { WIDE_CAM, WIDE } from './render/look.ts'; // wide camera plan set A (`?cam=wide`): its pinch range
 import { Hud } from './ui/hud.ts';
 import { DpsMeter, loadDps, saveDps } from './ui/dpsMeter.ts';
 import type { FKind } from './ui/floatCore.ts';
@@ -79,7 +81,8 @@ if (Q.get('sfx') !== 'v1') import('./exp/sfxV2.ts').then((m) => { v2 = new m.Sfx
 if (Q.has('sfxlab')) import('./exp/sfxLab.ts').then((m) => m.openSfxLab(sfx));
 // owner 2026-12-04: rock / ice shatter sounds + the stage's ambience bed (src/sound/lane.ts; ?rocksfx=0 / ?amb=0 = off). Reads the world only.
 let lane: import('./sound/lane.ts').SoundLane | null = null;
-import('./sound/lane.ts').then((m) => { lane = new m.SoundLane(sfx, { look: () => seyrin?.look?.() ?? null, camYaw: () => view.camYaw }); (window as any).__soundLane = lane; if (world) lane.onRun(world); });
+let bootReady = false; // owner 2026-12-05: the real combat sounds (src/sound/realSfx.ts) are fetched only once the start button is ready
+import('./sound/lane.ts').then((m) => { lane = new m.SoundLane(sfx, { look: () => seyrin?.look?.() ?? null, camYaw: () => view.camYaw }); (window as any).__soundLane = lane; if (world) lane.onRun(world); if (bootReady) lane.prefetch(); });
 const net = new Net();
 const view = new View(canvas);
 const hud = new Hud();
@@ -89,7 +92,7 @@ const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(
 /** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */
 let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
-attachCamGestures(canvas, view, () => input.press('attack')); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
+attachCamGestures(canvas, view, () => input.press('attack'), WIDE_CAM ? WIDE.zoom : undefined); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
 input.bindButton($('#btn-attack'), 'attack', true);
 input.bindButton($('#btn-dodge'), 'dodge');
 input.bindButton($('#btn-skill'), 'skill');
@@ -248,7 +251,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       // ?envlib=1: optional environment library (exp/env-sample-a hook; no-op when the GLB is missing)
       .then(async (ok) => { if (ok && Q.get('envlib') === '1' && Q.get('env') !== '0') await loadEnvLib('./assets/models/env_library_v01.glb'); return ok; }),
     // proof week (forest.ts): the forest_v1 set for stage 1's camp and first meadows; ?forest=0 = the old picture
-    view.forestOn && !Q.has('nokit') ? loadForest().then(async (f) => { if (f && ruleset === NINJA_WINDLEAF_RULESET && !(await addWindleafPieces(f))) f = null; view.forest = f; }) : null, // stage 2: + its extra forest_v1 pieces
+    view.forestOn && !Q.has('nokit') ? loadForest().then(async (f) => { if (f && ruleset === NINJA_WINDLEAF_RULESET && !(await addWindleafPieces(f))) f = null; if (f && ruleset === NINJA_STAGE2_FROST_RULESET) await addFrostPieces(f); view.forest = f; }) : null, // windleaf / frost lake: + their extra pieces
   ]);
   bar.style.width = '100%';
   if (Q.get('bossfx') !== 'v1') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }
@@ -358,6 +361,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
   }
   clearTimeout(stall);
+  bootReady = true; (lane as import('./sound/lane.ts').SoundLane | null)?.prefetch(); // the start button is ready: now the real combat sounds may load (131 KB)
   if (Q.has('bot') || Q.has('autostart')) void startGame();
 })().catch((err) => showRetry(err)); // 1d: a chunk or file that could not load no longer leaves "กำลังโหลด…" forever
 
@@ -513,14 +517,15 @@ function handleEvents(evts: SimEvent[]) {
     if (e.t === 'hit' && !e.byPlayer) { const c = world.ps.cause; qaLog.push({ t: tt, e: `hurt ${e.amount} by ${c?.enemyTh}/${c?.attackTh}` }); }
     else if (['player-down', 'perfect', 'boss-start', 'boss-phase', 'victory', 'checkpoint', 'respawn', 'gate', 'stun', 'hint', 'interrupt', 'potion', 'skill', 'skill-hit', 'skill-cancel', 'dodge-early'].includes(e.t)) qaLog.push({ t: tt, e: e.t + ('id' in e ? ' ' + e.id : '') + ('cause' in e ? ' ' + e.cause.attackTh : '') + ('long' in e ? (e.long ? ' long' : ' short') : '') });
     switch (e.t) {
-      case 'swing': (v2 ?? sfx).swing(e.step); hud.dismissHintIf('attack'); break;
-      case 'hit': if (e.byPlayer) (v2 ?? sfx).hit(e.crit); else sfx.hurt(); break;
-      case 'dodge': (v2 ?? sfx).dodge(); hud.dismissHintIf('dodge'); break;
+      // sfx.realCombat (owner 2026-12-05): the real combat sounds are in (src/sound/realSfx.ts plays them), the synthesized ones stand down
+      case 'swing': if (!sfx.realCombat) (v2 ?? sfx).swing(e.step); hud.dismissHintIf('attack'); break;
+      case 'hit': if (sfx.realCombat) break; if (e.byPlayer) (v2 ?? sfx).hit(e.crit); else sfx.hurt(); break;
+      case 'dodge': if (!sfx.realCombat) (v2 ?? sfx).dodge(); hud.dismissHintIf('dodge'); break;
       case 'perfect': if (!ninjaFx) (v2 ?? sfx).perfect(); break; // ninja-roam-1 has its own tone (DES-007 §3.4, ninjaSfx.ts)
-      case 'skill': if (!v2) sfx.skill(); break;
-      case 'skill-start': v2?.skillStart(e.slot); break;
+      case 'skill': if (!v2 && !sfx.realCombat) sfx.skill(); break;
+      case 'skill-start': if (!sfx.realCombat) v2?.skillStart(e.slot); break;
       // slots 2-3 reuse existing sounds (no new audio assets): Crescent = the heavy swing, Crystal = the skill chime (DES gives no sound spec)
-      case 'skill-hit': if (v2) v2.skillHit(e.slot); else if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
+      case 'skill-hit': if (sfx.realCombat) break; if (v2) v2.skillHit(e.slot); else if (e.slot === 2) sfx.swing(2); else if (e.slot === 3) sfx.skill(); break;
       case 'heal': sfx.heal(); break;
       case 'telegraph': { const t = world.tele.find((x) => x.id === e.id); if (t) { v2?.duck(Math.max(380, t.t * 1000)); sfx.warn(t.atk.id === 'slam' || t.atk.id === 'charge' || !!t.atk.heavy); } break; }
       case 'boss-start': case 'boss-phase': sfx.roar(); break;

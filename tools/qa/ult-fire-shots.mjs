@@ -24,10 +24,14 @@ await new Promise((r) => srv.listen(PORT, '127.0.0.1', r));
 const base = `http://127.0.0.1:${PORT}/`;
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
-const W = 844, H = 390;
-/** frame times after the press, in ticks (30 Hz): the three blows land on 6 / 12 / 18 */
-const AT = [0, 6, 13, 20, 30, 60, 90, 120, 141];
-const report = { build: path.basename(build), size: `${W}x${H}`, seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
+let W = 844, H = 390, ORI = 'land';
+const ORIENTS = opt('orient', 'land').split(',');
+/** frame times after the press, in ticks (30 Hz): the three blows (meteor landings) on 6 / 12 / 18, the big meteor falls from 9 */
+const AT = [0, 3, 6, 8, 10, 12, 14, 16, 18, 20, 22, 30, 60, 90, 120];
+const KEY_FRAMES = [16, 22, 90];
+/** the owner's concept, panel by panel (DES-041): each wave just before (the meteor coming in) and just after it lands */
+const PANELS = [[6, '01 in'], [8, '01 hit'], [12, '02 in'], [14, '02 hit'], [18, '03 in'], [20, '03 hit']];
+const report = { build: path.basename(build), sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
 
 async function open(tier, q) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -92,11 +96,11 @@ async function changed(a, b) {
 async function strip(name, frames) {
   const pg = await browser.newPage({ viewport: { width: 400, height: 200 } });
   const url = await pg.evaluate(async (fr) => {
-    const w = 422, h = 195, pad = 22, c = document.createElement('canvas'); c.width = w * fr.length; c.height = h + pad; const x = c.getContext('2d');
+    const w = fr[0].w, h = fr[0].h, pad = 22, c = document.createElement('canvas'); c.width = w * fr.length; c.height = h + pad; const x = c.getContext('2d');
     x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); x.font = '14px sans-serif'; x.fillStyle = '#fff';
     for (let i = 0; i < fr.length; i++) { const img = new Image(); img.src = 'data:image/png;base64,' + fr[i].b64; await img.decode(); x.drawImage(img, i * w, pad, w, h); x.fillText(fr[i].label, i * w + 6, 16); }
     return c.toDataURL('image/jpeg', 0.86);
-  }, frames.map((f) => ({ label: f.label, b64: f.png.toString('base64') })));
+  }, frames.map((f) => ({ label: f.label, b64: f.png.toString('base64'), w: Math.round(W / 2), h: Math.round(H / 2) })));
   await pg.close();
   fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
 }
@@ -117,21 +121,25 @@ async function run(tier, q, key) {
   await ctx.close();
   return frames;
 }
-const label = (t) => (t === 0 ? 'press' : `+${(t / 30).toFixed(2)} s`);
+const label = (t) => (t === 0 ? "press" : `+${(t / 30).toFixed(2)} s`);
 
-for (const tier of tiersArg.split(',')) {
+for (const ori of ORIENTS) for (const tier of tiersArg.split(',')) {
+  ORI = ori; [W, H] = ori === 'port' ? [390, 844] : [844, 390];
   const control = await run(tier, '&player=knight', null);
   const cases = [
-    { name: `${tag}-knight-ult`, q: '&player=knight', key: '4', what: tag === 'before' ? 'ult before DES-040 (main: the cone, lumen picture)' : 'ult (DES-040): fire burst round the locked enemy + damage total' },
-    { name: `${tag}-knight-skill3`, q: '&player=knight', key: '3', what: tag === 'before' ? 'skill 3 before DES-040 (laid under the player)' : 'skill 3 (DES-040): laid on the locked enemy + damage total' },
-    ...(tag === 'after' ? [{ name: 'after-knight-ult-still', q: '&player=knight&ultfeel=0', key: '4', what: 'the same ult with the camera fixed (?ultfeel=0): the screen share of the picture alone' }] : []),
+    { name: `${tag}-knight-ult`, q: '&player=knight', key: '4', what: tag === 'before' ? 'ult before DES-041 (main 98e4e3b: the DES-040 ring of fire round the burst point)' : 'ult (DES-041): meteors onto the locked enemy + damage total' },
+    ...(tag === 'after' && tier === 'medium' ? [{ name: 'after-knight-ult-still', q: '&player=knight&ultfeel=0', key: '4', what: 'the same ult with the camera fixed (?ultfeel=0): the screen share of the picture alone' }] : []),
   ];
   for (const c of cases) {
     const fr = await run(tier, c.q, c.key);
     const cov = [], red = []; for (let i = 0; i < fr.length; i++) { const [k, r] = await changed(fr[i].canvas, control[i].canvas); cov.push(+k.toFixed(4)); red.push(+r.toFixed(4)); }
-    await strip(`${c.name}-${tier}`, fr.map((f, i) => ({ label: `${label(AT[i])} · ${(cov[i] * 100).toFixed(1)}% · red ${(red[i] * 100).toFixed(1)}%`, png: f.png })));
-    for (const i of [3, 6]) await jpg(`${c.name}-${tier}-${label(AT[i]).replace(/[+ ]/g, '').replace('.', '_')}`, fr[i].png);
-    const r = { name: c.name, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, red, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),
+    const half = Math.ceil(fr.length / 2), lab = (i) => `${label(AT[i])} · ${(cov[i] * 100).toFixed(1)}% · red ${(red[i] * 100).toFixed(1)}%`;
+    // portrait strips are tall: two strips (the fall, then the burn) so each stays a readable width
+    if (ori === 'port') { await strip(`${c.name}-${ori}-${tier}-a`, fr.slice(0, half).map((f, i) => ({ label: lab(i), png: f.png }))); await strip(`${c.name}-${ori}-${tier}-b`, fr.slice(half).map((f, i) => ({ label: lab(i + half), png: f.png }))); }
+    else await strip(`${c.name}-${ori}-${tier}`, fr.map((f, i) => ({ label: lab(i), png: f.png })));
+    if (tag === 'after' && c.name === 'after-knight-ult') await strip(`${c.name}-${ori}-${tier}-panels`, PANELS.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
+    for (const t of KEY_FRAMES) { const i = AT.indexOf(t); await jpg(`${c.name}-${ori}-${tier}-${label(t).replace(/[+ ]/g, '').replace('.', '_')}`, fr[i].png); }
+    const r = { name: c.name, orient: ori, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, red, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),
       tris: fr.map((f) => f.tris), trisControl: control.map((f) => f.tris), warnPx: fr.map((f) => f.warn), warnPxControl: control.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) };
     report.runs.push(r);
     console.log(tier, c.name, 'changed', cov.map((x) => (x * 100).toFixed(1)).join(' '), '| red', red.map((x) => (x * 100).toFixed(1)).join(' '), '| calls', r.calls.join(' '), '| ctrl', r.callsControl.join(' '), '| tris', r.tris.join(' '), '| warn', r.warnPx.join(' '), '| ctrlwarn', r.warnPxControl.join(' '));
@@ -139,9 +147,10 @@ for (const tier of tiersArg.split(',')) {
 }
 if (withClasses) {
   for (const cls of ['mage', 'barbarian', 'ranger', 'rogue', 'rogue_hooded']) {
-    const fr = await run('medium', `&player=${cls}`, '4');
+    ORI = 'land'; [W, H] = [844, 390];
+    const fr = await run('medium', `&player=${cls}`, '4'), pick = (t) => fr[AT.indexOf(t)].png;
     await strip(`${tag}-class-${cls}-ult-medium`, [
-      { label: `${cls} +0.20 s`, png: fr[1].png }, { label: `+0.67 s`, png: fr[3].png }, { label: `+1.0 s`, png: fr[4].png }, { label: `+2.0 s`, png: fr[5].png }, { label: `+3.0 s`, png: fr[6].png },
+      { label: `${cls} +0.33 s`, png: pick(10) }, { label: `+0.53 s`, png: pick(16) }, { label: `+0.73 s`, png: pick(22) }, { label: `+1.0 s`, png: pick(30) }, { label: `+3.0 s`, png: pick(90) },
     ]);
     report.runs.push({ name: `${tag}-class-${cls}-ult`, tier: 'medium', calls: fr.map((f) => f.calls), tris: fr.map((f) => f.tris), warnPx: fr.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) });
     console.log('class', cls, 'calls', fr.map((f) => f.calls).join(' '));

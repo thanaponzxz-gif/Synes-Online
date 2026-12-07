@@ -1,0 +1,272 @@
+{
+  "build": "build-lane",
+  "qs": "",
+  "viewport": "844x390",
+  "note": "Edge + SwiftShader, touch, DPR 1; diff = pixels with any channel off by more than 8",
+  "tiers": {
+    "low": {
+      "build": {
+        "level": "frostglass-lake-graybox",
+        "buildMs": 131,
+        "dressItems": 523,
+        "geometries": 55,
+        "textures": 23
+      },
+      "spots": {
+        "camp": {
+          "calls": 58,
+          "tris": 82300,
+          "px": 0,
+          "pz": 1.5,
+          "boss": false,
+          "diffPx": 71377
+        },
+        "creekA": {
+          "calls": 47,
+          "tris": 99012,
+          "px": 3,
+          "pz": -12,
+          "boss": false,
+          "diffPx": 118296
+        },
+        "creekB": {
+          "calls": 77,
+          "tris": 168808,
+          "px": 1.27,
+          "pz": -22,
+          "boss": false,
+          "diffPx": 121974
+        },
+        "creekC": {
+          "calls": 73,
+          "tris": 160478,
+          "px": 0,
+          "pz": -31,
+          "boss": false,
+          "diffPx": 118036
+        },
+        "lake": {
+          "calls": 71,
+          "tris": 142614,
+          "px": 2,
+          "pz": -40,
+          "boss": false,
+          "diffPx": 104643
+        },
+        "groveW": {
+          "calls": 68,
+          "tris": 116546,
+          "px": -8,
+          "pz": -48,
+          "boss": false,
+          "diffPx": 70921
+        },
+        "groveE": {
+          "calls": 65,
+          "tris": 104668,
+          "px": 11,
+          "pz": -50,
+          "boss": false,
+          "diffPx": 57783
+        },
+        "groveN": {
+          "calls": 70,
+          "tris": 108376,
+          "px": 2,
+          "pz": -52,
+          "boss": false,
+          "diffPx": 63528
+        },
+        "cave": {
+          "calls": 76,
+          "tris": 135510,
+          "px": -21,
+          "pz": -37.27,
+          "boss": false,
+          "diffPx": 93734
+        },
+        "bridge": {
+          "calls": 70,
+          "tris": 103844,
+          "px": 2.09,
+          "pz": -56.51,
+          "boss": false,
+          "diffPx": 58972
+        },
+        "spring": {
+          "calls": 67,
+          "tris": 100954,
+          "px": 2,
+          "pz": -61.5,
+          "boss": false,
+          "diffPx": 58760
+        },
+        "entry": {
+          "calls": 52,
+          "tris": 85068,
+          "px": 2,
+          "pz": -70,
+          "boss": false,
+          "diffPx": 76976
+        },
+        "bossfight": {
+          "calls": 47,
+          "tris": 57990,
+          "px": 2,
+          "pz": -77,
+          "boss": true,
+          "diffPx": 31145
+        },
+        "bossW": {
+          "calls": 43,
+          "tris": 46024,
+          "px": -6,
+          "pz": -86,
+          "boss": true,
+          "diffPx": 10456
+        },
+        "bossS": {
+          "calls": 38,
+          "tris": 50906,
+          "px": 2,
+          "pz": -95,
+          "boss": true,
+          "diffPx": 33637
+        }
+      },
+      "errors": []
+    },
+    "medium": {
+      "build": {
+        "level": "frostglass-lake-graybox",
+        "buildMs": 1547,
+        "dressItems": 827,
+        "geometries": 66,
+        "textures": 46
+      },
+      "spots": {
+        "camp": {
+          "calls": 120,
+          "tris": 298879,
+          "px": 0,
+          "pz": 1.5,
+          "boss": false,
+          "diffPx": 98862
+        },
+        "creekA": {
+          "calls": 108,
+          "tris": 391203,
+          "px": 3,
+          "pz": -12,
+          "boss": false,
+          "diffPx": 137598
+        },
+        "creekB": {
+          "calls": 139,
+          "tris": 535105,
+          "px": 1.27,
+          "pz": -22,
+          "boss": false,
+          "diffPx": 148916
+        },
+        "creekC": {
+          "calls": 132,
+          "tris": 510731,
+          "px": 0,
+          "pz": -31,
+          "boss": false,
+          "diffPx": 127843
+        },
+        "lake": {
+          "calls": 129,
+          "tris": 414755,
+          "px": 2,
+          "pz": -40,
+          "boss": false,
+          "diffPx": 111324
+        },
+        "groveW": {
+          "calls": 127,
+          "tris": 362449,
+          "px": -8,
+          "pz": -48,
+          "boss": false,
+          "diffPx": 77982
+        },
+        "groveE": {
+          "calls": 122,
+          "tris": 298001,
+          "px": 11,
+          "pz": -50,
+          "boss": false,
+          "diffPx": 65193
+        },
+        "groveN": {
+          "calls": 127,
+          "tris": 311117,
+          "px": 2,
+          "pz": -52,
+          "boss": false,
+          "diffPx": 65175
+        },
+        "cave": {
+          "calls": 135,
+          "tris": 397421,
+          "px": -21,
+          "pz": -37.27,
+          "boss": false,
+          "diffPx": 103892
+        },
+        "bridge": {
+          "calls": 127,
+          "tris": 264529,
+          "px": 2.09,
+          "pz": -56.51,
+          "boss": false,
+          "diffPx": 59571
+        },
+        "spring": {
+          "calls": 131,
+          "tris": 257671,
+          "px": 2,
+          "pz": -61.5,
+          "boss": false,
+          "diffPx": 65910
+        },
+        "entry": {
+          "calls": 104,
+          "tris": 227785,
+          "px": 2,
+          "pz": -70,
+          "boss": false,
+          "diffPx": 73780
+        },
+        "bossfight": {
+          "calls": 99,
+          "tris": 160941,
+          "px": 2,
+          "pz": -77,
+          "boss": true,
+          "diffPx": 19287
+        },
+        "bossW": {
+          "calls": 91,
+          "tris": 126541,
+          "px": -6,
+          "pz": -86,
+          "boss": true,
+          "diffPx": 19752
+        },
+        "bossS": {
+          "calls": 75,
+          "tris": 100567,
+          "px": 2,
+          "pz": -95,
+          "boss": true,
+          "diffPx": 31609
+        }
+      },
+      "errors": []
+    }
+  }
+}
