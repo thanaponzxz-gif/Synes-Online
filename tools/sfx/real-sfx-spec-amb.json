@@ -1,0 +1,14 @@
+{
+  "_": "DES-046 §6 ambience loops (team A, owner approved 2026-12-07), CC0 only: 400 Sounds Pack from ci.itch.io (download record checked 2026-12-07 by the PM and the sound lane). Built by tools/sfx/build-amb.mjs on top of a copy of the public CC0 set (real-v03-cc0 -> real-v03-cc0-amb); the files sit in the manifest's music section (fetched one at a time, only when the game needs that loop). Never 96 Extra SFX, never Ovani. No audio goes into git (ADR-028).",
+  "version": "real-v03-cc0-amb",
+  "packs": { "ci400": "400 Sounds Pack (CC0, https://ci.itch.io/400-sounds-pack; downloaded from ci.itch.io per the zip's download record, checked 2026-12-07)" },
+  "sampleRate": 44100,
+  "bitrate": 96000,
+  "peakDb": -1,
+  "sounds": [],
+  "music": [
+    { "id": "amb_wind", "pack": "ci400", "src": "400_Sounds_Pack/Environment/ambient_wind.wav", "start": 0, "loop": 6.5, "xfade": 2, "use": "field wind on the meadow / frost / windleaf stages (stands in for the bed's synthesized wind)" },
+    { "id": "amb_stream", "pack": "ci400", "src": "400_Sounds_Pack/Environment/water_babbling_loop.wav", "start": 0, "loop": 0, "xfade": 1, "use": "the windleaf creek, near the water only (stands in for the bed's water layer)" },
+    { "id": "amb_pot", "pack": "ci400", "src": "400_Sounds_Pack/Environment/water_boiling_loop.wav", "start": 0, "loop": 0, "xfade": 1, "use": "the stage-1 camp pot, heard within 4 m of it" }
+  ]
+}

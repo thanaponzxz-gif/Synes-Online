@@ -120,7 +120,7 @@ export class SoundLane {
       }
     }
     const water = this.last?.water ?? 0; this.nearStream = this.nearStream ? water > STREAM_OFF : water >= STREAM_ON;
-    this.want = musicPlan(this.theme, { bossFight: boss, victory: w.victory, down: w.ps.down, camp: camp && !w.bossStarted ? campWeight(this.campHeld) : 0 });
+    this.want = musicPlan(this.theme, { bossFight: boss, victory: w.victory, down: !!w.ps?.down, camp: camp && !w.bossStarted ? campWeight(this.campHeld) : 0 });
     this.wantAmb = w.victory ? null : ambPick(this.theme, { boss: w.bossStarted && !w.victory, atPot: !!camp && !w.bossStarted && this.potHeld <= POT.r, nearStream: this.nearStream });
   }
 
