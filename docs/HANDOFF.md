@@ -1706,3 +1706,9 @@ npm install && npm test && npm run build && npm run server
   - R6: ท่า stomp ใหม่ (47 เฟรม, กระแทกเฟรม 28 = 0.93 วิ) ใส่เยติ `game_v03` + โกเลม `game_v05` · โกเลมทางเลือก ก: เท้าไถลข้าง 34.5 → 7.0 มม., ก้าว 0.28 ม./รอบ, งอเข่า 31° · ทั้งคู่ ≤2 MB, 1 draw call
   - Blender ของเจ้าของคืนสภาพเดิม (จำนวนข้อมูลก่อน=หลัง) · safe mode เซฟ .blend ไม่ได้ (GLB คือผลงาน) · export ช่วงสั้น ~1 วิ ทำนอก heavylock เพราะสายอื่นถือคิวนาน
   - **รอเจ้าของอนุมัติ asset** ก่อนนำเข้าเกมแบบ T1 · ข้อเท้าโกเลมยังซ้อนเล็กน้อยตามทางเลือก ก · Android / iPhone: ยังไม่ได้ทดสอบ
+
+## 2026-12-07 รอบ 14 ต่อ 20 (PM): รวมเสียง CC0 v03 + อัปเดต `/seyrin/`
+- เจ้าของฟังแล้ว "Sounds are fine" + "Merge + update" · `lane/sfx-cc0-v03` `70f59d4` → merge `d2bf969` (ชนเฉพาะ HANDOFF)
+- ผลตรวจ: tsc ผ่าน · vitest 1485/1485 · golden + เทสต์จับเวลา 114/114 · lifecycle 20/20
+- **`/seyrin/` อัปเดตแล้ว:** gh-pages `cd5152d` = main `b21bf30` · เสียงชุด `real-v03-cc0` (Kenney + HydroGene + 400 Sounds Pack, ตัวกันตรวจทุกไฟล์เป็น CC0) · smoke 3 ด่าน pageErrors 0 / bad 0 · มือถือจำลอง Low 30 fps, 100 calls / 246k · Android / iPhone: ยังไม่ได้ทดสอบ
+- ตัวกันใน `pm-seyrin-publish.sh` เปลี่ยนเป็นตรวจแพ็กใน manifest (ชื่อไฟล์ชุด CC0 ซ้ำกับชุด Ovani)
