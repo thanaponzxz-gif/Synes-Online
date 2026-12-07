@@ -29,7 +29,9 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const AMB_LOOPS = { wind: 'amb_wind', stream: 'amb_stream', pot: 'amb_pot' } as const;
 /** loop level into the ambience side (each file is peak-normalised like the music); trims per loop, set on the offline renders */
 export const AMB_LEVEL = 0.05;
-export const AMB_TRIM_DB: Readonly<Record<string, number>> = { amb_wind: 0, amb_stream: 0, amb_pot: 0 };
+/** amb_wind +6: the offline render (docs/qa/evening-2026-12-07/audio.json, field, 2026-12-07) had the field 6.1 dB under the bed it
+ *  replaces (-55.95 vs -49.86 dBFS), so the loop takes the synthesized wind's level; stream: not rendered yet (0); pot: an addition in the camp */
+export const AMB_TRIM_DB: Readonly<Record<string, number>> = { amb_wind: 6, amb_stream: 0, amb_pot: 0 };
 /** the camp pot (forest.ts puts it at (0.5, 0.45)): heard within 4 m of it (DES-046 §6) */
 export const POT = { x: 0.5, z: 0.45, r: 4 } as const;
 /** the light lumen touch once on coming back into the camp: the Kenney glass hit already mapped for the game (DES-046 §6) */
