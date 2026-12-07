@@ -26,7 +26,7 @@ export interface FxPlayer { id: number; fx: number; fz: number; counterReady: bo
 /** CSS px that one metre along `dir` (default: the camera's right) covers on screen at a world point (0 = not on screen), the
  *  screen factor S of DES-008, and whether the viewer asked for reduced motion; `cap(x, z)` (DES-045 §3): the alpha cap of one effect
  *  layer at a ground point: 1, or less inside a warning / near a monster winding up */
-export interface FxScreen { pxPerM(x: number, y: number, z: number, dir?: V3): number; S: number; reduced?: boolean; cap?(x: number, z: number): number; }
+export interface FxScreen { pxPerM(x: number, y: number, z: number, dir?: V3): number; S: number; reduced?: boolean; cap?(x: number, z: number): number; busy?(x: number, y: number, z: number, rPx: number): void; }
 /** DES-010 §11.2 item 2: the few annotations that must stay readable when the faded crab is in front of them go to a second sink
  *  (drawn without depth test, under the warnings). `player`: the player is hidden by a fading actor; `mark(id)`: that target is fading */
 export interface FxNotes { sink: FxSink; player: boolean; mark(target: number): boolean; }
@@ -239,7 +239,7 @@ export class NinjaFxCore {
     const S1 = screen?.S ?? 1;
     // DES-045: the layered look (needs the screen: every size is CSS px); th = the clock of the player's own pieces (a Low hit-stop holds it)
     this.n45 = { sprites: 0, strokes: 0 }; this.reduced45 = !!screen?.reduced;
-    const d45: Draw45 | null = this.fx45 && screen ? { sink, r: cam.r, u: cam.u, f: cam.f, S: S1, ppm: (x, y, z, dir) => screen.pxPerM(x, y, z, dir), cap: (x, z) => screen.cap?.(x, z) ?? 1, n: this.n45 } : null;
+    const d45: Draw45 | null = this.fx45 && screen ? { sink, r: cam.r, u: cam.u, f: cam.f, S: S1, ppm: (x, y, z, dir) => screen.pxPerM(x, y, z, dir), cap: (x, z) => screen.cap?.(x, z) ?? 1, busy: (c, r) => screen.busy?.(c[0], c[1], c[2], r * S1), n: this.n45 } : null;
     const th = d45 ? this.held(t) : t;
     if (d45) this.ground45(d45, t, th, screen!);
     /** a size in metres that has a floor and a ceiling in CSS px (and a world cap that wins over the floor); ppm <= 0: the base size */
@@ -600,7 +600,7 @@ export class NinjaFxCore {
     const lay = (L: Layer, rgb: V3 = RGB[L.c], rot = 0, px = L.px, at: V3 = c) => { if (age >= 0 && age < L.ticks) sprite(d, L.cell, at, px, rgb, L.a * (1 - age / L.ticks), rot); };
     if (k.kind === 'attack') {
       const B = R45.basic, S5 = this.look.s45, hue = this.hue(S5.edge.hue), noMark = !!this.look.trail.skip?.includes(k.step);
-      lay(B.core);
+      lay(B.core); if (age < B.stroke.ticks) d.busy?.(c, B.stroke.len / 2 + 4);
       if (!noMark && age < B.stroke.ticks) {
         const a = B.stroke.a * (1 - age / B.stroke.ticks), rot = [0.6, -0.6, 0][k.step] ?? 0, thick = Math.max(1, S5.edge.px / B.stroke.w), len = B.stroke.len * thick;
         const ppm = d.ppm(c[0], c[1], c[2]), off = ppm > 0 ? (4 * d.S) / ppm : 0.06;
@@ -617,15 +617,16 @@ export class NinjaFxCore {
       } else streaks(d, B.sparks, c, age, seed, n);
     } else if (k.kind === 'spin_slash') {
       const SP = R45.spin;
-      lay(SP.core);
+      lay(SP.core); if (first && age < SP.glow.ticks) d.busy?.(c, SP.glow.px / 2 + 4);
       if (first) { lay(SP.glow); streaks(d, SP.sparks, c, age, seed, this.sparkN(SP.sparks.n, reduced)); }
     } else if (k.kind === 'resonant_knot') {
       const KN = R45.knot;
       lay(KN.core, k.counter || k.gold ? RGB.C : RGB[KN.core.c]); // §3: the counter on a staggered enemy gets the white-gold core
+      if (first && age < KN.glow.ticks) d.busy?.(c, KN.glow.px / 2 + 4);
       if (first) { lay(KN.glow); streaks(d, KN.sparks, c, age, seed, this.sparkN(KN.sparks.n, reduced)); }
     } else if (k.kind === 'chime_storm') {
       const ST = R45.storm;
-      lay(ST.star);
+      lay(ST.star); if (first && age < ST.glow.ticks) d.busy?.(c, ST.glow.px / 2 + 4);
       if (first) { lay(ST.glow); streaks(d, ST.sparks, c, age, seed, this.sparkN(ST.sparks.n, reduced)); }
     }
   }

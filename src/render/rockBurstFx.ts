@@ -22,7 +22,8 @@ import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { Facing } from './vfxskill.ts';
 import { flattenProp, kitHas } from './models.ts';
 import { fxAtlas } from './fxAtlas.ts';
-import { uvOf, quadFor, type FxCell } from './fxAtlasCells.ts';
+import { fxBusy } from './fxBusy.ts';
+import { cropOf, quadFor, type FxCell } from './fxAtlasCells.ts';
 import { liveScreenS } from '../seyrin/screenFactor.ts';
 import {
   RockBurstCore, ROCK_BURST, ROCK45, themeFor, materialOf, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts,
@@ -172,23 +173,29 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
         if (!(k > 0)) return;
         const min = quadFor(cell, PX45[kind] * screenS()) / k, cap = air ? Infinity : w * (kind === 'crack' ? 1.18 : 1.48);
         if (w < min) { const g = Math.min(min, cap) / w; w *= g; h *= g; }
-        if (air && body) { // the ring-visibility finding: dust over the player hid the body. A piece whose square overlaps the body is not drawn
+        if (air) {
           view.project(x, y, z, pa); const r = (w / 2) * k;
-          if (pa.vis && pa.x + r > body[0] && pa.x - r < body[2] && pa.y + r > body[1] && pa.y - r < body[3]) return;
+          // the ring-visibility finding: dust over the player hid the body. A piece whose square overlaps the body is not drawn
+          if (body && pa.vis && pa.x + r > body[0] && pa.x - r < body[2] && pa.y + r > body[1] && pa.y - r < body[3]) return;
+          // §7: at most 4 layers on a pixel, smoke goes first: no dust over this frame's hit cores (ninjaFx drew them just before)
+          if (kind === 'puff' && pa.vis && fxBusy.hits(pa.x, pa.y, r * 0.6)) return;
         }
       }
       const cs = Math.cos(rot), sn = Math.sin(rot), hw = w / 2, hh = h / 2;
+      // DES-045 §7 (fill): only the art's box of the cell is drawn (the same picture, a fraction of the pixels); corners in half sizes
+      const K = fx45 ? cropOf(CELL45[kind]) : null;
+      const sx = K ? [2 * K.box[0] - 1, 2 * K.box[2] - 1, 2 * K.box[2] - 1, 2 * K.box[0] - 1] : [-1, 1, 1, -1];
+      const sy = K ? [1 - 2 * K.box[3], 1 - 2 * K.box[3], 1 - 2 * K.box[1], 1 - 2 * K.box[1]] : [-1, -1, 1, 1];
       if (air) { // facing the camera, turned in its own plane
         const rx = F.r.x * cs + F.u.x * sn, ry = F.r.y * cs + F.u.y * sn, rz = F.r.z * cs + F.u.z * sn;
         const ux = -F.r.x * sn + F.u.x * cs, uy = -F.r.y * sn + F.u.y * cs, uz = -F.r.z * sn + F.u.z * cs;
-        const sx = [-1, 1, 1, -1], sy = [-1, -1, 1, 1];
         for (let k = 0; k < 4; k++) { corners[k * 3] = x + rx * hw * sx[k] + ux * hh * sy[k]; corners[k * 3 + 1] = y + ry * hw * sx[k] + uy * hh * sy[k]; corners[k * 3 + 2] = z + rz * hw * sx[k] + uz * hh * sy[k]; }
       } else { // flat on the ground: w across, h along the turn (a stretched crack runs along the cut)
-        const ax = cs, az = -sn, bx = sn, bz = cs, sx = [-1, 1, 1, -1], sy = [-1, -1, 1, 1];
+        const ax = cs, az = -sn, bx = sn, bz = cs;
         for (let k = 0; k < 4; k++) { corners[k * 3] = x + ax * hw * sx[k] + bx * hh * sy[k]; corners[k * 3 + 1] = y; corners[k * 3 + 2] = z + az * hw * sx[k] + bz * hh * sy[k]; }
       }
       C.setHex(color);
-      if (fx45) sprites.quad(corners, uvOf(CELL45[kind]), C.r, C.g, C.b, a);
+      if (K) sprites.quad(corners, K.uv, C.r, C.g, C.b, a);
       else sprites.quad(corners, kind === 'puff' && variant === 1 ? PUFF2 : CELL[kind as keyof typeof CELL], C.r, C.g, C.b, a);
     },
   };

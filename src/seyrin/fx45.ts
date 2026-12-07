@@ -3,7 +3,7 @@
 // (spark directions come from a hash of the hit), so the player-VFX core (ninjaFxCore.ts) and the tests read it.
 // A picture of the sim only (ADR-002): sizes are CSS px on screen at 844 x 390 (x the screen factor S), turned into metres where the
 // piece is drawn; ground areas keep the sim's edge and grow inward only (§2). Every layer is normal blend; #FF7A1A / #FF3355 never.
-import { uvOf, quadFor, FX_ART, type FxCell } from '../render/fxAtlasCells.ts';
+import { uvOf, cropOf, FX_ART, type FxCell } from '../render/fxAtlasCells.ts';
 
 export type V3 = [number, number, number];
 export type C4 = [number, number, number, number];
@@ -68,23 +68,27 @@ export interface Draw45 {
   sink: UvSink; r: V3; u: V3; f: V3; S: number;
   ppm(x: number, y: number, z: number, dir?: V3): number;
   cap(x: number, z: number): number;
+  /** this frame's hit core at c covers a square of half size rPx (CSS px): later dust leaves it out (§7, src/render/fxBusy.ts) */
+  busy?(c: V3, rPx: number): void;
   /** QA counters of this frame */
   n: { sprites: number; strokes: number };
 }
 
-/** a camera-facing (or, with `flat`, ground-lying) sprite whose art's long side is `px` CSS px (x S); `rot` turns it in its plane.
- *  Returns false when the point is not on screen. */
+/** a camera-facing (or, with `flat`, ground-lying) sprite whose art's long side is `px` CSS px (x S), centred on its art at `c`; `rot`
+ *  turns it in its plane. Only the art's box (+ its soft edge) is drawn, not the clear cell around it (§7 fill). Returns false when the
+ *  point is not on screen. */
 export function sprite(d: Draw45, cell: FxCell, c: V3, px: number, rgb: V3, a: number, rot = 0, flat = false): boolean {
   if (a <= 0.004) return false;
   const ppm = d.ppm(c[0], c[1], c[2]);
   if (!(ppm > 0)) return false;
   a = Math.min(a, d.cap(c[0], c[2]));
   if (a <= 0.004) return false;
-  const half = (quadFor(cell, px * d.S) / ppm) / 2, cs = Math.cos(rot), sn = Math.sin(rot);
+  const K = cropOf(cell), k = (px * d.S) / ppm / K.long, hw = ((K.box[2] - K.box[0]) * k) / 2, hh = ((K.box[3] - K.box[1]) * k) / 2;
+  const cs = Math.cos(rot), sn = Math.sin(rot);
   const X: V3 = flat ? [cs, 0, sn] : add([d.r[0] * cs, d.r[1] * cs, d.r[2] * cs], d.u, sn);
   const Y: V3 = flat ? [-sn, 0, cs] : add([d.u[0] * cs, d.u[1] * cs, d.u[2] * cs], d.r, -sn);
-  const [u0, v0, u1, v1] = uvOf(cell), C = col(rgb, a);
-  const p00 = add(add(c, X, -half), Y, -half), p10 = add(add(c, X, half), Y, -half), p11 = add(add(c, X, half), Y, half), p01 = add(add(c, X, -half), Y, half);
+  const [u0, v0, u1, v1] = K.uv, C = col(rgb, a);
+  const p00 = add(add(c, X, -hw), Y, -hh), p10 = add(add(c, X, hw), Y, -hh), p11 = add(add(c, X, hw), Y, hh), p01 = add(add(c, X, -hw), Y, hh);
   // the art's top (image row 0) is v1 with a flipped texture: Y up on screen = top of the image
   d.sink.tri(p00, p10, p11, C, C, C, [u0, v0], [u1, v0], [u1, v1]);
   d.sink.tri(p00, p11, p01, C, C, C, [u0, v0], [u1, v1], [u0, v1]);
@@ -100,7 +104,7 @@ export function streaks(d: Draw45, s: Streaks, c: V3, age: number, seed: number,
   const base = hash01(seed, 7) * Math.PI * 2;
   for (let i = 0; i < n; i++) {
     const ang = base + (i / n) * Math.PI * 2 + (hash01(seed, i) - 0.5) * 0.9, dirS: V3 = add([d.r[0] * Math.cos(ang), d.r[1] * Math.cos(ang), d.r[2] * Math.cos(ang)], d.u, Math.sin(ang));
-    const out = ((s.len * 0.6 + s.len * 1.4 * q) * d.S) / ppm; // they fly out a little over their life
+    const out = ((s.len * 0.9 + s.len * 1.2 * q) * d.S) / ppm; // they fly out from the core's edge over their life
     // the trace art is vertical: turn it so its long side lies along the way it flies
     sprite(d, 'trace', add(c, dirS, out), s.len, rgb, a, ang - Math.PI / 2);
   }
