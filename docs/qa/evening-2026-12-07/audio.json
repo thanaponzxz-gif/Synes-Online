@@ -1,0 +1,187 @@
+{
+ "when": "2026-12-07T15:49:34.280Z",
+ "note": "headless PC render (OfflineAudioContext 44.1 kHz), game master 0.5 + limiter; not a phone; nobody has listened yet",
+ "res": {
+  "camp_nomusic": {
+   "cues": [
+    {
+     "at": 6,
+     "warnOverRest2to5kDb": 24,
+     "worstFrameDb": 21.84
+    },
+    {
+     "at": 8.4,
+     "warnOverRest2to5kDb": 16.48,
+     "worstFrameDb": 12.02
+    },
+    {
+     "at": 10.55,
+     "warnOverRest2to5kDb": 11.89,
+     "worstFrameDb": 3.43
+    },
+    {
+     "at": 12.6,
+     "warnOverRest2to5kDb": 23.99,
+     "worstFrameDb": 19.42
+    }
+   ],
+   "minWarnOverRestDb": 11.89,
+   "peakAllDbFS": -25.27
+  },
+  "camp_music": {
+   "cues": [
+    {
+     "at": 6,
+     "warnOverRest2to5kDb": 21.63,
+     "worstFrameDb": 19.55
+    },
+    {
+     "at": 8.4,
+     "warnOverRest2to5kDb": 16.31,
+     "worstFrameDb": 11.86
+    },
+    {
+     "at": 10.55,
+     "warnOverRest2to5kDb": 11.67,
+     "worstFrameDb": 3.3
+    },
+    {
+     "at": 12.6,
+     "warnOverRest2to5kDb": 21.55,
+     "worstFrameDb": 15.12
+    }
+   ],
+   "minWarnOverRestDb": 11.67,
+   "peakAllDbFS": -25.35,
+   "rms100": {
+    "warn": -39.15,
+    "hit": -38,
+    "skill": -43.15,
+    "amb": -49.44,
+    "ambBedOnly": -49.86,
+    "music": -54.63
+   }
+  },
+  "field_nomusic": {
+   "cues": [
+    {
+     "at": 6,
+     "warnOverRest2to5kDb": 22.88,
+     "worstFrameDb": 20.29
+    },
+    {
+     "at": 8.4,
+     "warnOverRest2to5kDb": 16.86,
+     "worstFrameDb": 11.78
+    },
+    {
+     "at": 10.55,
+     "warnOverRest2to5kDb": 13.15,
+     "worstFrameDb": 4.65
+    },
+    {
+     "at": 12.6,
+     "warnOverRest2to5kDb": 23.58,
+     "worstFrameDb": 20.08
+    }
+   ],
+   "minWarnOverRestDb": 13.15,
+   "peakAllDbFS": -26.07
+  },
+  "field_music": {
+   "cues": [
+    {
+     "at": 6,
+     "warnOverRest2to5kDb": 22.24,
+     "worstFrameDb": 19.41
+    },
+    {
+     "at": 8.4,
+     "warnOverRest2to5kDb": 16.76,
+     "worstFrameDb": 11.78
+    },
+    {
+     "at": 10.55,
+     "warnOverRest2to5kDb": 12.99,
+     "worstFrameDb": 4.56
+    },
+    {
+     "at": 12.6,
+     "warnOverRest2to5kDb": 22.68,
+     "worstFrameDb": 18.35
+    }
+   ],
+   "minWarnOverRestDb": 12.99,
+   "peakAllDbFS": -26.12,
+   "rms100": {
+    "warn": -39.15,
+    "hit": -38.85,
+    "skill": -43.57,
+    "amb": -55.95,
+    "ambBedOnly": -49.86,
+    "music": -57.63
+   }
+  },
+  "boss_nomusic": {
+   "cues": [
+    {
+     "at": 6,
+     "warnOverRest2to5kDb": 7.26,
+     "worstFrameDb": 4.04
+    },
+    {
+     "at": 8.4,
+     "warnOverRest2to5kDb": 3.58,
+     "worstFrameDb": 0.88
+    },
+    {
+     "at": 10.55,
+     "warnOverRest2to5kDb": 9.53,
+     "worstFrameDb": 2.12
+    },
+    {
+     "at": 12.6,
+     "warnOverRest2to5kDb": 5.62,
+     "worstFrameDb": 3.73
+    }
+   ],
+   "minWarnOverRestDb": 3.58,
+   "peakAllDbFS": -25.87
+  },
+  "boss_music": {
+   "cues": [
+    {
+     "at": 6,
+     "warnOverRest2to5kDb": 7.19,
+     "worstFrameDb": 4.06
+    },
+    {
+     "at": 8.4,
+     "warnOverRest2to5kDb": 3.55,
+     "worstFrameDb": 0.69
+    },
+    {
+     "at": 10.55,
+     "warnOverRest2to5kDb": 9.45,
+     "worstFrameDb": 1.75
+    },
+    {
+     "at": 12.6,
+     "warnOverRest2to5kDb": 5.5,
+     "worstFrameDb": 3.37
+    }
+   ],
+   "minWarnOverRestDb": 3.55,
+   "peakAllDbFS": -25.87,
+   "rms100": {
+    "warn": -39.15,
+    "hit": -47.03,
+    "skill": -52.18,
+    "amb": -46.91,
+    "ambBedOnly": -46.91,
+    "music": -51.05
+   }
+  }
+ },
+ "pageErrors": []
+}
