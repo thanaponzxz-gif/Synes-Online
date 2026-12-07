@@ -75,6 +75,7 @@
   <button id="btn-resume" class="primary">เล่นต่อ</button>
   <label>กราฟิก <select id="sel-quality"><option value="auto">อัตโนมัติ</option><option value="low">ต่ำ (ประหยัดแบต)</option><option value="medium">กลาง</option><option value="high">สูง</option></select></label>
   <label><input type="checkbox" id="chk-sound" role="switch" checked> เสียงเกม</label>
+  <label id="row-music" hidden><input type="checkbox" id="chk-music" class="tg" role="switch"> เพลงประกอบ (ทดลอง)</label>
   <label id="row-fullscreen" hidden><input type="checkbox" id="chk-fullscreen" class="tg" role="switch"> เต็มจอ</label>
   <label id="row-fps30" hidden><input type="checkbox" id="chk-fps30" class="tg" role="switch"> จำกัด 30 เฟรม (ลดความร้อน)</label>
   <label id="row-hudskin" hidden>หน้าตา UI <select id="sel-hudskin"></select></label>
@@ -119,7 +120,7 @@
   <p>เกม โค้ด โมเดล และเสียงสร้างโดยทีม Synes Online เป็นงานต้นฉบับทั้งหมด</p>
   <p>Three.js © three.js authors, MIT License</p>
   <p>โมเดลสร้างด้วยสคริปต์ Blender (ตัว Blender ใช้ GPL-3.0 ส่วนผลงานที่สร้างเป็นของโปรเจกต์)</p>
-  <p>เสียงทั้งหมดสังเคราะห์สดด้วย Web Audio โดยไม่ใช้ไฟล์เสียงภายนอก</p>
+  <p id="credit-sound">เสียงทั้งหมดสังเคราะห์สดด้วย Web Audio โดยไม่ใช้ไฟล์เสียงภายนอก</p>
   <button class="close">ปิด</button>
 </div></div>
 <div id="resume-tap" class="overlay"><div class="card"><p>เกมหยุดไว้ระหว่างที่คุณสลับแอป</p><button class="primary" id="btn-resume2">แตะเพื่อเล่นต่อ</button></div></div>
