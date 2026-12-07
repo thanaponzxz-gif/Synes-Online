@@ -510,6 +510,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero, opt: { fx45?: boole
             if (knot && knot.hit === Infinity) knot.cancel = Math.min(knot.cancel, w.tick - 1);
             break;
           case 'needle-spawn':
+            if (opt.fx45 && e.bolt) break; // DES-045 §6: ninjaFx draws the ranged basic attack's bolt (orb / arrow)
             needles.set(e.id, { pts: [{ x: e.x, z: e.z, at: e.tick }], dx: e.dx, dz: e.dz, end: Infinity, n: needleN++ });
             launches.push({ x: w.player.x, z: w.player.z, dx: e.dx, dz: e.dz, at: e.tick });
             break;

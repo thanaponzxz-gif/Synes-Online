@@ -568,7 +568,7 @@ export class NinjaFxCore {
     const sp = this.quiet ? null : this.spin, RG = R45.spin.ring;
     if (sp) for (const pt of sp.pulses) {
       const age = th - pt;
-      if (age >= 0 && age < RG.ticks) groundRing(d, sp.x, sp.z, 0.05, NINJA.spin.radius, RG.w, RGB[RG.c], RG.a * (1 - age / RG.ticks), 'ring', 48);
+      if (age >= 0 && age < RG.ticks) groundRing(d, sp.x, sp.z, 0.07, NINJA.spin.radius, RG.w, RGB[RG.c], RG.a * (1 - age / RG.ticks), 'ring', 48);
     }
     const kn = this.quiet ? null : this.knot, KN = R45.knot;
     if (kn && kn.hit !== Infinity) {
@@ -587,9 +587,9 @@ export class NinjaFxCore {
       const out = f.end === Infinity ? 1 : fade(t - f.end, ST.rune.fade);
       if (out <= 0) { this.fields.delete(id); continue; }
       if (t < f.start) continue;
-      const a = out * Math.min(1, (t - f.start + 1) / 3), ppm = d.ppm(f.x, 0.06, f.z, [1, 0, 0]), edgeM = ppm > 0 ? (ST.edge.w * d.S) / ppm : 0.1;
-      groundRing(d, f.x, f.z, 0.06, f.r, ST.edge.w, RGB[ST.edge.c], ST.edge.a * a, 'ring', 64);
-      groundRing(d, f.x, f.z, 0.065, f.r - edgeM, 8, RGB[ST.rune.c], ST.rune.a * a, 'rune', 96, screen.reduced ? 0 : t * 0.01);
+      const a = out * Math.min(1, (t - f.start + 1) / 3), ppm = d.ppm(f.x, 0.07, f.z, [1, 0, 0]), edgeM = ppm > 0 ? (ST.edge.w * d.S) / ppm : 0.1;
+      groundRing(d, f.x, f.z, 0.07, f.r, ST.edge.w, RGB[ST.edge.c], ST.edge.a * a, 'ring', 64);
+      groundRing(d, f.x, f.z, 0.075, f.r - edgeM, 8, RGB[ST.rune.c], ST.rune.a * a, 'rune', 96, screen.reduced ? 0 : t * 0.01);
     }
   }
 
