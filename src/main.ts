@@ -26,6 +26,7 @@ import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
 import { ObjectiveBox, SceneGuard } from './ui/objective.ts';
 import { BrushUi } from './ui/brush.ts';
+import { TitleV2, titleV2On, stageLabel, TIPS, type PickInfo } from './ui/titleV2.ts';
 import { Sfx } from './audio.ts';
 import { Net, type RunTicket } from './net.ts';
 import { LootUi } from './ui/vault.ts';
@@ -94,6 +95,15 @@ const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(
 let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
 let runClassId: string | undefined; // BRUSH HERO: the picked KayKit class, for the result card's hero picture
 const brushUi = new BrushUi(hud.floaters, Q); // BRUSH HERO (owner 2026-12-05): brush damage numbers by default, "แบบเดิม" in the pause menu
+// start screen v2 "Twilight Violet" + loading screen (owner mockup 2026-12-07; ?title=v1 = the old title card, no loading screen)
+const title2 = titleV2On(Q) ? new TitleV2(import.meta.env.BASE_URL) : null;
+const START_TEXT = title2 ? 'เริ่มผจญภัย' : 'แตะเพื่อเริ่มผจญภัย';
+/** the picked class as the loading screen shows it (builds without the picker: the HUD's own name for the player) */
+let curPick: PickInfo = { id: 'knight', th: 'นักเดินทาง', weapon: '' };
+/** the boss / stage wrappers that finish after the start button is ready (1c): how far they are, for the loading % */
+let restFrac = 0;
+/** one painted frame before a long synchronous step (the level build), so the loading % on screen is current; never waits long */
+const nextPaint = () => new Promise<void>((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
 const titleGuard = new SceneGuard((x, y, z, out) => view.project(x, y, z, out)); // the look-A stage plaque fades over the hero / enemies / warnings
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
 attachCamGestures(canvas, view, () => input.press('attack'), WIDE_CAM ? WIDE.zoom : undefined); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
@@ -217,6 +227,7 @@ let bootFailed = false, starting = false;
 function showRetry(err: unknown, text = 'โหลดไม่สำเร็จ · แตะเพื่อลองใหม่') {
   console.error(err);
   bootFailed = true;
+  title2?.hideLoading(true);
   $('#hud').classList.add('hidden'); $('#start').classList.remove('hidden');
   const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = false; btn.textContent = text;
 }
@@ -262,7 +273,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
   $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : net.offline ? 'ออฟไลน์ · กระเป๋าทดลองเก็บในเครื่องนี้' : 'ออฟไลน์: ผลไม่ถูกบันทึก'; // ADR-027
   if (net.loot) void lootUi.enable(); // DES-037: the server keeps a vault (memory = the private trial)
   const btn = $<HTMLButtonElement>('#btn-start');
-  btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
+  btn.disabled = false; btn.textContent = START_TEXT;
   perf.readyMs = performance.now();
   void brushUi.load(import.meta.env.BASE_URL); // BRUSH HERO: the two brush fonts (~25 KB) after the start button is ready
   if (Q.has('study')) {
@@ -329,8 +340,10 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
         how.replaceChildren(...p.skills.flatMap((n, i) => { const t = document.createElement('b'); t.textContent = `${slot[i]} · ${n}`; return [...(i ? [document.createElement('br')] : []), '✧ ', t, `: ${kk.SLOT_TEXT[i]} (${keys[i]})`]; }));
         autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills); dpsMeter?.setNames(p.skills); hudP?.setClass(p.id); // look A: this class's painted skill art
         runClassTh = p.th; runNames = ['ตีธรรมดา', ...p.skills]; runClassId = p.id;
+        curPick = { id: p.id, th: p.th, weapon: p.weapon }; title2?.setPick(curPick); // start screen v2: the big hero, its name plate
       };
       row.innerHTML = kk.PLAYER_PICKS.map((p) => `<button type="button" role="radio" data-id="${p.id}">${p.th}</button>`).join('');
+      title2?.decoratePicks(row); // start screen v2: each class chip with its hero's face
       row.addEventListener('click', (e) => {
         const b = (e.target as HTMLElement).closest('button'); if (!b?.dataset.id) return;
         pickId = b.dataset.id; draw(); showPick(); void bodyFor(pickId);
@@ -356,11 +369,17 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     if (seyrin && Q.get('fireult') !== '0') seyrin = await (await import('./render/fireUltFx.ts')).withFireUlt(view, seyrin); // DES-040 §1 (owner 2026-12-04): the ult is a red fire for every class (?fireult=0 = the older ult pictures)
     // 1c: the card is usable from here; the boss and stage wrappers below go on in the background and the tap waits for them
     clearTimeout(stall); bootFailed = false;
-    btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
+    btn.disabled = false; btn.textContent = START_TEXT;
     bootRest = (async () => {
+      const steps = [crabBoss, ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0', Q.get('rock') !== '0'].filter(Boolean).length || 1;
+      const step = () => { restFrac = Math.min(1, restFrac + 1 / steps); title2?.report('rest', restFrac); }; // the loading % (v2)
       if (crabBoss) seyrin = await (await (pre?.crab ?? import('./boss/crabBoss.ts'))).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
+      if (crabBoss) step();
       if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await (pre?.hymar ?? import('./boss/hymarFx.ts'))).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
+      if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') step();
       if (Q.get('rock') !== '0') seyrin = await (await (pre?.rock ?? import('./render/rockBurstFx.ts'))).withRockBurst(view, seyrin, { ruleset }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
+      if (Q.get('rock') !== '0') step();
+      restFrac = 1;
     })();
     bootRest.catch((err) => { if (!starting) showRetry(err); }); // (a tap already waiting reports it itself)
     if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
@@ -376,6 +395,14 @@ async function startGame() {
   if (starting) return; // 1d: one start: a second tap during the fullscreen switch started a second run
   starting = true;
   const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = true;
+  if (title2) { // v2: the loading screen in this same frame; its % follows what still loads (the parts already done count at once)
+    title2.showLoading(curPick, stageLabel(ruleset), TIPS[Math.floor(Math.random() * TIPS.length)]);
+    const ninja = NINJA_OK && isNinja(ruleset);
+    title2.report('rest', bootRest ? restFrac : 1);
+    if (!ninja) title2.skip('rest', 'hero');
+    if (!ninja || Q.get('monlib') === '0') title2.skip('mon');
+    else void import('./render/monlib.ts').then((m) => m.onMonlibProgress((done, total) => title2.report('mon', total ? done / total : 0)));
+  }
   try {
     sfx.unlock(); sfx.tap();
     const el = document.documentElement as any;
@@ -384,9 +411,12 @@ async function startGame() {
       try { await (screen.orientation as any)?.lock?.(heldOrientation()); } catch { /* unsupported */ } // portrait play (2026-12-04): keep the way the phone is held
     }
     if (bootRest) { btn.textContent = 'กำลังโหลด…'; await bootRest; bootRest = null; } // 1c
+    title2?.report('rest', 1);
     // 1b: the monster pictures started on the card; a tap before they are in waits on the card too (not on an empty screen behind the HUD)
     if (monlibReady) { btn.textContent = 'กำลังโหลด…'; await Promise.race([monlibReady.catch(() => null), new Promise((r) => setTimeout(r, 45000))]); }
+    title2?.report('mon', 1);
     if (heroReady) { btn.textContent = 'กำลังโหลดตัวละคร…'; await heroReady(); heroReady = null; }
+    title2?.report('hero', 1);
     $('#start').classList.add('hidden');
     $('#hud').classList.remove('hidden');
     if (Q.has('debug')) $('#debug').style.display = 'block';
@@ -429,10 +459,12 @@ async function newRun() {
       view.monlibPick = lib && ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
     }
   } // EXPERIMENT REQ-015: offline only, off by default
+  if (title2?.loadingVisible) { title2.report('world', 1); title2.report('level', 0.15); await nextPaint(); } // v2: the % on screen before the level build
   world = w; // no await from here to the end of the run's setup
   log = new InputLog();
   input.autoPending = null; autoSet.enabled = false;
   view.buildLevel(world, 7);
+  title2?.report('level', 1);
   seyrin?.onRun(world); lane?.onRun(world);
   hud.netChip.textContent = ticket ? (ticket.loot && ticket.pct ? `ออนไลน์ · อาวุธ +${ticket.pct}%` : 'ออนไลน์') : 'ออฟไลน์';
   hud.netChip.title = ticket ? (ticket.loot ? 'รันฟาร์ม: ของจากมอนที่กำจัดจะเข้าคลังหลังจบรัน' : 'ผลและรางวัลจะถูกบันทึก') : offRun ? `โหมดออฟไลน์: ของทดลองเก็บในเครื่องนี้ ไม่บันทึกที่ server${offRun.pct ? ` · อาวุธ +${offRun.pct}%` : ''}` : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
@@ -504,7 +536,7 @@ function frame(now: number) {
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
   hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
-  if (!perf.firstPlayFrameMs && state === 'playing') perf.firstPlayFrameMs = performance.now();
+  if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
     $('#debug').textContent = `fps ${adaptive.fps.toFixed(0)}${frameCap.fps ? ' (cap ' + frameCap.fps + ')' : ''}  tier ${tierName}  px ${view.pixelRatio.toFixed(2)}\ncalls ${info.render.calls}  tris ${info.render.triangles}\nkit ${perf.kit ? 'glb' : 'procedural'}  heap ${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`;
