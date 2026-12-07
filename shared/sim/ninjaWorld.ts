@@ -849,7 +849,7 @@ export class NinjaWorld extends World {
   protected deal(actionId: number, kind: NinjaActionKind, idx: number, targets: Actor[], base: number, eatsMark: boolean, gain: { stunGain: boolean } | null, now: number) {
     if (!targets.length) return;
     const ns = this.ns, counter = now < ns.counterUntil && kind !== 'chime_storm' && kind !== 'lumen_loom', mark = ns.mark; // DES-034 par.B / DES-035 par.D1: the circle and the ult neither get nor use up the counter
-    const weapon = this.weaponPct !== 0 && (WEAPON_KINDS.has(kind) || (this.ciKit !== null && kind === 'echo_needle')); // DES-037 par.D: never the echo needle or a source that is not the weapon
+    const weapon = this.weaponPct !== 0 && (WEAPON_KINDS.has(kind) || (this.ciKit !== null && kind === 'echo_needle')); // DES-037 par.D: never the old echo needle or a source that is not the weapon (DES-049: the ranger kit's slot 1 arrow is the bow, so it counts)
     const plan = targets.map((e) => {
       const stunned = e.state === 'stunned', markHit = eatsMark && mark !== null && mark.target === e.id;
       const knot = kind === 'resonant_knot' && stunned ? this.C.knot.stunnedBonus : 0;
