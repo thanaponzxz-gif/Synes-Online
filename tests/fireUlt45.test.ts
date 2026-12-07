@@ -1,0 +1,73 @@
+// DES-045 (team A, owner approved 2026-12-07): the ult row on top of DES-041's rain (FIRE45, FireUltCore.fx45). The rain's scatter,
+// timing and fades stay (tests/fireUlt.test.ts, fx45 off); here: the caps, the per-wave streaks, the alphas, the core / glow, all gone by T+48.
+import { describe, it, expect } from 'vitest';
+import { FireUltCore, FIRE_ULT, FIRE45, FIRE_ULT_COLOURS, type FireSprite } from '../src/render/fireUlt.ts';
+import { createWorld } from '../shared/sim/createWorld.ts';
+import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
+import type { SimEvent } from '../shared/sim/world.ts';
+import { quantize, BTN } from '../shared/sim/input.ts';
+import { DEFAULT_VARIANT } from '../shared/sim/variant.ts';
+import { NINJA } from '../shared/data/tuning.ts';
+import type { Ruleset } from '../shared/sim/ruleset.ts';
+
+/** one ult of the knight on stage 1 (the locked puffcap 2 m ahead), the sim's own events */
+function ultEvents(): SimEvent[] {
+  const w = createWorld(3, { ...DEFAULT_VARIANT, combatClass: 'knight' }, 'ninja-roam-2' as Ruleset) as NinjaWorld, p = w.player;
+  for (const a of w.actors) if (a.kind !== 'player') { a.alive = false; a.hp = 0; }
+  p.fx = 0; p.fz = -1;
+  const mobs = w.actors.filter((a) => a.kind === 'puffcap');
+  [[0, -2], [1.6, -3], [-1.6, -3]].forEach(([dx, dz], i) => Object.assign(mobs[i], { alive: true, hp: 9999, maxHp: 9999, x: p.x + dx, z: p.z + dz, state: 'recover', st: 1e9, active: true, flinch: 0 }));
+  (w as unknown as { setMeter(v: number): void }).setMeter(100);
+  const ev: SimEvent[] = [];
+  for (let i = 0; i < NINJA.loom.end + 2; i++) { ev.push(...w.step(quantize(0, 0, i === 0 ? BTN.ULT : 0))); w.player.hp = w.player.maxHp; }
+  return ev;
+}
+const tickOf = (e: SimEvent) => ('tick' in e && typeof e.tick === 'number' ? e.tick : e.t === 'action-start' ? e.startTick : -1);
+function play(ev: SimEvent[], low: boolean, fx45: boolean) {
+  const core = new FireUltCore(low); core.fx45 = fx45;
+  const byTick = new Map<number, SimEvent[]>(); let tick = 0;
+  for (const e of ev) { const t = tickOf(e); if (t >= 0) tick = t; (byTick.get(tick) ?? byTick.set(tick, []).get(tick)!).push(e); }
+  const start = (ev.find((e) => e.t === 'action-start' && e.kind === 'lumen_loom') as { startTick: number }).startTick;
+  const frames: { t: number; s: FireSprite[] }[] = [];
+  for (let t = 0; t < start + 80; t++) { core.observe(byTick.get(t) ?? []); frames.push({ t, s: core.frame(t + 0.5, low).map((x) => ({ ...x })) }); }
+  return { frames, start };
+}
+const EV = ultEvents();
+
+describe('DES-045 ult row (fx45)', () => {
+  it('Low stays within 72 quads, Medium within 160, every frame', () => {
+    for (const low of [true, false]) for (const f of play(EV, low, true).frames) expect(f.s.length).toBeLessThanOrEqual(low ? FIRE_ULT.cap.low : FIRE_ULT.cap.medium);
+  });
+  it('4 golden streaks per wave on Low (8 on Medium), on the blow\'s own meteor only, gone within 6 ticks', () => {
+    for (const low of [true, false]) {
+      const { frames, start } = play(EV, low, true);
+      for (const h of NINJA.loom.hits) {
+        const at = frames.find((f) => f.t === start + h)!.s.filter((s) => s.tag === 'spark');
+        expect(at.length).toBe(low ? 4 : 8);
+        expect(at.every((s) => s.cell === 'ember' && s.col === FIRE_ULT_COLOURS.core && s.a <= FIRE45.sparks.a)).toBe(true);
+      }
+      // the waves come 6 ticks apart, so the last one shows the end: nothing of its streaks 6 ticks after it
+      const last = NINJA.loom.hits[NINJA.loom.hits.length - 1];
+      expect(frames.find((f) => f.t === start + last + FIRE45.sparks.life)!.s.filter((s) => s.tag === 'spark').length).toBe(0);
+    }
+  });
+  it('the flames stand at <= .7, smoke <= .18, cracks <= .45; the glow is faint and golden, the cores 2 ticks', () => {
+    const { frames } = play(EV, true, true), all = frames.flatMap((f) => f.s);
+    for (const s of all) {
+      if ((s.tag === 'burn' || s.tag === 'erupt' || s.tag === 'pillar') && s.col !== FIRE_ULT_COLOURS.core) expect(s.a).toBeLessThanOrEqual(FIRE45.flameA + 1e-9);
+      if (s.tag === 'smoke') expect(s.a).toBeLessThanOrEqual(FIRE45.smokeA + 1e-9);
+      if (s.tag === 'crack') expect(s.a).toBeLessThanOrEqual(FIRE45.crackA + 1e-9);
+      if (s.tag === 'flash' && s.sub === 0) { expect(s.col).toBe(FIRE_ULT_COLOURS.core); expect(s.a).toBeLessThanOrEqual(FIRE45.glow.a + 1e-9); }
+      if (s.tag === 'flash' && s.sub === 2) expect(s.y).toBeGreaterThanOrEqual(FIRE45.core.y);
+    }
+    expect(all.some((s) => s.tag === 'flash' && s.col === FIRE_ULT_COLOURS.hot && (s.minPx ?? 0) > 0)).toBe(true);
+  });
+  it('every layer of the ult is gone by T+48', () => {
+    for (const low of [true, false]) { const { frames, start } = play(EV, low, true); expect(frames.find((f) => f.t === start + 48)!.s.length).toBe(0); }
+  });
+  it('off (fx45 = 0): the DES-041 picture is unchanged (the big white flash, the thrown sparks)', () => {
+    const { frames } = play(EV, true, false), all = frames.flatMap((f) => f.s);
+    expect(all.some((s) => s.tag === 'spark' && s.cell === 'flash')).toBe(true);
+    expect(all.some((s) => s.minPx !== undefined)).toBe(false);
+  });
+});

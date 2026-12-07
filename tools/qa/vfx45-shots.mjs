@@ -142,8 +142,8 @@ async function frame(page) {
     const v = window.__synes.view, w = window.__synes.world;
     v.renderer.info.reset(); v.renderer.info.autoReset = false; v.render(w, 1, 0);
     const i = v.renderer.info.render, calls = i.calls, tris = i.triangles; v.renderer.info.autoReset = true;
-    const nf = window.__ninjaFx?.snapshot(), rb = window.__rockBurst?.last();
-    return { tick: w.tick, calls, tris, tex: window.__texMem(), cover: window.__vfxCover(re), sprites: nf?.n45?.sprites ?? null, strokes: nf?.n45?.strokes ?? null, fxTris: nf?.tris, rock: rb ?? null };
+    const nf = window.__ninjaFx?.snapshot(), rb = window.__rockBurst?.last(), fu = window.__fireUlt;
+    return { tick: w.tick, calls, tris, tex: window.__texMem(), cover: window.__vfxCover(re), sprites: nf?.n45?.sprites ?? null, strokes: nf?.n45?.strokes ?? null, fxTris: nf?.tris, rock: rb ?? null, fireQuads: fu ? fu.count() : null, bloomHold: fu?.bloomHold ? fu.bloomHold() : null };
   }, VFX_RE);
   return { ...info, png: await page.screenshot() };
 }
@@ -216,6 +216,12 @@ async function mainSet(cfg) {
       report.frames.push({ cfg, mode, effect: 'skill3-pulses', pulses });
       if (first && last && lastPlus) { add('skill3', 'first pulse', first); add('skill3', 'last pulse', last); add('skill3', 'last +6t', lastPlus); }
       else report.errors.push(`${cfg} ${mode}: skill 3 pulses ${pulses.length}`);
+      await step(page, 30);
+      // the ult (DES-041 rain + DES-045 ult row): in the air, the three blows, +0.73 s, T+24, T+48 (all gone); the bloom hold read each time
+      await page.keyboard.press('4'); evs = await step(page, 3, false);
+      s = find(evs, (e) => e.t === 'action-start' && e.kind === 'lumen_loom');
+      if (s) { for (const [k, l] of [[4, 'T+4 in the air'], [6, 'T+6'], [12, 'T+12'], [18, 'T+18'], [22, '+0.73s'], [24, 'T+24'], [48, 'T+48']]) { await stepTo(page, s.tick + k); add('ult', l, await frame(page)); } }
+      else report.errors.push(`${cfg} ${mode}: no ult`);
       await step(page, 30);
       // a monster's blow on the player: a resting monster wakes up right in front of the player
       await page.evaluate(() => { const w = window.__synes.world, p = w.player, a = w.actors.find((x) => x.hp >= 50000 && x.alive); if (a) Object.assign(a, { x: p.x, z: p.z - 1.3, state: 'approach', st: 0, atk: '', active: true, hp: 99999 }); });
@@ -314,7 +320,7 @@ finally {
     budget.push({
       cfg,
       callsDeltaMax: worst(dCalls, 'd'), callsMaxAfter: worst(after, 'calls') && { effect: worst(after, 'calls').effect, label: worst(after, 'calls').label, calls: worst(after, 'calls').calls }, callsMaxBefore: worst(before, 'calls')?.calls,
-      spriteQuadsMax: Math.max(...after.map((f) => f.sprites ?? 0)),
+      spriteQuadsMax: Math.max(...after.map((f) => f.sprites ?? 0)), fireQuadsMax: Math.max(0, ...after.map((f) => f.fireQuads ?? 0)), fireQuadsMaxBefore: Math.max(0, ...before.map((f) => f.fireQuads ?? 0)),
       vfxTexAfterMax: Math.max(...after.map((f) => f.tex.vfx)), vfxTexBeforeMax: Math.max(0, ...before.map((f) => f.tex.vfx)), vfxTexList: worst(after, 'calls')?.tex.list,
       coverDeltaMax: worst(dCover, 'd'), layersMaxAfter: Math.max(...after.map((f) => f.cover.maxLayers)), layersMaxBefore: Math.max(0, ...before.map((f) => f.cover.maxLayers)),
     });

@@ -59,6 +59,8 @@ export type FireTag = 'meteor' | 'erupt' | 'burn' | 'smoke' | 'ball' | 'pillar' 
 export interface FireSprite {
   tag: FireTag; cell: FireCell; mode: 'up' | 'face' | 'beam' | 'flat'; x: number; y: number; z: number; w: number; h: number; col: number; a: number; sub: number;
   dx?: number; dy?: number; dz?: number; f?: number; wave?: number; main?: boolean; n?: number; rot?: number;
+  /** DES-045: the art's long side is at least this many CSS px on screen (x S); fireUltFx.ts grows the quad when it is smaller */
+  minPx?: number;
 }
 /** one meteor landing (for the sound lane: src/render/fireUltFx.ts onMeteorImpact): the sim tick it lands on (its blow's), where, its
  *  look (`wave` 0 / 1 / 2), `main` = the blow's own meteor (false = its second one, landing on the same tick), `big` = the last blow's,
@@ -131,6 +133,20 @@ export const FIRE_ULT = {
    *  its radius) */
   field: { col: 0xffe9a0, inner: 0xffe9a0, bracket: 0xfff6d8, w: 0.1, innerK: 0.86, innerW: 0.05, diamond: 0.42, a: [0.45, 0.6, 0.8, 1.0], pulse: 0.3, pulseTicks: 8,
     fadeIn: 4, hold: 0, out: 6, cancelOut: 6, bracketS: 0.9, bracketY0: 1.4, bracketK: 1.6 },
+} as const;
+
+/** DES-045 §2 / §3 (team A, owner approved 2026-12-07), the ult row, on top of DES-041's rain (its scatter, timing, fades and colours
+ *  stay): the flames stand at alpha .7; the landing's bright core is a golden-white C flare (art Ø 12 / 16 / 20 px) with a white-hot W one
+ *  inside it (Ø 6 / 8 / 10 px), 2 ticks at .9, at least 0.8 m up; a soft C glow (Ø 32 / 40 / 48 px) 4 ticks at .16 instead of the big
+ *  6-tick white flash; 4 golden trace_04 streaks per wave (not per meteor; x 2 on Medium) 6 ticks at .6; smoke .18; cracks .45; the
+ *  field's line alpha <= .6 and >= 3 px wide (fireUltFx.ts); a meteor's head at least 16 / 22 / 28 px. Metre sizes = those px at the
+ *  default landscape camera (~30 px / m on the target); the px floors hold them on any camera. */
+export const FIRE45 = {
+  flameA: 0.7, smokeA: 0.18, crackA: 0.45, fieldA: 0.6, fieldPx: 3,
+  core: { s: [1.0, 1.3, 1.6], px: [12, 16, 20], hot: [0.5, 0.65, 0.8], hotPx: [6, 8, 10], life: 2, a: 0.9, y: 0.8 },
+  glow: { s: [2.6, 3.2, 3.9], px: [32, 40, 48], life: 4, a: 0.16, y: 1.0 },
+  sparks: { n: [4, 8], len: 0.55, w: 0.5, life: 6, a: 0.6, px: 12 },
+  headPx: [16, 22, 28],
 } as const;
 
 const HEAVY = NINJA.loom.hits.length - 1, TK_S = 1 / 30;
@@ -223,6 +239,8 @@ interface Ult {
 export class FireUltCore {
   /** the tier the frame is drawn for (fireUltFx.ts sets it every frame) */
   low: boolean;
+  /** DES-045's ult row (FIRE45); off = DES-041's picture exactly */
+  fx45 = false;
   private ults: Ult[] = [];
   private out: FireSprite[] = [];
   private pool: FireSprite[] = [];
@@ -292,7 +310,7 @@ export class FireUltCore {
     let s = this.pool[this.n];
     if (!s) { s = { tag, cell, mode, x, y, z, w, h, col, a, sub }; this.pool[this.n] = s; }
     else { s.tag = tag; s.cell = cell; s.mode = mode; s.x = x; s.y = y; s.z = z; s.w = w; s.h = h; s.col = col; s.a = a; s.sub = sub; }
-    s.dx = more?.dx; s.dy = more?.dy; s.dz = more?.dz; s.f = more?.f; s.wave = more?.wave; s.main = more?.main; s.n = more?.n; s.rot = more?.rot;
+    s.dx = more?.dx; s.dy = more?.dy; s.dz = more?.dz; s.f = more?.f; s.wave = more?.wave; s.main = more?.main; s.n = more?.n; s.rot = more?.rot; s.minPx = more?.minPx;
     this.out[this.n++] = s;
   }
 
@@ -312,7 +330,8 @@ export class FireUltCore {
     for (const u of this.ults) {
       const lastRow = Math.max(u.start + NINJA.loom.hits[0], ...u.rows.values());
       /** a flame's strength over its life: grows from its blow, full until `hold` of the time to the end, then fades; and its shrink */
-      const life = (b0: number, salt: number) => { const b1 = lastRow + B.ticks + B.jit * fireHash(u.id, 30, salt), ub = (t - b0) / (b1 - b0); return ub < 0 || ub >= 1 ? null : { a: B.a * (ub < B.hold ? 1 : (1 - ub) / (1 - B.hold)), k: easeOut(sat((t - b0) / B.grow)) * (1 - B.shrink * ub) }; };
+      const BA = this.fx45 ? FIRE45.flameA : B.a;
+      const life = (b0: number, salt: number) => { const b1 = lastRow + B.ticks + B.jit * fireHash(u.id, 30, salt), ub = (t - b0) / (b1 - b0); return ub < 0 || ub >= 1 ? null : { a: BA * (ub < B.hold ? 1 : (1 - ub) / (1 - B.hold)), k: easeOut(sat((t - b0) / B.grow)) * (1 - B.shrink * ub) }; };
       for (const m of u.mets) {
         const spawn = m.land - m.fall, main = m.main, tag = { wave: m.wave, main, n: m.n }, big = main && m.blow === HEAVY, n = m.n;
         // ---- in the air: it falls along a straight line, faster and faster, touching the ground on its blow's tick
@@ -325,7 +344,7 @@ export class FireUltCore {
             this.add('meteor', 'ember', 'beam', hx, hy, hz, m.head * M.streakW, m.trail * M.streakL, C.blood, M.streakA * cf, 0, { ...d, ...tag });
             this.add('meteor', 'proj', 'beam', hx, hy, hz, m.head * M.thick, m.trail, big ? C.crimson : C.body, 0.95 * cf, 1, { ...d, f, ...tag });
             this.add('meteor', 'proj', 'beam', hx, hy, hz, m.head * M.thick * M.coreW, m.trail * M.coreL, C.core, 0.95 * cf, 2, { ...d, f, ...tag });
-            this.add('meteor', 'ball', 'face', hx, fy, hz, m.head * M.ball, m.head * M.ball, big ? C.crimson : C.body, 0.9 * cf, 1, tag);
+            this.add('meteor', 'ball', 'face', hx, fy, hz, m.head * M.ball, m.head * M.ball, big ? C.crimson : C.body, 0.9 * cf, 1, this.fx45 ? { ...tag, minPx: FIRE45.headPx[m.wave] * m.k } : tag);
             this.add('meteor', 'ball', 'face', hx, fy, hz, m.head * M.ballCore, m.head * M.ballCore, C.core, 0.95 * cf, 2, tag);
             this.add('meteor', 'flash', 'face', hx, fy, hz, m.head * M.hot, m.head * M.hot, C.hot, 0.8 * cf, 2, tag);
           }
@@ -341,22 +360,33 @@ export class FireUltCore {
           this.add('ball', 'ball', 'face', m.x, I.ball.y, m.z, s, s, C.crimson, a, 1);
           this.add('ball', 'ball', 'face', m.x, I.ball.y, m.z, s * I.ball.coreS, s * I.ball.coreS, C.core, a * I.ball.coreA, 2);
         }
-        if (age < I.flash.life) { const s = I.flash.s[i] * mk * (0.6 + 0.4 * easeOut(age / I.flash.life)); this.add('flash', 'flash', 'face', m.x, I.flash.y, m.z, s, s, C.hot, I.flash.a * (1 - age / I.flash.life), 2); }
+        if (this.fx45) { // DES-045: a small bright core (C, W inside) for 2 ticks and a soft golden glow for 4, high in the air
+          const K = FIRE45.core, G = FIRE45.glow;
+          if (age < G.life) this.add('flash', 'flash', 'face', m.x, G.y, m.z, G.s[i] * mk, G.s[i] * mk, C.core, G.a * (1 - age / G.life), 0, { minPx: G.px[i] * mk });
+          if (age < K.life) {
+            const a = K.a * (1 - age / K.life), y = Math.max(K.y, I.ball.y);
+            this.add('flash', 'flash', 'face', m.x, y, m.z, K.s[i] * mk, K.s[i] * mk, C.core, a, 2, { minPx: K.px[i] * mk });
+            this.add('flash', 'flash', 'face', m.x, y, m.z, K.hot[i] * mk, K.hot[i] * mk, C.hot, a, 2, { minPx: K.hotPx[i] * mk });
+          }
+        } else if (age < I.flash.life) { const s = I.flash.s[i] * mk * (0.6 + 0.4 * easeOut(age / I.flash.life)); this.add('flash', 'flash', 'face', m.x, I.flash.y, m.z, s, s, C.hot, I.flash.a * (1 - age / I.flash.life), 2); }
         // sparks: thrown out and falling back (an extra throws fewer)
-        const SP = I.sparks, nsp = main ? SP.n[i][tier] : Math.round(SP.n[i][tier] * M.extraSparks);
+        const SP = I.sparks, X = FIRE45.sparks, nsp = this.fx45 ? (main ? X.n[tier] : 0) : main ? SP.n[i][tier] : Math.round(SP.n[i][tier] * M.extraSparks);
         for (let q = 0; q < nsp; q++) {
-          const lf = lerp(SP.life[0], SP.life[1], fireHash(u.id, 700 + n, q));
+          const lf = this.fx45 ? X.life : lerp(SP.life[0], SP.life[1], fireHash(u.id, 700 + n, q));
           if (age >= lf) continue;
           const an = fireHash(u.id, 800 + n, q) * Math.PI * 2, sp = lerp(SP.speed[0], SP.speed[1], fireHash(u.id, 900 + n, q));
           const up = lerp(SP.up[0], SP.up[1], fireHash(u.id, 1000 + n, q)), ts = age * TK_S, y = 0.4 + up * ts - 0.5 * SP.g * ts * ts;
           if (y < 0) continue;
           const sz = lerp(SP.size[0], SP.size[1], fireHash(u.id, 1100 + n, q)) * mk;
-          this.add('spark', 'flash', 'face', m.x + Math.cos(an) * sp * ts, y, m.z + Math.sin(an) * sp * ts, sz, sz, q % 3 ? C.core : C.hot, 1 - age / lf, 2); // never red: they fall to the ground (team A: red only on standing flames, meteors, smoke)
+          if (this.fx45) { // DES-045: a golden trace_04 streak along the way it flies (head at the point, tail back along its velocity)
+            const vx = Math.cos(an) * sp, vy = up - SP.g * ts, vz = Math.sin(an) * sp, vl = Math.hypot(vx, vy, vz) || 1;
+            this.add('spark', 'ember', 'beam', m.x + Math.cos(an) * sp * ts, y, m.z + Math.sin(an) * sp * ts, X.w * mk, X.len * mk, C.core, X.a * (1 - age / lf), 2, { dx: vx / vl, dy: vy / vl, dz: vz / vl, minPx: X.px });
+          } else this.add('spark', 'flash', 'face', m.x + Math.cos(an) * sp * ts, y, m.z + Math.sin(an) * sp * ts, sz, sz, q % 3 ? C.core : C.hot, 1 - age / lf, 2); // never red: they fall to the ground (team A: red only on standing flames, meteors, smoke)
         }
         // the eruption under the monster (02, 03)
         const E = I.erupt;
         if (E.h[i] > 0 && age < E.grow + E.hold + E.out) {
-          const s = easeOut(sat(age / E.grow)), a = E.a * (age < E.grow + E.hold ? 1 : 1 - (age - E.grow - E.hold) / E.out), h = E.h[i] * (0.35 + 0.65 * s);
+          const s = easeOut(sat(age / E.grow)), a = (this.fx45 ? FIRE45.flameA : E.a) * (age < E.grow + E.hold ? 1 : 1 - (age - E.grow - E.hold) / E.out), h = E.h[i] * (0.35 + 0.65 * s);
           if (!low) this.add('erupt', 'erupt', 'up', m.x, 0, m.z, h * E.wk * E.haloW, h * E.haloH, C.blood, a * E.haloA, 0);
           this.add('erupt', 'erupt', 'up', m.x, 0, m.z, h * E.wk, h, big ? C.crimson : C.body, a, 1);
           this.add('erupt', 'erupt', 'up', m.x, 0, m.z, h * E.wk * E.coreW, h * E.coreH, C.core, a * E.coreA, 2);
@@ -373,7 +403,7 @@ export class FireUltCore {
         }
         // thin golden fire cracks on the ground (02, 03): they glow from the blow and fade some 1.3 s after the last
         if (I.crack[i] > 0) {
-          const out = lastRow + B.crackOut, a = B.crackA * sat(age / 3) * (t < out ? 1 : sat(1 - (t - out) / B.crackOut));
+          const out = lastRow + B.crackOut, a = (this.fx45 ? FIRE45.crackA : B.crackA) * sat(age / 3) * (t < out ? 1 : sat(1 - (t - out) / B.crackOut));
           this.add('crack', 'crack', 'flat', m.x, 0.03, m.z, I.crack[i], I.crack[i], C.core, a, 0, { rot: fireHash(u.id, 1600 + n) * Math.PI * 2 });
         }
         // 03: smoke round it, a fire column, embers rising
@@ -384,11 +414,11 @@ export class FireUltCore {
             if (as < 0 || as >= lf) continue;
             const k = as / lf, an = fireHash(u.id, 61, j) * Math.PI * 2, sz = lerp(S.s[0], S.s[1], k);
             const dx = Math.cos(an) * S.r + (fireHash(u.id, 70, j) - 0.5) * S.drift * k, dz = Math.sin(an) * S.r + (fireHash(u.id, 80, j) - 0.5) * S.drift * k;
-            this.add('smoke', 'smoke', 'face', m.x + dx, S.y0 + S.rise * k, m.z + dz, sz, sz, C.smoke, S.a * sat(as / S.fadeIn) * (1 - k), 0);
+            this.add('smoke', 'smoke', 'face', m.x + dx, S.y0 + S.rise * k, m.z + dz, sz, sz, C.smoke, (this.fx45 ? FIRE45.smokeA : S.a) * sat(as / S.fadeIn) * (1 - k), 0);
           }
           const P = FIRE_ULT.pillar;
           if (age < P.grow + P.hold + P.out) {
-            const g = easeOut(sat(age / P.grow)), a = age < P.grow + P.hold ? 1 : 1 - (age - P.grow - P.hold) / P.out, fl = 1 + 0.05 * Math.sin(t * 0.9);
+            const g = easeOut(sat(age / P.grow)), a = (age < P.grow + P.hold ? 1 : 1 - (age - P.grow - P.hold) / P.out) * (this.fx45 ? FIRE45.flameA / P.a : 1), fl = 1 + 0.05 * Math.sin(t * 0.9);
             const gh = 0.3 + 0.7 * g, sx = P.side, sz = 0; // the side tongues sit left and right on screen
             if (age < P.glow.life) this.add('pillar', 'ball', 'face', m.x, P.glow.y, m.z, P.glow.s, P.glow.s * 1.3, C.blood, P.glow.a * (1 - age / P.glow.life), 0);
             this.add('pillar', 'tongue2', 'up', m.x + sx, 0, m.z + sz, P.sideW * fl, P.sideH * gh, C.blood, P.a * a * 0.9, 0);

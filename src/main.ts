@@ -385,7 +385,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       if (oldFx && Q.get('knightsprites') !== '0') seyrin = (await (pre?.knight ?? import('./exp/knightSprites.ts'))).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
     if (seyrin && Q.get('ultfeel') !== '0') seyrin = withUltFeel(view, seyrin); // DES-040 §5: push-in, 70 ms hold, longer shake (not on Low / reduced motion; ?ultfeel=0 = off)
-    if (seyrin && Q.get('fireult') !== '0') seyrin = await (await import('./render/fireUltFx.ts')).withFireUlt(view, seyrin); // DES-040 §1 (owner 2026-12-04): the ult is a red fire for every class (?fireult=0 = the older ult pictures)
+    if (seyrin && Q.get('fireult') !== '0') seyrin = await (await import('./render/fireUltFx.ts')).withFireUlt(view, seyrin, { fx45 }); // DES-040 §1 (owner 2026-12-04): the ult is a red fire for every class (?fireult=0 = the older ult pictures)
     // 1c: the card is usable from here; the boss and stage wrappers below go on in the background and the tap waits for them
     clearTimeout(stall); bootFailed = false;
     btn.disabled = false; btn.textContent = START_TEXT;

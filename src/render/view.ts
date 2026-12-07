@@ -198,6 +198,8 @@ export class View {
   private fogRatio = 1;
   /** DES-040 §5 (src/seyrin/ultFeel.ts): the ult's push-in, a share of the eye's distance (0..0.04); it gives way to the warning pull-back */
   camPush = 0;
+  /** DES-045 §4: the whole-scene bloom is off (strength 0, at once) while this is set: any layer of the fire ult shows (fireUltFx.ts) */
+  bloomHold = false;
   private camBase = new Vector3(); private camPull = 0; private camPullHold = 0; private noPull = /[?&]nopull\b/.test(location.search); /* QA only: ?nopull = the pre-pull-back camera, for before/after */
   /** ?cam=high (owner 2026-12-01 "ทำกล้องสูงไว้เทียบ", team B in team A's place, ADR-016): a high 3/4 view in landscape for a
    *  side-by-side look against the low over-the-shoulder camera the owner chose on 2026-11-21. Comparison only: the default is
@@ -1015,7 +1017,7 @@ export class View {
     const fr0 = this.firstRenderT0 < 0 ? performance.now() : 0;
     if (this.post) { // info counts the whole chain for the frame (the scene pass + the post passes), as the single render did
       const info = this.renderer.info; info.autoReset = false; info.reset();
-      this.post.setBloom(1 - 0.4 * Math.max(0, w)); this.post.render(dt);
+      this.post.setBloom(this.bloomHold ? 0 : 1 - 0.4 * Math.max(0, w)); this.post.render(dt);
       info.autoReset = true;
     } else this.renderer.render(this.scene, this.camera);
     if (fr0) { this.envProf.firstRender = performance.now() - fr0; this.firstRenderT0 = 0; } // QA: first frame after a build (shader compile + uploads)
