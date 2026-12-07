@@ -1,5 +1,5 @@
 {
- "when": "2026-12-07T15:49:34.280Z",
+ "when": "2026-12-07T16:58:09.425Z",
  "note": "headless PC render (OfflineAudioContext 44.1 kHz), game master 0.5 + limiter; not a phone; nobody has listened yet",
  "res": {
   "camp_nomusic": {
@@ -66,58 +66,58 @@
    "cues": [
     {
      "at": 6,
-     "warnOverRest2to5kDb": 22.88,
-     "worstFrameDb": 20.29
+     "warnOverRest2to5kDb": 16.88,
+     "worstFrameDb": 14.3
     },
     {
      "at": 8.4,
-     "warnOverRest2to5kDb": 16.86,
-     "worstFrameDb": 11.78
+     "warnOverRest2to5kDb": 15.7,
+     "worstFrameDb": 10.51
     },
     {
      "at": 10.55,
-     "warnOverRest2to5kDb": 13.15,
-     "worstFrameDb": 4.65
+     "warnOverRest2to5kDb": 12.31,
+     "worstFrameDb": 3.67
     },
     {
      "at": 12.6,
-     "warnOverRest2to5kDb": 23.58,
-     "worstFrameDb": 20.08
+     "warnOverRest2to5kDb": 17.58,
+     "worstFrameDb": 14.08
     }
    ],
-   "minWarnOverRestDb": 13.15,
-   "peakAllDbFS": -26.07
+   "minWarnOverRestDb": 12.31,
+   "peakAllDbFS": -24.93
   },
   "field_music": {
    "cues": [
     {
      "at": 6,
-     "warnOverRest2to5kDb": 22.24,
-     "worstFrameDb": 19.41
+     "warnOverRest2to5kDb": 16.78,
+     "worstFrameDb": 14.07
     },
     {
      "at": 8.4,
-     "warnOverRest2to5kDb": 16.76,
-     "worstFrameDb": 11.78
+     "warnOverRest2to5kDb": 15.62,
+     "worstFrameDb": 10.55
     },
     {
      "at": 10.55,
-     "warnOverRest2to5kDb": 12.99,
-     "worstFrameDb": 4.56
+     "warnOverRest2to5kDb": 12.18,
+     "worstFrameDb": 3.59
     },
     {
      "at": 12.6,
-     "warnOverRest2to5kDb": 22.68,
-     "worstFrameDb": 18.35
+     "warnOverRest2to5kDb": 17.56,
+     "worstFrameDb": 14.01
     }
    ],
-   "minWarnOverRestDb": 12.99,
-   "peakAllDbFS": -26.12,
+   "minWarnOverRestDb": 12.18,
+   "peakAllDbFS": -24.75,
    "rms100": {
     "warn": -39.15,
     "hit": -38.85,
     "skill": -43.57,
-    "amb": -55.95,
+    "amb": -49.95,
     "ambBedOnly": -49.86,
     "music": -57.63
    }

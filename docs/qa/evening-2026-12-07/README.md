@@ -40,13 +40,15 @@ Offline render `src/sound/eveningRender.ts` (`tools/qa/eveningRender.mjs`), 4 s 
 | place | music off | music on |
 |---|---|---|
 | camp (Peaceful Village +3 dB, pot loop) | 11.89 | 11.67 |
-| field (Peaceful Village, wind loop) | 13.15 | 12.99 |
+| field (Peaceful Village, wind loop) | 12.31 | 12.18 |
 | boss (Battle Theme I) | **3.58** | **3.55** |
 
 - the boss fails with the music OFF too (the cue over the skill-3 storm 3.6 dB, the cue alone over the boss bed 5.5 dB): the boss bed's tension layer + the storm fill 2–5 kHz. The music costs 0.03 dB there. **Not made by DES-046; a follow-up for the sound lane**
-- 100 ms RMS (dBFS), music on, steady layers read before any duck: camp warn −39.2 · hit −38.0 · skill −43.2 · amb −49.4 · music −54.6; field amb −55.95 with the wind loop vs **−49.9 bed only** → the wind loop trim set **+6 dB** (`AMB_TRIM_DB`) so the field keeps its bed level; boss amb −46.9 · music −51.1
+- 100 ms RMS (dBFS), music on, steady layers read before any duck: camp warn −39.2 · hit −38.0 · skill −43.2 · amb −49.4 · music −54.6; field amb −55.95 with the wind loop at 0 dB vs **−49.86 bed only** → the wind loop trim set **+6 dB** (`AMB_TRIM_DB`): now **−49.95** (the field keeps its bed level; warn margin 12.99 → 12.18 dB, still ≥ 6); boss amb −46.9 · music −51.1
 - §5 order warn > hit > skill > amb > music: amb and music are the two lowest everywhere; **hits are 1.1 dB over the warning cue** (combat set, sound lane's) and the bed is about −10 rather than −12; music sits −15.5 (camp) / −18.5 (field) under the warning, 5–8 dB under the bed (target ≈ 3): left at the old trims (§5 "starting point"), to be set by ear
 - music voices: ≤ 2 during any fade (older fade cut at once; a loop crossover inside a fade keeps only the newer repeat)
 
-## 5. Final run
-(filled in by the final job: lifecycle on a plain build, the ring oracle without the flag, the audio again with the wind trim)
+## 5. Final run (2026-12-07, heavylock `evening-final`)
+- tsc pass · vitest 93 files **1491/1491** (golden files `ninjaGolden` + `rulesetGolden` 66/66) · **lifecycle 20/20** on a plain build (`npm run build` settings; the public Seyrin build times out lifecycle check 2, which waits 120 s for a bot to finish a run: not a pass / fail of this lane)
+- ring oracle without the flag (baseline): 24/24 FAIL as with `?evening=1`; ring-covered frames **identical** in 23 configs, frost boss Low landscape 22 → 21 with the flag; player-covered frames differ by ±1–3 (HUD button fades are real-time CSS, not stepped) → the evening adds no occlusion; the failures are the oracle's existing offenders (player marker after the ring, HUD buttons, grass / crystals)
+- audio again with the wind trim: the table in §4
