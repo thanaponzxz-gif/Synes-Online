@@ -6,7 +6,7 @@ import { createWorld } from '../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import type { Actor, SimEvent } from '../shared/sim/world.ts';
 import { quantize, BTN } from '../shared/sim/input.ts';
-import { ALL_RULESETS, skillAimFor, SKILL_AIM_RULESETS, type Ruleset } from '../shared/sim/ruleset.ts';
+import { ALL_RULESETS, skillAimFor, stageRuleset, SKILL_AIM_RULESETS, type Ruleset } from '../shared/sim/ruleset.ts';
 import { DEFAULT_VARIANT, type CombatClass } from '../shared/sim/variant.ts';
 import { NINJA, NINJA_SKILL_AIM } from '../shared/data/tuning.ts';
 import { packAuto, defaultAuto } from '../shared/sim/auto.ts';
@@ -41,7 +41,7 @@ const AIM = 'ninja-roam-2' as Ruleset, OLD = 'ninja-roam-1' as Ruleset;
 describe('which rulesets aim skills at the locked target', () => {
   it('the stage 1 hunt, the frost lake and the wind-leaf forest; never the golden five or any other', () => {
     expect([...SKILL_AIM_RULESETS].sort()).toEqual(['ninja-roam-2', 'ninja-roam-3', 'ninja-stage2-2', 'ninja-stage2-3', 'ninja-windleaf-1', 'ninja-windleaf-2']); // DES-043: the pack-leader versions too
-    for (const r of ALL_RULESETS) expect(skillAimFor(r), r).toBe((SKILL_AIM_RULESETS as readonly string[]).includes(r));
+    for (const r of ALL_RULESETS) expect(skillAimFor(r), r).toBe((SKILL_AIM_RULESETS as readonly string[]).includes(stageRuleset(r))); // DES-049: a class-identity ruleset aims as its stage ruleset does
     for (const r of ['ninja-roam-1', 'ninja-stage2-1', 'ninja-stage3-1', 'ninja-stage4-1', 'ninja-stage5-1'] as Ruleset[]) expect(skillAimFor(r), r).toBe(false);
   });
 });

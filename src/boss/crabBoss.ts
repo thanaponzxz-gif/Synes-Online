@@ -3,6 +3,7 @@
 // Presentation only: the sim's boss is still kind `prismback` with its own numbers, hitbox and warnings; nothing goes back.
 // The C1 pair (REVIEW) comes from the dev server's private inbox route; it is not in the bundle and not in dist/.
 // A file that is missing or refused leaves the old boss on screen; the name row then says "สำรอง" and the pause menu says why.
+import { stageRuleset } from '../../shared/sim/ruleset.ts';
 import { Box3, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshLambertMaterial, OctahedronGeometry, Quaternion, Vector3, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import type { World, SimEvent } from '../../shared/sim/world.ts';
 import type { View } from '../render/view.ts';
@@ -111,7 +112,7 @@ export async function withCrabBoss(view: View, inner: SeyrinHero | null): Promis
       inner?.onRun(w);
       free();
       world = w; bossId = w.boss.id; started = w.bossStarted;
-      const frost = w.ruleset === 'ninja-stage2-2' || w.ruleset === 'ninja-stage2-3'; // (ninja-stage2-3: the same lake with DES-043 pack leaders)
+      const sr = stageRuleset(w.ruleset), frost = sr === 'ninja-stage2-2' || sr === 'ninja-stage2-3'; // (ninja-stage2-3: the same lake with DES-043 pack leaders)
       fxOn = !frost; // DES-023: Hymar has its own ice effects (hymarFx.ts); the crab is only its stand-in body
       boss = asset.createInstance();
       // DES-023 stage 2 (ninja-stage2-2): the crab is the stand-in for Hymar until the owner's model exists: the same crab turned

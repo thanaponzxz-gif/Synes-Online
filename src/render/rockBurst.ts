@@ -8,6 +8,7 @@
 // Pooled: three fixed pools (kit-rock chunks, small bits, sprites); a piece goes back to its pool the frame its life ends, and a
 // full pool lends its oldest piece. Sizes, counts, times and colours are team B's choices (ADR-020), listed for team A's retro
 // review in docs/HANDOFF.md. #FF7A1A / #FF3355 are never used (tests/rockBurst.test.ts guards the whole palette).
+import { stageRuleset, type Ruleset } from '../../shared/sim/ruleset.ts';
 import { NINJA, NINJA_SKILL_AIM } from '../../shared/data/tuning.ts';
 
 export type Tier = 'low' | 'medium' | 'high';
@@ -288,6 +289,7 @@ export function materialOf(theme: ThemeId, s: BurstSpec): RockMaterial { return 
 
 /** the stage theme of a ruleset id (shared/sim/ruleset.ts names); everything unknown is the meadow */
 export function themeFor(ruleset: string): ThemeId {
+  ruleset = stageRuleset(ruleset as Ruleset); // DES-049: a class-identity ruleset is its stage
   if (ruleset === 'ninja-stage2-2' || ruleset === 'ninja-stage2-3') return 'frost'; // (ninja-stage2-3: the same lake with DES-043 pack leaders)
   if (ruleset === 'ninja-stage2-1' || ruleset === 'ninja-stage5-1') return 'windleaf';
   if (ruleset === 'ninja-stage3-1' || ruleset === 'ninja-stage4-1') return 'canyon';

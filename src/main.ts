@@ -34,7 +34,7 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, packRulesetOf, classIdRuleset, classIdFor, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -66,7 +66,12 @@ const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true
 /** DES-043 pack leaders (team A, owner "Approve DES-043" 2026-12-07): ?leader=1 plays stage 1 / 2 / the wind-leaf forest on their leader
  *  rulesets (ninja-roam-3 / ninja-stage2-3 / ninja-windleaf-2). `ruleset` stays the stage's own: pictures, sounds and tone are the stage's;
  *  the sim, the server run and the trial vault use `simRuleset`. Not the default yet (lane/pack-leader handoff in docs/HANDOFF.md). */
-const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
+/** DES-049 (owner approved 2026-12-07; in review until the owner has seen it): ?classid=1 plays the class-identity version of the stage
+ *  (the knight's and the ranger's own kit; the other classes play as today) the same way: `ruleset` stays the stage's own, the sim runs
+ *  `simRuleset`. There is no ruleset with both pack leaders and the class kits yet: with both switches, ?classid=1 wins. */
+const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('classid') === '1' && classIdRuleset(ruleset) !== ruleset ? classIdRuleset(ruleset) : NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
+let classHud: { update(w: World, project: (id: number, h: number, out: { x: number; y: number; vis: boolean }) => { x: number; y: number; vis: boolean }): void; onEvents(e: SimEvent[]): void } | null = null;
+if (classIdFor(simRuleset)) void import('./ui/classIdHud.ts').then((m) => { classHud = new m.ClassIdHud((id) => hud.queueHint(id), $('#floaters')); }); // DES-049: marks by the skill buttons + class tips
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
@@ -564,6 +569,7 @@ function frame(now: number) {
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
   hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
+  classHud?.update(world, (id, h, out) => view.actorScreenPos(id, h, out));
   if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
@@ -579,6 +585,7 @@ function handleEvents(evts: SimEvent[]) {
   view.onEvents(evts, world);
   hud.onEvents(evts, world, (id, h, out) => view.actorScreenPos(id, h, out));
   bossFx?.onEvents(evts, world);
+  classHud?.onEvents(evts);
   for (const e of evts) {
     const tt = +(world.tick / 30).toFixed(1);
     if (e.t === 'hit' && !e.byPlayer) { const c = world.ps.cause; qaLog.push({ t: tt, e: `hurt ${e.amount} by ${c?.enemyTh}/${c?.attackTh}` }); }

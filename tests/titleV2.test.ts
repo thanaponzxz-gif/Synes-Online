@@ -9,7 +9,7 @@ import { NINJA_STAGE3_LEVEL } from '../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../shared/data/ninjaStage4.ts';
 import { NINJA_STAGE5_LEVEL } from '../shared/data/ninjaStage5.ts';
 import { NINJA_WINDLEAF_LEVEL, NINJA_WINDLEAF_PACK_LEVEL } from '../shared/data/ninjaWindleaf.ts';
-import { NINJA_RULESETS } from '../shared/sim/ruleset.ts';
+import { NINJA_RULESETS, stageRuleset } from '../shared/sim/ruleset.ts';
 
 describe('loading screen stage names', () => {
   it('every ninja ruleset has a label, and each name is the level nameTh the game shows in play', () => {
@@ -19,7 +19,7 @@ describe('loading screen stage names', () => {
       'ninja-stage5-1': NINJA_STAGE5_LEVEL.nameTh, 'ninja-windleaf-1': NINJA_WINDLEAF_LEVEL.nameTh,
       'ninja-roam-3': NINJA_HUNT_PACK_LEVEL.nameTh, 'ninja-stage2-3': NINJA_STAGE2_FROST_PACK_LEVEL.nameTh, 'ninja-windleaf-2': NINJA_WINDLEAF_PACK_LEVEL.nameTh,
     };
-    for (const r of NINJA_RULESETS) { expect(STAGE_LABEL[r], r).toBeDefined(); expect(STAGE_LABEL[r].name, r).toBe(levels[r]); }
+    for (const r of NINJA_RULESETS) { const s = stageRuleset(r); expect(STAGE_LABEL[s], r).toBeDefined(); expect(stageLabel(r).name, r).toBe(levels[s]); } // DES-049: a class-identity ruleset shows its stage's label
     expect(stageLabel('ninja-roam-2').no).toBe('ด่าน 1');
     expect(stageLabel('unknown').name).toBe(NINJA_LEVEL.nameTh);
   });

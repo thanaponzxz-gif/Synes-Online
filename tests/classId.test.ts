@@ -285,7 +285,7 @@ describe('older rulesets and other classes are not touched', () => {
 describe('replay, warnings and Auto on the class-identity ruleset', () => {
   const play = (cls: CombatClass, seed: number, ticks: number, r: Ruleset = CI) => {
     const variant: RunVariant = { dodgeCdTicks: 17, start: 'boss', combatClass: cls };
-    const w = createWorld(seed, variant, r) as NinjaWorld, bot = new Bot(1, { useSkills: true }), log = new InputLog(), ev: (SimEvent & { at: number })[] = [];
+    const w = createWorld(seed, variant, r) as NinjaWorld, bot = new Bot(1, { useSkills: true }), log = new InputLog(), ev: Record<string, any>[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
     for (let i = 0; i < ticks && !w.finished; i++) { const inp = bot.think(w); log.push(inp); const at = w.tick; for (const e of w.step(inp)) ev.push({ ...e, at }); }
     return { w, log, ev, variant };
   };

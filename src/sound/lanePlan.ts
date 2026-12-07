@@ -3,6 +3,7 @@
 // This file is pure data + math (no Web Audio, no DOM): the plans, the stage themes, and the mapping from sim facts to impacts.
 // Every number is a team B choice (ADR-016 / ADR-020), listed for team A's retro review in docs/HANDOFF.md (sound lane 2026-12-04).
 // Ninja numbers are mirrored, not imported (the normal published bundle carries no ninja tuning; see main.ts NINJA_METER_MAX).
+import { stageRuleset, type Ruleset } from '../../shared/sim/ruleset.ts';
 import { mulberry32, type Phase, type Voice } from '../exp/sfxV2Plan.ts';
 
 // ------------------------------------------------------------------ voices
@@ -39,6 +40,7 @@ export type Theme = 'meadow' | 'frost' | 'windleaf';
 /** the stage of a ruleset id (shared/sim/ruleset.ts). Same reading as the rock VFX lane's themeFor (lane/rock-vfx), except that the
  *  graybox canyon / bell town stages get the wind bed of the windleaf / meadow (they have no ambience of their own yet) */
 export function themeFor(ruleset: string): Theme {
+  ruleset = stageRuleset(ruleset as Ruleset); // DES-049: a class-identity ruleset is its stage
   if (ruleset === 'ninja-stage2-2' || ruleset === 'ninja-stage2-3') return 'frost'; // (ninja-stage2-3: the same lake with DES-043 pack leaders)
   if (ruleset === 'ninja-stage2-1' || ruleset === 'ninja-stage3-1' || ruleset === 'ninja-stage5-1') return 'windleaf';
   return 'meadow';

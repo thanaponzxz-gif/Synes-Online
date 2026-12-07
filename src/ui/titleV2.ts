@@ -9,6 +9,7 @@
 // Cheap on purpose (start-flow audit): still pictures and CSS only, no animation loop, nothing runs while the menu waits.
 // The hero pictures are the still renders of the game's own KayKit models (public/assets/ui/result, brush lane); the painted
 // backgrounds are public/assets/ui/title (Codex image job, docs/ASSETS.md), with a CSS gradient under them.
+import { stageRuleset, type Ruleset } from '../../shared/sim/ruleset.ts';
 import { resultPortraitUrl } from './brushCard.ts';
 import './titleV2.css';
 
@@ -30,7 +31,7 @@ export const STAGE_LABEL: Record<string, { no: string; name: string }> = {
   'ninja-stage2-3': { no: 'ด่าน 2', name: 'ทะเลสาบผลึกเยือกแข็ง' },
   'ninja-windleaf-2': { no: '', name: 'ป่าใบลมผลึก' },
 };
-export const stageLabel = (ruleset: string) => STAGE_LABEL[ruleset] ?? { no: 'ด่าน 1', name: 'ทุ่งน้ำค้างแสง' };
+export const stageLabel = (ruleset: string) => STAGE_LABEL[stageRuleset(ruleset as Ruleset)] ?? { no: 'ด่าน 1', name: 'ทุ่งน้ำค้างแสง' };
 
 /** tip lines: the how-to page's own wording, shortened (index.html #howto) */
 export const TIPS = [
