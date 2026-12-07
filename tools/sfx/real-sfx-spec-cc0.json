@@ -1,0 +1,30 @@
+{
+  "_": "The public CC0 set (owner 2026-12-07: /seyrin/ carries CC0 sounds only; 'ให้สายเสียงค้นจาก 400 Sounds Pack ที่มีอยู่ก่อน'). = real-sfx-spec.json minus the Ovani pack (Kenney hits / ring / glass / click + HydroGene music, as real-v02-cc0) + the twelve Ovani sounds re-picked from 400 Sounds Pack (ci.itch.io, CC0). Team B picks (ADR-016 / ADR-020) for team A's retro review: docs/qa/sfx-cc0-v03/README.md. playDb per sound = the game's level for this set's file (manifest gain), matched to the real-v02 sound it replaces on the offline renders, so REAL_LEVEL stays one mix for every set; eq dips 200-400 Hz in the booms so the heavy warning keeps its band (the warn stays the clearest cue). Build: node tools/sfx/build-real-sfx.mjs C:/SYNES_ASSETS/ASSET_LIBRARY/Audio C:/SYNES_ASSETS/sfx/real-v03-cc0 tools/sfx/real-sfx-spec-cc0.json",
+  "base": "real-sfx-spec.json",
+  "dropPacks": ["ovani"],
+  "cc0Only": true,
+  "version": "real-v03-cc0",
+  "title": "CC0 real sounds + stage music for Synes Online (the public /seyrin/ set; every pack CC0)",
+  "notes": [
+    "License checks 2026-12-05 (license-legal-checker): Kenney, HydroGene = CC0; 400 Sounds Pack = CC0 when it comes from ci.itch.io.",
+    "400 Sounds Pack source: the zip's Windows download record (Zone.Identifier) reads ReferrerUrl=https://ci.itch.io/400-sounds-pack?download (checked by the PM and the sound lane 2026-12-07).",
+    "No Ovani file and nothing from 96 Extra SFX is in this set."
+  ],
+  "packs": {
+    "ci400": "400 Sounds Pack (CC0, https://ci.itch.io/400-sounds-pack; downloaded from ci.itch.io per the zip's download record, checked 2026-12-07)"
+  },
+  "sounds": [
+    {"id": "swing", "pack": "ci400", "src": "400_Sounds_Pack/Combat and Gore/swipe.wav", "start": 0.05, "end": 0.34, "hp": 150, "fadeOut": 0.06, "playDb": 3, "use": "blade / axe / dagger swing, the dodge (pitched up), the rogue's double cut"},
+    {"id": "spin", "pack": "ci400", "src": "400_Sounds_Pack/Other/whoosh_2.wav", "start": 0.0, "end": 0.42, "hp": 200, "fadeOut": 0.12, "playDb": -2, "use": "skill 1 spin, one per pulse"},
+    {"id": "hurt", "pack": "ci400", "src": "400_Sounds_Pack/Combat and Gore/punch_3.wav", "start": 0.0, "end": 0.36, "fadeOut": 0.08, "use": "the player is hit"},
+    {"id": "slam", "pack": "ci400", "src": "400_Sounds_Pack/Weapons/harsh_thud.wav", "start": 0.0, "end": 0.5, "fadeOut": 0.15, "eq": [[280, -14, 0.8]], "layers": [{"src": "400_Sounds_Pack/Retro/explosion_quick.wav", "start": 0.0, "end": 0.4, "hp": 500, "lp": 3000, "gainDb": -6}], "use": "skill 2 ground blow (knight, barbarian, mage): a heavy thud + a short low-passed burst of rubble"},
+    {"id": "storm", "pack": "ci400", "src": "400_Sounds_Pack/Environment/ambient_wind.wav", "start": 4.1, "end": 5.7, "hp": 150, "fadeIn": 0.15, "fadeOut": 0.5, "playDb": 1, "layers": [{"src": "400_Sounds_Pack/Other/whoosh_2.wav", "start": 0.0, "end": 0.42, "rate": 0.8, "hp": 200, "gainDb": -3}], "use": "skill 3 circle appears: a whoosh into a gust of wind"},
+    {"id": "bolt", "pack": "ci400", "src": "400_Sounds_Pack/Environment/air_burst.wav", "start": 0.0, "end": 0.3, "fadeOut": 0.08, "use": "the mage's bolt leaves the hand (an air burst: the pack has no magic sound)"},
+    {"id": "bow", "pack": "ci400", "src": "400_Sounds_Pack/Other/elastic_twang.wav", "start": 0.0, "end": 0.27, "fadeOut": 0.06, "playDb": 4, "use": "the ranger's arrow leaves the bow (a string twang), the scatter / arrow rain, the hooded rogue's crossbow"},
+    {"id": "arrow", "pack": "ci400", "src": "400_Sounds_Pack/Materials/cork_stabbed.wav", "start": 0.05, "end": 0.34, "fadeOut": 0.06, "playDb": 5, "use": "an arrow lands (a thunk)"},
+    {"id": "fire_down", "pack": "ci400", "src": "400_Sounds_Pack/Environment/fire_lighting.wav", "start": 0.05, "end": 0.6, "fadeIn": 0.01, "fadeOut": 0.12, "eq": [[300, -4, 1]], "use": "ult: fire rushing down (an ignition whoomp; the game glides its pitch down)"},
+    {"id": "ult_hit", "pack": "ci400", "src": "400_Sounds_Pack/Weapons/shot_muffled.wav", "start": 0.0, "end": 0.55, "fadeOut": 0.2, "eq": [[280, -14, 0.8], [180, -6, 1]], "layers": [{"src": "400_Sounds_Pack/Retro/explosion_quick.wav", "start": 0.0, "end": 0.45, "hp": 500, "lp": 3500, "gainDb": -10}], "use": "ult blows 1 and 2: a low muffled boom + a low-passed burst on top (so a phone speaker hears it)"},
+    {"id": "ult_final", "pack": "ci400", "src": "400_Sounds_Pack/Retro/explosion_large.wav", "start": 0.0, "end": 1.3, "lp": 1500, "fadeOut": 0.5, "eq": [[280, -16, 0.8]], "playDb": 1, "layers": [{"src": "400_Sounds_Pack/Weapons/shot_muffled.wav", "start": 0.0, "end": 0.56, "rate": 0.7}, {"src": "400_Sounds_Pack/Weapons/harsh_thud.wav", "start": 0.0, "end": 0.5, "gainDb": -3}], "use": "ult blow 3 (the heaviest): a deep boom + thud over the retro explosion's rumble, low-passed so its 8-bit noise reads as a rumble"},
+    {"id": "fire_tail", "pack": "ci400", "src": "400_Sounds_Pack/Other/light_match.wav", "start": 0.25, "end": 1.25, "hp": 450, "fadeIn": 0.05, "fadeOut": 0.5, "use": "ult: the fire burning on after the last blow, quiet (a match's burn)"}
+  ]
+}
