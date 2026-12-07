@@ -836,9 +836,22 @@ body.hud3 #victory .reward { grid-area: reward; position: relative; z-index: 2; 
 body.hud3 #victory .reward:empty { display: none; }
 body.hud3 #victory .next { display: none; }
 body.hud3 #victory .vbtns { grid-area: btns; position: relative; z-index: 3; display: flex; justify-content: center; align-items: center; gap: calc(26 * var(--u)); margin: calc(8 * var(--u)) 0 0; }
-body.hud3 #victory .vbtns button { width: calc(236 * var(--u)); height: calc(46 * var(--u)); min-height: 44px; margin: 0; padding: 0; flex: none; border-radius: calc(10 * var(--u)); font-size: max(16px, calc(19 * var(--u))); font-weight: 900; }
-body.hud3 #victory .vbtns .replay { background: linear-gradient(180deg, #FFE27A 0%, #FFC857 60%, #F0AE34 100%); color: #2B1A04; border: 2px solid #15110E; box-shadow: 0 calc(3 * var(--u)) 0 #15110E, inset 0 2px 0 rgba(255, 255, 255, 0.55); }
-body.hud3 #victory .vbtns .camp { background: linear-gradient(180deg, #2B3557 0%, #1B2340 100%); color: #F2ECDC; border: 2px solid #D9D0BC; box-shadow: 0 calc(3 * var(--u)) 0 #0B0F1E; }
+/* the two buttons (owner 2026-12-07 "แก้ปุ่มไม่เข้ากัน"; mockup 12 zoomed 4x): cut-corner plates, not the bold-toon HUD buttons (no black ink
+   edge, no drop). "เริ่มใหม่" = a gold plate with a deeper gold foot; "กลับแคมป์" = a navy plate inside a thin silver line. The shapes are
+   drawn by ::before (rim) and ::after (face) with one clip-path, so the whole rectangle stays the tap area (>= 44 px tall). */
+body.hud3 #victory .vbtns button { --cut: calc(11 * var(--u)); position: relative; isolation: isolate; width: calc(236 * var(--u)); height: calc(46 * var(--u)); min-height: 44px; margin: 0; padding: 0; flex: none;
+  border: 0; border-radius: 0; background: none; box-shadow: none; font-size: max(16px, calc(19 * var(--u))); font-weight: 900; letter-spacing: 0.01em; }
+body.hud3 #victory .vbtns button::before, body.hud3 #victory .vbtns button::after { content: ''; position: absolute; z-index: -1; pointer-events: none;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+body.hud3 #victory .vbtns button::before { inset: 0; }
+body.hud3 #victory .vbtns .replay { color: #1E1404; text-shadow: 0 1px 0 rgba(255, 244, 196, 0.55); }
+body.hud3 #victory .vbtns .replay::before { background: #C98612; }
+body.hud3 #victory .vbtns .replay::after { inset: 0 0 calc(3 * var(--u)); background: linear-gradient(180deg, #FFE45A 0%, #FFD034 45%, #FBBE28 100%); }
+body.hud3 #victory .vbtns .camp { color: #F4F1EA; }
+body.hud3 #victory .vbtns .camp::before { background: linear-gradient(180deg, #E6E8EE 0%, #A9AEBD 100%); }
+body.hud3 #victory .vbtns .camp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #2A3352 0%, #18203A 55%, #141B32 100%); }
+body.hud3 #victory .vbtns button:active { transform: translateY(2px); }
+body.hud3 #victory .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {
   body.hud3 #victory { align-items: flex-start; overflow-y: auto; }
   body.hud3 #victory .card { width: calc(370 * var(--u)); max-width: 100%; margin: auto 0; font-size: calc(14 * var(--u));
