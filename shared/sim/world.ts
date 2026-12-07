@@ -21,7 +21,7 @@ export interface HitSource {
 }
 
 export type SimEvent =
-  | ({ t: 'hit'; target: number; amount: number; x: number; z: number; crit: boolean; byPlayer: boolean } & Partial<HitSource>)
+  | ({ t: 'hit'; target: number; amount: number; x: number; z: number; crit: boolean; byPlayer: boolean; /** DES-045 the long ult rain: how many beats its ult has */ beats?: number } & Partial<HitSource>)
   /** dodgeId: ninja-roam-1 only */
   | { t: 'perfect'; x: number; z: number; dodgeId?: number }
   | { t: 'telegraph'; id: number }
@@ -60,7 +60,7 @@ export type SimEvent =
   /** skill 2 chime_storm: its magic circle appeared (centre x,z, radius r) / is gone */
   | { t: 'field-spawn'; id: number; actionId: number; tick: number; x: number; z: number; r: number }
   | { t: 'field-end'; id: number; tick: number; reason: 'time' | 'respawn' }
-  | { t: 'attack-pulse'; actionId: number; kind: NinjaActionKind; pulseIndex: number; tick: number; x: number; z: number; fx: number; fz: number; ex?: number; ez?: number; /** DES-040 §3: the ult as a burst all round (x, z), this radius (skill-aim rulesets only) */ ring?: number }
+  | { t: 'attack-pulse'; actionId: number; kind: NinjaActionKind; pulseIndex: number; tick: number; x: number; z: number; fx: number; fz: number; ex?: number; ez?: number; /** DES-040 §3: the ult as a burst all round (x, z), this radius (skill-aim rulesets only) */ ring?: number; /** DES-045 the long ult rain: how many beats this ult has (pulseIndex beats - 1 = its last, heavy one) */ beats?: number }
   /** bolt: the mage's basic attack (DES-031), with its combo step; absent = the old needle */
   | { t: 'needle-spawn'; id: number; actionId: number; tick: number; x: number; z: number; dx: number; dz: number; bolt?: true; step?: number }
   | { t: 'needle-move'; id: number; x: number; z: number }

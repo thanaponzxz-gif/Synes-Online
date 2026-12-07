@@ -552,9 +552,9 @@ export class NinjaWorld extends World {
     if (now - r.at !== B.beats[idx]) return;
     r.next++;
     if (r.next >= B.beats.length) this.rains = this.rains.filter((x) => x !== r);
-    this.events.push({ t: 'attack-pulse', actionId: r.actionId, kind: 'lumen_loom', pulseIndex: idx, tick: now, x: r.x, z: r.z, fx: 0, fz: 0, ring: R });
+    this.events.push({ t: 'attack-pulse', actionId: r.actionId, kind: 'lumen_loom', pulseIndex: idx, tick: now, x: r.x, z: r.z, fx: 0, fz: 0, ring: R, beats: B.beats.length });
     const targets = this.actors.filter((e) => this.hittable(e) && dist2(e.x, e.z, r.x, r.z) <= (R + e.r) * (R + e.r));
-    this.deal(r.actionId, 'lumen_loom', idx, targets, B.dmg[idx], true, null, now);
+    this.deal(r.actionId, 'lumen_loom', idx, targets, B.dmg[idx], true, null, now, B.beats.length);
   }
 
   protected removeField(f: Field, reason: 'time' | 'respawn', now: number) {
@@ -579,7 +579,7 @@ export class NinjaWorld extends World {
   /** One damage pulse on `targets` (in actor id order). Bonuses come from the state before the pulse; then the mark and the counter
    *  are spent, then the damage lands: floor((base + mark 8 + knot-on-stunned 12) x counter 1.5 x stunned boss 1.5), then x (100 + weapon %) / 100
    *  (DES-037; after the floor, so +0 % is the DES-036 number and every hit grows by exactly the weapon's %). */
-  protected deal(actionId: number, kind: NinjaActionKind, idx: number, targets: Actor[], base: number, eatsMark: boolean, gain: { stunGain: boolean } | null, now: number) {
+  protected deal(actionId: number, kind: NinjaActionKind, idx: number, targets: Actor[], base: number, eatsMark: boolean, gain: { stunGain: boolean } | null, now: number, beats?: number) {
     if (!targets.length) return;
     const ns = this.ns, counter = now < ns.counterUntil && kind !== 'chime_storm' && kind !== 'lumen_loom', mark = ns.mark; // DES-034 par.B / DES-035 par.D1: the circle and the ult neither get nor use up the counter
     const weapon = this.weaponPct !== 0 && WEAPON_KINDS.has(kind); // DES-037 par.D: never the echo needle or a source that is not the weapon
@@ -605,8 +605,10 @@ export class NinjaWorld extends World {
         this.events.push({ t: 'mob-stun', id: e.id, tick: now, ticks: N.mob.hitStunTicks });
       }
       if (!e.active && e.kind !== 'prismback') { e.active = true; if (e.state === 'idle') { e.state = 'approach'; e.st = 0; } }
-      this.events.push({ t: 'hit', target: e.id, amount: h.amount, x: e.x, z: e.z, crit: h.crit, byPlayer: true,
-        sourceActionId: actionId, sourceActionKind: kind, pulseIndex: idx, counterApplied: counter, targetStunnedAtHit: h.stunned, markConsumed: h.markHit });
+      const hit: Extract<SimEvent, { t: 'hit' }> = { t: 'hit', target: e.id, amount: h.amount, x: e.x, z: e.z, crit: h.crit, byPlayer: true,
+        sourceActionId: actionId, sourceActionKind: kind, pulseIndex: idx, counterApplied: counter, targetStunnedAtHit: h.stunned, markConsumed: h.markHit };
+      if (beats !== undefined) hit.beats = beats; // DES-045: only the rain's hits carry it (every other event is what it was)
+      this.events.push(hit);
       if (this.skillAim) { this.lastHit.id = e.id; this.lastHit.at = now; } // DES-040 §3: the lock's linger (the ring's "last enemy hit")
       if (e.hp <= 0) this.kill(e);
     }

@@ -45,6 +45,8 @@ export function shakeOf(e: SimEvent, c: ShakeCtx): ShakeAsk | null {
       if (k === 'spin_slash') { const s = at(SHAKE.spin, i); return ask([s[0], s[1]], s[2], id); }
       if (k === 'resonant_knot') return ask(SHAKE.knot, 'D', id);
       if (k === 'chime_storm') return ask(i <= 0 ? SHAKE.storm.first : i >= SHAKE.storm.lastIndex ? SHAKE.storm.last : SHAKE.storm.mid, 'V', id);
+      // DES-045 the long rain (10 blows in 3.5 s): the first shakes lightly, the heavy last as before, the ones between not at all
+      if (k === 'lumen_loom' && e.beats !== undefined) return i >= e.beats - 1 ? ask(at(SHAKE.loom, SHAKE.loom.length - 1), 'V', id) : i === 0 ? ask(SHAKE.loom[0], 'D', id) : null;
       if (k === 'lumen_loom') return ask(at(SHAKE.loom, i), i >= SHAKE.loom.length - 1 ? 'V' : 'D', id);
       return null;
     }
