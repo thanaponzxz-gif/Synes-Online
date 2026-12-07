@@ -112,7 +112,7 @@ const lootUi = new LootUi(net, (x, y, z, out) => view.project(x, y, z, out)); //
 const lootCard = new LootCard(document.querySelector('#victory .card') as HTMLElement, import.meta.env.BASE_URL);
 const dropLayer = document.createElement('div'); dropLayer.id = 'loot-drops'; dropLayer.setAttribute('aria-hidden', 'true');
 document.getElementById('floaters')!.before(dropLayer);
-const lootDrops = new LootDrops(dropLayer, (x, y, z, out) => view.project(x, y, z, out), (out) => hud.floaters.keepClear(out));
+const lootDrops = new LootDrops(dropLayer, (x, y, z, out) => view.project(x, y, z, out), (out) => hud.floaters.keepClear(out), (id, out) => view.actorRect(id, out));
 const lootChime = new LootChime();
 const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(x, y, z, out), () => $('#banner').classList.contains('show'), $('#hint')); // DES-036 par.C
 /** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */

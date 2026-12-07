@@ -50,8 +50,10 @@ export const overlaps = (a: Rect, b: Rect): boolean => a.l < b.r && a.r > b.l &&
 /** DES-048 §5: hidden for the whole frame when its box + 8 px touches anything that must stay clear (warnings with their edge, bodies,
  *  HP bars, the stagger mark, damage numbers, the HUD); it never slides away to make room */
 export const PAD = 8;
-export function blocked(box: Rect, clear: readonly Rect[]): boolean {
+export function blocked(box: Rect, clear: readonly Rect[]): boolean { return blocker(box, clear) !== null; }
+/** the first area the box + 8 px touches (null = none) */
+export function blocker<T extends Rect>(box: Rect, clear: readonly T[]): T | null {
   const g = grow(box, PAD);
-  for (const c of clear) if (overlaps(g, c)) return true;
-  return false;
+  for (const c of clear) if (overlaps(g, c)) return c;
+  return null;
 }

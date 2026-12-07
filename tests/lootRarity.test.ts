@@ -6,7 +6,7 @@ import { RARITY_IDS, RARITY, JUNK_IDS, LOOT_CAPS, type ClassId, type RarityId } 
 import { FIELD_GLOW, JUNK_LOOK, POUCH_LOOK, RESERVED, RESERVED_MIN_DIST, junkBadge, lootColours, rarityMark as lookMark, rgbDist, tierBadge } from '../src/ui/rarityLook.ts';
 import { rarityMark as vaultMark, junkMark } from '../src/ui/vault.ts';
 import { GRID_MAX, gridView, haulSlots, slotLabel, tierWords, topTier, whereWords, type ResItem } from '../src/ui/lootGrid.ts';
-import { DropBook, PAD, blocked, pouchOpacity, pouchRect } from '../src/ui/dropCore.ts';
+import { DropBook, PAD, blocked, blocker, pouchOpacity, pouchRect } from '../src/ui/dropCore.ts';
 import { CHIME_GAP_MS, LootChime, chimePlan, planLength } from '../src/sound/lootChime.ts';
 import { FALLBACK_ICON, JUNK_ICON, MAT_ICON, POUCH_ICON, WEAPON_ATLAS, weaponCell } from '../src/ui/lootIcons.ts';
 import { lootHtml } from '../src/rewardText.ts';
@@ -132,6 +132,7 @@ describe('DES-048 §5 the honest "?" pouch', () => {
     expect(blocked(box, [{ l: 119, r: 200, t: 0, b: 400 }])).toBe(true); // 7 px away: inside the 8 px pad
     expect(blocked(box, [{ l: 121, r: 200, t: 0, b: 400 }])).toBe(false);
     expect(blocked(box, [])).toBe(false);
+    expect(blocker(box, [{ l: 0, r: 10, t: 0, b: 10, k: 'hud' }, { l: 100, r: 130, t: 150, b: 180, k: 'warn' }])?.k).toBe('warn'); // tells the report what hid it
   });
 });
 

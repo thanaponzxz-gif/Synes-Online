@@ -19,9 +19,9 @@ fs.mkdirSync(out, { recursive: true });
 const three = path.resolve('node_modules/three');
 /** class -> the pack's model(s); `pair` = two of it crossed (the rogue's paired daggers) */
 const PICK = {
-  knight: { file: 'sword_A' },
+  knight: { file: 'sword_B' },
   barbarian: { file: 'axe_A' },
-  mage: { file: 'staff_A' },
+  mage: { file: 'staff_B' },
   ranger: { file: 'bow_A_withString' },
   rogue: { file: 'dagger_A', pair: true },
   rogue_hooded: { file: 'sword_C' },
@@ -46,7 +46,15 @@ async function render(file, pair) {
   const one = await load(file);
   const fit = (o) => { const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); o.position.sub(c); return b.getSize(new THREE.Vector3()); };
   // the long axis upright first (whatever axis the pack modelled it on), then turned 45° (tip to the upper right)
-  const holder = (rz) => { const g = new THREE.Group(), m = one.clone(true); const s = fit(m); if (s.x >= s.y && s.x >= s.z) m.rotation.z = Math.PI / 2; else if (s.z >= s.y) m.rotation.x = Math.PI / 2; g.add(m); g.rotation.z = rz; return g; };
+  // and its broad side to the camera (a bow is modelled edge-on)
+  const holder = (rz) => {
+    const g = new THREE.Group(), u = new THREE.Group(), m = one.clone(true); const s = fit(m);
+    if (s.x >= s.y && s.x >= s.z) m.rotation.z = Math.PI / 2; else if (s.z >= s.y) m.rotation.x = Math.PI / 2;
+    u.add(m); u.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(u).getSize(new THREE.Vector3());
+    if (b.z > b.x) u.rotation.y = Math.PI / 2;
+    g.add(u); g.rotation.z = rz; return g;
+  };
   if (pair) root.add(holder(-Math.PI / 4), holder(Math.PI / 4)); // two of it crossed
   else root.add(holder(-Math.PI / 4));
   root.rotation.y = -0.35; root.rotation.x = 0.18; // the same three-quarter turn for every weapon

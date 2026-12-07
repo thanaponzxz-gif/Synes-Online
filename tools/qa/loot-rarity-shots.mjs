@@ -35,7 +35,7 @@ async function open(vw, vh, q, extra = '') {
   const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => report.errors.push(`${vw}x${vh} ${q}: ${e.message}`));
-  await page.goto(`${base}/?offline&qafreeze&autostart&q=${q}&player=knight&seed=4${extra}&nc=${Date.now()}`);
+  await page.goto(`${base}/?offline&qafreeze&autostart&q=${q}&seed=4${extra.includes('player=') ? '' : '&player=knight'}${extra}&nc=${Date.now()}`);
   await page.waitForFunction(() => window.__synes?.state === 'playing', null, { timeout: 180000 });
   await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 20000 }).catch(() => {});
   return { ctx, page };
@@ -96,11 +96,9 @@ for (const q of ['low', 'medium']) for (const [orient, vw, vh] of [['land', 844,
   }
   // ---- field: the "?" pouch at a fall (offline trial vault run, bot)
   {
-    const { ctx, page } = await open(vw, vh, q, '&bot=1');
-    let st = null;
-    for (let i = 0; i < 160; i++) { st = await page.evaluate(() => { window.__synesQA.stepTicks(15); return window.__synesQA.lootDrops(); }); if (st.spawned > 0) break; }
-    let shown = null;
-    for (let i = 0; i < 30 && st.spawned; i++) { shown = await page.evaluate(() => { window.__synesQA.stepTicks(1); return window.__synesQA.lootDrops(); }); if (shown.shown.length) break; }
+    // the mage fights from range, so a fall is often away from the hero; step until a pouch is really drawn (several falls if needed)
+    const { ctx, page } = await open(vw, vh, q, '&bot=1&player=mage');
+    for (let i = 0; i < 900; i++) { const st = await page.evaluate(() => { window.__synesQA.stepTicks(3); return window.__synesQA.lootDrops(); }); if (st.shown.length || st.falls >= 12) break; }
     await page.waitForTimeout(120);
     const final = await page.evaluate(() => window.__synesQA.lootDrops());
     report.drops[tag] = { tick: await page.evaluate(() => window.__synes.world.tick), ...final, vault: await page.evaluate(() => document.querySelector('#net-chip')?.title ?? '') };

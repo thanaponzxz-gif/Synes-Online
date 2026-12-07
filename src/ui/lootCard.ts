@@ -108,7 +108,8 @@ export class LootCard {
   /** the weapon atlas: ask for it once when the card opens (it is the only image); missing = the ink diamond fallback */
   private loadArt() {
     if (this.art !== 'unknown') return;
-    const url = this.base + WEAPON_ATLAS.file;
+    // absolute: a url() inside a CSS variable is resolved against the stylesheet's folder, not the page
+    const url = new URL(this.base + WEAPON_ATLAS.file, document.baseURI).href;
     this.card.style.setProperty('--loot-wpn', `url("${url}")`);
     const img = new Image();
     img.onload = () => { this.art = 'ok'; };
@@ -126,10 +127,10 @@ export class LootCard {
   }
   private slotHtml(s: HaulSlot, i: number): string {
     const color = s.rarity ? RARITY[s.rarity].color : JUNK_LOOK.color, mail = !!s.where?.mail;
-    return `<button type="button" role="listitem" class="lslot${s.rarity ? '' : ' junk'}${mail ? ' mail' : ''}${this.sel === i ? ' on' : ''}" data-i="${i}" style="--rc:${color}" aria-label="${esc(slotLabel(s))}" aria-pressed="${this.sel === i}">`
+    return `<button type="button" role="listitem" class="lslot${s.rarity ? '' : ' lj'}${mail ? ' lm' : ''}${this.sel === i ? ' on' : ''}" data-i="${i}" style="--rc:${color}" aria-label="${esc(slotLabel(s))}" aria-pressed="${this.sel === i}">`
       + `<span class="lart">${this.icon(s)}</span>${s.rarity ? tierBadge(s.rarity) : junkBadge()}<b class="lnew">ใหม่</b>`
       + (s.rarity ? (s.plus ? `<b class="lplus">+${s.plus}</b>` : '') : '<b class="ljunk">ขยะ</b>')
-      + `<b class="lcnt">${mail ? MAIL_SVG : ''}×${s.n}</b></button>`;
+      + (mail ? `<b class="lmailb" title="ส่งจดหมาย">${MAIL_SVG}</b>` : '') + `<b class="lcnt">×${s.n}</b></button>`;
   }
   private detailHtml(s: HaulSlot): string {
     return `<div class="ldet"><p class="ldt">${s.rarity ? tierBadge(s.rarity) : junkBadge()}<b>${esc(s.name)}${s.plus ? ` +${s.plus}` : ''}</b> <span>${tierWords(s)} · ×${s.n}</span></p>`
@@ -141,7 +142,7 @@ export class LootCard {
     if (!this.slots.length) { this.state('รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)'); this.detail.innerHTML = `<div class="lsum">${this.summary}</div>`; return; }
     if (this.all) {
       this.grid.innerHTML = `<div class="lall"><div class="lallh"><span>ของที่ได้ทั้งหมด ${this.slots.length} รายการ</span><button type="button" class="lclose">ปิดรายการ</button></div>`
-        + `<div class="lrows">${this.slots.map((s) => `<div class="lrow" role="listitem" style="--rc:${s.rarity ? RARITY[s.rarity].color : JUNK_LOOK.color}"><span class="lart${s.rarity ? '' : ' junk'}">${this.icon(s)}</span>${s.rarity ? tierBadge(s.rarity) : junkBadge()}`
+        + `<div class="lrows">${this.slots.map((s) => `<div class="lrow" role="listitem" style="--rc:${s.rarity ? RARITY[s.rarity].color : JUNK_LOOK.color}"><span class="lart${s.rarity ? '' : ' lj'}">${this.icon(s)}</span>${s.rarity ? tierBadge(s.rarity) : junkBadge()}`
         + `<span class="lrn"><b>${esc(s.name)}${s.plus ? ` +${s.plus}` : ''}</b><small>${tierWords(s)} · ×${s.n} · ${whereWords(s)}</small></span></div>`).join('')}</div></div>`;
       this.detail.innerHTML = `<div class="lsum">${this.summary}</div>`;
       return;

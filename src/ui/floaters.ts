@@ -374,7 +374,7 @@ export class Floaters {
   keepClear(out: Rect[]): Rect[] {
     out.length = 0;
     for (const p of this.prot) out.push(p);
-    for (const l of this.book.labels) if (l.alive) out.push(l.screen);
+    for (const l of this.book.labels) if (l.alive) out.push({ l: l.screen.l, t: l.screen.t, r: l.screen.r, b: l.screen.b, k: 'number' });
     return out;
   }
   // ------------------------------------------------------------------ protected areas (§6.1)
