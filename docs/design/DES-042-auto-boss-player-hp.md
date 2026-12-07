@@ -1,4 +1,4 @@
-# DES-041: ออโต้ตีบอสได้ · เลือดผู้เล่น 120 → 150
+# DES-042: ออโต้ตีบอสได้ · เลือดผู้เล่น 120 → 150
 
 > **ทีม B ออกแบบแทนทีม A ตาม ADR-016** (เจ้าของสั่งตรง) · ทีม A ตรวจย้อนหลังได้ (`docs/design/PENDING_QUEUE.md` P12)
 > branch `lane/auto-boss-hp` · ใช้เฉพาะ ruleset ปัจจุบัน 3 ตัว · ruleset เก่า 5 ตัวที่ golden คุมไม่เปลี่ยน (27/27)
@@ -17,7 +17,7 @@
 | เลือดผู้เล่น | **150** | 120 เหมือนเดิม |
 | ออโต้ในฉากบอส | **ใช้ได้** (หัวข้อ 2) | ปิดตัวเองเมื่อเข้าเขตบอส เหมือนเดิม |
 
-- ตัวเลขอยู่ที่ `NINJA_DES041` ใน `shared/data/tuning.ts` (`{ maxHp: 150, autoBoss: true }`) แยกจาก `NINJA` เพื่อให้ hash ของ ruleset เก่าไม่เปลี่ยน
+- ตัวเลขอยู่ที่ `NINJA_DES042` ใน `shared/data/tuning.ts` (`{ maxHp: 150, autoBoss: true }`) แยกจาก `NINJA` เพื่อให้ hash ของ ruleset เก่าไม่เปลี่ยน
 - รายชื่อ ruleset อยู่ที่ `AUTO_BOSS_RULESETS` / `autoBossFor()` ใน `shared/sim/ruleset.ts` (แบบเดียวกับการเล็งสกิลของ DES-040)
 - hash ของ ruleset ใหม่ 3 ตัวเปลี่ยน (เป็นกติกาใหม่) log ที่บันทึกก่อนหน้าของ 3 ตัวนี้จะเล่นซ้ำไม่ตรง เหมือนตอน DES-040
 
@@ -104,6 +104,6 @@ Seyrin (melee) · ชนะครั้งแรก = บอสล้มก่�
 - เวลาสู้บอส 40–55 วิ (บอท) ต่ำกว่าเป้า 60–90 วิ ไม่เกี่ยวกับงานนี้
 
 ## 7. ไฟล์และเทสต์
-- sim: `shared/data/tuning.ts` (`NINJA_DES041`), `shared/sim/ruleset.ts` (`AUTO_BOSS_RULESETS`, hash), `shared/sim/auto.ts` (`bossFight`, `autoShown`), `shared/sim/ninjaAuto.ts` (โหมดบอส), `shared/sim/ninjaWorld.ts` (HP + เปิดโหมดบอส)
+- sim: `shared/data/tuning.ts` (`NINJA_DES042`), `shared/sim/ruleset.ts` (`AUTO_BOSS_RULESETS`, hash), `shared/sim/auto.ts` (`bossFight`, `autoShown`), `shared/sim/ninjaAuto.ts` (โหมดบอส), `shared/sim/ninjaWorld.ts` (HP + เปิดโหมดบอส)
 - client: `src/main.ts` 1 บรรทัด (แสดงปุ่มออโต้ในลานบอสด้วย `autoShown`)
 - เทสต์: `tests/autoBoss.test.ts` (21 ข้อ) + ตัวรันบอท `tests/autoBossRun.ts` · ตารางบอท `node tools/qa/auto-boss-bots.ts --md docs/qa/auto-boss/bots.md`

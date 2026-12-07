@@ -1,6 +1,6 @@
-// DES-041 (owner 2026-12-05 "อยากเพิ่มระบบโจมตีอัตโนมัติที่บอสได้" + "เพิ่มเลือดของผู้เล่นหน่อย"): on `ninja-roam-2`, `ninja-stage2-2` and
+// DES-042 (owner 2026-12-05 "อยากเพิ่มระบบโจมตีอัตโนมัติที่บอสได้" + "เพิ่มเลือดของผู้เล่นหน่อย"): on `ninja-roam-2`, `ninja-stage2-2` and
 // `ninja-windleaf-1` Auto keeps running into the boss fight and fights the boss (combo + skills 1-3, never the ult, a dodge or a potion; it
-// never walks into a warning, never walks out of one), and the player has NINJA_DES041.maxHp HP. Every older ninja ruleset keeps 120 HP
+// never walks into a warning, never walks out of one), and the player has NINJA_DES042.maxHp HP. Every older ninja ruleset keeps 120 HP
 // and Auto switching itself off in the boss area (the golden five are also held tick by tick by tests/ninjaGolden.test.ts).
 import { describe, it, expect } from 'vitest';
 import { createWorld } from '../shared/sim/createWorld.ts';
@@ -8,7 +8,7 @@ import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import type { SimEvent, Telegraph } from '../shared/sim/world.ts';
 import { AXIS, BTN, NO_INPUT, quantize, type TickInput } from '../shared/sim/input.ts';
 import { autoShown } from '../shared/sim/auto.ts';
-import { NINJA, NINJA_DES041, TICK } from '../shared/data/tuning.ts';
+import { NINJA, NINJA_DES042, TICK } from '../shared/data/tuning.ts';
 import { AUTO_BOSS_RULESETS, NINJA_RULESETS, autoBossFor, type Ruleset } from '../shared/sim/ruleset.ts';
 import { replayRun } from '../shared/rules/validate.ts';
 import { InputLog } from '../shared/sim/input.ts';
@@ -44,7 +44,7 @@ function autoAlone(w: NinjaWorld, n: number, each?: (q: TickInput, ev: SimEvent[
 }
 const started = (ev: SimEvent[]) => ev.filter((e): e is Extract<SimEvent, { t: 'action-start' }> => e.t === 'action-start');
 
-describe('DES-041: which rulesets', () => {
+describe('DES-042: which rulesets', () => {
   it('the stage 1 hunt, the frost lake and the wind-leaf forest; never the golden five or any other ninja ruleset', () => {
     expect([...AUTO_BOSS_RULESETS].sort()).toEqual(['ninja-roam-2', 'ninja-stage2-2', 'ninja-windleaf-1']);
     for (const r of NINJA_GOLDEN_RULESETS) expect(autoBossFor(r), r).toBe(false);
@@ -52,28 +52,28 @@ describe('DES-041: which rulesets', () => {
   });
 });
 
-describe('DES-041: player HP', () => {
-  it(`is ${NINJA_DES041.maxHp} on the three rulesets and ${NINJA.maxHp} on every other ninja ruleset`, () => {
-    expect(NINJA_DES041.maxHp).toBeGreaterThan(NINJA.maxHp);
-    expect(NINJA_DES041.maxHp).toBeLessThanOrEqual(Math.round(NINJA.maxHp * 1.3)); // "หน่อย": a little, at most +30%
+describe('DES-042: player HP', () => {
+  it(`is ${NINJA_DES042.maxHp} on the three rulesets and ${NINJA.maxHp} on every other ninja ruleset`, () => {
+    expect(NINJA_DES042.maxHp).toBeGreaterThan(NINJA.maxHp);
+    expect(NINJA_DES042.maxHp).toBeLessThanOrEqual(Math.round(NINJA.maxHp * 1.3)); // "หน่อย": a little, at most +30%
     for (const r of NINJA_RULESETS) {
-      const p = createWorld(1, undefined, r).player, hp = autoBossFor(r) ? NINJA_DES041.maxHp : NINJA.maxHp;
+      const p = createWorld(1, undefined, r).player, hp = autoBossFor(r) ? NINJA_DES042.maxHp : NINJA.maxHp;
       expect([p.maxHp, p.hp], r).toEqual([hp, hp]);
     }
   });
   it.each(NEW)('%s: a retry after a defeat fills it to the new HP again, and the potion stops at it', (r) => {
     const w = bossStart(r);
-    w.player.hp = NINJA_DES041.maxHp - 10;
+    w.player.hp = NINJA_DES042.maxHp - 10;
     for (let i = 0; i < NINJA.potion.end + 1; i++) w.step(quantize(0, 0, i === 0 ? BTN.POTION : 0));
-    expect(w.player.hp).toBe(NINJA_DES041.maxHp);
+    expect(w.player.hp).toBe(NINJA_DES042.maxHp);
     (w as unknown as { fall(now: number): void }).fall(w.tick);
     for (let i = 0; i < NINJA.retryTicks + 4 && w.ns.down; i++) w.step(quantize(0, 0, i % 2 ? BTN.RETRY : 0));
     expect(w.ns.down).toBe(false);
-    expect([w.player.hp, w.player.maxHp]).toEqual([NINJA_DES041.maxHp, NINJA_DES041.maxHp]);
+    expect([w.player.hp, w.player.maxHp]).toEqual([NINJA_DES042.maxHp, NINJA_DES042.maxHp]);
   });
 });
 
-describe('DES-041: Auto in the boss fight', () => {
+describe('DES-042: Auto in the boss fight', () => {
   it.each(NEW)('%s: switched on at the checkpoint it stays on through the walk in and the boss start, and fights the boss', (r) => {
     const w = bossStart(r);
     const ev = walkIn(w, { ...NO_INPUT, auto: AUTO_ON });
@@ -92,7 +92,7 @@ describe('DES-041: Auto in the boss fight', () => {
     for (const r of NEW) {
       const w = bossStart(r, 2);
       walkIn(w, { ...NO_INPUT, auto: AUTO_ON });
-      w.ns.meter = NINJA.meter.max; w.player.hp = NINJA_DES041.maxHp; // full meter all along; potions in the bag
+      w.ns.meter = NINJA.meter.max; w.player.hp = NINJA_DES042.maxHp; // full meter all along; potions in the bag
       const ev = autoAlone(w, 30 * 25, () => { w.ns.meter = NINJA.meter.max; });
       const kinds = new Set(started(ev).map((e) => e.kind));
       for (const k of ['spin_slash', 'resonant_knot', 'chime_storm', 'attack']) expect(kinds.has(k as never), `${r} ${k}`).toBe(true);
@@ -200,7 +200,7 @@ describe('DES-041: Auto in the boss fight', () => {
   });
 });
 
-describe('DES-041: older rulesets keep the old rule', () => {
+describe('DES-042: older rulesets keep the old rule', () => {
   it('ninja-roam-1: Auto switches itself off on the way to the boss, and the HUD hides it there', () => {
     const w = bossStart('ninja-roam-1');
     const ev = walkIn(w, { ...NO_INPUT, auto: AUTO_ON });
@@ -210,7 +210,7 @@ describe('DES-041: older rulesets keep the old rule', () => {
   });
 });
 
-describe('DES-041: Auto alone does not beat the boss; with a player who dodges it does (bot table: docs/qa/auto-boss/bots.md)', () => {
+describe('DES-042: Auto alone does not beat the boss; with a player who dodges it does (bot table: docs/qa/auto-boss/bots.md)', () => {
   const seeds = [1, 2, 3, 4, 5];
   it.each(['ninja-roam-2', 'ninja-windleaf-1'] as Ruleset[])('%s (Prismback): Auto with no input loses on every seed', (r) => {
     for (const s of seeds) expect(runBoss(r, s, 'auto').win1, `seed ${s}`).toBe(false);

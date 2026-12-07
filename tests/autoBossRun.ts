@@ -1,4 +1,4 @@
-// DES-041 boss-fight runner shared by tests/autoBoss.test.ts and tools/qa/auto-boss-bots.ts (the owner's bot table). Pure sim.
+// DES-042 boss-fight runner shared by tests/autoBoss.test.ts and tools/qa/auto-boss-bots.ts (the owner's bot table). Pure sim.
 // Every run starts at the pre-boss checkpoint (variant start 'boss') and the test bot walks into the arena; from the tick the boss starts:
 //   manual      = tests/bot.ts Bot(1) plays the fight (it dodges, attacks, drinks, presses retry);
 //   auto        = no input at all, Auto on (hall, skills 1-3 on, keep off: the UI defaults for Seyrin);
@@ -29,7 +29,7 @@ export function threatened(w: World): boolean {
   return w.boss.state === 'charge' && len(w.boss.x - p.x, w.boss.z - p.z) < 4;
 }
 
-/** `hp` (comparison only): start with this HP instead of the ruleset's (e.g. the 120 before DES-041) */
+/** `hp` (comparison only): start with this HP instead of the ruleset's (e.g. the 120 before DES-042) */
 export function runBoss(ruleset: Ruleset, seed: number, mode: BossMode, cls: CombatClass = 'melee', hp?: number): BossRun {
   const w = createWorld(seed, { dodgeCdTicks: 17, start: 'boss', ...(cls === 'melee' ? {} : { combatClass: cls }) }, ruleset) as World;
   if (hp !== undefined) { w.player.maxHp = hp; w.player.hp = hp; }

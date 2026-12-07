@@ -12,10 +12,10 @@
 //  - skills: knot (slot 2) on a stunned target in reach -> spin slash (slot 1) when the target is inside its radius -> combo.
 //    Slot 3 (the magic circle) goes between the two when the target is within `stormM` of where she stands.
 //    The ult, dodge, potion and retry are never sent, whatever the settings bits say.
-//  - DES-041 boss mode (`bossFight` rulesets only, once the boss fight has started): the boss is the only target (no kind filter, no
+//  - DES-042 boss mode (`bossFight` rulesets only, once the boss fight has started): the boss is the only target (no kind filter, no
 //    radius, never rested), the arena is the only ground, and the knot also goes in on the boss's other opening, its rest after a move
 //    ('recover'). The telegraph rule is the same as above: Auto never walks into a warning (nor into the line a charging boss still has
-//    ahead of it), never walks out of one and never dodges, so every boss move is the player's to dodge (DES-041 §2).
+//    ahead of it), never walks out of one and never dodges, so every boss move is the player's to dodge (DES-042 §2).
 // Pure and deterministic: + - * / sqrt and comparisons only, no random, no clock.
 import { NINJA, TICK, HYMAR } from '../data/tuning.ts';
 import { BTN, quantize, type TickInput } from './input.ts';
@@ -29,7 +29,7 @@ import type { NinjaWorld } from './ninjaWorld.ts';
 const N = NINJA, A = N.auto;
 const KEY = (i: number, j: number) => (i + 1024) * 4096 + (j + 1024);
 interface Search { order: Map<number, number>; prev: Map<number, number>; }
-/** DES-041: the arena shape of a level (the boss fight's ground), null when the level has none */
+/** DES-042: the arena shape of a level (the boss fight's ground), null when the level has none */
 const ARENA = new Map<LevelDef, Shape | null>();
 const arenaOf = (L: LevelDef): Shape | null => { let a = ARENA.get(L); if (a === undefined) ARENA.set(L, (a = L.walkable.find((s) => s.id === 'arena') ?? null)); return a; };
 
@@ -51,7 +51,7 @@ export class NinjaAuto extends AutoState {
   private okKey = ''; private ok = new Map<number, boolean>();
 
   // ---------------------------------------------------------------- geometry
-  /** DES-041: the boss fight has started on a ruleset where Auto fights the boss (the boss is the target, the arena the ground) */
+  /** DES-042: the boss fight has started on a ruleset where Auto fights the boss (the boss is the target, the arena the ground) */
   bossMode(w: World): boolean { return this.bossFight && w.bossStarted && w.boss.alive; }
   /** (x,z) is on the ground Auto may use: the saved zones, or in boss mode the arena circle */
   private ground(w: World, x: number, z: number): boolean {
@@ -161,18 +161,18 @@ export class NinjaAuto extends AutoState {
 
   // ---------------------------------------------------------------- targets
   private wanted(w: World, e: Actor): boolean {
-    if (this.bossMode(w)) return e === w.boss; // DES-041: in the boss fight the boss is the only target (no kind filter, no radius)
+    if (this.bossMode(w)) return e === w.boss; // DES-042: in the boss fight the boss is the only target (no kind filter, no radius)
     if (e.kind === 'player' || !e.alive || !this.kindOk(e) || (this.banned.get(e.id) ?? 0) > w.tick || !(zonesAt(w, e.x, e.z) & this.zones)) return false;
     return this.s.hall || dist2(e.x, e.z, w.player.x, w.player.z) <= this.s.radius * this.s.radius;
   }
   private rest(w: World, e: Actor) {
-    if (!this.bossMode(w)) this.banned.set(e.id, w.tick + A.banTicks); // DES-041: the boss is never rested (it is the only target): just plan again
+    if (!this.bossMode(w)) this.banned.set(e.id, w.tick + A.banTicks); // DES-042: the boss is never rested (it is the only target): just plan again
     if (this.target === e.id) this.target = 0;
   }
   /** keep `cur` when it still has a route, else the nearest wanted enemy that has one (distance, then id); sets the route */
   private plan(w: World, cur: Actor | null): Actor | null {
     const s = this.search(w), p = w.player;
-    if (this.bossMode(w)) { // DES-041: the boss or nothing; with no way to it Auto stands where it is and looks again in `replanTicks`
+    if (this.bossMode(w)) { // DES-042: the boss or nothing; with no way to it Auto stands where it is and looks again in `replanTicks`
       const b = w.boss, r = this.routeTo(w, s, b);
       if (!r) { this.target = 0; this.wait = 'blocked'; this.setPath([], -1, w); return null; }
       if (this.target !== b.id) { this.target = b.id; this.hpRef = b.hp; this.stuckN = 0; }
@@ -204,7 +204,7 @@ export class NinjaAuto extends AutoState {
       const line = { shape: 'line', x: a.x, z: a.z, dx: a.dx, dz: a.dz, r: Math.max(0, a.st) * sp + a.r, w: bw } as Telegraph;
       if (w.insideTele(line, x, z, pad)) return true;
     }
-    const b = w.boss; // DES-041: a charging / sliding boss keeps the rest of its line (its warning ended when the charge began), as wide as it hits
+    const b = w.boss; // DES-042: a charging / sliding boss keeps the rest of its line (its warning ended when the charge began), as wide as it hits
     if (this.bossFight && b.alive && b.state === 'charge') {
       const L = b.atk === 'glacier_slide' ? HYMAR.attacks.glacier_slide.r : NINJA_ENEMIES.prismback.attacks.charge.r;
       const line = { shape: 'line', x: b.x, z: b.z, dx: b.dx, dz: b.dz, r: Math.max(0, L - b.travel) + b.r, w: 2 * (b.r + w.player.r) } as Telegraph;
@@ -244,7 +244,7 @@ export class NinjaAuto extends AutoState {
     const d = dist(p.x, p.z, e.x, e.z), edge = d - e.r;
     const sight = !nw.lineBlocked(p.x, p.z, e.x, e.z, 0);
     let want = 0, aim: [number, number] = [0, 0];
-    const opening = e.state === 'stunned' || (this.bossMode(w) && e.state === 'recover'); // DES-041: on the boss also its rest after a move
+    const opening = e.state === 'stunned' || (this.bossMode(w) && e.state === 'recover'); // DES-042: on the boss also its rest after a move
     if (sk[1] && nw.ready(2) && opening && sight && d <= N.knot.range + e.r) { want = BTN.SKILL2; aim = norm(e.x - p.x, e.z - p.z); } // the stick only turns her: skills do not walk
     else if (sk[2] && nw.ready(3) && d <= A.stormM + e.r) want = BTN.SKILL3; // owner 2026-12-03: Auto uses slots 1-3 (the circle is laid where she stands); the ult stays manual
     else if (sk[0] && nw.ready(1) && d <= N.spin.radius + e.r) want = BTN.SKILL;

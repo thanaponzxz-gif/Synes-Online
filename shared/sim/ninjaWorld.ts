@@ -9,7 +9,7 @@
 // enemy damage on the player (by source actor id; a source killed this tick does nothing) -> meter, triggers.
 //
 // The fields the renderer / HUD / Auto / test bot already read (`ps`) are mirrored from `ns` at the end of every tick.
-import { NINJA, NINJA_SKILL_AIM, NINJA_DES041, TICK, type AttackDef } from '../data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM, NINJA_DES042, TICK, type AttackDef } from '../data/tuning.ts';
 import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph } from './world.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
@@ -93,10 +93,10 @@ export class NinjaWorld extends World {
     super(seed, variant, ruleset);
     this.weaponPct = loadoutPct(loadout);
     this.skillAim = skillAimFor(ruleset);
-    const d41 = autoBossFor(ruleset); // DES-041: more HP, and Auto fights the boss
+    const d41 = autoBossFor(ruleset); // DES-042: more HP, and Auto fights the boss
     this.auto.bossFight = d41;
     const p = this.player;
-    p.r = N.radius; p.maxHp = d41 ? NINJA_DES041.maxHp : N.maxHp; p.hp = p.maxHp;
+    p.r = N.radius; p.maxHp = d41 ? NINJA_DES042.maxHp : N.maxHp; p.hp = p.maxHp;
     this.mirror(-1);
   }
 

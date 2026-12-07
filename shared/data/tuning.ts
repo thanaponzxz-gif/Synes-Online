@@ -228,9 +228,9 @@ export const NINJA_HUNT = { need: 30, respawnTicks: 600, respawnMinDist: 15 } as
  *  cone), the same 24 / 32 / 64 per enemy. Kept out of NINJA so the tuning hash of every older ninja ruleset stays what it was. */
 export const NINJA_SKILL_AIM = { castReach: 4.5, lingerTicks: 45, ultR: 4.5 } as const;
 
-/** DES-041 (owner 2026-12-05 "อยากเพิ่มระบบโจมตีอัตโนมัติที่บอสได้" + "เพิ่มเลือดของผู้เล่นหน่อย"; team B in team A's place, ADR-016): on the
+/** DES-042 (owner 2026-12-05 "อยากเพิ่มระบบโจมตีอัตโนมัติที่บอสได้" + "เพิ่มเลือดของผู้เล่นหน่อย"; team B in team A's place, ADR-016): on the
  *  rulesets listed in AUTO_BOSS_RULESETS (shared/sim/ruleset.ts) the player starts with `maxHp` instead of NINJA.maxHp, and Auto keeps
  *  running in the boss fight (`autoBoss`: it walks to the boss and attacks it with the combo and skills 1-3; it never walks out of a warning
  *  and never dodges, so every boss move stays the player's to dodge; shared/sim/ninjaAuto.ts). Kept out of NINJA so the tuning hash of
  *  every older ninja ruleset stays what it was. */
-export const NINJA_DES041 = { maxHp: 150, autoBoss: true } as const;
+export const NINJA_DES042 = { maxHp: 150, autoBoss: true } as const;

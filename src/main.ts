@@ -487,7 +487,7 @@ function frame(now: number) {
     drawnSize = `${canvas.width}x${canvas.height}`;
   }
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
-  autoBar.update(autoSet.enabled, autoShown(world), autoNote(world)); // DES-041: shown in the boss fight too where Auto fights the boss
+  autoBar.update(autoSet.enabled, autoShown(world), autoNote(world)); // DES-042: shown in the boss fight too where Auto fights the boss
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),

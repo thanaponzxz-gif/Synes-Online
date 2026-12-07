@@ -1,8 +1,8 @@
-// DES-041 bot table for the owner: how far Auto alone gets against the boss, next to the scripted test bot ("manual") and to Auto + a
+// DES-042 bot table for the owner: how far Auto alone gets against the boss, next to the scripted test bot ("manual") and to Auto + a
 // player who only dodges ("auto+dodge"). Pure sim, no browser; the runner and the three modes are in tests/autoBossRun.ts.
 // Run: node tools/qa/auto-boss-bots.ts [--seeds 5] [--md docs/qa/auto-boss/bots.md]
 import fs from 'node:fs';
-import { NINJA, NINJA_DES041 } from '../../shared/data/tuning.ts';
+import { NINJA, NINJA_DES042 } from '../../shared/data/tuning.ts';
 import type { Ruleset } from '../../shared/sim/ruleset.ts';
 import type { CombatClass } from '../../shared/sim/variant.ts';
 import { runBoss, type BossMode, type BossRun } from '../../tests/autoBossRun.ts';
@@ -25,11 +25,11 @@ for (const [rs, name] of [['ninja-roam-2', 'stage 1 (ninja-roam-2, Prismback)'],
   const rows: Row[] = [];
   for (const m of modes) {
     rows.push({ label: `${m} · HP ${NINJA.maxHp} (before)`, runs: SEEDS.map((s) => runBoss(rs, s, m, 'melee', NINJA.maxHp)) });
-    rows.push({ label: `**${m} · HP ${NINJA_DES041.maxHp} (new)**`, runs: SEEDS.map((s) => runBoss(rs, s, m)) });
+    rows.push({ label: `**${m} · HP ${NINJA_DES042.maxHp} (new)**`, runs: SEEDS.map((s) => runBoss(rs, s, m)) });
   }
   table(`${name}, Seyrin (melee), seeds ${SEEDS.join(',')}`, rows);
 }
 const CLS: CombatClass[] = ['melee', 'knight', 'mage', 'barbarian', 'ranger', 'rogue', 'rogue_hooded'];
-for (const m of ['auto', 'auto+dodge'] as BossMode[]) table(`stage 1, ${m}, every class, HP ${NINJA_DES041.maxHp}, seeds ${SEEDS.join(',')}`, CLS.map((c) => ({ label: `${m} · ${c}`, runs: SEEDS.map((s) => runBoss('ninja-roam-2', s, m, c)) })));
+for (const m of ['auto', 'auto+dodge'] as BossMode[]) table(`stage 1, ${m}, every class, HP ${NINJA_DES042.maxHp}, seeds ${SEEDS.join(',')}`, CLS.map((c) => ({ label: `${m} · ${c}`, runs: SEEDS.map((s) => runBoss('ninja-roam-2', s, m, c)) })));
 const md = arg('--md');
 if (md) fs.writeFileSync(md, out.join('\n'));
