@@ -173,6 +173,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
         if (!(k > 0)) return;
         const min = quadFor(cell, PX45[kind] * screenS()) / k, cap = air ? Infinity : w * (kind === 'crack' ? 1.18 : 1.48);
         if (w < min) { const g = Math.min(min, cap) / w; w *= g; h *= g; }
+        if (kind === 'rubble') { view.project(x, y, z, pa); if (pa.vis && fxBusy.hits(pa.x, pa.y, (w / 2) * k * 0.7)) return; } // dirt gives way to a hit core like dust (§7)
         if (air) {
           view.project(x, y, z, pa); const r = (w / 2) * k;
           // the ring-visibility finding: dust over the player hid the body. A piece whose square overlaps the body is not drawn

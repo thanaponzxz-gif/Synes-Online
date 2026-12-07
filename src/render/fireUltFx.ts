@@ -207,7 +207,22 @@ export async function withFireUlt(view: View, inner: SeyrinHero, opt: { fx45?: b
           const k = ppmAt(s.x, s.mode === 'up' ? s.y + s.h / 2 : s.y, s.z), art = s.mode === 'beam' && s.cell === 'ember' ? s.h * (ART.ember.top - ART.ember.bottom) : Math.max(s.w, s.h) * ART[s.cell].w;
           if (k > 0 && art * k < s.minPx * screenS()) { const g = (s.minPx * screenS()) / (art * k); s.w *= g; s.h *= g; }
         }
-        const hw = s.w / 2;
+        // DES-045 §7 (fill): a standing / facing quad drawn as its art's box (+ a soft edge), not the clear cell round it
+        const crop = fx45 && (s.mode === 'up' || s.mode === 'face') ? ART[s.cell] : null, M = 0.04;
+        const cw = crop ? Math.min(1, crop.w + 2 * M) : 1, cb = crop ? Math.max(0, crop.bottom - M) : 0, ct = crop ? Math.min(1, crop.top + M) : 1;
+        const hw = (s.w * cw) / 2;
+        if (crop) { // the same art, a smaller quad: x within the art's width, y from its foot to its top
+          const R = s.mode === 'face' ? F.r : null, U = s.mode === 'face' ? F.u : null;
+          const y0 = s.mode === 'up' ? s.y + s.h * cb : 0, y1 = s.mode === 'up' ? s.y + s.h * ct : 0, v0 = -s.h / 2 + s.h * cb, v1 = -s.h / 2 + s.h * ct;
+          const P = (sx: number, top: boolean, o: number) => {
+            if (R && U) { const vv = top ? v1 : v0; corners[o] = s.x + R.x * sx + U.x * vv; corners[o + 1] = s.y + R.y * sx + U.y * vv; corners[o + 2] = s.z + R.z * sx + U.z * vv; }
+            else { corners[o] = s.x + rx * sx; corners[o + 1] = top ? y1 : y0; corners[o + 2] = s.z + rz * sx; }
+          };
+          P(-hw, false, 0); P(hw, false, 3); P(hw, true, 6); P(-hw, true, 9);
+          const [r, g, b] = lin(s.col), [U0, V0, U1, V1] = uv45(s.cell, s.f ?? 0), du = U1 - U0, dv = V1 - V0;
+          batch.quad(corners, [U0 + du * (0.5 - cw / 2), V0 + dv * cb, U0 + du * (0.5 + cw / 2), V0 + dv * ct], r, g, b, Math.min(1, a));
+          continue;
+        }
         if (s.mode === 'flat') { // on the ground, turned rot round the vertical (the golden cracks)
           const cr = Math.cos(s.rot ?? 0), sr = Math.sin(s.rot ?? 0), ax = cr * hw, az = sr * hw, bx = -sr * (s.h / 2), bz = cr * (s.h / 2);
           corners[0] = s.x - ax - bx; corners[1] = s.y; corners[2] = s.z - az - bz; corners[3] = s.x + ax - bx; corners[4] = s.y; corners[5] = s.z + az - bz;
@@ -261,6 +276,6 @@ export async function withFireUlt(view: View, inner: SeyrinHero, opt: { fx45?: b
       const hits = core.observe(events);
       if (hits.length && mine()) for (const h of hits) { landed.push(h); if (landed.length > 64) landed.shift(); for (const fn of followers) fn(h); }
     },
-    beforeRender(w: World, alpha: number, dt: number) { inner.beforeRender(w, alpha, dt); world = w; rt = w.tick - 2 + alpha; if (fx45) view.bloomHold = core.busy && mine(); },
+    beforeRender(w: World, alpha: number, dt: number) { inner.beforeRender(w, alpha, dt); world = w; rt = w.tick - 2 + alpha; if (fx45) view.bloomHold = core.showing(rt) && mine(); },
   };
 }

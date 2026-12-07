@@ -248,6 +248,8 @@ export class FireUltCore {
   constructor(low = false) { this.low = low; }
 
   get busy(): boolean { return this.ults.length > 0; }
+  /** DES-045 §4: some layer of an ult can show at render time t (its field from the press, the fire until 30 ticks after its last blow) */
+  showing(t: number): boolean { return this.ults.some((u) => t >= u.start && t < this.endOf(u) - 2); }
   clear(): void { this.ults.length = 0; this.n = 0; this.out.length = 0; }
 
   /** the sim's events of one step; returns the meteors that landed in it (every meteor of a blow lands with the sim's blow) */

@@ -70,7 +70,7 @@ const INIT = () => {
     let area = 0; const per = {};
     const pr = (m, x, y, z) => { const e = m; const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
       const cx = PV[0] * wx + PV[4] * wy + PV[8] * wz + PV[12], cy = PV[1] * wx + PV[5] * wy + PV[9] * wz + PV[13], cw = PV[3] * wx + PV[7] * wy + PV[11] * wz + PV[15];
-      return cw <= 1e-6 ? null : [((cx / cw + 1) / 2) * W, ((1 - cy / cw) / 2) * H]; };
+      return cw <= 0.1 ? null : [((cx / cw + 1) / 2) * W, ((1 - cy / cw) / 2) * H]; }; // behind / at the near plane: not on screen
     v.scene.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh || !re.test(o.name)) return;
       for (let p = o; p; p = p.parent) if (!p.visible) return;
