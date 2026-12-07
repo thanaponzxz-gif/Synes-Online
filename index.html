@@ -18,7 +18,14 @@
   /* critical: paint the start screen before JS arrives */
   html,body{margin:0;height:100%;background:#1d2340;color:#fff;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif}
   #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#4b5fa8 0%,#2a3170 45%,#1d2340 100%);z-index:50}
+  /* start screen v2 "Twilight Violet" (owner mockup 2026-12-07): the painted twilight behind the title card from the first paint */
+  .t2 #start{background:#1b1840 url(./assets/ui/title/bg_title_land_v01.webp) center/cover no-repeat}
+  @media (orientation:portrait){.t2 #start{background-image:url(./assets/ui/title/bg_title_port_v01.webp)}}
 </style>
+<script>
+  // start screen v2 is the default; ?title=v1 = the old title card (kept until the owner has seen v2). Set before the first paint.
+  if (new URLSearchParams(location.search).get('title') !== 'v1') document.documentElement.classList.add('t2');
+</script>
 </head>
 <body>
 <canvas id="game" aria-label="หน้าจอเกม Synes Online"></canvas>
@@ -53,9 +60,12 @@
 </div>
 
 <div id="start">
+  <!-- v2: the hero of the picked class on a magic circle, with its name plate (hidden on ?title=v1) -->
+  <div class="t2-hero" aria-hidden="true"><img id="t2-hero-img" alt="" decoding="async"><div class="t2-plate"><b id="t2-name">อัศวิน</b><small id="t2-role">ดาบ + โล่</small></div></div>
   <div class="card">
     <div class="logo"><span>SYNES</span><small>ONLINE</small></div>
     <div class="sub">ทุ่งน้ำค้างแสง · เดโมทดลองเล่น</div>
+    <div class="t2-sub">เลือกตัวละคร · เริ่มการผจญภัย</div>
     <ul class="facts">
       <li>เล่นได้ทันที ไม่ต้องสมัคร</li>
       <li>ใช้เวลาราว 2–3 นาที</li>
@@ -67,6 +77,14 @@
     <div class="chips"><span id="chip-q" class="chip">กราฟิก: …</span><span id="chip-net" class="chip">กำลังเชื่อมต่อ…</span></div>
     <div class="fine">เวอร์ชันทดสอบ <span class="build-id">slice-1</span> · กราฟิกยังเป็นงานต้นแบบ</div>
   </div>
+</div>
+
+<!-- v2 loading screen: from the start tap until the first frame of the scene is drawn; the % follows the real loading (src/ui/titleV2.ts) -->
+<div id="loading" class="hidden" role="progressbar" aria-label="กำลังโหลดด่าน" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="l2-head"><div class="logo"><span>SYNES</span><small>ONLINE</small></div><small id="l2-no">ด่าน 1</small><h2 id="l2-name">ทุ่งน้ำค้างแสง</h2><i class="l2-rule" aria-hidden="true"></i></div>
+  <div class="l2-who"><div class="l2-ring"><img id="l2-img" alt="" decoding="async"></div><b id="l2-pname">อัศวิน</b></div>
+  <div class="l2-bar"><div class="l2-track"><i id="l2-fill"></i></div><span id="l2-pct">0%</span></div>
+  <p class="l2-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.5 3.2Z" fill="currentColor"/></svg><span id="l2-tip"></span></p>
 </div>
 
 <div id="paused" class="overlay"><div class="card">

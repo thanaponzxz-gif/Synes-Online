@@ -96,7 +96,8 @@ async function newPage(ctx) {
   if (NET[throttle]) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', NET[throttle]); }
   return { page, cdp, errors };
 }
-const readyFn = () => { const b = document.querySelector('#btn-start'); return !!b && !b.disabled && b.textContent.includes('แตะ') && !!document.querySelector('#pick-wrap:not(.hidden)'); };
+// ready = the start button enabled with its start text (v1 'แตะเพื่อเริ่มผจญภัย', v2 'เริ่มผจญภัย'; not a loading / retry text)
+const readyFn = () => { const b = document.querySelector('#btn-start'); return !!b && !b.disabled && /เริ่มผจญภัย/.test(b.textContent) && !/โหลด|ลองใหม่/.test(b.textContent) && !!document.querySelector('#pick-wrap:not(.hidden)'); };
 const playingFn = () => window.__audit?.marks.playing !== undefined && window.__audit?.marks.firstDraw !== undefined;
 
 function phases(m, btn, res) {
