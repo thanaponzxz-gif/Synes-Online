@@ -26,11 +26,14 @@ const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 let W = 844, H = 390, ORI = 'land';
 const ORIENTS = opt('orient', 'land').split(',');
-/** frame times after the press, in ticks (30 Hz): the three blows (meteor landings) on 6 / 12 / 18, the big meteor falls from 9 */
-const AT = [0, 3, 6, 8, 10, 12, 14, 16, 18, 20, 22, 30, 60, 90, 120];
+/** frame times after the press, in ticks (30 Hz): the three blows on 6 / 12 / 18 (the big meteor falls from 9); since the rain (owner
+ *  2026-12-07) an extra meteor lands on 3 / 9 / 15 too, so the frame just after each of the six landings (4 7 10 13 16 19) is taken */
+const AT = [0, 3, 4, 6, 7, 8, 10, 12, 13, 14, 16, 18, 19, 20, 22, 30, 60, 90, 120];
 const KEY_FRAMES = [16, 22, 90];
 /** the owner's concept, panel by panel (DES-041): each wave just before (the meteor coming in) and just after it lands */
 const PANELS = [[6, '01 in'], [8, '01 hit'], [12, '02 in'], [14, '02 hit'], [18, '03 in'], [20, '03 hit']];
+/** the rain (owner 2026-12-07): just after each of the six landings, each on its own spot in the circle (before = the same moments) */
+const RAIN = [[4, '1 extra'], [7, '2 = blow 1'], [10, '3 extra'], [13, '4 = blow 2'], [16, '5 extra'], [19, '6 = blow 3 (big)']];
 const report = { build: path.basename(build), sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
 
 async function open(tier, q) {
@@ -127,7 +130,7 @@ for (const ori of ORIENTS) for (const tier of tiersArg.split(',')) {
   ORI = ori; [W, H] = ori === 'port' ? [390, 844] : [844, 390];
   const control = await run(tier, '&player=knight', null);
   const cases = [
-    { name: `${tag}-knight-ult`, q: '&player=knight', key: '4', what: tag === 'before' ? 'ult before DES-041 (main 98e4e3b: the DES-040 ring of fire round the burst point)' : 'ult (DES-041): meteors onto the locked enemy + damage total' },
+    { name: `${tag}-knight-ult`, q: '&player=knight', key: '4', what: tag === 'before' ? 'ult before the rain (main ce222ba: three meteors on one spot, the locked enemy)' : 'ult rain (owner 2026-12-07): six meteors scattered in the skill circle, the big one on the locked enemy' },
     ...(tag === 'after' && tier === 'medium' ? [{ name: 'after-knight-ult-still', q: '&player=knight&ultfeel=0', key: '4', what: 'the same ult with the camera fixed (?ultfeel=0): the screen share of the picture alone' }] : []),
   ];
   for (const c of cases) {
@@ -138,6 +141,7 @@ for (const ori of ORIENTS) for (const tier of tiersArg.split(',')) {
     if (ori === 'port') { await strip(`${c.name}-${ori}-${tier}-a`, fr.slice(0, half).map((f, i) => ({ label: lab(i), png: f.png }))); await strip(`${c.name}-${ori}-${tier}-b`, fr.slice(half).map((f, i) => ({ label: lab(i + half), png: f.png }))); }
     else await strip(`${c.name}-${ori}-${tier}`, fr.map((f, i) => ({ label: lab(i), png: f.png })));
     if (tag === 'after' && c.name === 'after-knight-ult') await strip(`${c.name}-${ori}-${tier}-panels`, PANELS.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
+    if (c.name === `${tag}-knight-ult`) await strip(`${c.name}-${ori}-${tier}-rain`, RAIN.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
     for (const t of KEY_FRAMES) { const i = AT.indexOf(t); await jpg(`${c.name}-${ori}-${tier}-${label(t).replace(/[+ ]/g, '').replace('.', '_')}`, fr[i].png); }
     const r = { name: c.name, orient: ori, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, red, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),
       tris: fr.map((f) => f.tris), trisControl: control.map((f) => f.tris), warnPx: fr.map((f) => f.warn), warnPxControl: control.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) };
