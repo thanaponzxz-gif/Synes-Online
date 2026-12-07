@@ -13,12 +13,14 @@ import { ninjaTones, playTones, REAL_REPLACES } from '../seyrin/ninjaSfx.ts';
 import { SoundLane } from './lane.ts';
 import { RealSfx } from './realSfx.ts';
 
-const SR = 44100, SECONDS = 10, db = (x: number) => +x.toFixed(2);
+/** 4 s of calm first: the music (2.5 s) and the loop (3 s) fade in, then the bed / music / loop levels are read before any duck */
+const SR = 44100, LEAD = 4, SECONDS = 10 + LEAD, db = (x: number) => +x.toFixed(2);
 type Ev = Record<string, unknown> & { t: string };
 /** warnings at 2.0 s (over skill 1), 4.4 s (over the skill-3 storm), 6.55 s (over the ult's blows), 8.6 s (alone over the bed + music) */
-export const WARN_AT = [2.0, 4.4, 6.55, 8.6];
+const WARN_S = [2.0, 4.4, 6.55, 8.6];
+export const WARN_AT = WARN_S.map((s) => s + LEAD);
 function script(): Map<number, Ev[]> {
-  const m = new Map<number, Ev[]>(), at = (s: number, ...e: Ev[]) => { const k = Math.round(s * 30); m.set(k, [...(m.get(k) ?? []), ...e]); };
+  const m = new Map<number, Ev[]>(), at = (s: number, ...e: Ev[]) => { const k = Math.round((s + LEAD) * 30); m.set(k, [...(m.get(k) ?? []), ...e]); };
   const st = (s: number, id: number, kind: string, step = 0) => at(s, { t: 'action-start', id, kind, step, startTick: 0, x: 0, z: 0, fx: 0, fz: -1 });
   const hit = (s: number, src: number, o: Record<string, unknown> = {}) => at(s, { t: 'hit', target: 7, amount: 12, x: 0, z: -2, crit: false, byPlayer: true, sourceActionId: src, pulseIndex: 0, ...o });
   const pulse = (s: number, src: number, kind: string, i: number) => at(s, { t: 'attack-pulse', actionId: src, kind, pulseIndex: i, tick: 0, x: 0, z: -2, fx: 0, fz: -1 });
@@ -27,7 +29,7 @@ function script(): Map<number, Ev[]> {
   st(4.0, 12, 'chime_storm'); at(4.33, { t: 'field-spawn', id: 1, actionId: 12, tick: 0, x: 0, z: -3, r: 4.5 });
   [0, 1, 2, 3].forEach((i) => { pulse(4.45 + i * 0.3, 12, 'chime_storm', i); hit(4.45 + i * 0.3, 12, { pulseIndex: i }); });
   st(6.3, 13, 'lumen_loom'); [0, 1, 2].forEach((i) => { pulse(6.5 + i * 0.2, 13, 'lumen_loom', i); hit(6.5 + i * 0.2, 13, { pulseIndex: i }); });
-  WARN_AT.forEach((s, i) => at(s, { t: 'telegraph', id: 900 + i }));
+  WARN_S.forEach((s, i) => at(s, { t: 'telegraph', id: 900 + i }));
   return m;
 }
 function master(ctx: BaseAudioContext) { const g = ctx.createGain(), l = ctx.createWaveShaper(); g.gain.value = 0.5; l.curve = masterLimiterCurve(); g.connect(l); l.connect(ctx.destination); return g; }
@@ -39,7 +41,7 @@ async function realFor(ctx: BaseAudioContext) {
 }
 type Place = 'camp' | 'field' | 'boss';
 type Stem = 'warn' | 'rest' | 'combat' | 'amb' | 'music';
-async function render(place: Place, stem: Stem, music: boolean) {
+async function render(place: Place, stem: Stem, music: boolean, loops = true) {
   const ctx = new OfflineAudioContext(2, SECONDS * SR, SR), m = master(ctx), host = { ctx: ctx as unknown as AudioContext, master: m, muted: false, realCombat: false };
   const legacy = new Sfx(); legacy.ctx = ctx as unknown as AudioContext; legacy.master = m;
   const amb = stem === 'rest' || stem === 'amb', lane = stem === 'warn' ? null : new SoundLane(host, { look: () => 'knight', camYaw: () => 0, offline: true, rock: stem === 'rest' || stem === 'combat', amb, real: true });
@@ -47,7 +49,7 @@ async function render(place: Place, stem: Stem, music: boolean) {
     (lane as any).real = await realFor(ctx); host.realCombat = true; lane.music.on = music && (stem === 'rest' || stem === 'music');
     const track = place === 'boss' ? 'boss' : 'meadow', loop = place === 'camp' ? 'amb_pot' : place === 'field' ? 'amb_wind' : null;
     if (lane.music.on) await (lane.music as any).load(ctx, track, lane.real.music[track]);
-    if (amb && loop && lane.real.music[loop]) await (lane.amb as any).load(ctx, loop, lane.real.music[loop]);
+    if (amb && loops && loop && lane.real.music[loop]) await (lane.amb as any).load(ctx, loop, lane.real.music[loop]);
   }
   const boss = place === 'boss', p = place === 'camp' ? { x: 0.5, z: 1.2 } : place === 'field' ? { x: 0, z: -20 } : { x: 0, z: -70 };
   const w: any = { ruleset: 'ninja-roam-2', seed: 3, tick: 0, level: NINJA_LEVEL, player: p, ps: { down: false }, boss: { id: 99, alive: true, x: 0, z: -76, fx: 0, fz: 1, r: 2 }, tele: [], pillars: [], bossStarted: boss, phase: 1, victory: false };
@@ -67,13 +69,15 @@ async function render(place: Place, stem: Stem, music: boolean) {
   }
   return mono(await ctx.startRendering());
 }
-/** 100 ms RMS (dBFS): the loudest window from `a` s over `len` s, or the median window over the whole render */
-function rms100(x: Float32Array, a?: number, len = 0.4) {
-  const n = Math.round(0.1 * SR), out: number[] = [], s0 = a === undefined ? 0 : Math.round(a * SR), s1 = a === undefined ? x.length - n : Math.min(x.length - n, s0 + Math.round(len * SR));
+/** 100 ms RMS (dBFS) over [a, a + len] s: the loudest window (a cue), or with `median` the median window (a steady layer) */
+function rms100(x: Float32Array, a: number, len = 0.4, median = false) {
+  const n = Math.round(0.1 * SR), out: number[] = [], s0 = Math.round(a * SR), s1 = Math.min(x.length - n, s0 + Math.round(len * SR));
   for (let i = s0; i <= s1; i += n >> 1) out.push(levels(x.subarray(i, i + n)).rmsDb);
-  if (a !== undefined) return db(Math.max(...out));
+  if (!median) return db(Math.max(...out));
   out.sort((u, v) => u - v); return db(out[out.length >> 1]);
 }
+/** a steady layer: the median 100 ms window of the calm lead's last 1.5 s (faded in, nothing ducked yet) */
+const steady = (x: Float32Array) => rms100(x, LEAD - 1.6, 1.5, true);
 export async function renderEvening() {
   const res: Record<string, unknown> = {};
   for (const place of ['camp', 'field', 'boss'] as Place[]) for (const music of [false, true]) {
@@ -82,7 +86,7 @@ export async function renderEvening() {
     const row: Record<string, unknown> = { cues, minWarnOverRestDb: Math.min(...cues.map((c) => c.warnOverRest2to5kDb)), peakAllDbFS: db(levels(W.map((v, i) => v + R[i])).peakDb) };
     if (music) { // the §5 order, layer by layer (100 ms RMS): warn onset, a combo hit, the skill-3 storm, the ambience, the music
       const C = await render(place, 'combat', music), A = await render(place, 'amb', music), M = await render(place, 'music', music);
-      row.rms100 = { warn: rms100(W, 8.6), hit: rms100(C, 0.5, 0.15), skill: rms100(C, 4.33, 0.6), amb: rms100(A), music: rms100(M) };
+      row.rms100 = { warn: rms100(W, WARN_AT[3]), hit: rms100(C, LEAD + 0.5, 0.15), skill: rms100(C, LEAD + 4.33, 0.6), amb: steady(A), ambBedOnly: steady(await render(place, 'amb', music, false)), music: steady(M) };
     }
     res[`${place}_${music ? 'music' : 'nomusic'}`] = row;
   }
