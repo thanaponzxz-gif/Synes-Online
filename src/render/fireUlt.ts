@@ -11,17 +11,20 @@
 // All three: the "meteor storm field", a thin golden ring with four diamonds round the monster, lit from the start and brighter with every
 // wave (field() below; drawn by fireUltFx.ts at the sim's real radius), and white corner brackets over the locked monster (fireUltFx.ts).
 //
-// THE RAIN (owner 2026-12-07 "สกิลลูกไฟที่เพิ่มมามีลูกเดียว อยากให้มี5-6 ลูกหล่นลงมาแบบสุ่มในวงระยะของสกิล", ADR-016: the owner's words are the
-// design): six meteors per ult instead of three on one spot. Three are the sim's blows (01 / 02 / 03, the looks above); three smaller
-// extras land midway before each blow, so one comes down every ~0.1 s and each is seen on its own. Each lands on its own spot, scattered
-// at random INSIDE the skill circle (the whole splash inside it) and kept off the caster; the big 03 still lands on the locked monster
-// (the owner's DES-041 order "ใส่มอนเตอที่เราโจมตีอยุ่"). "Random" = hashed from the sim's action id: the same ult is the same rain every
-// time (replays, QA shots), never an unseeded random. The sim is unchanged: the extras deal nothing, they only fill the gaps between the blows.
+// THE RAIN (owner 2026-12-07 "สกิลลูกไฟที่เพิ่มมามีลูกเดียว อยากให้มี5-6 ลูกหล่นลงมาแบบสุ่มในวงระยะของสกิล"; team A's spec, review 2026-12-07
+// §DES-041 "scatter": 5-6 per press, 2 / 2 / 1-2 per blow, landing only on the sim's three blows, the last one stressed): five meteors per
+// ult instead of three on one spot. Each blow brings its own meteor (01 / 02 / 03, the looks above) and blows 01 and 02 a smaller second
+// one (the 01 look) that starts falling a little apart so the two are seen one by one; all of a blow's meteors touch the ground on the
+// sim's blow tick. Each lands on its own spot, scattered at random INSIDE the skill circle locked at the press (the whole splash inside
+// it; it does not follow the monster) and kept off the caster; the big 03 lands alone on the locked monster (the owner's DES-041 order
+// "ใส่มอนเตอที่เราโจมตีอยุ่"). "Random" = hashed from the sim's action id: the same ult is the same rain every time (replays, QA shots), never
+// an unseeded random, never the sim's own random. The sim is unchanged (no extra hit, i-frame or cooldown): the second meteors deal nothing
+// of their own, they land with the blow.
 //
 // WHERE / WHEN: inside the sim's burst circle (the locked enemy; with no lock the sim bursts round the player, so the rain falls round
-// him and the big one lands ahead; on the older rulesets inside the sim's cone, the big one 2.8 m ahead), each blow's meteor touching the
-// ground exactly on the sim's blow tick (the blows come on fixed ticks). A blow's impact is drawn only when the sim's blow arrives, an
-// extra's only if the ult was not cancelled first, so a dodge-cancelled ult's later meteors fade in the air.
+// him and the big one lands ahead; on the older rulesets inside the sim's cone, the big one 2.8 m ahead), every meteor touching the
+// ground exactly on its blow's tick (the blows come on fixed ticks). Its impact is drawn only when the sim's blow arrives, so a
+// dodge-cancelled ult's later meteors fade in the air.
 //
 // THE COLOUR EXCEPTION (DES-040 §1.4, unchanged): dark reds with a golden core, normal blending only (no additive light, no bloom), so no mix
 // over any ground comes near #FF7A1A / #FF3355 (tests/fireUlt.test.ts). Nothing red lies flat on the ground: flames stand up from it, the
@@ -50,15 +53,15 @@ export type FireTag = 'meteor' | 'erupt' | 'burn' | 'smoke' | 'ball' | 'pillar' 
  *  w x h, facing the camera; 'beam' = its head at (x, y, z), h long back along -(dx, dy, dz), w thick, turned to the camera round that
  *  line (a projectile frame runs along u with its head at u 1, an ember streak along v); 'flat' = on the ground at (x, y, z), w x h, turned
  *  `rot` radians round the vertical (the golden cracks only). `sub` = the order of the layers at one spot: 0 the dark halo / trail, 1 the
- *  body, 2 the golden core. A meteor's quads carry its look (`wave`: 0 / 1 / 2 = 01 / 02 / 03), whether it is a blow's meteor (`main`)
- *  or an extra, and its place in the rain (`n`, 0 = the first to land); 'proj' its frame. */
+ *  body, 2 the golden core. A meteor's quads carry its look (`wave`: 0 / 1 / 2 = 01 / 02 / 03), whether it is a blow's own meteor
+ *  (`main`) or a second one, and its place in the rain (`n`, 0 = the first); 'proj' its frame. */
 export interface FireSprite {
   tag: FireTag; cell: FireCell; mode: 'up' | 'face' | 'beam' | 'flat'; x: number; y: number; z: number; w: number; h: number; col: number; a: number; sub: number;
   dx?: number; dy?: number; dz?: number; f?: number; wave?: number; main?: boolean; n?: number; rot?: number;
 }
-/** one meteor landing (for the sound lane: src/render/fireUltFx.ts onMeteorImpact): the sim tick it lands on, where, its look (`wave`
- *  0 / 1 / 2), `main` = it lands on one of the sim's blows (the damage; false = an extra that deals nothing), `big` = the last blow's,
- *  `n` = its place in the rain (0 = the first to land) */
+/** one meteor landing (for the sound lane: src/render/fireUltFx.ts onMeteorImpact): the sim tick it lands on (its blow's), where, its
+ *  look (`wave` 0 / 1 / 2), `main` = the blow's own meteor (false = its second one, landing on the same tick), `big` = the last blow's,
+ *  `n` = its place in the rain (0 = the first) */
 export interface FireImpact { tick: number; wave: number; x: number; z: number; main: boolean; big: boolean; n: number }
 /** the meteor storm field of one ult at a moment: its centre and radius (the sim's burst) and how bright (0 = gone; > 1 while it pulses) */
 export interface FireField { x: number; z: number; r: number; a: number }
@@ -70,11 +73,12 @@ export const FIRE_ULT = {
   meteor: {
     /** per blow (the concept's panels 01 / 02 / 03): ticks in the air before landing, head size (m), trail length (m) */
     waves: [{ fall: 6, head: 0.8, trail: 4.0 }, { fall: 6, head: 1.4, trail: 5.0 }, { fall: 9, head: 2.6, trail: 6.5 }],
-    /** the rain (owner 2026-12-07): 3 blows + these extras = 6 meteors. An extra lands midway between the blow before it (or the press)
-     *  and blow `before` (ticks 3 / 9 / 15 with the blows on 6 / 12 / 18), with the 01 look scaled by `k` (head, trail, its fireball,
-     *  flash and sparks), falling `fall` ticks (never from before the press) */
-    extras: [{ before: 0, k: 0.85, fall: 3 }, { before: 1, k: 1.0, fall: 5 }, { before: 2, k: 1.15, fall: 5 }],
-    /** an extra throws this share of its look's sparks (several land close together: the sparks would pile up) */
+    /** the rain (owner 2026-12-07, team A 2 / 2 / 1-2): each blow's own meteor + these second meteors = 5. A second meteor lands with
+     *  blow `blow` (on its tick, on its own spot), with the 01 look scaled by `k` (head, trail, its fireball, flash and sparks), falling
+     *  `fall` ticks (never from before the press): a different fall from the blow's own meteor, so the two start apart and are seen one by
+     *  one. None on the last blow: the big one lands alone (team A "เน้นระลอกสุดท้าย"); a { blow: 2 } entry would make it 6. */
+    extras: [{ blow: 0, k: 0.85, fall: 5 }, { blow: 1, k: 1.15, fall: 8 }],
+    /** a second meteor throws this share of its look's sparks (two land on one tick: the sparks would pile up) */
     extraSparks: 0.6,
     /** where they land: the big last one on the locked monster (the burst point; `ahead` m in front of the caster when the sim bursts
      *  round him, as with no lock); the others scattered at random inside the circle so that their whole splash (splash(), the farthest
@@ -126,8 +130,6 @@ export const FIRE_ULT = {
 } as const;
 
 const HEAVY = NINJA.loom.hits.length - 1, TK_S = 1 / 30;
-/** the last tick after its landing that anything of an extra (the 01 look) can show: its fireball, flash, sparks */
-const EXTRA_LIFE = Math.max(FIRE_ULT.impact.ball.life[0], FIRE_ULT.impact.flash.life, FIRE_ULT.impact.sparks.life[1]);
 /** what goes first when over the cap (low = first) */
 const KEEP: Readonly<Record<FireTag, number>> = { smoke: 0, spark: 1, ember: 2, burn: 3, crack: 4, ball: 5, erupt: 6, flash: 7, pillar: 8, meteor: 9 };
 const sat = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -152,14 +154,16 @@ export function splash(wave: number, k = 1): number {
   return r;
 }
 /** one meteor of the rain: what it looks like and where / when it lands */
-export interface RainSpec { n: number; wave: number; pulse: number; k: number; land: number; fall: number }
-/** the rain of one ult, in landing order: the sim's blows (`pulse` = its index, the look of that wave) and the extras between them
- *  (`pulse` -1, the 01 look scaled by k), with their landing ticks counted from the press */
+export interface RainSpec { n: number; wave: number; blow: number; main: boolean; k: number; land: number; fall: number }
+/** the rain of one ult, blow by blow: each blow's own meteor (`main`, the look of that wave) then its second ones (the 01 look scaled
+ *  by k), all landing on the blow's tick (counted from the press) */
 export function rainPlan(): RainSpec[] {
   const M = FIRE_ULT.meteor, hits = NINJA.loom.hits, out: Omit<RainSpec, 'n'>[] = [];
-  hits.forEach((h, i) => out.push({ wave: i, pulse: i, k: 1, land: h, fall: Math.min(M.waves[i].fall, h) }));
-  for (const X of M.extras) { const land = Math.round(((X.before ? hits[X.before - 1] : 0) + hits[X.before]) / 2); out.push({ wave: 0, pulse: -1, k: X.k, land, fall: Math.min(X.fall, land) }); }
-  return out.sort((a, b) => a.land - b.land).map((m, n) => ({ ...m, n }));
+  hits.forEach((h, i) => {
+    out.push({ wave: i, blow: i, main: true, k: 1, land: h, fall: Math.min(M.waves[i].fall, h) });
+    for (const X of M.extras) if (X.blow === i) out.push({ wave: 0, blow: i, main: false, k: X.k, land: h, fall: Math.min(X.fall, h) });
+  });
+  return out.map((m, n) => ({ ...m, n }));
 }
 /** where each meteor of the rain lands (in rainPlan's order), hashed from the sim's action id `id`: the big last blow's on the burst
  *  point `c` (ahead of the caster when the sim bursts round him), the others scattered in the circle (or, with `c` null, the older
@@ -170,7 +174,7 @@ export function rainSpots(id: number, px: number, pz: number, fx: number, fz: nu
   const R = c ? NINJA_SKILL_AIM.ultR : NINJA.loom.range;
   /** the side he attacks: toward the burst point, or his facing when the burst is round him (or the older cone) */
   const cd = c ? Math.hypot(c.x - px, c.z - pz) : 0, ax = c && cd >= 0.5 ? (c.x - px) / cd : ux, az = c && cd >= 0.5 ? (c.z - pz) / cd : uz;
-  const bigI = plan.findIndex((m) => m.pulse === HEAVY);
+  const bigI = plan.findIndex((m) => m.main && m.blow === HEAVY);
   if (bigI >= 0) {
     const sb = splash(HEAVY), ahead = Math.min(S.ahead, R - sb);
     const spot = !c ? { x: px + ux * FIRE_ULT.cone.at, z: pz + uz * FIRE_ULT.cone.at }
@@ -197,11 +201,9 @@ export function rainSpots(id: number, px: number, pz: number, fx: number, fz: nu
 }
 
 interface Meteor {
-  /** place in the rain (0 = the first to land), look (0 / 1 / 2), the blow it lands on (-1 = an extra), size */
-  n: number; wave: number; pulse: number; k: number;
+  /** place in the rain (0 = the first), look (0 / 1 / 2), the blow it lands with, the blow's own meteor or a second one, size */
+  n: number; wave: number; blow: number; main: boolean; k: number;
   x: number; z: number; sx: number; sy: number; sz: number; land: number; fall: number; head: number; trail: number;
-  /** an extra's landing was told (observe) */
-  told: boolean;
 }
 interface Ult {
   id: number; x: number; z: number; fx: number; fz: number; start: number; cancel: number;
@@ -226,9 +228,8 @@ export class FireUltCore {
   get busy(): boolean { return this.ults.length > 0; }
   clear(): void { this.ults.length = 0; this.n = 0; this.out.length = 0; }
 
-  /** the sim's events of one step (`tick` = the sim tick they belong to: the extras landing by then are told too, as they have no sim
-   *  event of their own); returns the meteors that landed in it */
-  observe(events: readonly SimEvent[], tick?: number): FireImpact[] {
+  /** the sim's events of one step; returns the meteors that landed in it (every meteor of a blow lands with the sim's blow) */
+  observe(events: readonly SimEvent[]): FireImpact[] {
     const hits: FireImpact[] = [], M = FIRE_ULT.meteor;
     for (const e of events) {
       switch (e.t) {
@@ -239,8 +240,8 @@ export class FireUltCore {
             const mets = plan.map((m, i): Meteor => {
               const W = M.waves[m.wave], { x, z } = spots[i];
               const jx = (fireHash(e.id, 200 + m.n) - 0.5) * 2 * M.jitter, jz = (fireHash(e.id, 300 + m.n) - 0.5) * 2 * M.jitter;
-              return { n: m.n, wave: m.wave, pulse: m.pulse, k: m.k, x, z, sx: x + M.from.dx + jx, sy: M.from.y, sz: z + M.from.dz + jz, land: e.startTick + m.land, fall: m.fall,
-                head: W.head * m.k, trail: W.trail * m.k, told: false };
+              return { n: m.n, wave: m.wave, blow: m.blow, main: m.main, k: m.k, x, z, sx: x + M.from.dx + jx, sy: M.from.y, sz: z + M.from.dz + jz, land: e.startTick + m.land, fall: m.fall,
+                head: W.head * m.k, trail: W.trail * m.k };
             });
             this.ults.push({ id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, cancel: Infinity, c, px, pz, rows: new Map(), mets });
             if (this.ults.length > 3) this.ults.shift();
@@ -252,19 +253,13 @@ export class FireUltCore {
           const u = this.ults.find((x) => x.id === e.actionId);
           if (!u || e.tick >= u.cancel || u.rows.has(e.pulseIndex)) break;
           u.rows.set(e.pulseIndex, e.tick);
-          const m = u.mets.find((x) => x.pulse === e.pulseIndex);
-          hits.push({ tick: e.tick, wave: e.pulseIndex, x: m ? m.x : u.px, z: m ? m.z : u.pz, main: true, big: e.pulseIndex === HEAVY, n: m ? m.n : -1 });
+          for (const m of u.mets) if (m.blow === e.pulseIndex) hits.push({ tick: e.tick, wave: m.wave, x: m.x, z: m.z, main: m.main, big: m.main && m.blow === HEAVY, n: m.n });
           break;
         }
         case 'respawn': case 'player-down': this.clear(); break;
       }
     }
-    if (tick !== undefined) for (const u of this.ults) for (const m of u.mets) {
-      if (m.pulse >= 0 || m.told || m.land > tick || m.land >= u.cancel) continue;
-      m.told = true;
-      hits.push({ tick: m.land, wave: m.wave, x: m.x, z: m.z, main: false, big: false, n: m.n });
-    }
-    return hits.sort((a, b) => a.tick - b.tick || a.n - b.n);
+    return hits;
   }
 
   /** the meteor storm field of every ult now showing (skill-aim rulesets only: the older cone has no circle) */
@@ -299,11 +294,7 @@ export class FireUltCore {
 
   /** the last tick anything of this ult can still show */
   private endOf(u: Ult): number {
-    if (!u.rows.size && u.cancel !== Infinity) { // cancelled before the first blow: what is still in the air fades; an extra that landed burns out
-      let end = u.cancel + Math.max(FIRE_ULT.meteor.fade, FIRE_ULT.field.cancelOut) + 1;
-      for (const m of u.mets) if (m.pulse < 0 && m.land < u.cancel) end = Math.max(end, m.land + EXTRA_LIFE + 1);
-      return end;
-    }
+    if (!u.rows.size && u.cancel !== Infinity) return u.cancel + Math.max(FIRE_ULT.meteor.fade, FIRE_ULT.field.cancelOut) + 1;
     let last = u.start + NINJA.loom.hits[HEAVY];
     for (const t of u.rows.values()) last = Math.max(last, t);
     return last + Math.max(FIRE_ULT.burn.ticks + FIRE_ULT.burn.jit, FIRE_ULT.smoke.delay + FIRE_ULT.smoke.ticks[1], FIRE_ULT.ember.life[1], FIRE_ULT.field.hold + FIRE_ULT.field.out) + 2;
@@ -319,8 +310,8 @@ export class FireUltCore {
       /** a flame's strength over its life: grows from its blow, full until `hold` of the time to the end, then fades; and its shrink */
       const life = (b0: number, salt: number) => { const b1 = lastRow + B.ticks + B.jit * fireHash(u.id, 30, salt), ub = (t - b0) / (b1 - b0); return ub < 0 || ub >= 1 ? null : { a: B.a * (ub < B.hold ? 1 : (1 - ub) / (1 - B.hold)), k: easeOut(sat((t - b0) / B.grow)) * (1 - B.shrink * ub) }; };
       for (const m of u.mets) {
-        const spawn = m.land - m.fall, main = m.pulse >= 0, tag = { wave: m.wave, main, n: m.n }, big = m.pulse === HEAVY, n = m.n;
-        // ---- in the air: it falls along a straight line, faster and faster, touching the ground on its tick (a blow's: the sim's blow)
+        const spawn = m.land - m.fall, main = m.main, tag = { wave: m.wave, main, n: m.n }, big = main && m.blow === HEAVY, n = m.n;
+        // ---- in the air: it falls along a straight line, faster and faster, touching the ground on its blow's tick
         if (t >= spawn && t < m.land) {
           const cf = t < u.cancel ? 1 : sat(1 - (t - u.cancel) / M.fade);
           if (cf > 0) {
@@ -335,8 +326,8 @@ export class FireUltCore {
             this.add('meteor', 'flash', 'face', hx, fy, hz, m.head * M.hot, m.head * M.hot, C.hot, 0.8 * cf, 2, tag);
           }
         }
-        // ---- the landing: a blow's only once the sim's blow came; an extra's on its tick unless the ult was cancelled before
-        const rt = main ? u.rows.get(m.pulse) : m.land < u.cancel ? m.land : undefined;
+        // ---- the landing: only once the sim's blow came (all of a blow's meteors)
+        const rt = u.rows.get(m.blow);
         if (rt === undefined || t < rt) continue;
         const age = t - rt, i = m.wave, mk = m.k;
         // fireball + flash

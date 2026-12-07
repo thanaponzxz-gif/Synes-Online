@@ -1,7 +1,7 @@
 // DES-040 / DES-041 (owner 2026-12-05 "อันติไฟลดูธรรมดามาก ถ้ามีลูกไฟลูกยังหล่นมาจากไฟล ใส่มอนเตอที่เราโจมตีอยุ่ไม่ใช่ใส่รอบตัวเอง"): the ult
 // is a rain of meteors, three landing exactly on the sim's three blows, the big last one on the locked monster. The rain (owner
-// 2026-12-07 "สกิลลูกไฟที่เพิ่มมามีลูกเดียว อยากให้มี5-6 ลูกหล่นลงมาแบบสุ่มในวงระยะของสกิล"): six meteors, each on its own random spot inside
-// the skill circle, hashed from the action id. Picture only: the sim is the DES-040 burst (R 4.5 m round the locked enemy, 24 / 32 / 64).
+// 2026-12-07 "สกิลลูกไฟที่เพิ่มมามีลูกเดียว อยากให้มี5-6 ลูกหล่นลงมาแบบสุ่มในวงระยะของสกิล"; team A: 2 / 2 / 1-2 per blow, only on
+// the three blows): five meteors, each on its own random spot inside the skill circle, hashed from the action id. Picture only: the sim is the DES-040 burst (R 4.5 m round the locked enemy, 24 / 32 / 64).
 // Red stays an exception for the ult only: never near the warning colours, never flat on the ground, never filling the screen.
 import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
@@ -43,7 +43,7 @@ function play(ev: SimEvent[], low = false, until = 400) {
   const byTick = new Map<number, SimEvent[]>();
   let tick = 0;
   for (const e of ev) { if ('tick' in e && typeof e.tick === 'number') tick = e.tick; else if (e.t === 'action-start') tick = e.startTick; (byTick.get(tick) ?? byTick.set(tick, []).get(tick)!).push(e); }
-  for (let t = 0; t < until; t++) { impacts.push(...core.observe(byTick.get(t) ?? [], t)); frames.push({ t, s: core.frame(t + 0.5, low).map((x) => ({ ...x })) }); }
+  for (let t = 0; t < until; t++) { impacts.push(...core.observe(byTick.get(t) ?? [])); frames.push({ t, s: core.frame(t + 0.5, low).map((x) => ({ ...x })) }); }
   return { core, frames, impacts };
 }
 /** the sim tick of an event (the ult's start: its start tick) */
@@ -74,7 +74,7 @@ describe('the fire colours (an exception for the ult only: red, never the warnin
   it('the fire is never added on top (no additive light, no bloom)', () => { expect(FIRE_ULT.blend).toBe('normal'); });
 });
 
-describe('the meteor ult on a skill-aim ruleset: a rain of six, the blows\' meteors on the sim\'s blows, the big one on the locked enemy', () => {
+describe('the meteor ult on a skill-aim ruleset: a rain of five on the sim\'s three blows (2 / 2 / 1), the big one on the locked enemy', () => {
   const run = ultRun(), med = play(run.ev), low = play(run.ev, true);
   const o = run.ev.find((e): e is Start => e.t === 'action-start')!;
   const pulses = run.ev.filter((e): e is Pulse => e.t === 'attack-pulse' && e.kind === 'lumen_loom');
@@ -87,24 +87,25 @@ describe('the meteor ult on a skill-aim ruleset: a rain of six, the blows\' mete
     expect([o.tx, o.tz]).toEqual([run.ex, run.ez]);
     expect(pulses.map((p) => p.tick - run.t0)).toEqual([...NINJA.loom.hits]);
   });
-  it('six meteors per ult (the owner: 5-6): each falls and lands once, one every 3 ticks (0.1 s), so each is seen on its own', () => {
+  it('five meteors per press (the owner: 5-6; team A: 2 / 2 / 1-2 per blow), each falls and lands once, only on the sim\'s three blows', () => {
     expect(plan.length).toBeGreaterThanOrEqual(5); expect(plan.length).toBeLessThanOrEqual(6);
+    expect(NINJA.loom.hits.map((_, i) => plan.filter((m) => m.blow === i).length)).toEqual([2, 2, 1]);
     for (const r of [med, low]) {
       expect(r.impacts.map((i) => i.n)).toEqual(plan.map((m) => m.n));
-      const ticks = r.impacts.map((i) => i.tick - run.t0);
-      expect(ticks).toEqual([3, 6, 9, 12, 15, 18]);
+      expect(r.impacts.map((i) => i.tick - run.t0)).toEqual([6, 6, 12, 12, 18]);
       expect(new Set(r.frames.flatMap((f) => bodies(f.s).map((s) => s.n))).size).toBe(plan.length);
     }
-    // no two in the air in the same column: never more than three at once, each on its own landing spot
+    // the two of a blow start falling apart (seen one by one); never more than three in the air at once, each its own
+    for (const i of [0, 1]) { const two = plan.filter((m) => m.blow === i); expect(two[0].land - two[0].fall).not.toBe(two[1].land - two[1].fall); }
     for (const f of med.frames) { const b = bodies(f.s); expect(b.length).toBeLessThanOrEqual(3); expect(new Set(b.map((s) => s.n)).size).toBe(b.length); }
   });
-  it('the blows\' meteors land with the sim\'s blows (02 and 03 as before), the extras in the gaps before them; the big last one on the locked enemy (both tiers)', () => {
+  it('each blow\'s own meteor keeps its look (01 / 02 / 03), a smaller second one lands with blows 01 and 02, the big 03 lands alone on the locked enemy (both tiers)', () => {
     for (const r of [med, low]) {
       const m = r.impacts.filter((i) => i.main), x = r.impacts.filter((i) => !i.main);
       expect(m.map((i) => [i.wave, i.tick - run.t0, i.big])).toEqual([[0, 6, false], [1, 12, false], [2, 18, true]]);
       expect([m[2].x, m[2].z]).toEqual([run.ex, run.ez]);
-      expect(x.map((i) => [i.wave, i.tick - run.t0, i.big])).toEqual([[0, 3, false], [0, 9, false], [0, 15, false]]);
-      expect(Math.max(...x.map((i) => i.tick))).toBeLessThan(m[2].tick); // the big one is the last to land
+      expect(x.map((i) => [i.wave, i.tick - run.t0, i.big])).toEqual([[0, 6, false], [0, 12, false]]);
+      expect(r.impacts.filter((i) => i.tick === m[2].tick)).toHaveLength(1); // the last blow: the big one alone
     }
   });
   it('every meteor lands at random INSIDE the skill circle with its whole splash, on its own spot (>= 1.2 m apart), off the caster and not behind him', () => {
@@ -116,7 +117,7 @@ describe('the meteor ult on a skill-aim ruleset: a rain of six, the blows\' mete
       expect((i.x - run.px) * ux + (i.z - run.pz) * uz, `n${i.n}`).toBeGreaterThanOrEqual(-1e-9);
     }
     expect(minGap(med.impacts)).toBeGreaterThanOrEqual(1.2);
-    expect(new Set(med.impacts.map((i) => `${i.x.toFixed(2)},${i.z.toFixed(2)}`)).size).toBe(6); // not all on one point any more
+    expect(new Set(med.impacts.map((i) => `${i.x.toFixed(2)},${i.z.toFixed(2)}`)).size).toBe(plan.length); // not all on one point any more
   });
   it('"random" is hashed from the action id: the same id gives the same spots, another id other spots; over 500 ids all stay inside, off the caster, >= 1.2 m apart', () => {
     const c = { x: o.tx!, z: o.tz! }, a = rainSpots(o.id, o.x, o.z, o.fx, o.fz, c, plan);
@@ -129,7 +130,7 @@ describe('the meteor ult on a skill-aim ruleset: a rain of six, the blows\' mete
       s.forEach((p, i) => {
         const m = plan[i], sp = splash(m.wave, m.k);
         expect(Math.hypot(p.x - c.x, p.z - c.z) + sp).toBeLessThanOrEqual(NINJA_SKILL_AIM.ultR + 1e-9);
-        if (m.pulse !== NINJA.loom.hits.length - 1) expect(Math.hypot(p.x - o.x, p.z - o.z)).toBeGreaterThanOrEqual(FIRE_ULT.meteor.scatter.keep + sp - 1e-9);
+        if (!(m.main && m.blow === NINJA.loom.hits.length - 1)) expect(Math.hypot(p.x - o.x, p.z - o.z)).toBeGreaterThanOrEqual(FIRE_ULT.meteor.scatter.keep + sp - 1e-9);
       });
     }
   });
@@ -157,11 +158,11 @@ describe('the meteor ult on a skill-aim ruleset: a rain of six, the blows\' mete
       expect(s.dx!).toBeGreaterThan(0.2); // moving right
     }
   });
-  it('the extras are smaller than the blows\' 02 and 03, and grow through the rain', () => {
+  it('the second meteors are smaller than the blows\' 02 and 03, and grow through the rain', () => {
     const head = (n: number) => Math.max(...med.frames.flatMap((f) => bodies(f.s)).filter((x) => x.n === n).map((x) => x.w));
-    const ex = plan.filter((m) => m.pulse < 0).map((m) => head(m.n)), b1 = head(plan.find((m) => m.pulse === 1)!.n);
+    const ex = plan.filter((m) => !m.main).map((m) => head(m.n)), b1 = head(plan.find((m) => m.main && m.blow === 1)!.n);
     for (const h of ex) expect(h).toBeLessThan(b1);
-    expect(ex[0]).toBeLessThan(ex[1]); expect(ex[1]).toBeLessThan(ex[2]);
+    expect(ex[0]).toBeLessThan(ex[1]);
   });
   it('wave by wave like the concept: 01 no fire on the ground; 02 flames start and thin cracks glow; 03 flames engulf the monster above its head', () => {
     const ground = (t: number) => at(med.frames, t).filter((s) => s.tag === 'burn' || s.tag === 'erupt');
@@ -188,16 +189,16 @@ describe('the meteor ult on a skill-aim ruleset: a rain of six, the blows\' mete
   });
   it('the last blow\'s meteor is the biggest of the rain', () => {
     const size = (n: number) => Math.max(...med.frames.flatMap((f) => f.s).filter((x) => x.tag === 'meteor' && x.n === n && x.mode === 'beam').map((x) => x.w));
-    const big = plan.find((m) => m.pulse === NINJA.loom.hits.length - 1)!.n;
+    const big = plan.find((m) => m.main && m.blow === NINJA.loom.hits.length - 1)!.n;
     for (const m of plan) if (m.n !== big) expect(size(big), `n${m.n}`).toBeGreaterThan(size(m.n));
   });
-  it('the real ult sounds stay on the sim\'s three blows (the extras add none: no loud pile of six)', () => {
+  it('the real ult sounds stay on the sim\'s three blows (team A: 3, not one per meteor)', () => {
     const map = new CueMapper(), byT = new Map<number, SimEvent[]>(), heard: [string, number][] = [];
     for (const e of run.ev) { const tk = tickOf(e); (byT.get(tk) ?? byT.set(tk, []).get(tk)!).push(e); }
     for (const [tk, es] of [...byT].sort((a, b) => a[0] - b[0])) for (const c of map.map(es, 'knight', tk)) if (/^(ult_|fire_)/.test(c.id)) heard.push([c.id, tk - run.t0]);
     expect(heard).toEqual([['fire_down', 0], ['ult_hit', 6], ['ult_hit', 12], ['ult_final', 18], ['fire_tail', 18]]);
-    // the extras' landings come as main: false, so a follower of onMeteorImpact can keep them quiet
-    expect(med.impacts.filter((i) => !i.main).every((i) => !i.big)).toBe(true);
+    // one landing per blow is `main`: a follower of onMeteorImpact plays that one; the second ones come as main: false
+    expect(NINJA.loom.hits.map((h) => med.impacts.filter((x) => x.main && x.tick - run.t0 === h).length)).toEqual([1, 1, 1]);
   });
   it('nothing is drawn round the caster: the fire is on the enemy, not round yourself', () => {
     // (what flies: the meteors coming down, sparks thrown out, embers and smoke rising, may pass near; nothing burns or erupts there)
@@ -282,7 +283,7 @@ describe('the meteor ult elsewhere', () => {
     const o = run.ev.find((e): e is Start => e.t === 'action-start')!, ct = run.t0 + NINJA.loom.hits[0] + 2;
     const r = play([...run.ev, { t: 'action-cancel', id: o.id, kind: 'lumen_loom', tick: ct } as SimEvent]);
     expect(r.impacts.filter((i) => i.main).map((i) => i.wave)).toEqual([0]);
-    expect(r.impacts.filter((i) => !i.main).map((i) => i.tick - run.t0)).toEqual([3]); // only the extra before the cancel
+    expect(r.impacts.filter((i) => !i.main).map((i) => i.tick - run.t0)).toEqual([NINJA.loom.hits[0]]); // only blow 01's second meteor, with its blow
     expect(r.frames.filter((f) => f.t > ct + 4).flatMap((f) => f.s).some((s) => s.tag === 'meteor')).toBe(false);
     expect(r.frames.flatMap((f) => f.s).some((s) => s.tag === 'pillar')).toBe(false);
   });
