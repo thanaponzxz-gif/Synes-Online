@@ -41,6 +41,7 @@ import { AutoBar, AutoPanel } from './ui/autoPanel.ts';
 import { AUTO_KINDS, autoShown, defaultAuto, packAuto, type AutoSettings } from '../shared/sim/auto.ts';
 import { dist } from '../shared/sim/math.ts';
 import { numberClockInput } from './ui/numberClock.ts';
+import { applyUiFont } from './ui/uiFont.ts';
 
 // flags: ?debug / ?bot etc. locally; artifact hosting only passes a plain #name, so mirror a few as hashes
 declare const __BUILD__: string;
@@ -52,6 +53,8 @@ const NINJA_OK = import.meta.env.DEV || __SEYRIN_PUBLIC__; // false in the norma
   const b = document.querySelector<HTMLButtonElement>('#btn-start'); if (b?.onclick) { b.onclick = null; b.disabled = true; b.textContent = 'กำลังโหลด…'; }
 }
 const Q = new URLSearchParams(location.search);
+// owner 2026-12-07: ?font=a|b|c = a Thai UI font candidate (src/ui/uiFont.ts); none = the system font, nothing fetched. Never awaited.
+(window as any).__uiFont = applyUiFont(Q, import.meta.env.BASE_URL);
 // ?combo=A|B|C, ?combo=1 = old combat-1 (default combat-2 = owner pick A); ?ruleset=ninja-roam-1 = dev server on this machine only
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
