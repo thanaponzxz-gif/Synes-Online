@@ -2,14 +2,15 @@
 // Vite dev server started with SYNES_SFX_DIR (tools/qa/sfxRealRender.mjs). One scripted knight fight, sounded two ways on an
 // OfflineAudioContext stepped tick by tick:
 //   synth = what main does today on the ninja stages (v2 hit / dodge, the legacy hurt, the ninja tones, the legacy warn)
-//   real  = SoundLane with the real sounds (rocks / ambience off so only the combat sounds differ) + the ninja tones that stay + the warn
+//   real  = SoundLane with the real sounds (rocks / ambience off so only the combat sounds differ) + the ninja tones that stay + the warn;
+//           a sound the build lacks (a CC0-only set, owner 2026-12-07) keeps its synthesized one, as main.ts does (Sfx.covers / realReplaces)
 // Stems (all / warn only / without the warn) measure how the warn stands out while the ult's last blow lands.
 import { Sfx, masterLimiterCurve } from '../audio.ts';
 import { SfxV2 } from '../exp/sfxV2.ts';
 import { levels, warnClarity } from '../exp/sfxV2Analyze.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL } from '../../shared/data/ninjaStage2.ts';
-import { ninjaTones, playTones, REAL_REPLACES } from '../seyrin/ninjaSfx.ts';
+import { ninjaTones, playTones, realReplaces } from '../seyrin/ninjaSfx.ts';
 import { SoundLane } from './lane.ts';
 import { laneBus } from './laneEngine.ts';
 import { REAL_IDS, RealSfx } from './realSfx.ts';
@@ -52,7 +53,7 @@ function script(off: number, look = 'knight'): Map<number, Ev[]> {
 let sfxCache: RealSfx | null = null;
 async function realFor(ctx: BaseAudioContext) {
   if (!sfxCache) { sfxCache = new RealSfx(); if (!(await sfxCache.fetchAll('/sfx/'))) throw new Error('no /sfx/ (start the dev server with SYNES_SFX_DIR)'); }
-  const r = new RealSfx(); (r as any).raw = new Map((sfxCache as any).raw); r.state = 'fetched'; r.music = sfxCache.music; r.base = '/sfx/'; await r.decode(ctx); return r;
+  const r = new RealSfx(); (r as any).raw = new Map((sfxCache as any).raw); (r as any).gain = (sfxCache as any).gain; r.state = 'fetched'; r.music = sfxCache.music; r.base = '/sfx/'; await r.decode(ctx); return r;
 }
 /** music tracks decoded ahead (an offline render runs faster than a fetch) */
 async function preloadMusic(lane: SoundLane, ctx: BaseAudioContext, ids: string[]) { for (const id of ids) await (lane.music as any).load(ctx, id, lane.real.music[id]); lane.music.on = true; }
@@ -60,9 +61,12 @@ async function preloadMusic(lane: SoundLane, ctx: BaseAudioContext, ids: string[
 async function renderFight(mode: 'synth' | 'real', stem: 'all' | 'warn' | 'rest', off: number, look = 'knight', music = false) {
   const ctx = new OfflineAudioContext(2, SECONDS * SR, SR), m = master(ctx), host = { ctx: ctx as unknown as AudioContext, master: m, muted: false, realCombat: false };
   const legacy = new Sfx(); legacy.ctx = ctx as unknown as AudioContext; legacy.master = m;
-  const v2 = mode === 'synth' && stem !== 'warn' ? new SfxV2(host, null) : null;
   const lane = mode === 'real' && stem !== 'warn' ? new SoundLane(host, { look: () => look, camYaw: () => 0, offline: true, rock: false, amb: false, real: true }) : null;
-  if (lane) { const r = await realFor(ctx); (lane as any).real = r; host.realCombat = true; lane.music.on = false; if (music) await preloadMusic(lane, ctx, ['boss']); }
+  let ids: ReadonlySet<string> | undefined;
+  if (lane) { const r = await realFor(ctx); (lane as any).real = r; host.realCombat = true; ids = r.ids(); lane.music.on = false; if (music) await preloadMusic(lane, ctx, ['boss']); }
+  /** the build carries these real sounds (the synthesized ones stand down): main.ts's sfx.covers */
+  const covers = (...need: string[]) => !!ids && need.every((id) => ids!.has(id));
+  const v2 = stem !== 'warn' && !(mode === 'real' && covers('hit', 'swing')) ? new SfxV2(host, null) : null;
   const w: any = { ruleset: 'ninja-roam-1', seed: 3, tick: 0, level: NINJA_LEVEL, player: { x: 0, z: 0 }, boss: { id: 99, alive: true, x: 0, z: -30, fx: 0, fz: 1, r: 2 }, tele: [], pillars: [], bossStarted: true, phase: 1, victory: false };
   lane?.onRun(w);
   const ev = script(off, look);
@@ -72,9 +76,10 @@ async function renderFight(mode: 'synth' | 'real', stem: 'all' | 'warn' | 'rest'
       w.tick = k;
       const tele = evts.find((e) => e.t === 'telegraph'); if (tele) w.tele = [{ id: 900, owner: 99, atk: { id: 'slam' }, shape: 'circle', x: 0, z: -30, dx: 0, dz: 1, r: 4.6, w: 0, cos: 1, t: 1.25, total: 1.25, area: true }];
       if (stem !== 'warn') {
-        if (v2) for (const e of evts) { if (e.t === 'hit') { if (e.byPlayer) v2.hit(!!e.crit); else legacy.hurt(); } else if (e.t === 'dodge') v2.dodge(); else if (e.t === 'telegraph') v2.duck(1250); }
+        if (v2) for (const e of evts) { if (e.t === 'hit') { if (e.byPlayer) { if (!covers('hit')) v2.hit(!!e.crit); } else if (!covers('hurt')) legacy.hurt(); } else if (e.t === 'dodge') { if (!covers('swing')) v2.dodge(); } else if (e.t === 'telegraph') v2.duck(1250); }
+        else for (const e of evts) if (e.t === 'hit' && !e.byPlayer && !covers('hurt')) legacy.hurt();
         lane?.afterStep(w, evts as any);
-        playTones(host, ninjaTones(evts as any, mode === 'real' ? REAL_REPLACES : undefined));
+        playTones(host, ninjaTones(evts as any, mode === 'real' ? realReplaces(ids) : undefined));
       }
       if (tele && stem !== 'rest') legacy.warn(true);
       return ctx.resume();

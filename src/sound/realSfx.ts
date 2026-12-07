@@ -116,12 +116,13 @@ export function knotCues(who: string, x: number, z: number): Cue[] {
 /** a sound the build lacks may borrow a close one (owner 2026-12-07: /seyrin/ carries the CC0 sounds only, so the ranger's arrow hit
  *  (Ovani) lands with the light hit (Kenney)); every other missing sound stays silent here and keeps its synthesized one (Sfx.covers) */
 export const REAL_FALLBACK: Readonly<Partial<Record<RealId, RealId>>> = { arrow: 'hit_light' };
-/** the credits line for the packs a build carries (manifest `packs`) */
+/** the credits line for the packs a build carries (manifest `packs`). ci400 = 400 Sounds Pack (ci.itch.io, CC0): the public CC0 set's
+ *  swing / skills / bow / ult sounds (real-v03-cc0, owner 2026-12-07) */
 export function soundCredit(packs: readonly string[]): string {
   const has = (p: string) => packs.includes(p), out: string[] = [];
-  if (has('ovani') && has('kenney')) out.push('เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว');
-  else if (has('ovani')) out.push('เสียงต่อสู้: Sound FX by Ovani Sound ตัดต่อแล้ว');
-  else if (has('kenney')) out.push('เสียงโดนและเสียงคลิก: Kenney (CC0) ตัดต่อแล้ว');
+  const fx = [has('ovani') && 'Sound FX by Ovani Sound', has('ci400') && '400 Sounds Pack', has('kenney') && 'Kenney'].filter((x): x is string => !!x);
+  if (fx.length === 1 && has('kenney')) out.push('เสียงโดนและเสียงคลิก: Kenney (CC0) ตัดต่อแล้ว');
+  else if (fx.length) out.push(`เสียงต่อสู้: ${fx.join(' และ ')}${has('kenney') || has('ci400') ? ' (CC0)' : ''} ตัดต่อแล้ว`);
   if (has('hydrogene')) out.push('เพลงประกอบ (ทดลอง): HydroGene (CC0)');
   out.push('เสียงอื่นสังเคราะห์สดด้วย Web Audio');
   return out.join(' · ');
@@ -133,12 +134,15 @@ export const realWanted = (search: string) => { const v = new URLSearchParams(se
 export const REAL_CAP = 24;
 
 export interface MusicEntry { file: string; loopS: number; xfadeS: number; pack?: string }
-interface Manifest { version: string; packs?: Record<string, string>; sounds: Record<string, { file?: string; files?: string[] }>; music?: Record<string, MusicEntry> }
+/** a sound's `gain` (optional, default 1): the set's own level for that file (tools/sfx real-sfx-spec-cc0.json `playDb`), so a set
+ *  matches another set's loudness while REAL_LEVEL stays one mix */
+interface Manifest { version: string; packs?: Record<string, string>; sounds: Record<string, { file?: string; files?: string[]; gain?: number }>; music?: Record<string, MusicEntry> }
 /** the decoded sounds and the player. state: idle -> fetching -> fetched -> ready (or 'none': no files in this build / ?sfx=synth) */
 export class RealSfx {
   state: 'idle' | 'fetching' | 'fetched' | 'decoding' | 'ready' | 'none' = 'idle';
   version = ''; base = './sfx/'; music: Record<string, MusicEntry> = {}; packs: string[] = [];
   readonly stats = { played: 0, dropped: 0, live: 0, bytes: 0, files: 0 };
+  private gain = new Map<RealId, number>();
   private raw = new Map<RealId, ArrayBuffer[]>(); private bufs = new Map<RealId, { b: AudioBuffer; lead: number }[]>(); private turn = new Map<RealId, number>();
   /** fetch the manifest and every sound file (no decode yet; music is fetched later, only when it is switched on). base = where the build put them */
   async fetchAll(base = './sfx/', fetcher: typeof fetch = fetch): Promise<boolean> {
@@ -149,6 +153,7 @@ export class RealSfx {
       const m = (await r.json()) as Manifest; this.version = m.version; this.music = m.music ?? {}; this.packs = Object.keys(m.packs ?? {});
       await Promise.all(REAL_IDS.map(async (id) => {
         const s = m.sounds[id]; const files = s?.files ?? (s?.file ? [s.file] : []); if (!files.length) return;
+        if (typeof s.gain === 'number' && s.gain > 0 && s.gain <= 4) this.gain.set(id, s.gain);
         const got = await Promise.all(files.map(async (f) => { const a = await (await fetcher(base + f)).arrayBuffer(); this.stats.bytes += a.byteLength; this.stats.files++; return a; }));
         this.raw.set(id, got);
       }));
@@ -182,14 +187,15 @@ export class RealSfx {
   /** play one cue at context time t (+ its delay) into the lane bus's real input; gain x the sound's level x distance; pan -1..1.
    *  A sound with several variants plays them in turn. */
   play(bus: LaneBus, cue: Cue, t: number, pan = 0, dist = 1): boolean {
-    const fb = REAL_FALLBACK[cue.id], list = this.bufs.get(cue.id) ?? (fb ? this.bufs.get(fb) : undefined); if (!list) return false;
+    const fb = REAL_FALLBACK[cue.id], own = this.bufs.get(cue.id), list = own ?? (fb ? this.bufs.get(fb) : undefined); if (!list) return false;
+    const setGain = this.gain.get(own ? cue.id : fb!) ?? 1;
     const n = this.turn.get(cue.id) ?? 0, s = list[n % list.length]; this.turn.set(cue.id, n + 1);
     const ctx = bus.ctx, at = Math.max(t + (cue.delay ?? 0), ctx.currentTime), rate = cue.rate ?? 1, len = (s.b.duration - s.lead) / Math.min(rate, cue.rateTo ?? rate);
     if (!admit(bus.active, ctx.currentTime, at, at + len + 0.02, 1, REAL_CAP)) { this.stats.dropped++; return false; }
     const src = ctx.createBufferSource(), g = ctx.createGain(), nodes: AudioNode[] = [src, g];
     src.buffer = s.b; src.playbackRate.setValueAtTime(rate, at);
     if (cue.rateTo) src.playbackRate.linearRampToValueAtTime(cue.rateTo, at + len);
-    g.gain.value = cue.gain * REAL_LEVEL[cue.id] * dist; src.connect(g);
+    g.gain.value = cue.gain * REAL_LEVEL[cue.id] * dist * setGain; src.connect(g);
     let head: AudioNode = g;
     if (pan && typeof ctx.createStereoPanner === 'function') { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); head = p; nodes.push(p); }
     head.connect(bus.real);

@@ -7,6 +7,8 @@ import { Sfx } from '../src/audio.ts';
 import { laneBus } from '../src/sound/laneEngine.ts';
 import { ninjaTones, REAL_REPLACES, realReplaces } from '../src/seyrin/ninjaSfx.ts';
 import spec from '../tools/sfx/real-sfx-spec.json';
+import cc0Spec from '../tools/sfx/real-sfx-spec-cc0.json';
+import { deriveSpec, notCc0, usedPacks, type Spec } from '../tools/sfx/spec.mjs';
 
 const ids = (cs: Cue[]) => cs.map((c) => c.id);
 const start = (id: number, kind: string, step = 0) => ({ t: 'action-start', id, kind, step, startTick: 0, x: 0, z: 0, fx: 0, fz: -1 }) as any;
@@ -205,5 +207,60 @@ describe('a build with some of the real sounds (CC0 only)', () => {
     expect(soundCredit(['kenney', 'hydrogene'])).toContain('Kenney'); expect(soundCredit(['kenney', 'hydrogene'])).toContain('HydroGene');
     expect(soundCredit(['ovani', 'kenney', 'hydrogene'])).toContain('Ovani Sound');
     expect(soundCredit([])).toBe('เสียงอื่นสังเคราะห์สดด้วย Web Audio');
+  });
+});
+
+// owner 2026-12-07: "ให้สายเสียงค้นจาก 400 Sounds Pack ที่มีอยู่ก่อน" (ci.itch.io, CC0; source checked by the zip's download record):
+// real-v03-cc0 = the CC0 set above + the twelve sounds it lacked, picked from 400 Sounds Pack (tools/sfx/real-sfx-spec-cc0.json)
+describe('the CC0 set real-v03-cc0 (400 Sounds Pack)', () => {
+  const v03 = deriveSpec(cc0Spec as Spec, spec as Spec);
+  it('names every sound the game asks for, from CC0 packs only: no Ovani, nothing from 96 Extra SFX', () => {
+    expect(v03.version).toBe('real-v03-cc0');
+    expect(v03.sounds.map((s) => s.id).sort()).toEqual([...REAL_IDS].sort());
+    expect(usedPacks(v03).sort()).toEqual(['ci400', 'hydrogene', 'kenney']); expect(notCc0(v03)).toEqual([]);
+    for (const p of usedPacks(v03)) expect(v03.packs[p]).toMatch(/\bCC0\b/);
+    expect(v03.packs.ci400).toContain('https://ci.itch.io/400-sounds-pack');
+    const files = v03.sounds.flatMap((s) => [...(s.variants ?? [s.src!]), ...(s.layers ?? []).map((l) => l.src)]);
+    for (const f of files) { expect(f).not.toMatch(/ovani|96_Extra/i); expect(f).toMatch(/\.(wav|ogg)$/); }
+  });
+  it('the twelve it adds come from 400 Sounds Pack, each cut short; the Kenney hits / ring / glass / click and the music stay as in real-v02', () => {
+    const added = ['swing', 'spin', 'hurt', 'slam', 'storm', 'bolt', 'bow', 'arrow', 'fire_down', 'ult_hit', 'ult_final', 'fire_tail'];
+    for (const s of v03.sounds) {
+      if (added.includes(s.id)) {
+        expect(s.pack).toBe('ci400'); expect(s.src).toMatch(/^400_Sounds_Pack\//); for (const l of s.layers ?? []) expect(l.src).toMatch(/^400_Sounds_Pack\//);
+        expect(s.end! - (s.start ?? 0)).toBeGreaterThan(0); expect((s.end! - (s.start ?? 0)) / (s.rate ?? 1)).toBeLessThanOrEqual(1.7);
+      } else expect(s).toEqual(spec.sounds.find((b) => b.id === s.id));
+    }
+    expect(v03.music).toEqual(spec.music);
+  });
+  it('a CC0-only spec that would carry a non-CC0 pack is caught; a sound with the same id replaces the base one', () => {
+    const base = { version: 'b', packs: { ovani: 'Ovani (builds only)', kenney: 'Kenney (CC0)' }, sounds: [{ id: 'hit', pack: 'kenney', src: 'a.ogg' }, { id: 'swing', pack: 'ovani', src: 'b.wav' }] } as Spec;
+    const kept = deriveSpec({ version: 'c', packs: {}, sounds: [], cc0Only: true } as Spec, base);
+    expect(kept.sounds.map((s) => s.id)).toEqual(['hit', 'swing']); expect(notCc0(kept)).toEqual(['ovani']);
+    const dropped = deriveSpec({ version: 'c', packs: { x: 'X (CC0)' }, sounds: [{ id: 'hit', pack: 'x', src: 'c.wav' }], dropPacks: ['ovani'], cc0Only: true } as Spec, base);
+    expect(dropped.sounds).toEqual([{ id: 'hit', pack: 'x', src: 'c.wav' }]); expect(Object.keys(dropped.packs).sort()).toEqual(['kenney', 'x']); expect(notCc0(dropped)).toEqual([]);
+  });
+  it("a set's own level (manifest gain, from playDb) scales that sound only; a borrowed sound takes the level of the file it plays", async () => {
+    const m = { version: 'real-v03-cc0', sounds: { bow: { file: 'bow.m4a', gain: 1.585 }, hit_light: { file: 'hit_light.m4a', gain: 0.5 }, slam: { file: 'slam.m4a' }, swing: { file: 'swing.m4a', gain: 99 } } };
+    const r = new RealSfx(); await r.fetchAll('./sfx/', fakeFetch({ 'manifest.json': m, 'bow.m4a': 1, 'hit_light.m4a': 1, 'slam.m4a': 1, 'swing.m4a': 1 }));
+    const c = new Fake(); await r.decode(c as unknown as BaseAudioContext); const bus = laneBus(c as unknown as BaseAudioContext, c.createGain());
+    const level = (cue: Cue) => { const before = c.nodes.length; expect(r.play(bus, cue, 0)).toBe(true); return (c.nodes.slice(before).find((n: any) => n.gain) as any).gain.value; };
+    expect(level({ id: 'bow', gain: 1 })).toBeCloseTo(1.585 * 0.6); // REAL_LEVEL.bow 0.6
+    expect(level({ id: 'slam', gain: 1 })).toBeCloseTo(0.9); // no gain = 1
+    expect(level({ id: 'arrow', gain: 1 })).toBeCloseTo(0.5 * 0.7); // the arrow borrows hit_light's file and its level
+    expect(level({ id: 'swing', gain: 1 })).toBeCloseTo(0.55); // an out-of-range gain is ignored
+  });
+  it('with every sound carried, every synthesized combat sound and ninja tone stands down', () => {
+    const s = new Sfx(); s.realCombat = true; s.realIds = new Set(v03.sounds.map((x) => x.id));
+    expect(s.covers('swing')).toBe(true); expect(s.covers('hurt')).toBe(true); expect(s.covers('spin', 'slam', 'storm')).toBe(true);
+    expect([...realReplaces(s.realIds)].sort()).toEqual([...REAL_REPLACES].sort());
+  });
+  it('the credits name 400 Sounds Pack beside Kenney and HydroGene, and still never Ovani', () => {
+    const c = soundCredit(['kenney', 'hydrogene', 'ci400']);
+    expect(c).toBe('เสียงต่อสู้: 400 Sounds Pack และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio');
+    expect(c).not.toContain('Ovani');
+    expect(soundCredit(['kenney'])).toBe('เสียงโดนและเสียงคลิก: Kenney (CC0) ตัดต่อแล้ว · เสียงอื่นสังเคราะห์สดด้วย Web Audio'); // unchanged
+    expect(soundCredit(['ovani', 'kenney', 'hydrogene'])).toBe('เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio'); // unchanged
+    expect(soundCredit(['ovani'])).toBe('เสียงต่อสู้: Sound FX by Ovani Sound ตัดต่อแล้ว · เสียงอื่นสังเคราะห์สดด้วย Web Audio');
   });
 });
