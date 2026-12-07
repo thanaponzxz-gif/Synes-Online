@@ -1,1 +1,0 @@
-import{ap as r,aC as T,aD as A,aE as F,aF as N,aj as _,aG as i}from"./index-Kgk2oDjm.js";function R(n,E=r,a=T,o=null){return a===A?new F(n,E,a,o):i(a)?new N(n,E,a,o):new _(n,E,a)}export{R as createWorld};
