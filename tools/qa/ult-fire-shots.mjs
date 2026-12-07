@@ -13,7 +13,9 @@ import { chromium } from './pw.mjs';
 
 const args = process.argv.slice(2), pos = args.filter((a) => !a.startsWith('--'));
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const tag = opt('tag', 'after'), pos2 = pos.filter((a) => a !== tag);
+const tag = opt('tag', 'after'), ZOOM = +opt('zoom', '1'), pos2 = pos.filter((a) => a !== tag && a !== opt('zoom', ''));
+// --zoom Z: the player's pinch zoom (View.camZoom, 0.7 = closest .. 1.45 = farthest; 1 = the designed framing), for team A's 'red <= 5 % at
+// every zoom' (review 2026-12-07); the control run uses the same zoom
 const [build, out = 'docs/qa/ult-fire', tiersArg = 'low,medium'] = pos2, withClasses = args.includes('--classes');
 if (!build || !fs.existsSync(build)) { console.error('usage: ult-fire-shots.mjs <build dir> [outDir] [tiers] [--classes]'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
@@ -26,12 +28,16 @@ const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 let W = 844, H = 390, ORI = 'land';
 const ORIENTS = opt('orient', 'land').split(',');
-/** frame times after the press, in ticks (30 Hz): the three blows (meteor landings) on 6 / 12 / 18, the big meteor falls from 9 */
-const AT = [0, 3, 6, 8, 10, 12, 14, 16, 18, 20, 22, 30, 60, 90, 120];
+/** frame times after the press, in ticks (30 Hz): the three blows on 6 / 12 / 18 (the big meteor falls from 9); since the rain (owner
+ *  2026-12-07, team A 2 / 2 / 1) two meteors land on 6 and on 12, so the frames 2 ticks before and 1 after each blow are taken too */
+const AT = [0, 3, 4, 6, 7, 8, 10, 12, 13, 14, 16, 18, 19, 20, 22, 30, 60, 90, 120];
 const KEY_FRAMES = [16, 22, 90];
 /** the owner's concept, panel by panel (DES-041): each wave just before (the meteor coming in) and just after it lands */
 const PANELS = [[6, '01 in'], [8, '01 hit'], [12, '02 in'], [14, '02 hit'], [18, '03 in'], [20, '03 hit']];
-const report = { build: path.basename(build), sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
+/** the rain (owner 2026-12-07, team A 2 / 2 / 1): each blow's meteors coming in, then just after they land, each on its own spot in the
+ *  circle (before = the same moments) */
+const RAIN = [[4, '01: 2 falling'], [7, '01: 2 landed'], [10, '02: 2 falling'], [13, '02: 2 landed'], [16, '03: big falling'], [19, '03: landed']];
+const report = { build: path.basename(build), zoom: ZOOM, sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
 
 async function open(tier, q) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -55,6 +61,7 @@ async function open(tier, q) {
     });
     w.tele = [];
   });
+  if (ZOOM !== 1) await page.evaluate((z) => { window.__synes.view.camZoom = z; }, ZOOM);
   await step(page, 30); // the camera settles
   return { ctx, page };
 }
@@ -127,7 +134,7 @@ for (const ori of ORIENTS) for (const tier of tiersArg.split(',')) {
   ORI = ori; [W, H] = ori === 'port' ? [390, 844] : [844, 390];
   const control = await run(tier, '&player=knight', null);
   const cases = [
-    { name: `${tag}-knight-ult`, q: '&player=knight', key: '4', what: tag === 'before' ? 'ult before DES-041 (main 98e4e3b: the DES-040 ring of fire round the burst point)' : 'ult (DES-041): meteors onto the locked enemy + damage total' },
+    { name: `${tag}-knight-ult`, q: '&player=knight', key: '4', what: tag === 'before' ? 'ult before the rain (main ce222ba: three meteors on one spot, the locked enemy)' : 'ult rain (owner 2026-12-07): six meteors scattered in the skill circle, the big one on the locked enemy' },
     ...(tag === 'after' && tier === 'medium' ? [{ name: 'after-knight-ult-still', q: '&player=knight&ultfeel=0', key: '4', what: 'the same ult with the camera fixed (?ultfeel=0): the screen share of the picture alone' }] : []),
   ];
   for (const c of cases) {
@@ -138,6 +145,7 @@ for (const ori of ORIENTS) for (const tier of tiersArg.split(',')) {
     if (ori === 'port') { await strip(`${c.name}-${ori}-${tier}-a`, fr.slice(0, half).map((f, i) => ({ label: lab(i), png: f.png }))); await strip(`${c.name}-${ori}-${tier}-b`, fr.slice(half).map((f, i) => ({ label: lab(i + half), png: f.png }))); }
     else await strip(`${c.name}-${ori}-${tier}`, fr.map((f, i) => ({ label: lab(i), png: f.png })));
     if (tag === 'after' && c.name === 'after-knight-ult') await strip(`${c.name}-${ori}-${tier}-panels`, PANELS.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
+    if (c.name === `${tag}-knight-ult`) await strip(`${c.name}-${ori}-${tier}-rain`, RAIN.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
     for (const t of KEY_FRAMES) { const i = AT.indexOf(t); await jpg(`${c.name}-${ori}-${tier}-${label(t).replace(/[+ ]/g, '').replace('.', '_')}`, fr[i].png); }
     const r = { name: c.name, orient: ori, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, red, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),
       tris: fr.map((f) => f.tris), trisControl: control.map((f) => f.tris), warnPx: fr.map((f) => f.warn), warnPxControl: control.map((f) => f.warn), fireQuads: fr.map((f) => f.fire) };

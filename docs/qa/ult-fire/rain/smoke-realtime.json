@@ -1,0 +1,100 @@
+{
+ "build": "dist-after3",
+ "note": "Edge + SwiftShader on a PC, real time (no qafreeze), not a phone",
+ "runs": [
+  {
+   "tier": "low",
+   "landings": [
+    {
+     "n": 0,
+     "tick": 6,
+     "main": true,
+     "big": false,
+     "x": -3.28,
+     "z": 2.09
+    },
+    {
+     "n": 1,
+     "tick": 6,
+     "main": false,
+     "big": false,
+     "x": 3.75,
+     "z": -0.04
+    },
+    {
+     "n": 2,
+     "tick": 12,
+     "main": true,
+     "big": false,
+     "x": -2.5,
+     "z": -1.21
+    },
+    {
+     "n": 3,
+     "tick": 12,
+     "main": false,
+     "big": false,
+     "x": 1.27,
+     "z": -3.62
+    },
+    {
+     "n": 4,
+     "tick": 18,
+     "main": true,
+     "big": true,
+     "x": 0,
+     "z": 0
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "tier": "medium",
+   "landings": [
+    {
+     "n": 0,
+     "tick": 6,
+     "main": true,
+     "big": false,
+     "x": -3.28,
+     "z": 2.09
+    },
+    {
+     "n": 1,
+     "tick": 6,
+     "main": false,
+     "big": false,
+     "x": 3.75,
+     "z": -0.04
+    },
+    {
+     "n": 2,
+     "tick": 12,
+     "main": true,
+     "big": false,
+     "x": -2.5,
+     "z": -1.21
+    },
+    {
+     "n": 3,
+     "tick": 12,
+     "main": false,
+     "big": false,
+     "x": 1.27,
+     "z": -3.62
+    },
+    {
+     "n": 4,
+     "tick": 18,
+     "main": true,
+     "big": true,
+     "x": 0,
+     "z": 0
+    }
+   ],
+   "errors": [],
+   "ok": true
+  }
+ ]
+}
