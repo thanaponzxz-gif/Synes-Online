@@ -1,5 +1,6 @@
 // font-shots.mjs: the Thai UI font candidates (owner 2026-12-07, src/ui/uiFont.ts) side by side: the same build, scene, seed and
-// sim steps with ?font= system (today) / a (Kanit) / b (Prompt) / c (Chakra Petch), landscape 844x390 and portrait 390x844, Low tier.
+// sim steps with ?font= system (the old stack) / a (Kanit) / b (Prompt) / c (Chakra Petch), landscape 844x390 and portrait 390x844, Low tier.
+// "default" = no ?font at all (Kanit since the owner picked A, 2026-12-07); "system" sends ?font=system.
 //   node tools/qa/font-shots.mjs <url> <outDir> [fonts=system,a,b,c] [orients=landscape,portrait]
 //   node tools/qa/font-shots.mjs <url> <outDir> --timing <runs> [fonts]     (tap-to-play only: real time, no shots)
 // Screens per font x orientation: start · hud (a fight, sim frozen and stepped with the test bot) · objective (crop of the objective
@@ -16,13 +17,13 @@ const pos = timingAt === -1 ? args : args.filter((_, i) => i !== timingAt && i !
 const [url, out = 'font-shots', fontsArg = 'system,a,b,c', orientsArg = 'landscape,portrait'] = pos;
 const FONTS = fontsArg.split(','); const ORIENTS = orientsArg.split(',');
 const SIZE = { landscape: [844, 390], portrait: [390, 844] };
-const NAME = { system: 'system-ui (ตอนนี้)', a: 'A · Kanit', b: 'B · Prompt', c: 'C · Chakra Petch' };
+const NAME = { default: 'ค่าเริ่มต้น (Kanit)', system: 'system-ui (เดิม)', a: 'A · Kanit', b: 'B · Prompt', c: 'C · Chakra Petch' };
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const base = url.replace(/\/?$/, '/');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const fontQ = (f) => (f === 'system' ? '' : `&font=${f}`);
+const fontQ = (f) => (f === 'default' ? '' : `&font=${f}`);
 
 async function open(vw, vh, q) {
   const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -86,7 +87,7 @@ if (timingRuns) {
       await page.click('#btn-start');
       await page.waitForFunction(() => window.__synes?.perf?.firstPlayFrameMs > 0, null, { timeout: 120000 });
       const p = await page.evaluate(() => window.__synes.perf); const fs2 = await fontsSettled(page);
-      rows.push({ readyMs: Math.round(ready), gameReadyMs: Math.round(p.readyMs), tapToPlayMs: Math.round(p.firstPlayFrameMs - tap), fonts: fs2.faces, errors });
+      rows.push({ readyMs: Math.round(ready), gameReadyMs: Math.round(p.readyMs), tapToPlayMs: Math.round(p.firstPlayFrameMs - tap), picked: fs2.picked, body: fs2.body, fonts: fs2.faces, errors });
       await ctx.close();
     }
     const med = (k) => { const v = rows.map((r) => r[k]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };

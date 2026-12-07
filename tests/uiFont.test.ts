@@ -1,21 +1,22 @@
-// Thai UI font candidates (owner 2026-12-07): the ?font= switch, the default staying the system font, the brush faces left alone,
+// Thai UI font (owner 2026-12-07, picked A Kanit): the ?font= switch, Kanit as the default, ?font=system for the old stack, the brush faces left alone,
 // and the shipped files (WOFF2 subsets of OFL fonts, licence next to each, copyright kept, the whole Thai block present).
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { UI_FONTS, SYSTEM_STACK, pickUiFont, uiFontStack, uiFontFaces, applyUiFont } from '../src/ui/uiFont.ts';
+import { UI_FONTS, SYSTEM_STACK, DEFAULT_UI_FONT_ID, pickUiFont, uiFontStack, uiFontFaces, applyUiFont } from '../src/ui/uiFont.ts';
 
 const DIR = 'public/assets/fonts';
 const css = fs.readFileSync('src/style.css', 'utf8');
 
 describe('UI font: ?font= switch', () => {
-  it('a/b/c, the ids and the names pick the candidates; nothing, "system" or a typo keep the system font', () => {
+  it('a/b/c, the ids and the names pick the fonts; nothing or a typo = Kanit (owner picked A); only "system" keeps the old stack', () => {
     const id = (v: string | null) => pickUiFont(new URLSearchParams(v === null ? '' : `font=${encodeURIComponent(v)}`))?.id ?? null;
     expect([id('a'), id('A'), id('kanit'), id('Kanit')]).toEqual(['kanit', 'kanit', 'kanit', 'kanit']);
     expect([id('b'), id('prompt')]).toEqual(['prompt', 'prompt']);
     expect([id('c'), id('chakra'), id('Chakra Petch'), id('chakrapetch')]).toEqual(['chakra', 'chakra', 'chakra', 'chakra']);
-    expect([id(null), id(''), id('system'), id('comic')]).toEqual([null, null, null, null]);
-    expect(pickUiFont()).toBeNull();
+    expect(DEFAULT_UI_FONT_ID).toBe('kanit');
+    expect([id(null), id(''), id('comic'), id('system'), id('System')]).toEqual(['kanit', 'kanit', 'kanit', null, null]);
+    expect(pickUiFont()?.id).toBe('kanit');
   });
   it('each candidate falls back to the system stack the game uses today', () => {
     for (const f of UI_FONTS) { const s = uiFontStack(f); expect(s.startsWith(`"${f.family}", `)).toBe(true); expect(s.endsWith(SYSTEM_STACK)).toBe(true); }
@@ -37,12 +38,24 @@ describe('UI font: applying it', () => {
     const doc = { documentElement: { style: { setProperty: (k: string, v: string) => props.set(k, v) }, dataset: {} as Record<string, string> }, fonts: { add: (f: unknown) => added.push(f) } };
     return { doc: doc as unknown as Document, props, added };
   };
-  it('no ?font: nothing is set and no font is fetched', () => {
+  it('?font=system: --ui-font stays unset (the old stack) and no font is fetched', () => {
     const made = vi.fn(); vi.stubGlobal('FontFace', made);
     const { doc, props, added } = fakeDoc();
-    expect(applyUiFont(new URLSearchParams(''), './', doc)).toBeNull();
     expect(applyUiFont(new URLSearchParams('font=system'), './', doc)).toBeNull();
     expect(props.size).toBe(0); expect(added.length).toBe(0); expect(made).not.toHaveBeenCalled();
+    expect(doc.documentElement.dataset.uiFont).toBe('system');
+  });
+  it('no ?font: Kanit, both faces with display swap, and the promise is not something the start waits on (it only settles)', async () => {
+    const made: { family: string; src: string; desc: FontFaceDescriptors }[] = [];
+    vi.stubGlobal('FontFace', class { constructor(family: string, src: string, desc: FontFaceDescriptors) { made.push({ family, src, desc }); } load() { return Promise.resolve(this); } });
+    const { doc, props, added } = fakeDoc();
+    const p = applyUiFont(new URLSearchParams(''), './', doc);
+    expect(props.get('--ui-font')).toBe(`"SynesUiKanit", ${SYSTEM_STACK}`);
+    expect(doc.documentElement.dataset.uiFont).toBe('kanit');
+    expect(await p).toBe(true);
+    expect(added.length).toBe(2);
+    expect(made.map((m) => [m.family, m.desc.display, m.desc.weight])).toEqual([['SynesUiKanit', 'swap', '1 550'], ['SynesUiKanit', 'swap', '551 1000']]);
+    expect(made.map((m) => m.src)).toEqual(["url(./assets/fonts/font_ui_kanit_regular_v01.woff2) format('woff2')", "url(./assets/fonts/font_ui_kanit_bold_v01.woff2) format('woff2')"]);
   });
   it('?font=b sets --ui-font and loads both faces with display swap', async () => {
     const made: { family: string; src: string; desc: FontFaceDescriptors }[] = [];
@@ -63,7 +76,7 @@ describe('UI font: applying it', () => {
 });
 
 describe('UI font: style.css', () => {
-  it('the body reads --ui-font and falls back to exactly the old system stack (default unchanged)', () => {
+  it('the body reads --ui-font and falls back to exactly the old system stack (?font=system, or before the script runs)', () => {
     expect(css).toContain(`font-family: var(--ui-font, ${SYSTEM_STACK});`);
   });
   it('the brush title and the damage numbers keep their own fonts (no rule with a brush face reads --ui-font)', () => {

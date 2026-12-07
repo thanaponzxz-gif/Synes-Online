@@ -1,9 +1,9 @@
-// Thai UI font candidates (owner 2026-12-07 "ฟ้อนภาษาไทยในเกมดูไม่โปร ให้เปลี่ยนได้ไหม" → "โอเค จัดการเลยหัวหน้า"): three self-hosted
+// Thai UI font (owner 2026-12-07 "ฟ้อนภาษาไทยในเกมดูไม่โปร ให้เปลี่ยนได้ไหม" → "โอเค จัดการเลยหัวหน้า" → picked "A Kanit"): self-hosted
 // OFL fonts for the general UI text (HUD, buttons, menus, tips, bag/shop, result card body, start screen), picked with ?font=:
-//   ?font=a | kanit   → Kanit (Cadson Demak)
-//   ?font=b | prompt  → Prompt (Cadson Demak)
-//   ?font=c | chakra  → Chakra Petch (Cadson Demak)
-//   no ?font / ?font=system → today's system-ui stack, and no font file is fetched (the default until the owner or team A picks)
+//   no ?font | ?font=a | kanit → Kanit (Cadson Demak), the default since the owner picked A (2026-12-07)
+//   ?font=system               → the old system-ui stack, and no font file is fetched (kept for comparison)
+//   ?font=b | prompt           → Prompt (Cadson Demak), the unpicked candidate B, comparison only
+//   ?font=c | chakra           → Chakra Petch (Cadson Demak), the unpicked candidate C, comparison only
 // Files: public/assets/fonts/font_ui_<id>_{regular,bold}_v01.woff2 (Google Fonts subsets, tools/art/fonts/ui-fonts.mjs, docs/ASSETS.md).
 // The brush title (SynesBrushThai) and the damage numbers (SynesBrushNum / the floaters' own stack) set their own font-family and are
 // never changed here. The faces load with display "swap" and nothing waits for them: the start button never waits for a font.
@@ -21,11 +21,16 @@ export const UI_FONTS: readonly UiFont[] = [
   face('chakra', 'C', 'Chakra Petch', 'SynesUiChakra'),
 ];
 
-/** ?font=a|b|c|kanit|prompt|chakra (any case) → that candidate; anything else (none, "system", a typo) → null = system font */
+/** the font the game uses with no ?font (owner picked A Kanit, 2026-12-07) */
+export const DEFAULT_UI_FONT_ID: UiFontId = 'kanit';
+
+/** ?font=system → null (the old system stack); ?font=a|b|c|kanit|prompt|chakra (any case) → that font; none or a typo → the default */
 export function pickUiFont(q?: URLSearchParams): UiFont | null {
   const v = (q?.get('font') ?? '').replace(/\s+/g, '').toLowerCase();
-  if (!v) return null;
-  return UI_FONTS.find((f) => f.id === v || f.letter.toLowerCase() === v || f.name.toLowerCase().replace(/\s+/g, '') === v) ?? null;
+  if (v === 'system') return null;
+  const want = v || DEFAULT_UI_FONT_ID;
+  return UI_FONTS.find((f) => f.id === want || f.letter.toLowerCase() === want || f.name.toLowerCase().replace(/\s+/g, '') === want)
+    ?? UI_FONTS.find((f) => f.id === DEFAULT_UI_FONT_ID)!;
 }
 
 /** the CSS value for --ui-font: the candidate first, then today's stack (marks the subset lacks, emoji, …) */
@@ -41,13 +46,13 @@ export function uiFontFaces(f: UiFont, base: string): { family: string; src: str
 
 /**
  * Applies ?font= to the page: sets --ui-font on <html> (src/style.css reads it for the body and the result card body) and starts
- * loading both faces. Returns null when the system font stays (nothing fetched), else a promise that settles when both faces have
- * loaded or failed (never rejects; a failed face leaves the system font). The caller must not await it before the start button.
+ * loading both faces. Returns null for ?font=system (the old stack stays, nothing fetched), else a promise that settles when both
+ * faces have loaded or failed (never rejects; a failed face leaves the system font). The caller must not await it before the start button.
  */
 export function applyUiFont(q: URLSearchParams | undefined, base: string, doc: Document = document): Promise<boolean> | null {
   const f = pickUiFont(q);
-  if (!f) return null;
   const root = doc.documentElement;
+  if (!f) { root.dataset.uiFont = 'system'; return null; }
   root.style.setProperty('--ui-font', uiFontStack(f));
   root.dataset.uiFont = f.id;
   if (typeof FontFace !== 'function' || !doc.fonts) return Promise.resolve(false);
