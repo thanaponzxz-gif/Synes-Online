@@ -1,0 +1,158 @@
+{
+ "landscape": {
+  "font": {
+   "fonts": [
+    "SynesBrushThai:loaded",
+    "SynesBrushNum:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": true,
+   "sel": "brush",
+   "saved": null
+  },
+  "title": {
+   "text": "ทุ่งน้ำค้างแสงทุ่งน้ำค้างแสง",
+   "display": "block",
+   "font": "SynesBrushThai",
+   "box": [
+    293,
+    2,
+    259,
+    73
+   ]
+  },
+  "titleCovered": true,
+  "after-classic": {
+   "fonts": [
+    "SynesBrushThai:loaded",
+    "SynesBrushNum:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": false,
+   "sel": "classic",
+   "saved": "classic"
+  },
+  "after-brush": {
+   "fonts": [
+    "SynesBrushThai:loaded",
+    "SynesBrushNum:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": true,
+   "sel": "brush",
+   "saved": "brush"
+  },
+  "errors1": [],
+  "bossStart": true,
+  "win": true,
+  "card": {
+   "box": [
+    22,
+    20,
+    800,
+    350
+   ],
+   "title": "พิชิตทุ่งน้ำค้างแสง!",
+   "rank": "S",
+   "img": {
+    "src": "./assets/ui/result/ui_result_mage_v01.webp",
+    "loaded": true
+   },
+   "offScreen": [],
+   "scroll": 0
+  },
+  "still": {
+   "same": true,
+   "framesDrawn": 0
+  },
+  "font2": {
+   "fonts": [
+    "SynesBrushThai:loaded",
+    "SynesBrushNum:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": true,
+   "sel": "brush",
+   "saved": null
+  },
+  "errors2": []
+ },
+ "portrait": {
+  "font": {
+   "fonts": [
+    "SynesBrushNum:loaded",
+    "SynesBrushThai:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": true,
+   "sel": "brush",
+   "saved": null
+  },
+  "title": {
+   "text": "ทุ่งน้ำค้างแสงทุ่งน้ำค้างแสง",
+   "display": "none",
+   "font": "SynesBrushThai",
+   "box": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "titleCovered": false,
+  "after-classic": {
+   "fonts": [
+    "SynesBrushNum:loaded",
+    "SynesBrushThai:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": false,
+   "sel": "classic",
+   "saved": "classic"
+  },
+  "after-brush": {
+   "fonts": [
+    "SynesBrushNum:loaded",
+    "SynesBrushThai:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": true,
+   "sel": "brush",
+   "saved": "brush"
+  },
+  "errors1": [],
+  "bossStart": true,
+  "win": true,
+  "card": {
+   "box": [
+    16,
+    129,
+    358,
+    587
+   ],
+   "title": "พิชิตทุ่งน้ำค้างแสง!",
+   "rank": "S",
+   "img": {
+    "src": "./assets/ui/result/ui_result_mage_v01.webp",
+    "loaded": true
+   },
+   "offScreen": [],
+   "scroll": 0
+  },
+  "still": {
+   "same": true,
+   "framesDrawn": 0
+  },
+  "font2": {
+   "fonts": [
+    "SynesBrushNum:loaded",
+    "SynesBrushThai:loaded"
+   ],
+   "htmlBrushThai": true,
+   "layerBrush": true,
+   "sel": "brush",
+   "saved": null
+  },
+  "errors2": []
+ }
+}

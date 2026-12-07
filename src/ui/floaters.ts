@@ -19,6 +19,9 @@ export interface FloatHost {
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Thonburi", sans-serif';
+/** BRUSH HERO look (owner mockup 2026-12-05): the number kinds' font while the brush numbers are on (src/ui/brush.ts loads it).
+ *  Status words and the "รวม N" badge keep FONT. Only the picture and the measured box change: caps, merges and protected areas do not. */
+export const BRUSH_NUM_FONT = '"SynesBrushNum", ' + FONT;
 /** metres around a warning shape (its bright edge sits on the boundary), as in buttonFade */
 const EDGE = 0.3;
 /** an ended warning still flashes / bursts for this long (view.ts: ring 0.25 s, particles 0.4 s) */
@@ -105,6 +108,17 @@ export class Floaters {
   private cur = noParts(); private curFlags = 0; private curMeasures = 0; private curHudReads: string[] = []; private curEvents = 0;
 
   private layer: HTMLElement;
+  /** the number kinds' measuring font + weight (brush: the Knewave subset at 400, no synthetic bold; 0 = each kind's own weight) */
+  private numFont = FONT; private numWeight = 0;
+
+  /** brush numbers (true) or the DES-008 look (false): the layer's class and the measuring font change together, boxes are measured again */
+  setBrushNumbers(on: boolean) {
+    this.layer.classList.toggle('brush', on);
+    const font = on ? BRUSH_NUM_FONT : FONT;
+    if (font === this.numFont) return;
+    this.numFont = font; this.numWeight = on ? 400 : 0; this.measures.clear();
+  }
+  get brushNumbers() { return this.numFont !== FONT; }
 
   constructor(layer: HTMLElement, opts: { debug?: boolean } = {}) {
     this.layer = layer;
@@ -281,7 +295,7 @@ export class Floaters {
     const badge = num && count > 1 ? this.text(`รวม ${count}`, 700, 14 * S) : null;
     const badgeW = badge ? badge.w + 2 * S : 0, badgeH = badge ? 14 * S * 1.3 + 2 * S : 0;
     for (; size >= minSize - 1e-6; size -= 1) {
-      const m = this.text(text, st.weight, size);
+      const m = num ? this.text(text, this.numWeight || st.weight, size, this.numFont) : this.text(text, st.weight, size);
       const stroke = st.outer[0] * S, shadow = (num ? 3 : 2) * S;
       let w = m.w + stroke, h = Math.max(size * st.lineH, m.h + stroke) + shadow;
       if (kind === 'early') { w += 2 * 8 * S + 2; h += 2 * 3 * S + 2; }
@@ -291,8 +305,8 @@ export class Floaters {
     if (this.measures.size > 600) this.measures.clear();
     return out;
   };
-  private text(t: string, weight: number, size: number) {
-    this.ctx.font = `${weight} ${size}px ${FONT}`;
+  private text(t: string, weight: number, size: number, font = FONT) {
+    this.ctx.font = `${weight} ${size}px ${font}`;
     const m = this.ctx.measureText(t);
     const w = Math.max(m.width, (m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || 0));
     const h = (m.actualBoundingBoxAscent || size * 0.8) + (m.actualBoundingBoxDescent || size * 0.2);

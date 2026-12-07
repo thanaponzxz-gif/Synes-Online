@@ -6,6 +6,7 @@ import { dodgeCdSeconds } from '../../shared/sim/variant.ts';
 import { Floaters, type FloatHost } from './floaters.ts';
 import type { Rect } from './floatCore.ts';
 import type { Tier } from '../render/quality.ts';
+import { BRUSH_ICONS, decorateCard, resultPortraitUrl, slotIcon } from './brushCard.ts';
 
 /** Hint copy. `when` = only show while the thing it talks about is on screen (round-1 playtest: hints arrived before/after the event). */
 /** `low`: secondary tip; it never takes the slot from another ready hint, and any ready hint may replace it once it has been read for 1.5 s. */
@@ -34,6 +35,7 @@ const POTION_SVG = (full: boolean) => `<svg viewBox="0 0 12 16" width="12" heigh
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export class Hud {
   private hp = $('#hp-fill'); private hpText = $('#hp-text'); private potions = $('#potions');
@@ -212,32 +214,43 @@ export class Hud {
 
   /** DES-036 par.C: the result card. `run` = the ninja sim's whole-run numbers (absent on the old ruleset); `names` = attack, 1, 2, 3, ult */
   /** `quit` (DES-037 par.B): the player ended the exploration before the boss fell: same card, no rank, the items come from the server */
-  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; names?: readonly string[]; offline?: boolean; quit?: boolean } = {}) {
+  /** BRUSH HERO (owner mockup 12, 2026-12-05): the same numbers laid out as the mockup: class | time, four stat cells with icons, the
+   *  damage per skill (largest first), the big crimson rank letter, the hero in ink wash (`classId` = the picked KayKit class). */
+  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; classId?: string; names?: readonly string[]; offline?: boolean; quit?: boolean } = {}) {
     const s = w.summary();
     const run = (w as unknown as { run?: { start: number; end: number; ults: number; dmg: Record<string, number> } }).run;
     const rank = rankFor({ victory: true, seconds: s.seconds, damageTaken: s.damageTaken, deaths: s.deaths, perfect: s.perfect });
-    const el = $('#victory');
+    const el = $('#victory'), card = el.querySelector('.card') as HTMLElement;
+    decorateCard(card);
     el.querySelector('.rank')!.textContent = more.quit ? '–' : rank;
     el.querySelector('.rank')!.className = more.quit ? 'rank' : `rank r${rank}`;
-    el.querySelector('.vhead h2')!.textContent = more.quit ? 'จบการสำรวจ' : 'พิชิตทุ่งน้ำค้างแสง!';
+    const h2 = el.querySelector('.vhead h2') as HTMLElement;
+    h2.textContent = more.quit ? 'จบการสำรวจ' : `พิชิต${w.level?.nameTh || 'ทุ่งน้ำค้างแสง'}!`; // every stage words its own name
+    h2.classList.toggle('long', h2.textContent.replace(/[ัิ-ฺ็-๎]/g, '').length > 16); // spacing letters only (Thai marks stack)
     (el.querySelector('.next') as HTMLElement | null)?.toggleAttribute('hidden', !!more.quit);
+    const fig = el.querySelector('.vfig img') as HTMLImageElement | null;
+    if (fig) { // the picked class's still (rendered from its in-game model); no pick (old ruleset) = no picture
+      const src = more.classId ? resultPortraitUrl(more.classId, import.meta.env.BASE_URL) : '';
+      card.classList.toggle('nofig', !src);
+      if (src && fig.getAttribute('src') !== src) { fig.classList.remove('on'); fig.onload = () => fig.classList.add('on'); fig.src = src; }
+    }
     const t0 = run && run.start >= 0 ? run.start : 0, t1 = run && run.end >= 0 ? run.end : w.tick, runSec = (t1 - t0 + 1) * TICK;
+    const I = BRUSH_ICONS, cell = (ico: string, k: string, v: string | number) => `<div>${ico}<span>${k}</span><b>${v}</b></div>`;
+    el.querySelector('.vmeta')!.innerHTML = `<span class="m">${I.hero}<span>${esc(more.classTh ?? '—')}</span></span><i class="sep" aria-hidden="true"></i><span class="m">${I.clock}<span>เวลา</span><b>${fmt(run ? runSec : s.seconds)}</b></span>`;
+    el.querySelector('.stats')!.innerHTML = cell(I.skull, 'ตาย', s.deaths) + cell(I.burst, 'ใช้ท่าไม้ตาย', run ? run.ults : '—') + cell(I.shield, 'รับดาเมจ', s.damageTaken) + cell(I.run, 'หลบสมบูรณ์', s.perfect);
     if (run) {
       const kinds = ['attack', 'spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom'], names = more.names ?? ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
+      const icons = [I.sword, slotIcon(1), slotIcon(2), slotIcon(3), I.ult];
       let total = 0; for (const k in run.dmg) total += run.dmg[k];
       const other = total - kinds.reduce((n, k) => n + (run.dmg[k] ?? 0), 0);
-      const rows = kinds.map((k, i) => [names[i] ?? k, run.dmg[k] ?? 0] as const).concat(other > 0 ? [['อื่น ๆ', other] as const] : []);
+      const rows = kinds.map((k, i) => [icons[i], names[i] ?? k, run.dmg[k] ?? 0] as const).concat(other > 0 ? [[I.dot, 'อื่น ๆ', other] as const] : [])
+        .filter((r) => r[2] > 0).sort((a, b) => b[2] - a[2]);
       const dps = (total * 30) / (t1 - t0 + 1);
-      el.querySelector('.stats')!.innerHTML = [
-        ['อาชีพ', more.classTh ?? '—'], ['เวลา', fmt(runSec)], ['พ่ายแพ้', `${s.deaths} ครั้ง`], ['ดาเมจที่ได้รับ', String(s.damageTaken)], ['อัลติที่ใช้', `${run.ults} ครั้ง`], ['หลบเพอร์เฟกต์', String(s.perfect)],
-      ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-      el.querySelector('.slots')!.innerHTML = `<table><thead><tr><th>ท่า</th><th>ดาเมจทั้งรัน</th><th>สัดส่วน</th></tr></thead><tbody>${rows.map(([n, v]) => `<tr><td>${n}</td><td>${Math.round(v)}</td><td>${total > 0 ? Math.round((v / total) * 100) : 0}%</td></tr>`).join('')}</tbody></table>`
-        + `<div class="rundps">ดาเมจรวม ${Math.round(total)} · DPS ทั้งรัน ${dps.toFixed(1)}</div>`;
-    } else el.querySelector('.stats')!.innerHTML = [
-      ['เวลา', fmt(s.seconds)], ['ดาเมจที่ได้รับ', String(s.damageTaken)], ['หลบเพอร์เฟกต์', String(s.perfect)], ['พ่ายแพ้', `${s.deaths} ครั้ง`],
-    ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+      el.querySelector('.slots')!.innerHTML = `<div class="vtagrow"><span class="vtag">ดาเมจตามทักษะ</span><span class="vsum">รวม ${Math.round(total)} · DPS ${dps.toFixed(1)}</span></div>`
+        + `<div class="vrows${rows.length > 3 ? ' two' : ''}">${rows.map(([ico, n, v]) => `<div class="vrow" title="${total > 0 ? Math.round((v / total) * 100) : 0}%">${ico}<span>${esc(n)}</span><b>${Math.round(v)}</b></div>`).join('') || '<div class="vrow"><span>ยังไม่มีดาเมจ</span></div>'}</div>`;
+    } else el.querySelector('.slots')!.innerHTML = '';
+    el.querySelector('.rankinfo')!.classList.toggle('quit', !!more.quit);
     el.querySelector('.rankinfo')!.innerHTML = more.quit ? '<div>ออกก่อนชนะบอส: ได้ของเฉพาะมอนที่กำจัดแล้ว ไม่มีของบอสและอันดับ</div>' : rankInfo(rank, s);
-    if (!run) el.querySelector('.slots')!.innerHTML = '';
     el.querySelector('.reward')!.innerHTML = more.offline ? `<b>ผลฝึก · ไม่บันทึกอันดับหรือรางวัล</b><br><small>อันดับ ${rank} คำนวณตามสูตรเดิม แสดงให้ดูเท่านั้น</small>` : '<span class="pending">กำลังบันทึกผล…</span>';
     this.floaters.resultScreen(w); // DES-008 §14.7: no number of the run is painted over (or beside) its result screen
     el.classList.add('show');

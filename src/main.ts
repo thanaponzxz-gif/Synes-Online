@@ -24,7 +24,8 @@ import { Hud } from './ui/hud.ts';
 import { DpsMeter, loadDps, saveDps } from './ui/dpsMeter.ts';
 import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
-import { ObjectiveBox } from './ui/objective.ts';
+import { ObjectiveBox, SceneGuard } from './ui/objective.ts';
+import { BrushUi } from './ui/brush.ts';
 import { Sfx } from './audio.ts';
 import { Net, type RunTicket } from './net.ts';
 import { LootUi } from './ui/vault.ts';
@@ -91,6 +92,9 @@ const lootUi = new LootUi(net, (x, y, z, out) => view.project(x, y, z, out)); //
 const objBox = new ObjectiveBox($('#objective'), (x, y, z, out) => view.project(x, y, z, out), () => $('#banner').classList.contains('show'), $('#hint')); // DES-036 par.C
 /** DES-036 par.C: the result card's class name and the five slot names (attack, 1, 2, 3, ult) of the picked character */
 let runClassTh = 'Wayfarer'; let runNames: readonly string[] = ['ตีธรรมดา', 'สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'];
+let runClassId: string | undefined; // BRUSH HERO: the picked KayKit class, for the result card's hero picture
+const brushUi = new BrushUi(hud.floaters, Q); // BRUSH HERO (owner 2026-12-05): brush damage numbers by default, "แบบเดิม" in the pause menu
+const titleGuard = new SceneGuard((x, y, z, out) => view.project(x, y, z, out)); // the look-A stage plaque fades over the hero / enemies / warnings
 const input = new Input($('#stick-zone'), $('#stick-base'), $('#stick-knob'));
 attachCamGestures(canvas, view, () => input.press('attack'), WIDE_CAM ? WIDE.zoom : undefined); input.camYaw = () => view.camYaw; // owner 2026-11-30: drag / pinch empty screen to turn / zoom
 input.bindButton($('#btn-attack'), 'attack', true);
@@ -260,6 +264,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
   const btn = $<HTMLButtonElement>('#btn-start');
   btn.disabled = false; btn.textContent = 'แตะเพื่อเริ่มผจญภัย';
   perf.readyMs = performance.now();
+  void brushUi.load(import.meta.env.BASE_URL); // BRUSH HERO: the two brush fonts (~25 KB) after the start button is ready
   if (Q.has('study')) {
     $('#start').classList.add('hidden'); $('#hud').classList.remove('hidden');
     const { runStudy } = await import('./study.ts');
@@ -282,7 +287,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await (pre?.hud3 ?? import('./ui/hudSkin3.ts'))).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
       const [{ HudPrismatic }, sk, { HudPortrait }] = await (pre?.prism ?? Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')]));
-      hudP = new HudPrismatic(); hudPortrait = new HudPortrait();
+      const hp = new HudPrismatic(); hp.guard = (el, w) => titleGuard.covers(el, w); hudP = hp; hudPortrait = new HudPortrait();
       const cur = sk.loadHudSkin(Q); sk.applyHudSkin(cur);
       const sel = $<HTMLSelectElement>('#sel-hudskin');
       sel.replaceChildren(...sk.HUD_SKINS.map((d) => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.th; return o; }));
@@ -323,7 +328,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
         const how = $('#howto-skills'), slot = ['สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'], keys = ['1 / L', '2', '3', '4'];
         how.replaceChildren(...p.skills.flatMap((n, i) => { const t = document.createElement('b'); t.textContent = `${slot[i]} · ${n}`; return [...(i ? [document.createElement('br')] : []), '✧ ', t, `: ${kk.SLOT_TEXT[i]} (${keys[i]})`]; }));
         autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills); dpsMeter?.setNames(p.skills); hudP?.setClass(p.id); // look A: this class's painted skill art
-        runClassTh = p.th; runNames = ['ตีธรรมดา', ...p.skills];
+        runClassTh = p.th; runNames = ['ตีธรรมดา', ...p.skills]; runClassId = p.id;
       };
       row.innerHTML = kk.PLAYER_PICKS.map((p) => `<button type="button" role="radio" data-id="${p.id}">${p.th}</button>`).join('');
       row.addEventListener('click', (e) => {
@@ -548,7 +553,7 @@ async function onVictory() {
   const w = world!;
   objBox.hide();
   // DES-036 par.C: the result card at once (no wait for a fall clip); "กลับแคมป์" = back to the title card, where the character is picked
-  hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, names: runNames, offline: !ticket });
+  hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, offline: !ticket });
   if (!ticket && !offRun) return;
   const loot = !!ticket?.loot || !!offRun, res = await finishCurrent();
   setTimeout(() => showResultOf(res), loot ? 200 : 1500);
@@ -559,7 +564,7 @@ function toCamp() { void finishCurrent().finally(() => location.reload()); }
 async function endExploration() {
   if ((!ticket?.loot && !offRun) || !world || state !== 'paused') return;
   resume(); state = 'done'; input.releaseAll(); objBox.hide();
-  hud.showVictory(world, () => newRun(), { onCamp: toCamp, classTh: runClassTh, names: runNames, quit: true });
+  hud.showVictory(world, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, quit: true });
   showResultOf(await finishCurrent());
 }
 
