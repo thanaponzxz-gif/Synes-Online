@@ -1,8 +1,9 @@
 {
- "version": "real-v02-cc0",
+ "version": "real-v03-cc0",
  "packs": {
   "kenney": "Kenney Impact Sounds 1.0 / Interface Sounds 1.0 (CC0, kenney.nl)",
-  "hydrogene": "HydroGene, 28 High Quality 16-bit RPG Music (CC0, https://hydrogene.itch.io/high-quality-16-bit-music)"
+  "hydrogene": "HydroGene, 28 High Quality 16-bit RPG Music (CC0, https://hydrogene.itch.io/high-quality-16-bit-music)",
+  "ci400": "400 Sounds Pack (CC0, https://ci.itch.io/400-sounds-pack; downloaded from ci.itch.io per the zip's download record, checked 2026-12-07)"
  },
  "sampleRate": 44100,
  "sounds": {
@@ -56,6 +57,84 @@
     "ui_tap.m4a"
    ],
    "pack": "kenney"
+  },
+  "swing": {
+   "files": [
+    "swing.m4a"
+   ],
+   "pack": "ci400",
+   "gain": 1.413
+  },
+  "spin": {
+   "files": [
+    "spin.m4a"
+   ],
+   "pack": "ci400",
+   "gain": 0.794
+  },
+  "hurt": {
+   "files": [
+    "hurt.m4a"
+   ],
+   "pack": "ci400"
+  },
+  "slam": {
+   "files": [
+    "slam.m4a"
+   ],
+   "pack": "ci400"
+  },
+  "storm": {
+   "files": [
+    "storm.m4a"
+   ],
+   "pack": "ci400",
+   "gain": 1.122
+  },
+  "bolt": {
+   "files": [
+    "bolt.m4a"
+   ],
+   "pack": "ci400"
+  },
+  "bow": {
+   "files": [
+    "bow.m4a"
+   ],
+   "pack": "ci400",
+   "gain": 1.585
+  },
+  "arrow": {
+   "files": [
+    "arrow.m4a"
+   ],
+   "pack": "ci400",
+   "gain": 1.778
+  },
+  "fire_down": {
+   "files": [
+    "fire_down.m4a"
+   ],
+   "pack": "ci400"
+  },
+  "ult_hit": {
+   "files": [
+    "ult_hit.m4a"
+   ],
+   "pack": "ci400"
+  },
+  "ult_final": {
+   "files": [
+    "ult_final.m4a"
+   ],
+   "pack": "ci400",
+   "gain": 1.122
+  },
+  "fire_tail": {
+   "files": [
+    "fire_tail.m4a"
+   ],
+   "pack": "ci400"
   }
  },
  "music": {
