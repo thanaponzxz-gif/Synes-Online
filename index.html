@@ -43,6 +43,7 @@
   <div id="top-right"><span id="net-chip" class="chip">…</span><span id="timer">0:00</span><button id="btn-fullscreen" aria-label="เต็มจอ" aria-pressed="false" hidden></button><button id="btn-pause" aria-label="เปิดเมนูหยุดชั่วคราว"></button></div>
   <div id="hint"></div>
   <div id="banner"></div>
+  <button id="btn-runresult" type="button" hidden>ผลรัน</button>
   <div id="objective" aria-live="polite"></div>
   <div id="floaters"></div>
   <button id="btn-attack" class="act" aria-label="โจมตี"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M27 25 37 7l6-3-1 7-12 20-6 2-6 10-4 1-2-4 7-10-2-4 3-3z" fill="#81eaf9" stroke="#fff0bc" stroke-width="2.4" stroke-linejoin="round"/><path d="m18 25 12 8M24 28 39 8" fill="none" stroke="#ffcc79" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -185,15 +186,14 @@
     <div class="rankinfo"></div>
     <p class="next">พื้นที่ถัดไป: <b>ซากหุบหมอก</b> (กำลังพัฒนา)</p>
   </div>
-  <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button><button class="warp" hidden>ไปที่วาร์ป ›</button></div>
+  <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button></div>
 </div></div>
-<!-- the post-boss warp (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง"; src/stageWarp.ts): the card the gate opens, and the
-     lumen flash as the hero goes on to the next stage. Labels and destinations come from WARP_TO. -->
+<!-- the post-boss warp (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง", DES-050 §3; src/stageWarp.ts): the route card the gate
+     opens, and the lumen flash as the hero travels. Words and destinations come from src/stageWarp.ts (warpTo). -->
 <div id="warpcard" class="overlay" role="dialog" aria-modal="true" aria-labelledby="warpcard-title"><div class="card">
   <button class="close" type="button" aria-label="ปิด">✕</button>
-  <h2 id="warpcard-title">วาร์ปแสง</h2>
-  <p class="wask">จะไปต่อ หรือกลับ?</p>
-  <div class="vbtns"><button class="back camp" type="button">กลับแคมป์</button><button class="next warp" type="button">ไปด่านต่อไป ›</button></div>
+  <h2 id="warpcard-title">เลือกเส้นทาง</h2>
+  <div class="vbtns"><button class="back camp" type="button">กลับแคมป์</button><button class="next warp" type="button">ไปต่อ</button></div>
 </div></div>
 <div id="warp-flash" aria-hidden="true"></div>
 

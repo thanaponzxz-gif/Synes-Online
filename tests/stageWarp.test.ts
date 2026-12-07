@@ -3,47 +3,62 @@
 // sim's own movement, that the walk after the win animates the legs again, and that the gate keeps to the palette.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { WARP_TO, WarpTrigger, warpFor, warpSpot, insideWarp, warpUrl, arrivedByWarp, withoutWarp, WARP_ENTER_R } from '../src/stageWarp.ts';
+import { WARP_TO, STAGE, WarpTrigger, warpTo, hasWarp, warpText, warpSpot, insideWarp, warpUrl, arrivedByWarp, withoutWarp, WARP_ENTER_R, WARP_REARM_R, type StageKey } from '../src/stageWarp.ts';
 const WARP_FROM = Object.keys(WARP_TO) as Ruleset[];
-import { NINJA_RULESETS, NINJA_HUNT_RULESET, NINJA_RULESET, levelFor, type Ruleset } from '../shared/sim/ruleset.ts';
+import { NINJA_RULESETS, NINJA_HUNT_RULESET, NINJA_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, levelFor, tuningHash, type Ruleset } from '../shared/sim/ruleset.ts';
 import { createWorld } from '../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import { AXIS, NO_INPUT, type TickInput } from '../shared/sim/input.ts';
 import { HeroAnimator, heroTick, type AnimPlan } from '../src/seyrin/animPlan.ts';
 import { Bot } from './bot.ts';
 
-describe('which stages open the warp', () => {
-  it('stage 1 only (the hunt = the /seyrin/ default, and ?hunt=0); never stage 2 (no stage 3 number yet) or the graybox stages', () => {
-    expect([...WARP_FROM].sort()).toEqual([NINJA_HUNT_RULESET, NINJA_RULESET].sort());
-    for (const r of NINJA_RULESETS) expect(!!warpFor(r), r).toBe(r === NINJA_HUNT_RULESET || r === NINJA_RULESET);
-    for (const r of ['combat-1', 'combat-2', 'roam-1'] as Ruleset[]) expect(warpFor(r)).toBeNull();
-    const t = warpFor(NINJA_HUNT_RULESET)!;
-    expect(t.next).toMatchObject({ kind: 'stage', ruleset: 'ninja-stage2-2', query: { stage: '2' } });
-    expect(t.back.kind).toBe('camp');
+describe('the route (DES-050 §3: meadow -> frost -> wind-leaf -> end of the demo route)', () => {
+  it('which bosses leave a warp and where "ไปต่อ" leads; never the graybox stages or the Wayfarer rulesets', () => {
+    expect(warpTo(NINJA_HUNT_RULESET)).toBe('frost');
+    expect(warpTo(NINJA_RULESET)).toBe('frost');
+    expect(warpTo(NINJA_STAGE2_FROST_RULESET)).toBe('windleaf');
+    expect(warpTo(NINJA_WINDLEAF_RULESET)).toBeNull();
+    expect(hasWarp(NINJA_WINDLEAF_RULESET)).toBe(true); // the card still opens there (only the way back)
+    for (const r of ['ninja-stage2-1', 'ninja-stage3-1', 'ninja-stage4-1', 'ninja-stage5-1', 'combat-1', 'combat-2', 'roam-1'] as Ruleset[]) { expect(hasWarp(r), r).toBe(false); expect(warpTo(r)).toBeNull(); }
   });
-  it('the destinations are data: every stage destination opens a known ninja stage, every label is set', () => {
-    for (const [r, d] of Object.entries(WARP_TO)) for (const x of [d!.next, d!.back]) {
-      expect(x.label.length, r).toBeGreaterThan(0);
-      if (x.kind === 'stage') { expect(NINJA_RULESETS as readonly string[], r).toContain(x.ruleset); expect(x.ruleset).not.toBe(r); expect(levelFor(x.ruleset).nameTh).toBeTruthy(); }
-    }
+  it("the stage keys are the hub lane's (DES-050 §6) and each one opens its ruleset with its level's own name", () => {
+    expect(Object.keys(STAGE).sort()).toEqual(['frost', 'meadow', 'windleaf']);
+    for (const [k, v] of Object.entries(STAGE)) { expect(NINJA_RULESETS as readonly string[], k).toContain(v.ruleset); expect(v.nameTh, k).toBe(levelFor(v.ruleset).nameTh); }
+    for (const r of WARP_FROM) { const k = warpTo(r); if (k) expect(STAGE[k].ruleset).not.toBe(r); }
+  });
+  it('the route is flow data only: no level data or tuning hash changed (DES-050 §7)', () => {
+    for (const r of NINJA_RULESETS) expect('warpTo' in (levelFor(r) as object), r).toBe(false);
+    expect(typeof tuningHash(NINJA_HUNT_RULESET)).toBe('string');
+  });
+  it('the card words: "ไปต่อ · <stage>", "ครบเส้นทางเดโมแล้ว" at the end, "กลับเมือง" with the hub and "กลับแคมป์" without', () => {
+    const t = warpText(NINJA_HUNT_RULESET, false);
+    expect(t).toMatchObject({ button: 'ไปที่วาป', title: 'เลือกเส้นทาง', next: 'ไปต่อ · ทะเลสาบผลึกเยือกแข็ง', nextOff: null, back: 'กลับแคมป์', results: 'ผลรัน', colour: 'violet' });
+    expect(warpText(NINJA_HUNT_RULESET, true).back).toBe('กลับเมือง');
+    expect(warpText(NINJA_STAGE2_FROST_RULESET, true)).toMatchObject({ next: 'ไปต่อ · ป่าใบลมผลึก', colour: 'gold' });
+    expect(warpText(NINJA_WINDLEAF_RULESET, true)).toMatchObject({ next: 'ไปต่อ', nextOff: 'ครบเส้นทางเดโมแล้ว', back: 'กลับเมือง', colour: 'lumen' });
   });
 });
 
-describe('the gate opens its card when the hero walks in', () => {
-  it('once per entry: after ✕ it opens again only after the hero stepped out and back in; never before it has risen', () => {
-    const t = new WarpTrigger(false);
-    expect(t.step(true, false, false)).toBe(false); // not risen yet
-    expect(t.step(true, true, false)).toBe(true); // in: the card opens
-    expect(t.step(true, true, true)).toBe(false); // open
-    expect(t.step(true, true, false)).toBe(false); // ✕ closed it, still standing in the gate: nothing
-    expect(t.step(false, true, false)).toBe(false); // stepped out
-    expect(t.step(true, true, false)).toBe(true); // and back in
+describe('the gate opens its card (DES-050 §4: 1.0 m in, 1.5 m out before it opens again)', () => {
+  const s = { x: 0, z: 0 };
+  it('opens once per entry, never before it has risen or while the card is open', () => {
+    const t = new WarpTrigger(0, 5, s);
+    expect(t.step(0, 1.2, true, false)).toBe(false); // near, not in
+    expect(t.step(0, 0.9, false, false)).toBe(false); // in, not risen
+    expect(t.step(0, 0.9, true, false)).toBe(true); // in: open
+    expect(t.step(0, 0.9, true, true)).toBe(false);
+    expect(t.step(0, 0.5, true, false)).toBe(false); // ✕, still in
+    expect(t.step(0, 1.4, true, false)).toBe(false); // out of the gate but not past 1.5 m
+    expect(t.step(0, 0.5, true, false)).toBe(false); // back in: still not re-armed
+    expect(t.step(0, 1.6, true, false)).toBe(false); // past 1.5 m: re-armed
+    expect(t.step(0, 0.8, true, false)).toBe(true);
+    expect(WARP_ENTER_R).toBe(1.0); expect(WARP_REARM_R).toBe(1.5);
   });
-  it('a hero already standing in the gate when it opens has to step out first', () => {
-    const t = new WarpTrigger(true);
-    expect(t.step(true, true, false)).toBe(false);
-    expect(t.step(false, true, false)).toBe(false);
-    expect(t.step(true, true, false)).toBe(true);
+  it('a hero already standing at the gate when it rises has to step out first', () => {
+    const t = new WarpTrigger(0, 0.3, s);
+    expect(t.step(0, 0.3, true, false)).toBe(false);
+    expect(t.step(0, 2, true, false)).toBe(false);
+    expect(t.step(0, 0.3, true, false)).toBe(true);
   });
 });
 
@@ -67,7 +82,10 @@ describe('the gate spot', () => {
       const w = createWorld(2, { dodgeCdTicks: 17, start: 'boss' }, r) as NinjaWorld, bot = new Bot(1);
       for (let i = 0; i < 3000 && !w.bossStarted; i++) w.step(bot.think(w));
       const s = warpSpot(w.level), mv = (w as unknown as { movePlayer(i: TickInput, now: number): void }).movePlayer.bind(w), p = w.player;
-      for (const [sx, sz] of [[-8, -72], [4, -74], [-2, -68], [-9.5, -80], [3, -84]]) {
+      const T = w.level.boss.trigger, wk = (w as unknown as { walkableAt(x: number, z: number, r: number): boolean }).walkableAt.bind(w);
+      const from = [[0, 0.65], [0.6, 0.3], [-0.6, 0.3], [0.55, -0.35], [-0.55, -0.35]].map(([fx, fz]) => [T.x + fx * T.r, T.z + fz * T.r]).filter(([x, z]) => wk(x, z, p.r) && Math.hypot(x - s.x, z - s.z) > 2.5);
+      expect(from.length, r).toBeGreaterThanOrEqual(3);
+      for (const [sx, sz] of from) {
         p.x = sx; p.z = sz;
         let k = 0;
         for (; k < 300 && !insideWarp(p.x, p.z, s); k++) { const dx = s.x - p.x, dz = s.z - p.z, l = Math.hypot(dx, dz); mv({ ...NO_INPUT, mx: Math.round((dx / l) * AXIS), mz: Math.round((dz / l) * AXIS) }, w.tick); }
@@ -77,9 +95,9 @@ describe('the gate spot', () => {
   });
 });
 
-describe('the stage 2 address', () => {
-  it('same page and settings, stage 2, the class, warp=1; drops the stage 1 test start and the hunt switch', () => {
-    const u = new URL(warpUrl('https://example.test/Synes-Online/seyrin/?offline&q=low&hunt=0&start=boss&seed=3', 'knight', warpFor(NINJA_HUNT_RULESET)!.next));
+describe("the next stage's page (no hub yet)", () => {
+  it("same page and settings, the stage's query, the class, warp=1; drops the stage 1 test start and the hunt switch", () => {
+    const u = new URL(warpUrl('https://example.test/Synes-Online/seyrin/?offline&q=low&hunt=0&start=boss&seed=3', 'knight', 'frost'));
     expect(u.pathname).toBe('/Synes-Online/seyrin/');
     expect(u.searchParams.get('stage')).toBe('2');
     expect(u.searchParams.get('player')).toBe('knight');
@@ -90,9 +108,9 @@ describe('the stage 2 address', () => {
     expect(u.searchParams.get('q')).toBe('low');
     expect(arrivedByWarp(u.searchParams)).toBe(true);
     expect(new URL(withoutWarp(u.toString())).searchParams.has('warp')).toBe(false);
-  });
-  it('no class known: the page\'s own pick (no player param)', () => {
-    expect(new URL(warpUrl('https://example.test/?stage=1', undefined, warpFor(NINJA_RULESET)!.next)).searchParams.has('player')).toBe(false);
+    expect(new URL(warpUrl('https://example.test/?stage=2', 'mage', 'windleaf')).searchParams.get('stage')).toBe('windleaf');
+    const meadow: StageKey = 'meadow';
+    expect(new URL(warpUrl('https://example.test/?stage=2', undefined, meadow)).searchParams.has('stage')).toBe(false); // stage 1 = no stage param
   });
 });
 

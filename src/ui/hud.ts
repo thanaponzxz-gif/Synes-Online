@@ -254,13 +254,12 @@ export class Hud {
     el.querySelector('.reward')!.innerHTML = more.offline ? `<b>ผลฝึก · ไม่บันทึกอันดับหรือรางวัล</b><br><small>อันดับ ${rank} คำนวณตามสูตรเดิม แสดงให้ดูเท่านั้น</small>` : '<span class="pending">กำลังบันทึกผล…</span>';
     this.floaters.resultScreen(w); // DES-008 §14.7: no number of the run is painted over (or beside) its result screen
     el.classList.add('show');
-    (el.querySelector('.replay') as HTMLButtonElement).onclick = () => { el.classList.remove('show'); onReplay(); };
+    // owner 2026-12-07 + DES-050 §3: after a boss that leaves a warp, "เริ่มใหม่" becomes "ไปที่วาป" (it closes the card for the walk to the gate)
+    const replay = el.querySelector('.replay') as HTMLButtonElement;
+    replay.textContent = more.warp ? more.warp.label : 'เริ่มใหม่';
+    replay.onclick = () => { el.classList.remove('show'); if (more.warp) more.warp.go(); else onReplay(); };
     const camp = el.querySelector('.camp') as HTMLButtonElement | null;
     if (camp) { camp.hidden = !more.onCamp; camp.onclick = () => { el.classList.remove('show'); more.onCamp?.(); }; }
-    // owner 2026-12-07: after the stage 1 boss, "ไปที่วาร์ป ›" closes the card and opens the warp gate (src/stageWarp.ts)
-    const warp = el.querySelector('.warp') as HTMLButtonElement | null;
-    if (warp) { warp.hidden = !more.warp; if (more.warp) warp.textContent = more.warp.label; warp.onclick = () => { el.classList.remove('show'); more.warp?.go(); }; }
-    el.querySelector('.vbtns')?.classList.toggle('three', !!more.warp && !!more.onCamp);
   }
   setReward(html: string) { $('#victory .reward').innerHTML = html; }
 }

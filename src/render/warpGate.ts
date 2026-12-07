@@ -1,101 +1,100 @@
-// The warp gate to stage 2 (owner 2026-12-07 "ให้มีวาปขึ้นมาเพื่อไปด่าน2"; flow in src/stageWarp.ts). Team B chose the look under
-// ADR-016, team A reviews it afterwards (docs/design/TEAMB-2026-12-07-owner-fixes.md):
-//   a standing ring of lumen light (2.6 m across, its centre 1.55 m up) that always turns to face the camera, a slow violet swirl
-//   inside it, a gold ring on the ground under it with a soft lumen pool, and a few lumen / gold motes rising through it.
-//   It rises in WARP_RISE_S (ground ring first, then the standing ring grows with a small overshoot); `enter()` makes it flare.
-// Palette lumen #5CF2E6 / violet #A78BFA / gold #FFC857 only (never the reserved warning orange #FF7A1A / red #FF3355).
-// Unlit, additive, no fog, no depth write; built from primitives and one 128 px canvas texture (no asset file). 5 draw calls, only
-// after the boss fell and the player chose the warp (nothing is built during play).
+// The post-boss warp gate (owner 2026-12-07; flow src/stageWarp.ts) in DES-050 §4's language (team A, owner-approved): an open upright
+// frame 1.4 m wide and 2.2 m tall, its middle see-through (the hero stays visible in it), its foot out of the way, NO ring on the
+// ground, no filled or flashing circle, nothing floating over a pool. Team B's details (ADR-016, team A reviews:
+// docs/design/TEAMB-2026-12-07-owner-fixes.md): two slim posts and a round top as glowing tubes in the colour of where it leads (as
+// the hub's warps: lumen = the meadow, violet = the frost lake, gold = the wind-leaf forest; the end of the route = lumen), a faint
+// sheen inside that fades to nothing in the middle, a few motes rising through it, and its name on a small plate above. The frame
+// turns to the camera about the vertical so it reads as a door from any side. It rises in WARP_RISE_S; `enter()` makes it flare.
+// Never the reserved warning orange #FF7A1A / red #FF3355. Unlit, additive, no fog, no depth write; primitives + two small canvas
+// textures, no asset file. 5 draw calls, only after a boss fell (nothing is built during play). No collision (the sim never sees it).
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial,
-  Points, PointsMaterial, RingGeometry, SRGBColorSpace, TorusGeometry, type Camera, type Object3D,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial,
+  PlaneGeometry, Points, PointsMaterial, SRGBColorSpace, Sprite, SpriteMaterial, TorusGeometry, type Camera, type Object3D,
 } from 'three';
 import { WARP_RISE_S } from '../stageWarp.ts';
 
 export const WARP_COLOURS = { lumen: 0x5cf2e6, violet: 0xa78bfa, gold: 0xffc857 } as const;
-const RING_R = 1.3, RING_Y = 1.55, MOTES = 22;
+export type WarpColour = keyof typeof WARP_COLOURS;
+const W = 1.4, H = 2.2, TUBE = 0.06, MOTES = 18;
 
-function swirlTexture(): CanvasTexture {
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d')!, h = S / 2;
-  const rad = g.createRadialGradient(h, h, 0, h, h, h);
-  rad.addColorStop(0, 'rgba(244,255,254,0.95)'); rad.addColorStop(0.28, 'rgba(167,139,250,0.85)');
-  rad.addColorStop(0.7, 'rgba(92,242,230,0.35)'); rad.addColorStop(1, 'rgba(92,242,230,0)');
-  g.fillStyle = rad; g.fillRect(0, 0, S, S);
-  g.lineCap = 'round';
-  for (let arm = 0; arm < 3; arm++) { // three spiral arms (drawn once here; the swirl turns by rotating the disc)
-    g.beginPath();
-    for (let k = 0; k <= 40; k++) { const t = k / 40, a = arm * (Math.PI * 2 / 3) + t * Math.PI * 1.6, r = 6 + t * (h - 10); const x = h + Math.cos(a) * r, y = h + Math.sin(a) * r; if (k) g.lineTo(x, y); else g.moveTo(x, y); }
-    g.strokeStyle = arm === 1 ? 'rgba(255,200,87,0.55)' : 'rgba(92,242,230,0.6)'; g.lineWidth = 5; g.stroke();
-  }
+function sheenTexture(): CanvasTexture { // brighter at the frame's edges, nothing in the middle (the hero shows through)
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const g = c.getContext('2d')!, x = g.createLinearGradient(0, 0, 64, 0);
+  x.addColorStop(0, 'rgba(255,255,255,0.55)'); x.addColorStop(0.22, 'rgba(255,255,255,0.08)'); x.addColorStop(0.5, 'rgba(255,255,255,0)');
+  x.addColorStop(0.78, 'rgba(255,255,255,0.08)'); x.addColorStop(1, 'rgba(255,255,255,0.55)');
+  g.fillStyle = x; g.fillRect(0, 0, 64, 128);
+  const y = g.createLinearGradient(0, 0, 0, 128); y.addColorStop(0, 'rgba(0,0,0,0)'); y.addColorStop(0.85, 'rgba(0,0,0,0)'); y.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = y; g.fillRect(0, 0, 64, 128); // fades out at the foot
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
 }
-const dotTexture = (): CanvasTexture => {
-  const S = 32, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d')!, r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,0.6)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, S, S);
+function plateTexture(text: string, colour: number): CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const g = c.getContext('2d')!, k = new Color(colour);
+  g.fillStyle = 'rgba(12,16,34,0.78)'; g.beginPath(); g.roundRect(8, 10, 496, 76, 14); g.fill();
+  g.strokeStyle = `rgb(${Math.round(k.r * 255)},${Math.round(k.g * 255)},${Math.round(k.b * 255)})`; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#F4F1EA'; g.font = '700 40px system-ui, "Noto Sans Thai", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 50, 470);
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
-};
+}
 const glow = (color: number, map?: CanvasTexture, opacity = 1) => new MeshBasicMaterial({ color, map, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, fog: false, side: DoubleSide, toneMapped: false });
 
 export class WarpGate {
   readonly root = new Group();
-  private stand = new Group();
-  private ring: Mesh; private disc: Mesh; private ground: Mesh; private pool: Mesh; private motes: Points;
-  private tex = swirlTexture(); private dot = dotTexture();
+  private frame = new Group();
+  private tubes: Mesh; private arch: Mesh; private sheen: Mesh; private motes: Points; private plate: Sprite;
+  private sheenTex = sheenTexture(); private plateTex: CanvasTexture; private dot: CanvasTexture;
   private mote = new Float32Array(MOTES * 3); private moteV: number[] = [];
   private t = 0; private flare = 0;
-  constructor(parent: Object3D, readonly x: number, readonly z: number) {
-    this.root.name = 'warp-gate'; this.root.position.set(x, 0, z); this.root.renderOrder = 6;
-    this.ring = new Mesh(new TorusGeometry(RING_R, 0.11, 10, 48), glow(WARP_COLOURS.lumen));
-    this.disc = new Mesh(new CircleGeometry(RING_R * 0.97, 40), glow(0xffffff, this.tex, 0.9));
-    this.stand.position.y = RING_Y; this.stand.add(this.ring, this.disc);
-    this.ground = new Mesh(new RingGeometry(1.25, 1.45, 48), glow(WARP_COLOURS.gold, undefined, 0.85));
-    this.pool = new Mesh(new CircleGeometry(1.25, 40), glow(0xffffff, this.tex, 0.45));
-    for (const m of [this.ground, this.pool]) { m.rotation.x = -Math.PI / 2; m.position.y = 0.04; }
-    this.pool.position.y = 0.03;
+  constructor(parent: Object3D, readonly x: number, readonly z: number, colour: WarpColour, label: string) {
+    const col = WARP_COLOURS[colour];
+    this.root.name = 'warp-gate'; this.root.position.set(x, 0, z);
+    // the two posts as one mesh (two cylinders merged by hand: one geometry, one draw call)
+    const post = new CylinderGeometry(TUBE, TUBE, H - W / 2, 8, 1, true), n = post.attributes.position.count;
+    const pos = new Float32Array(n * 6), src = post.attributes.position.array as Float32Array;
+    for (let i = 0; i < n; i++) for (const [s, o] of [[-1, 0], [1, n]] as const) { pos[(o + i) * 3] = src[i * 3] + s * W / 2; pos[(o + i) * 3 + 1] = src[i * 3 + 1] + (H - W / 2) / 2; pos[(o + i) * 3 + 2] = src[i * 3 + 2]; }
+    const idx = post.index!.array, both: number[] = []; for (const o of [0, n]) for (let i = 0; i < idx.length; i++) both.push(idx[i] + o);
+    const posts = new BufferGeometry(); posts.setAttribute('position', new BufferAttribute(pos, 3)); posts.setIndex(both); post.dispose();
+    this.tubes = new Mesh(posts, glow(col));
+    this.arch = new Mesh(new TorusGeometry(W / 2, TUBE, 8, 24, Math.PI), glow(col)); this.arch.position.y = H - W / 2;
+    this.sheen = new Mesh(new PlaneGeometry(W, H), glow(col, this.sheenTex, 0.7)); this.sheen.position.y = H / 2;
+    this.frame.add(this.tubes, this.arch, this.sheen);
+    // motes rising inside the frame
+    this.dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!, r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t; })();
     const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(this.mote, 3));
-    const col = new Float32Array(MOTES * 3), cl = new Color();
-    for (let i = 0; i < MOTES; i++) { this.respawn(i, Math.random() * 3); cl.set(i % 4 === 0 ? WARP_COLOURS.gold : WARP_COLOURS.lumen); col.set([cl.r, cl.g, cl.b], i * 3); }
-    geo.setAttribute('color', new BufferAttribute(col, 3));
-    this.motes = new Points(geo, new PointsMaterial({ size: 0.16, map: this.dot, vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
-    for (const o of [this.ring, this.disc, this.ground, this.pool, this.motes]) { o.renderOrder = 6; o.frustumCulled = false; }
-    this.root.add(this.pool, this.ground, this.stand, this.motes);
+    for (let i = 0; i < MOTES; i++) this.respawn(i, Math.random() * H);
+    this.motes = new Points(geo, new PointsMaterial({ color: col, size: 0.09, map: this.dot, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+    this.frame.add(this.motes);
+    // the name above the frame (always facing the camera)
+    this.plateTex = plateTexture(label, col);
+    this.plate = new Sprite(new SpriteMaterial({ map: this.plateTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    this.plate.scale.set(1.9, 0.36, 1); this.plate.position.y = H + 0.42;
+    for (const o of [this.tubes, this.arch, this.sheen, this.motes, this.plate]) { o.renderOrder = 6; o.frustumCulled = false; }
+    this.root.add(this.frame, this.plate);
     this.root.scale.setScalar(1e-3);
     parent.add(this.root);
   }
-  private respawn(i: number, y = 0) {
-    const a = Math.random() * Math.PI * 2, r = 0.3 + Math.random() * 1.0;
-    this.mote.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3); this.moteV[i] = 0.6 + Math.random() * 0.9;
-  }
+  private respawn(i: number, y = 0) { this.mote.set([(Math.random() - 0.5) * (W - 0.3), y, (Math.random() - 0.5) * 0.2], i * 3); this.moteV[i] = 0.5 + Math.random() * 0.7; }
   /** fully risen: it may take the hero */
   get ready(): boolean { return this.t >= WARP_RISE_S; }
-  /** the hero stepped in: the gate flares (the page change follows) */
+  /** the hero goes through: the frame flares (the travel follows) */
   enter() { this.flare = 1e-6; }
   update(dt: number, camera: Camera) {
     this.t += dt;
-    const k = Math.min(1, this.t / WARP_RISE_S), g = Math.min(1, k * 2), s = Math.max(0, (k - 0.35) / 0.65);
-    const back = 1 + 0.12 * Math.sin(Math.min(1, s) * Math.PI); // a small overshoot as the ring opens
-    this.root.scale.setScalar(1);
-    this.ground.scale.setScalar(Math.max(1e-3, g)); this.pool.scale.setScalar(Math.max(1e-3, g));
-    this.stand.scale.setScalar(Math.max(1e-3, s * back));
-    // the ring turns to the camera about the vertical (it reads as a door from any side)
-    this.stand.rotation.y = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
-    this.disc.rotation.z -= dt * 1.4; this.pool.rotation.z += dt * 0.8;
-    const pulse = 0.85 + 0.15 * Math.sin(this.t * 5);
+    const k = Math.min(1, this.t / WARP_RISE_S), e = 1 - (1 - k) * (1 - k);
+    this.root.scale.set(1, Math.max(1e-3, e), 1); // grows up out of the ground
+    this.frame.rotation.y = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
     if (this.flare > 0) this.flare = Math.min(1, this.flare + dt / 0.5);
-    (this.ring.material as MeshBasicMaterial).opacity = Math.min(1, pulse + this.flare);
-    (this.disc.material as MeshBasicMaterial).opacity = Math.min(1, 0.9 * pulse + this.flare);
-    if (this.flare > 0) this.stand.scale.multiplyScalar(1 + 0.35 * this.flare);
-    for (let i = 0; i < MOTES; i++) { const y = this.mote[i * 3 + 1] + this.moteV[i] * dt * (1 + 2 * this.flare); if (y > 3.1) this.respawn(i); else this.mote[i * 3 + 1] = y; }
+    const pulse = 0.82 + 0.18 * Math.sin(this.t * 4);
+    for (const m of [this.tubes, this.arch]) (m.material as MeshBasicMaterial).opacity = Math.min(1, pulse + this.flare);
+    (this.sheen.material as MeshBasicMaterial).opacity = Math.min(1, 0.7 * pulse + this.flare * 0.6);
+    (this.plate.material as SpriteMaterial).opacity = k;
+    for (let i = 0; i < MOTES; i++) { const y = this.mote[i * 3 + 1] + this.moteV[i] * dt * (1 + 2 * this.flare); if (y > H) this.respawn(i); else this.mote[i * 3 + 1] = y; }
     (this.motes.geometry.getAttribute('position') as BufferAttribute).needsUpdate = true;
-    (this.motes.material as PointsMaterial).opacity = g;
   }
   dispose() {
     this.root.removeFromParent();
-    for (const m of [this.ring, this.disc, this.ground, this.pool]) { m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }
-    this.motes.geometry.dispose(); (this.motes.material as PointsMaterial).dispose();
-    this.tex.dispose(); this.dot.dispose();
+    for (const m of [this.tubes, this.arch, this.sheen]) { m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }
+    this.motes.geometry.dispose(); (this.motes.material as PointsMaterial).dispose(); (this.plate.material as SpriteMaterial).dispose();
+    this.sheenTex.dispose(); this.plateTex.dispose(); this.dot.dispose();
   }
 }

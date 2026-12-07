@@ -860,16 +860,19 @@ body.hud3 #victory .vbtns .replay::after { inset: 0 0 calc(3 * var(--u)); backgr
 body.hud3 :is(#victory, #warpcard) .vbtns .camp { color: #F4F1EA; }
 body.hud3 :is(#victory, #warpcard) .vbtns .camp::before { background: linear-gradient(180deg, #E6E8EE 0%, #A9AEBD 100%); }
 body.hud3 :is(#victory, #warpcard) .vbtns .camp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #2A3352 0%, #18203A 55%, #141B32 100%); }
-/* "ไปที่วาร์ป ›" and the warp card's "ไปด่านต่อไป ›" (owner 2026-12-07 warp; team B's pick under ADR-016, team A reviews): the same cut-corner plate in the warp gate's own
-   colours, violet face inside a lumen line, so it reads as the door it opens. Three plates share the row when it is there. */
+/* the route card's "ไปต่อ · <stage>" (owner 2026-12-07 warp, DES-050; team B's pick under ADR-016, team A reviews): the same cut-corner plate in the warp gate's own
+   colours, violet face inside a lumen line, so it reads as the door it opens. Off (end of the demo route): dimmed, its reason under it. */
 body.hud3 :is(#victory, #warpcard) .vbtns .warp { color: #FFFFFF; text-shadow: 0 1px 2px rgba(20, 8, 60, 0.6); }
 body.hud3 :is(#victory, #warpcard) .vbtns .warp::before { background: linear-gradient(180deg, #B8FFF8 0%, #5CF2E6 100%); }
 body.hud3 :is(#victory, #warpcard) .vbtns .warp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #8F72F2 0%, #6A4FD6 55%, #5A3FC2 100%); }
-body.hud3 #victory .vbtns.three { gap: calc(16 * var(--u)); }
-/* the warp card (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง"): the result card's dry-brush paper, the title on its ink
-   stroke, the two plates ("กลับแคมป์" navy, "ไปด่านต่อไป ›" = the gate's violet + the stage's name under it), a ✕ to step back out */
+/* the route card (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง", DES-050 §3 "เลือกเส้นทาง"): the result card's dry-brush paper,
+   the title on its ink stroke, two plates (back = navy, "ไปต่อ · <stage>" = violet), a ✕ to step back out; "ผลรัน" reopens the result */
 #warpcard .card { position: relative; width: calc(470 * var(--u, 1px)); max-width: 94vw; padding: calc(26 * var(--u, 1px)) calc(30 * var(--u, 1px)) calc(26 * var(--u, 1px)); text-align: center; }
-#warpcard h2 { margin: 0; } #warpcard .wask { margin: calc(6 * var(--u, 1px)) 0 calc(16 * var(--u, 1px)); }
+#warpcard h2 { margin: 0 0 calc(18 * var(--u, 1px)); }
+#warpcard .vbtns button:disabled { opacity: 0.55; filter: grayscale(0.6); }
+#btn-runresult { position: absolute; z-index: 3; right: calc(10px + var(--sr, 0px)); top: calc(var(--st, 0px) + 66px); min-width: 72px; min-height: 44px; padding: 0 14px; pointer-events: auto;
+  border-radius: 10px; border: 2px solid #D9D0BC; background: rgba(27, 35, 64, 0.88); color: #F4F1EA; font: 800 15px system-ui, "Noto Sans Thai", sans-serif; }
+#btn-runresult[hidden] { display: none; }
 #warpcard .vbtns { display: flex; justify-content: center; gap: calc(18 * var(--u, 1px)); }
 #warpcard .vbtns button small { display: block; font-size: max(11px, calc(12 * var(--u, 1px))); font-weight: 700; opacity: 0.92; margin-top: 1px; }
 #warpcard .close { position: absolute; right: 2px; top: 2px; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font-size: 20px; line-height: 44px; }
@@ -880,7 +883,6 @@ body.hud3 #warpcard h2 { display: inline-block; padding: calc(6 * var(--u)) calc
 body.hud3 #warpcard .vbtns button { width: calc(196 * var(--u)); height: calc(54 * var(--u)); }
 body.hud3 #warpcard .close { color: #15110E; }
 @media (orientation: portrait) { body.hud3 #warpcard .vbtns { gap: calc(12 * var(--u)); } body.hud3 #warpcard .vbtns button { width: auto; flex: 1 1 0; min-height: 52px; } }
-body.hud3 #victory .vbtns.three button { width: calc(198 * var(--u)); }
 body.hud3 :is(#victory, #warpcard) .vbtns button:active { transform: translateY(2px); }
 body.hud3 :is(#victory, #warpcard) .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {

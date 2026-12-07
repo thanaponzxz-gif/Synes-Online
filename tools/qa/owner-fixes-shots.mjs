@@ -3,9 +3,9 @@
 // (1) result = the result card after a stage 1 win (stage 1 hunt = the /seyrin/ default, from the pre-boss checkpoint; Auto fights the
 //              boss a while, then the boss is set to 1 HP and hit), with the buttons' boxes (>= 44 px tall) and every card line on screen.
 // With warp=1 (the lane's build) also:
-// (2) gate   = "ไปที่วาร์ป ›" tapped: the card closes, the gate rises where the boss stood (shot after it has risen);
+// (2) gate   = "ไปที่วาป" (DES-050: in place of "เริ่มใหม่") tapped: the card closes; the gate already stands where the boss stood;
 // (3) walk   = the hero is walked toward the gate by the keyboard (the stick's twin) until it steps in: the warp card opens (shot,
-//              its buttons' boxes), "ไปด่านต่อไป ›" is tapped: the flash, then the page;
+//              its buttons' boxes), "ไปต่อ · <stage>" is tapped: the flash, then the page (no hub on this branch);
 // (4) arrive = the stage 2 page the warp opened: its address (stage=2, the class, no warp left), the ruleset's stage name, the class.
 // (5) ultwait (landscape only) = the sim frozen mid-combo, a full meter, the ult key: the button shows "waiting" until the step ends.
 // (6) spring = the stage 1 spring checkpoint (owner: "Keep, new look"): the hero stands 3.5 m in front of it (every tag: before/after).
@@ -46,12 +46,13 @@ for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]
     r.offScreen = await page.evaluate(() => [...document.querySelectorAll('#victory .card *')].filter((e) => e.children.length === 0 && e.textContent.trim() && e.offsetParent).filter((e) => { const q = e.getBoundingClientRect(); return q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5 || q.left < -0.5 || q.top < -0.5; }).map((e) => e.className || e.tagName));
     await page.screenshot({ path: path.join(out, `${tag}-${orient}-result.png`) });
     if (warpOn === '1') {
-      const warpBtn = await page.$('#victory .vbtns .warp:not([hidden])');
-      r.warpButton = !!warpBtn;
+      const warpBtn = await page.$('#victory .vbtns .replay');
+      r.warpButton = warpBtn ? await warpBtn.textContent() : null; // DES-050: "เริ่มใหม่" becomes "ไปที่วาป"
+      r.gateBehindCard = await page.evaluate(() => !!window.__synes.view.scene.getObjectByName('warp-gate'));
       if (warpBtn) {
         await warpBtn.tap();
         await sleep(1600); // the gate rises in 0.8 s
-        r.gate = await page.evaluate(() => { const g = window.__synes.view.scene.getObjectByName('warp-gate'); const w = window.__synes.world; return { state: window.__synes.state, gate: g ? { x: +g.position.x.toFixed(2), z: +g.position.z.toFixed(2), visible: g.visible } : null, boss: { x: w.level.boss.x, z: w.level.boss.z }, player: { x: +w.player.x.toFixed(2), z: +w.player.z.toFixed(2) }, warping: document.body.classList.contains('warping'), actHidden: getComputedStyle(document.querySelector('#btn-attack')).visibility }; });
+        r.gate = await page.evaluate(() => { const g = window.__synes.view.scene.getObjectByName('warp-gate'); const w = window.__synes.world, rb = document.querySelector('#btn-runresult'), q = rb?.getBoundingClientRect(); return { state: window.__synes.state, gate: g ? { x: +g.position.x.toFixed(2), z: +g.position.z.toFixed(2), visible: g.visible } : null, boss: { x: w.level.boss.x, z: w.level.boss.z }, player: { x: +w.player.x.toFixed(2), z: +w.player.z.toFixed(2) }, warping: document.body.classList.contains('warping'), actHidden: getComputedStyle(document.querySelector('#btn-attack')).visibility, runResult: rb && !rb.hidden ? { w: Math.round(q.width), h: Math.round(q.height) } : null }; });
         await page.screenshot({ path: path.join(out, `${tag}-${orient}-gate.png`) });
         // walk: put the hero 4 m in front of the gate (toward the camera) and hold "forward" (W = away from the camera)
         await page.evaluate(() => { const w = window.__synes.world, b = w.level.boss; w.player.x = b.x; w.player.z = b.z + 4.2; });
