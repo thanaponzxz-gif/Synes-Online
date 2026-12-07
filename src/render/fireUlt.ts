@@ -100,14 +100,14 @@ export const FIRE_ULT = {
   },
   /** what each landing draws, per wave [01, 02, 03] */
   impact: {
-    ball: { s: [1.2, 2.0, 3.2], grow: 1.6, life: [10, 12, 16], y: 1.0, coreS: 0.55, coreA: 0.95 },
+    ball: { s: [1.2, 2.0, 2.7], grow: 1.6, life: [10, 12, 16], y: 1.0, coreS: 0.55, coreA: 0.95 },
     flash: { s: [2.0, 2.6, 5.0], life: 6, y: 1.6, a: 0.9 },
     sparks: { n: [[5, 10], [5, 10], [8, 16]], speed: [3, 6.5], up: [4, 8.5], g: 20, life: [14, 22], size: [0.28, 0.46] },
     /** the eruption under the monster (02, 03; none on 01): quad height, timing; halo on Medium */
     erupt: { h: [0, 2.6, 3.8], grow: 3, hold: 6, out: 8, wk: 0.8, a: 0.95, coreW: 0.5, coreH: 0.62, coreA: 0.9, haloW: 1.2, haloH: 1.12, haloA: 0.45 },
     /** flames round the monster's feet: none on 01, they start on 02, engulf it on 03 (n per tier, ring radius m, quad height m: the
      *  eruption art shows ~0.83 of it, so 03 stands ~2.8-3.5 m, above a common monster's head) */
-    flames: [null, { n: [2, 4], r: [0.5, 0.9], h: [2.0, 2.6] }, { n: [5, 8], r: [0.3, 1.1], h: [3.4, 4.2] }],
+    flames: [null, { n: [2, 4], r: [0.5, 0.9], h: [2.0, 2.6] }, { n: [5, 6], r: [0.3, 1.1], h: [3.4, 4.2] }],
     /** thin golden fire cracks on the ground (02 and 03): size (m) */
     crack: [0, 3.0, 4.4],
   },
