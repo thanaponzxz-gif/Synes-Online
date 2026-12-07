@@ -216,7 +216,7 @@ export class Hud {
   /** `quit` (DES-037 par.B): the player ended the exploration before the boss fell: same card, no rank, the items come from the server */
   /** BRUSH HERO (owner mockup 12, 2026-12-05): the same numbers laid out as the mockup: class | time, four stat cells with icons, the
    *  damage per skill (largest first), the big crimson rank letter, the hero in ink wash (`classId` = the picked KayKit class). */
-  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; classId?: string; names?: readonly string[]; offline?: boolean; quit?: boolean } = {}) {
+  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; classId?: string; names?: readonly string[]; offline?: boolean; quit?: boolean; warp?: { label: string; go: () => void } } = {}) {
     const s = w.summary();
     const run = (w as unknown as { run?: { start: number; end: number; ults: number; dmg: Record<string, number> } }).run;
     const rank = rankFor({ victory: true, seconds: s.seconds, damageTaken: s.damageTaken, deaths: s.deaths, perfect: s.perfect });
@@ -257,6 +257,10 @@ export class Hud {
     (el.querySelector('.replay') as HTMLButtonElement).onclick = () => { el.classList.remove('show'); onReplay(); };
     const camp = el.querySelector('.camp') as HTMLButtonElement | null;
     if (camp) { camp.hidden = !more.onCamp; camp.onclick = () => { el.classList.remove('show'); more.onCamp?.(); }; }
+    // owner 2026-12-07: after the stage 1 boss, "ไปด่าน 2 ›" closes the card and opens the warp gate (src/stageWarp.ts)
+    const warp = el.querySelector('.warp') as HTMLButtonElement | null;
+    if (warp) { warp.hidden = !more.warp; if (more.warp) warp.textContent = more.warp.label; warp.onclick = () => { el.classList.remove('show'); more.warp?.go(); }; }
+    el.querySelector('.vbtns')?.classList.toggle('three', !!more.warp && !!more.onCamp);
   }
   setReward(html: string) { $('#victory .reward').innerHTML = html; }
 }

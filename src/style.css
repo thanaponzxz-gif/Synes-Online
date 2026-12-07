@@ -462,6 +462,11 @@ body.hud3 .act.ult.pop { animation: ultpop 0.27s ease-out 1; }
 #btn-ult.ult-wait { animation: ultwait 0.24s ease-in-out infinite alternate; }
 @keyframes ultwait { from { filter: drop-shadow(0 0 1px rgba(92, 242, 230, 0.4)); } to { filter: drop-shadow(0 0 8px rgba(92, 242, 230, 0.95)) brightness(1.18); } }
 @media (prefers-reduced-motion: reduce) { #btn-ult.ult-wait { animation: none; filter: drop-shadow(0 0 6px rgba(92, 242, 230, 0.9)); } }
+/* the walk to the warp gate (owner 2026-12-07, src/stageWarp.ts): only the stick and the pause button (= back to the result card) stay */
+body.warping #hud .act, body.warping #auto-bar, body.warping #btn-bag, body.warping #objective { visibility: hidden; }
+#warp-flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.55s ease-in;
+  background: radial-gradient(circle at 50% 55%, #F4FFFE 0%, rgba(92, 242, 230, 0.96) 38%, rgba(167, 139, 250, 0.98) 100%); }
+#warp-flash.on { opacity: 1; }
 body.hud3 #hud #btn-potion.empty { --fill: var(--off); opacity: 1; }
 body.hud3 #btn-potion.empty .ico { opacity: 0.4; }
 body.hud3 #btn-potion .count { right: calc(-2 * var(--u)); bottom: calc(-2 * var(--u)); min-width: calc(24 * var(--u)); height: calc(20 * var(--u)); padding: 0 4px; display: flex; align-items: center; justify-content: center; background: var(--cr); color: var(--k); border: 2px solid var(--k); border-radius: calc(7 * var(--u)); font-size: max(12px, calc(13 * var(--u))); font-weight: 900; line-height: 1; box-sizing: border-box; }
@@ -855,6 +860,13 @@ body.hud3 #victory .vbtns .replay::after { inset: 0 0 calc(3 * var(--u)); backgr
 body.hud3 #victory .vbtns .camp { color: #F4F1EA; }
 body.hud3 #victory .vbtns .camp::before { background: linear-gradient(180deg, #E6E8EE 0%, #A9AEBD 100%); }
 body.hud3 #victory .vbtns .camp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #2A3352 0%, #18203A 55%, #141B32 100%); }
+/* "ไปด่าน 2 ›" (owner 2026-12-07 warp; team B's pick under ADR-016, team A reviews): the same cut-corner plate in the warp gate's own
+   colours, violet face inside a lumen line, so it reads as the door it opens. Three plates share the row when it is there. */
+body.hud3 #victory .vbtns .warp { color: #FFFFFF; text-shadow: 0 1px 2px rgba(20, 8, 60, 0.6); }
+body.hud3 #victory .vbtns .warp::before { background: linear-gradient(180deg, #B8FFF8 0%, #5CF2E6 100%); }
+body.hud3 #victory .vbtns .warp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #8F72F2 0%, #6A4FD6 55%, #5A3FC2 100%); }
+body.hud3 #victory .vbtns.three { gap: calc(16 * var(--u)); }
+body.hud3 #victory .vbtns.three button { width: calc(198 * var(--u)); }
 body.hud3 #victory .vbtns button:active { transform: translateY(2px); }
 body.hud3 #victory .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {
