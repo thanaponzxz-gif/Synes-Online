@@ -1564,3 +1564,18 @@ npm install && npm test && npm run build && npm run server
 - Android: ยังไม่ได้ทดสอบ · iPhone: ยังไม่ได้ทดสอบ · ยังไม่มีคนฟัง
 - **รอเจ้าของ:** APPROVED แพ็กในเกมจริง (ADR-028) · เลือกเพลง · ที่มาของ Ovani pack และ 96 Extra SFX · ยืนยัน 400 Sounds Pack · ขึ้น `/seyrin/` หรือยัง · PM: สรุป ADR-028 ลง PROJECT_SYNES §3 ตอน merge
 - **บทเรียน:** ต้นสตรีม AAC กินจังหวะกระแทกที่อยู่ในไม่กี่ ms แรก (คลิกหายไป 21 dB) → เติมเงียบ 50 ms ข้างหน้าแล้วข้ามตอนเล่น · WebCodecs ใช้ได้เฉพาะหน้า secure (route https ปลอมใน Playwright ได้) · heavylock ต้องรวมงานเป็น job เดียว
+
+## 2026-12-07 รอบ 14 ต่อ 16 (PM): รวม 4 สาย (อัลติลูกไฟ, ด่าน 2 แต่งฉาก, กล้องกว้าง, เสียงจริง)
+- เจ้าของ "Merge all 4" (2026-12-07) · merge ตามลำดับ:
+  - `lane/wide-camera` `2f2fcf1` → `9290aec`
+  - `lane/ult-meteor` `875f776` → `f91c475`
+  - `lane/stage2-dressing` `47f028c` → `8e8fe4c`
+  - `lane/sfx-real` `38c71cf` → `bafd1c5`
+- **จุดชน:** ชนเฉพาะเอกสาร (HANDOFF, ASSETS, DECISIONS) เก็บไว้ครบทุกฝั่ง
+  - เลข ADR ซ้ำ: สายเสียงร่างเป็น ADR-027 ซึ่งคลังทดลองออฟไลน์ใช้ไปแล้ว → **เปลี่ยนเป็น ADR-028** (ในเอกสาร, `realSfx.ts`, `build-real-sfx.mjs`, `real-sfx-spec.json`)
+  - เลข DES ซ้ำ: DES-041 = อัลติลูกไฟ (อยู่ใน main แล้ว) · สาย auto-boss-hp ใช้ DES-041 เหมือนกัน → สั่งให้สายนั้นเปลี่ยนเป็น DES-042 ก่อน merge
+- **ผลตรวจหลังรวม:** tsc ผ่าน · vitest 1438/1439 (ข้อจับเวลา CPU ใน `seyrinCloth` ตกตอนเครื่องโหลด รันเดี่ยวผ่าน 25/25) · golden 27/27 · lifecycle 20/20
+  - smoke 3 ด่าน + แนวตั้ง: pageErrors 0 · มี 404 หนึ่งรายการคือ `sfx/manifest.json` เพราะบิลด์นี้ไม่มีไฟล์เสียง (ไฟล์อยู่นอก repo ตาม ADR-028) เกมจึงใช้เสียงสังเคราะห์เดิมตามที่ออกแบบไว้
+- `/seyrin/` ยังไม่อัปเดต (รอเจ้าของ) · Android / iPhone: ยังไม่ได้ทดสอบ
+- สายที่ยังทำอยู่: `lane/brush-theme` (ธีมพู่กัน) · `lane/auto-boss-hp` (`7e912eb`, เปลี่ยนเลขเป็น DES-042)
+- แผนสัปดาห์ 2026-12-07 ถึง 12-13: `docs/team/2026-12-07-week-plan.md`
