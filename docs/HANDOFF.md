@@ -1753,3 +1753,9 @@ npm install && npm test && npm run build && npm run server
 - **ที่มาโมเดล (เจ้าของตอบ 2026-12-08):** "โมเดลเจนเองโดยใช้ภาพที่ให้ gpt สร้างขึ้นมาใหม่ตามความคิดสร้างสรรค์ของฉัน" = งานของเจ้าของ (ภาพ GPT → เจน 3D เอง) ตาม ADR-024 ไม่ต้องถามสิทธิ์ บันทึกที่มาเท่านั้น
 - **กฎของงานนี้:** โค้ดใช้ Fable 5.2 effort medium · ไม่ push / merge / deploy งานเมืองจนเจ้าของอนุมัติ · งาน Blender ผ่าน MCP (ADR-029)
 - กำลังทำ: Codex ทีม A ออกแบบ DES-051 (brief + ผังหลัก + asset manifest) · ตรวจโมเดล 5 ตัวผ่าน Blender MCP บนสำเนา (`C:/SYNES_ASSETS/_work/main-city-10/inspect/`) · ฮับแคมป์ (DES-050) จะทำให้สลับเป็นเมืองได้ภายหลัง
+
+## 2026-12-08 (PM): รวมอัลติลูกไฟ 5 ลูก + อัปเดต `/seyrin/`
+- เจ้าของ "Merge + update" · `lane/ult-meteor-scatter` `688c77e` → merge `4d7342c` (ชนเฉพาะ HANDOFF + LESSONS_LEARNED)
+- ผลตรวจ: tsc ผ่าน · vitest 1491/1491 · golden + เทสต์จับเวลา 114/114 · lifecycle 20/20
+- **`/seyrin/` อัปเดตแล้ว:** gh-pages `0da39aa` = main `4d7342c` · เสียง CC0 ครบชุด · smoke 3 ด่าน pageErrors 0 / bad 0 · มือถือจำลอง Low 30 fps, 100 calls / 245k · Android / iPhone: ยังไม่ได้ทดสอบ
+- เมืองหลัก: ตรวจโมเดลรอบ 1 (อ่านไฟล์) ทั้ง 5 ชิ้นต้องแก้ · รอบ 2 ใน Blender รอคิวเครื่อง (`C:/SYNES_ASSETS/_work/main-city-10/inspect/REPORT.md`)
