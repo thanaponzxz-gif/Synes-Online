@@ -12,6 +12,8 @@ const S = (n) => path.join(shots, n), M = (n) => path.join(mock, n);
 const has = (f) => fs.existsSync(f);
 const meta = (tag) => { try { return JSON.parse(fs.readFileSync(S(`${tag}.json`), 'utf8')); } catch { return {}; } };
 const after = meta('after');
+/** the HUD shot with the stage plaque held clear (brush-shots takes it when enemies stand under the plaque and it fades) */
+const hudL = has(S('after-landscape-hud-titleclear.png')) ? S('after-landscape-hud-titleclear.png') : S('after-landscape-hud.png');
 /** a crop of an image: [x, y, w, h] in the image's own px, drawn at `scale` */
 const crop = (src, [x, y, w, h], scale, iw, ih, label) => `<figure><div style="width:${w * scale}px;height:${h * scale}px;background:url('${u(src)}') ${-x * scale}px ${-y * scale}px / ${iw * scale}px ${ih * scale}px no-repeat"></div><figcaption>${label}</figcaption></figure>`;
 const full = (src, w, label) => `<figure><img src="${u(src)}" style="width:${w}px"><figcaption>${label}</figcaption></figure>`;
@@ -24,9 +26,9 @@ const sheets = [];
   const tb = after.landscape?.title?.box; // css px at 844x390 -> shot px x2
   const titleCrop = tb ? [Math.max(0, (tb[0] - 30) * 2), Math.max(0, (tb[1] - 10) * 2), (tb[2] + 60) * 2, (tb[3] + 24) * 2] : [560, 0, 560, 200];
   const parts = [];
-  if (withMock) parts.push(`<div class="row">${full(M('13-brush-hud-title-damage.png'), 760, 'mockup 13 (owner, 511×291) · กรอบแดง = ชื่อด่าน + เลขดาเมจ')}${full(S('after-landscape-hud.png'), 760, 'เกม (lane/brush-theme) 844×390 · look A · 0:01.5 · เลขตัวอย่าง 120 / รวม 839 / โดน −18 บนตัวฮีโร่')}</div>`,
-    `<div class="row">${crop(M('13-brush-hud-title-damage.png'), [172, 36, 182, 76], 2.4, 511, 291, 'mockup: ป้ายชื่อด่าน')}${crop(S('after-landscape-hud.png'), titleCrop, 0.78, 1688, 780, 'เกม: ป้ายชื่อด่าน')}${crop(M('13-brush-hud-title-damage.png'), [268, 112, 86, 56], 2.4, 511, 291, 'mockup: เลข 120')}</div>`);
-  else parts.push(`<div class="row">${has(S('before-landscape-hud.png')) ? full(S('before-landscape-hud.png'), 760, 'ก่อน: main (ชื่อด่านทอง, เลขแบบเดิม)') : ''}${full(S('after-landscape-hud.png'), 760, 'หลัง: lane/brush-theme (ป้ายพู่กัน, เลขพู่กัน)')}</div>`);
+  if (withMock) parts.push(`<div class="row">${full(M('13-brush-hud-title-damage.png'), 760, 'mockup 13 (owner, 511×291) · กรอบแดง = ชื่อด่าน + เลขดาเมจ')}${full(hudL, 760, 'เกม (lane/brush-theme) 844×390 · look A · 0:01.5 · เลขตัวอย่าง 120 บนมอน + เลขรวม 839 · ป้ายแสดงเต็ม (ตอนนี้มีมอนอยู่ใต้ป้าย ในเกมจริงป้ายจะจางเหลือ 25 %)')}</div><div class="row">${full(S('after-landscape-hud.png'), 520, 'เกมจริงในวินาทีเดียวกัน: ป้ายจางเพราะมีมอนอยู่ใต้ป้าย')}</div>`,
+    `<div class="row">${crop(M('13-brush-hud-title-damage.png'), [172, 36, 182, 76], 2.4, 511, 291, 'mockup: ป้ายชื่อด่าน')}${crop(hudL, titleCrop, 0.78, 1688, 780, 'เกม: ป้ายชื่อด่าน')}${crop(M('13-brush-hud-title-damage.png'), [268, 112, 86, 56], 2.4, 511, 291, 'mockup: เลข 120')}</div>`);
+  else parts.push(`<div class="row">${has(S('before-landscape-hud.png')) ? full(S('before-landscape-hud.png'), 760, 'ก่อน: main (ชื่อด่านทอง, เลขแบบเดิม)') : ''}${full(hudL, 760, 'หลัง: lane/brush-theme (ป้ายพู่กัน แสดงเต็ม, เลขพู่กัน)')}</div><div class="row">${full(S('after-landscape-hud.png'), 520, 'หลัง: วินาทีเดียวกันในเกมจริง (ป้ายจางเพราะมีมอนอยู่ใต้ป้าย)')}</div>`);
   sheets.push(['hud-landscape', page('BRUSH HERO · HUD ชื่อด่าน + เลขดาเมจ (แนวนอน 844×390)', parts.join(''))]);
 }
 // damage-number setting: brush vs classic, both orientations
