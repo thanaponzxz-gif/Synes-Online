@@ -106,8 +106,8 @@ export const FIRE_ULT = {
     /** the eruption under the monster (02, 03; none on 01): quad height, timing; halo on Medium */
     erupt: { h: [0, 2.6, 3.8], grow: 3, hold: 6, out: 8, wk: 0.8, a: 0.95, coreW: 0.5, coreH: 0.62, coreA: 0.9, haloW: 1.2, haloH: 1.12, haloA: 0.45 },
     /** flames round the monster's feet: none on 01, they start on 02, engulf it on 03 (n per tier, ring radius m, quad height m: the
-     *  eruption art shows ~0.83 of it, so 03 stands ~2.8-3.5 m, above a common monster's head) */
-    flames: [null, { n: [2, 4], r: [0.5, 0.9], h: [2.0, 2.6] }, { n: [5, 6], r: [0.3, 1.1], h: [3.4, 4.2] }],
+     *  eruption art shows ~0.83 of it, so 03 stands ~2.5-3.0 m (trimmed for team A's red <= 5 % at every zoom), above a common monster's head) */
+    flames: [null, { n: [2, 4], r: [0.5, 0.9], h: [2.0, 2.6] }, { n: [5, 6], r: [0.3, 1.1], h: [3.0, 3.6] }],
     /** thin golden fire cracks on the ground (02 and 03): size (m) */
     crack: [0, 3.0, 4.4],
   },
@@ -120,7 +120,7 @@ export const FIRE_ULT = {
   /** 03: smoke round the monster (n per tier) */
   smoke: { n: [2, 4], r: 0.9, delay: 6, gap: 2, ticks: [12, 18], y0: 1.6, rise: 3.6, s: [1.4, 3.2], a: 0.42, fadeIn: 8, drift: 0.6 },
   /** 03: a fire column on the burst point (quad sizes; the tongue art fills ~1/5 of the width and half the height) */
-  pillar: { h: 8.0, w: 4.0, side: 0.45, sideW: 2.8, sideH: 5.6, coreW: 1.8, coreH: 6.8, grow: 5, hold: 12, out: 12, a: 0.95, coreA: 0.95,
+  pillar: { h: 8.0, w: 4.0, side: 0.45, sideW: 2.2, sideH: 5.6, coreW: 1.8, coreH: 6.8, grow: 5, hold: 12, out: 12, a: 0.95, coreA: 0.95,
     glow: { s: 4.2, y: 2.4, life: 26, a: 0.5 } },
   ember: { n: [4, 12], life: [16, 26], rise: 0.07, spread: 1.2, w: 0.2, h: 0.7, a: 0.9 },
   /** the older rulesets (the sim's cone): the meteors land `at` m ahead */
