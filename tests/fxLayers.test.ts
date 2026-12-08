@@ -74,3 +74,30 @@ describe('the player batch through the budget', () => {
     expect(fxLayers.most()).toBe(5); // the musts are reported, not hidden: QA sees 5
   });
 });
+
+describe('the player core through the recorder (the layer bounds reach it)', () => {
+  it('with every pixel already holding 4 layers, the knot hit keeps its shapes and core but loses its glow and traces', async () => {
+    const { NinjaFxCore } = await import('../src/seyrin/ninjaFxCore.ts');
+    const { RGB } = await import('../src/seyrin/fx45.ts');
+    const { LOOKS } = await import('../src/exp/kaykitFx.ts');
+    const run = (full: boolean) => {
+      fxLayers.early.length = 0; fxLayers.sync(++frame, 844, 390);
+      if (full) for (let i = 0; i < 4; i++) fxLayers.take(0, 0, 844, 390, TIER.shape, fxLayers.group());
+      const c = new NinjaFxCore({ lumen: RGB.L, violet: RGB.V, gold: RGB.G, white: RGB.H, teal: RGB.T, blossom: RGB.P, orchid: RGB.V }, true);
+      c.fx45 = true; c.look = LOOKS.seyrin; c.player(99, 0, 0, false); c.tick(114);
+      c.observe([{ t: 'action-start', id: 1, kind: 'resonant_knot', step: 0, startTick: 100, x: 0, z: 0, fx: 0, fz: 1 },
+        { t: 'attack-pulse', actionId: 1, kind: 'resonant_knot', pulseIndex: 0, tick: 114, x: 0, z: 0, fx: 0, fz: 1 },
+        { t: 'hit', target: 9, amount: 10, x: 0, z: 3, crit: false, byPlayer: true, sourceActionId: 1, sourceActionKind: 'resonant_knot', pulseIndex: 0, counterApplied: false, targetStunnedAtHit: false, markConsumed: false }] as never);
+      const r = new LayerRecorder(1600), out = new Out(); r.begin();
+      c.draw(r, 115, { r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] }, (id) => (id === 9 ? { x: 0, z: 3, top: 1.4, r: 0.5 } : null), { id: 5, fx: 0, fz: 1, counterReady: false, down: false }, { S: 1, reduced: false, pxPerM: () => 30, cap: () => 1 });
+      // world -> screen: 30 px per metre, x right, y up the screen, z away (up the screen, foreshortened)
+      r.flush(out, (x, y, z, o) => { o.x = 422 + x * 30; o.y = 330 - y * 30 - z * 12; o.vis = true; return o; });
+      return { n: r.n, kept: out.tags.length, dropped: r.dropped };
+    };
+    const free = run(false), full = run(true);
+    expect(full.dropped).toBeGreaterThan(free.dropped); // the glow and the traces (and the smoke) went
+    expect(full.kept).toBeGreaterThan(0); // the slash and the core stayed
+    expect(free.kept).toBeGreaterThan(full.kept);
+    expect(free.dropped).toBeLessThan(free.n / 4); // on an empty screen the hit's own layers mostly fit
+  });
+});

@@ -12,7 +12,11 @@ import { R45, RGB, TIER, sprite, streaks, stroke, groundRing, hash01, type Draw4
 export type V3 = [number, number, number];
 export type C4 = [number, number, number, number];
 /** a triangle sink; the UVs (DES-045 atlas) are optional: a sink without an atlas ignores them */
-export interface FxSink { tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4, ua?: readonly [number, number], ub?: readonly [number, number], uc?: readonly [number, number]): void; }
+export interface FxSink {
+  tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4, ua?: readonly [number, number], ub?: readonly [number, number], uc?: readonly [number, number]): void;
+  /** DES-045 B9 / B18: the triangles that follow are one layer of this tier (-1 = it ended); a recording sink (LayerRecorder) uses it */
+  piece?(tier: number): void;
+}
 /** the camera's right / up / forward unit vectors (world) */
 export interface FxCam { r: V3; u: V3; f: V3; }
 export interface FxPal { lumen: V3; violet: V3; gold: V3; /** #C6FAF6, the bright line of a damage spark (§8.4.5) */ white: V3;
@@ -240,7 +244,7 @@ export class NinjaFxCore {
     const { lumen, violet, gold } = this.pal;
     /** where the next shapes go: the depth-tested batch, or the annotation sink */
     let toNotes = false, noteTris = 0;
-    const sink: FxSink = { tri: (a, b, c, ca, cb, cc, ua, ub, uc) => { if (toNotes && notes) { notes.sink.tri(a, b, c, ca, cb, cc); noteTris++; } else main.tri(a, b, c, ca, cb, cc, ua, ub, uc); } };
+    const sink: FxSink = { tri: (a, b, c, ca, cb, cc, ua, ub, uc) => { if (toNotes && notes) { notes.sink.tri(a, b, c, ca, cb, cc); noteTris++; } else main.tri(a, b, c, ca, cb, cc, ua, ub, uc); }, piece: (k) => main.piece?.(k) };
     const S1 = screen?.S ?? 1;
     // DES-045: the layered look (needs the screen: every size is CSS px); th = the clock of the player's own pieces (a Low hit-stop holds it)
     this.n45 = { sprites: 0, strokes: 0 }; this.reduced45 = !!screen?.reduced;
