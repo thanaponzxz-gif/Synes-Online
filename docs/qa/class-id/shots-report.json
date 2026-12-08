@@ -1,7 +1,7 @@
 {
  "build": "dist-seyrin",
  "seed": 3,
- "generatedAt": "2026-12-07T19:16:47.615Z",
+ "generatedAt": "2026-12-08T14:21:38.089Z",
  "note": "Edge + SwiftShader on a PC, not a phone. Android / iPhone: not tested",
  "runs": [
   {
@@ -502,7 +502,7 @@
     },
     {
      "calls": 122,
-     "tris": 264326,
+     "tris": 264338,
      "tick": 34,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -523,7 +523,7 @@
     },
     {
      "calls": 129,
-     "tris": 264360,
+     "tris": 264384,
      "tick": 38,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -544,7 +544,7 @@
     },
     {
      "calls": 129,
-     "tris": 264388,
+     "tris": 264410,
      "tick": 44,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -565,7 +565,7 @@
     },
     {
      "calls": 131,
-     "tris": 264536,
+     "tris": 264552,
      "tick": 50,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -585,8 +585,8 @@
      "needles": 0
     },
     {
-     "calls": 124,
-     "tris": 264494,
+     "calls": 122,
+     "tris": 263622,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -606,8 +606,8 @@
      "needles": 0
     },
     {
-     "calls": 125,
-     "tris": 264496,
+     "calls": 123,
+     "tris": 263624,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -1126,7 +1126,7 @@
     },
     {
      "calls": 120,
-     "tris": 268216,
+     "tris": 268228,
      "tick": 82,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1147,7 +1147,7 @@
     },
     {
      "calls": 127,
-     "tris": 268250,
+     "tris": 268274,
      "tick": 86,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1168,7 +1168,7 @@
     },
     {
      "calls": 127,
-     "tris": 268278,
+     "tris": 268300,
      "tick": 92,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1189,7 +1189,7 @@
     },
     {
      "calls": 129,
-     "tris": 268424,
+     "tris": 268440,
      "tick": 98,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1209,8 +1209,8 @@
      "needles": 0
     },
     {
-     "calls": 122,
-     "tris": 268384,
+     "calls": 120,
+     "tris": 267508,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -1230,8 +1230,8 @@
      "needles": 0
     },
     {
-     "calls": 123,
-     "tris": 268384,
+     "calls": 121,
+     "tris": 267510,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -1750,7 +1750,7 @@
     },
     {
      "calls": 211,
-     "tris": 812946,
+     "tris": 812958,
      "tick": 34,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1771,7 +1771,7 @@
     },
     {
      "calls": 215,
-     "tris": 802365,
+     "tris": 802395,
      "tick": 38,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1792,7 +1792,7 @@
     },
     {
      "calls": 215,
-     "tris": 802413,
+     "tris": 802447,
      "tick": 44,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1813,7 +1813,7 @@
     },
     {
      "calls": 218,
-     "tris": 803007,
+     "tris": 803027,
      "tick": 50,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -1833,8 +1833,8 @@
      "needles": 0
     },
     {
-     "calls": 215,
-     "tris": 813746,
+     "calls": 213,
+     "tris": 812864,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -1854,8 +1854,8 @@
      "needles": 0
     },
     {
-     "calls": 216,
-     "tris": 813748,
+     "calls": 214,
+     "tris": 812864,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -2374,7 +2374,7 @@
     },
     {
      "calls": 208,
-     "tris": 790792,
+     "tris": 790804,
      "tick": 82,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -2395,7 +2395,7 @@
     },
     {
      "calls": 215,
-     "tris": 790851,
+     "tris": 790881,
      "tick": 86,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -2416,7 +2416,7 @@
     },
     {
      "calls": 215,
-     "tris": 790899,
+     "tris": 790933,
      "tick": 92,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -2437,7 +2437,7 @@
     },
     {
      "calls": 218,
-     "tris": 791565,
+     "tris": 791585,
      "tick": 98,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -2457,8 +2457,8 @@
      "needles": 0
     },
     {
-     "calls": 211,
-     "tris": 791580,
+     "calls": 209,
+     "tris": 790688,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -2478,8 +2478,8 @@
      "needles": 0
     },
     {
-     "calls": 212,
-     "tris": 791576,
+     "calls": 210,
+     "tris": 790690,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -2998,7 +2998,7 @@
     },
     {
      "calls": 144,
-     "tris": 213958,
+     "tris": 213970,
      "tick": 34,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3019,7 +3019,7 @@
     },
     {
      "calls": 151,
-     "tris": 213992,
+     "tris": 214016,
      "tick": 38,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3040,7 +3040,7 @@
     },
     {
      "calls": 151,
-     "tris": 214020,
+     "tris": 214042,
      "tick": 44,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3061,7 +3061,7 @@
     },
     {
      "calls": 153,
-     "tris": 214168,
+     "tris": 214184,
      "tick": 50,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3081,8 +3081,8 @@
      "needles": 0
     },
     {
-     "calls": 146,
-     "tris": 214126,
+     "calls": 144,
+     "tris": 213254,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -3102,8 +3102,8 @@
      "needles": 0
     },
     {
-     "calls": 147,
-     "tris": 214128,
+     "calls": 145,
+     "tris": 213256,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -3622,7 +3622,7 @@
     },
     {
      "calls": 144,
-     "tris": 219396,
+     "tris": 219408,
      "tick": 82,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3643,7 +3643,7 @@
     },
     {
      "calls": 151,
-     "tris": 219430,
+     "tris": 219454,
      "tick": 86,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3664,7 +3664,7 @@
     },
     {
      "calls": 151,
-     "tris": 219458,
+     "tris": 219480,
      "tick": 92,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3685,7 +3685,7 @@
     },
     {
      "calls": 153,
-     "tris": 219604,
+     "tris": 219620,
      "tick": 98,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -3705,8 +3705,8 @@
      "needles": 0
     },
     {
-     "calls": 146,
-     "tris": 219564,
+     "calls": 144,
+     "tris": 218688,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -3726,8 +3726,8 @@
      "needles": 0
     },
     {
-     "calls": 147,
-     "tris": 219564,
+     "calls": 145,
+     "tris": 218690,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -4246,7 +4246,7 @@
     },
     {
      "calls": 242,
-     "tris": 767618,
+     "tris": 767630,
      "tick": 34,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4267,7 +4267,7 @@
     },
     {
      "calls": 248,
-     "tris": 766843,
+     "tris": 766873,
      "tick": 38,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4288,7 +4288,7 @@
     },
     {
      "calls": 248,
-     "tris": 766891,
+     "tris": 766925,
      "tick": 44,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4309,7 +4309,7 @@
     },
     {
      "calls": 251,
-     "tris": 767485,
+     "tris": 767505,
      "tick": 50,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4329,8 +4329,8 @@
      "needles": 0
     },
     {
-     "calls": 245,
-     "tris": 768402,
+     "calls": 243,
+     "tris": 767520,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -4350,8 +4350,8 @@
      "needles": 0
     },
     {
-     "calls": 246,
-     "tris": 768404,
+     "calls": 244,
+     "tris": 767520,
      "tick": 70,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -4870,7 +4870,7 @@
     },
     {
      "calls": 239,
-     "tris": 759250,
+     "tris": 759262,
      "tick": 82,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4891,7 +4891,7 @@
     },
     {
      "calls": 246,
-     "tris": 758499,
+     "tris": 758529,
      "tick": 86,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4912,7 +4912,7 @@
     },
     {
      "calls": 246,
-     "tris": 758547,
+     "tris": 758581,
      "tick": 92,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4933,7 +4933,7 @@
     },
     {
      "calls": 249,
-     "tris": 759213,
+     "tris": 759233,
      "tick": 98,
      "ruleset": "ninja-roam-3-ci1",
      "act": "lumen_loom",
@@ -4953,8 +4953,8 @@
      "needles": 0
     },
     {
-     "calls": 243,
-     "tris": 760248,
+     "calls": 241,
+     "tris": 759356,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
@@ -4974,8 +4974,8 @@
      "needles": 0
     },
     {
-     "calls": 244,
-     "tris": 760244,
+     "calls": 242,
+     "tris": 759358,
      "tick": 118,
      "ruleset": "ninja-roam-3-ci1",
      "act": null,
