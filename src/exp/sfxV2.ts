@@ -3,6 +3,7 @@
 // So the v2 level can never exceed what the master allows today. warn()/telegraph/roar/hurt stay legacy (boss warnings stay the loudest cue).
 import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, gainFor, isBossHook, meteorAPlan, METEOR_PHASE_TICKS, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount, HIT_TRIM } from './sfxV2Plan.ts';
 import type { Interval, Mix, MeteorOpts, ReverbMode, Voice } from './sfxV2Plan.ts';
+import { playNoise } from '../sound/noiseCue.ts';
 
 /** v2 bus trim: keeps every v2 player sound at or below its legacy counterpart's level (legacy warn peaks at about -27 dBFS, so it stays the clearest cue) */
 export const TRIM = 0.5;
@@ -123,13 +124,15 @@ export class SfxV2 {
   swing(step: number) { this.lastStep = step; this.run('swing', attackPlan(step, false, 'swing')); }
   hit(crit: boolean) { const id = crit ? 'crit' + (this.lastStep === 2 ? 3 : 1) : this.lastStep === 2 ? 'atk3' : ''; this.run(crit ? 'hitc' : 'hit', scaleVoices(attackPlan(this.lastStep, crit, 'hit'), (id ? this.g(id) : 1) * HIT_TRIM), 0.035); }
   dodge() { this.run('dodge', dodgePlan(false)); }
-  perfect() { this.run('perfect', dodgePlan(true)); }
+  /** perfect dodge: pitchless noise (team A REVIEW-teamA-2026-12-08-owner-fixes §6, owner "Replace them too"), not the chime */
+  perfect() { playNoise(this.host, 'perfect'); }
   skillStart(slot: number) { this.run('skillStart', skillPlan(slot, 'start')); }
   skillHit(slot: number) { this.run('skillHit' + slot, scaleVoices(skillPlan(slot, 'hit'), this.g('skill' + slot)), 0.05); }
   ultimate() { this.run('ult', scaleVoices(ultimatePlan(), this.g('ultimate'))); }
   /** Meteor Storm: pass the impact times (seconds from now; the first one ends the buildup) so it syncs to any visual variant. Default variant A (S3) */
   meteor(o: MeteorOpts) { this.run('meteor', scaleVoices(meteorPlan(o), this.g('meteor' + (o.variant ?? 'A')))); }
-  tap() { this.run('tap', uiPlan('tap')); }
+  /** the UI tap before the real click is decoded: a noise click (owner-fixes §5 row 6), not the FM bell */
+  tap() { playNoise(this.host, 'click'); }
   confirm() { this.run('confirm', uiPlan('confirm')); }
   cancel() { this.run('cancel', uiPlan('cancel')); }
   /** a boss telegraph appeared: pull the v2 player sounds down so the (legacy) warning stays the clearest cue. Holds for the whole telegraph, then ~120 ms release */

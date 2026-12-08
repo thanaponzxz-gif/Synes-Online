@@ -106,11 +106,12 @@ describe('per class', () => {
 });
 
 describe('the synthesized sounds they replace', () => {
-  it('with the real sounds in, ninja hit / bolt / spin / ult tones are gone; the monster wind-up, the mark and the perfect chime stay', () => {
+  it('with the real sounds in, ninja hit / bolt / spin / ult tones are gone; the monster wind-up stays, the mark and the perfect stay as noise', () => {
     const ev = [start(50, 'attack', 0), hit(50), { t: 'mob-tell', id: 2, tick: 1, hit: 12, dx: 0, dz: 1 } as any, { t: 'perfect', x: 0, z: 0 } as any, pulse(51, 'spin_slash', 0), pulse(52, 'lumen_loom', 1), { t: 'mark-consume', target: 3, tick: 1, actionId: 1 } as any];
     const all = ninjaTones(ev), kept = ninjaTones([start(60, 'attack', 0), hit(60), ...ev.slice(2)], REAL_REPLACES);
     expect(all.length).toBeGreaterThan(kept.length);
-    expect(kept.map((t) => t.hz).sort()).toEqual([1174.66, 330, 660, 660, 880].sort()); // wind-up 330 + 660, perfect 1174.66, mark 660 + 880
+    expect(kept.filter((t) => !t.noise).map((t) => t.hz).sort()).toEqual([330, 660].sort()); // the wind-up 330 + 660 (DES-034)
+    expect(kept.filter((t) => t.noise).map((t) => t.noise).sort()).toEqual(['mark', 'perfect']); // owner-fixes §6: noise, no pitch
   });
   it('every hit -4.5 dB once per path (team A 2026-12-08 boss-warn §3): the real hit levels and the synthesized hit / counter tones', () => {
     expect(HIT_TRIM).toBeCloseTo(10 ** (-4.5 / 20), 3);

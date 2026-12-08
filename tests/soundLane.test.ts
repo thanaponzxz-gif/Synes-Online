@@ -2,7 +2,7 @@
 // voice cap, every node disconnected when its sound ends, the bed's sources, pause / mute, the duck under a warning.
 import { describe, expect, it } from 'vitest';
 import {
-  BEDS, bedTargets, bossHits, combine, playerHits, rockPlan, sizeOf, SPRINKLE_PLAN, sprinkleRate, stageGeo, themeFor, lvCount, planLength, panOf, distGain,
+  BEDS, bedTargets, bossHits, combine, playerHits, rockGlassGain, rockPlan, sizeOf, SPRINKLE_PLAN, sprinkleRate, stageGeo, themeFor, lvCount, planLength, panOf, distGain,
   STORM_ROCK_GAIN, TENSION,
   type LVoice, type StageGeo,
 } from '../src/sound/lanePlan.ts';
@@ -58,11 +58,12 @@ describe('rock shatter plans', () => {
       for (const v of vs) if (v.taps) for (const t of v.taps) expect(t.t + t.d).toBeLessThanOrEqual(v.d + 1e-9);
     }
   });
-  it('stone has no glass; crystal adds glass partials; ice always has glass and the falling chirp; dust is small and soft', () => {
+  it('no synthesized glass / tinkle / chirp any more (owner-fixes §5 row 1): the only oscillator is the low thump; the recorded glass comes on crystal and ice; dust is small and soft', () => {
     const stone = rockPlan(impact(0.6), 1), cr = rockPlan(impact(0.6, { crystal: 0.8 }), 1), ice = rockPlan(impact(0.6, { ice: true }), 1), dust = rockPlan(impact(0.1, { chunks: false }), 1);
-    const glass = (vs: LVoice[]) => vs.filter((v) => v.k === 'osc' && !v.taps && v.f > 1500 && !v.f2).length;
-    expect(glass(stone)).toBe(0); expect(glass(cr)).toBe(3); expect(glass(ice)).toBe(3);
-    expect(ice.some((v) => v.k === 'osc' && v.f > 3000 && (v.f2 ?? v.f) < 1000)).toBe(true);
+    for (const vs of [stone, cr, ice, dust]) for (const v of vs.filter((x) => x.k === 'osc')) { expect(v.f).toBeLessThan(130); expect(v.taps).toBeUndefined(); }
+    expect(rockGlassGain(impact(0.6))).toBe(0); expect(rockGlassGain(impact(0.6, { crystal: 0.04 }))).toBe(0); expect(rockGlassGain(impact(0.1, { chunks: false, crystal: 1 }))).toBe(0);
+    expect(rockGlassGain(impact(0.6, { crystal: 0.8 }))).toBeGreaterThan(0); expect(rockGlassGain(impact(0.6, { ice: true }))).toBeGreaterThan(0);
+    expect(rockGlassGain(impact(1, { crystal: 1 }))).toBeCloseTo(1, 9); expect(rockGlassGain(impact(0.3, { crystal: 1 }))).toBeLessThan(rockGlassGain(impact(0.9, { crystal: 1 })));
     expect(dust.length).toBeLessThanOrEqual(2); expect(peakOf(dust)).toBeLessThan(peakOf(stone));
   });
   it('the same impact and seed give the same plan (offline renders repeat)', () => {
@@ -107,14 +108,15 @@ describe('ambience plans and targets', () => {
     expect(bedTargets('frost', frost, { x: s.x, z: s.z }, calm).springNear).toBe(1);
     expect(bedTargets('frost', frost, { x: s.x + 30, z: s.z }, calm).springNear).toBe(0);
   });
-  it('tension: builds near the arena, 0.7 in the fight, 1 in phase 2, 0 after the victory; birds stop in the fight, creaks keep going', () => {
+  it('tension: builds near the arena, 0.7 in the fight, 1 in phase 2, 0 after the victory; calm sprinkles stop in the fight, creaks keep going', () => {
     const a = meadow.arena!;
     expect(bedTargets('meadow', meadow, { x: 0, z: 0 }, calm).tension).toBe(0);
     expect(bedTargets('meadow', meadow, { x: a.x, z: a.z + a.r + 4 }, calm).tension).toBeGreaterThan(0.2);
     const fight = bedTargets('meadow', meadow, { x: a.x, z: a.z }, { ...calm, started: true });
     expect(fight.tension).toBe(0.7); expect(bedTargets('meadow', meadow, a, { ...calm, started: true, phase: 2 }).tension).toBe(1);
     expect(bedTargets('meadow', meadow, a, { ...calm, started: true, victory: true }).tension).toBe(0);
-    expect(sprinkleRate('bird', bedTargets('meadow', meadow, a, { ...calm, started: true, phase: 2 }), true)).toBe(0);
+    expect(sprinkleRate('chime', bedTargets('meadow', meadow, a, { ...calm, started: true, phase: 2 }), true)).toBe(0); // a calm sprinkle
+    for (const th of Object.keys(BEDS) as (keyof typeof BEDS)[]) expect(BEDS[th].sprinkles.map((s) => s.kind)).not.toContain('bird'); // owner-fixes §5 row 2: birds cut
     expect(sprinkleRate('creak', fight, false)).toBeGreaterThan(0);
   });
   it('every sprinkle is short, soft and within the cap', () => {
@@ -141,7 +143,7 @@ describe('lane engine', () => {
   it('no leaked nodes: every node a one-shot made is disconnected after its sound ends', () => {
     const { c, master, ac } = fake(), bus = laneBus(ac, master as unknown as AudioNode), before = c.nodes.length;
     playPlan(bus, 'fx', rockPlan(impact(0.8, { crystal: 0.6, ice: true }), 2), 0, { pan: 0.4 });
-    playPlan(bus, 'amb', SPRINKLE_PLAN.bird(mulberry32(1)), 0.1);
+    playPlan(bus, 'amb', SPRINKLE_PLAN.chime(mulberry32(1)), 0.1);
     expect(bus.stats.liveNodes).toBeGreaterThan(0);
     c.advance(10);
     expect(bus.stats.liveNodes).toBe(0);

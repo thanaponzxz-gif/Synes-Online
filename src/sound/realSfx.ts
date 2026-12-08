@@ -6,14 +6,18 @@
 // files or ?sfx=synth = the old synthesized sounds, unchanged. Loading: fetched once the start button is ready (nothing before it),
 // decoded at the first tap (when the AudioContext exists). Every sound goes through the lane bus's `real` input, so it is ducked
 // (and its warn band cut) under every warning with the rock sounds: the warn stays the clearest cue.
-// Warnings, the monsters' wind-up tones, the perfect dodge chime and the mark chime stay as they are.
+// Warnings and the monsters' wind-up tones stay as they are; the perfect dodge and the eaten mark are pitchless noise (src/sound/noiseCue.ts,
+// team A REVIEW-teamA-2026-12-08-owner-fixes §6, owner "Replace them too" 2026-12-08), as are the drink / gate / stun until their files decode.
 // Pure part (cue mapping) first, Web Audio part (RealSfx) after.
 import type { SimEvent } from '../../shared/sim/world.ts';
 import { admit } from '../exp/sfxV2Plan.ts';
 import type { LaneBus } from './laneEngine.ts';
 
 export const REAL_IDS = ['swing', 'spin', 'hit', 'hit_heavy', 'hit_light', 'counter', 'glass', 'hurt', 'slam', 'storm', 'bolt', 'bow', 'arrow', 'fire_down', 'ult_hit', 'ult_final', 'fire_tail', 'ui_tap'] as const;
-export type RealId = (typeof REAL_IDS)[number];
+/** recorded sounds for synthesized notes (team A REVIEW-teamA-2026-12-08-owner-fixes §5 rows 1, 3-5): only sets from real-v05-cc0 carry
+ *  them; a set without them keeps the noise in their place (src/sound/noiseCue.ts, noteSwap.ts; the rock glass is simply left out) */
+export const NOTE_IDS = ['rock_glass', 'heal', 'gate', 'stun'] as const;
+export type RealId = (typeof REAL_IDS)[number] | (typeof NOTE_IDS)[number];
 /** one sound to play: gain (x the sound's level), playback rate (pitch), an optional rate glide to rateTo over the sound, a delay (s), where */
 export interface Cue { id: RealId; gain: number; rate?: number; rateTo?: number; delay?: number; x?: number; z?: number }
 
@@ -23,6 +27,7 @@ export interface Cue { id: RealId; gain: number; rate?: number; rateTo?: number;
 export const REAL_LEVEL: Readonly<Record<RealId, number>> = {
   swing: 0.55, spin: 0.75, hit: 0.536, hit_heavy: 0.596, hit_light: 0.477, counter: 0.45, glass: 0.6, hurt: 0.8, slam: 0.9, storm: 0.566, bolt: 0.6, bow: 0.6, arrow: 0.7,
   fire_down: 0.85, ult_hit: 0.9, ult_final: 1, fire_tail: 0.45, ui_tap: 0.5,
+  rock_glass: 1, heal: 1, gate: 1, stun: 1, // team A's start levels are in the set (playDb -6 / -6 / -9 / -9 against the candidate files)
 };
 /** the kinds of action that are a skill (the ult is lumen_loom) */
 const SKILL = new Set(['spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom']);
@@ -154,7 +159,7 @@ export class RealSfx {
     try {
       const r = await fetcher(base + 'manifest.json', { cache: 'no-store' }); if (!r.ok) throw new Error('no manifest');
       const m = (await r.json()) as Manifest; this.version = m.version; this.music = m.music ?? {}; this.packs = Object.keys(m.packs ?? {});
-      await Promise.all(REAL_IDS.map(async (id) => {
+      await Promise.all([...REAL_IDS, ...NOTE_IDS].map(async (id) => {
         const s = m.sounds[id]; const files = s?.files ?? (s?.file ? [s.file] : []); if (!files.length) return;
         if (typeof s.gain === 'number' && s.gain > 0 && s.gain <= 4) this.gain.set(id, s.gain);
         const got = await Promise.all(files.map(async (f) => { const a = await (await fetcher(base + f)).arrayBuffer(); this.stats.bytes += a.byteLength; this.stats.files++; return a; }));

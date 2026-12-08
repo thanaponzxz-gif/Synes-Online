@@ -9,8 +9,9 @@
 import type { SimEvent, World } from '../../shared/sim/world.ts';
 import { TICK } from '../../shared/data/tuning.ts';
 import { mulberry32 } from '../exp/sfxV2Plan.ts';
+import { swapNoteSounds, type NoteHost } from './noteSwap.ts';
 import {
-  bedTargets, bossHits, combine, distGain, fieldHits, panOf, pillarHits, playerHits, rockPlan, SPRINKLE_PLAN, sprinkleRate, stageGeo, STORM_ROCK_GAIN, themeFor, wallHits,
+  bedTargets, bossHits, combine, distGain, fieldHits, panOf, pillarHits, playerHits, rockGlassGain, rockPlan, SPRINKLE_PLAN, sprinkleRate, stageGeo, STORM_ROCK_GAIN, themeFor, wallHits,
   type BedTargets, type RockHit, type StageGeo, type TeleFact, type Theme,
 } from './lanePlan.ts';
 import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
@@ -101,6 +102,7 @@ export class SoundLane {
     // the UI tap: the real click (Kenney Interface, CC0) instead of the synthesized one
     const prev = this.host.tap?.bind(this.host);
     if (prev && this.real.has('ui_tap')) this.host.tap = () => { const c = this.host.ctx, b = this.bus(); if (!c || !b || this.host.muted || !this.real.play(b, { id: 'ui_tap', gain: 1 }, c.currentTime)) prev(); };
+    swapNoteSounds(this.host as Host & NoteHost, this.real, () => this.bus()); // the drink / gate / stun: the set's files (team A owner-fixes §5)
   }
   private playReal(bus: LaneBus, w: World, evts: readonly SimEvent[], now: number) {
     const p = w.player, yaw = this.o.camYaw();
@@ -117,6 +119,8 @@ export class SoundLane {
     if (im.chunks) this.lastRock = now; else this.lastDust = now;
     const p = w.player, dx = im.x - p.x, dz = im.z - p.z;
     playPlan(bus, 'fx', rockPlan(im, w.tick), now + 0.005, { gain: gain * distGain(Math.hypot(dx, dz)), pan: panOf(dx, dz, this.o.camYaw()), tag: 'rock' });
+    const glass = rockGlassGain(im); // the recorded glass of a crystal / ice break (team A owner-fixes §5 row 1); no file = no glass
+    if (glass > 0 && this.real.state === 'ready') this.real.play(bus, { id: 'rock_glass', gain: glass * gain }, now + 0.005, panOf(dx, dz, this.o.camYaw()) * 0.6, distGain(Math.hypot(dx, dz)));
     if (!im.chunks) this.qa.dust++; else { this.qa.rocks++; if (im.size > 0.75) this.qa.rockBig++; }
   }
 

@@ -245,13 +245,15 @@ describe('whole set', () => {
 
 describe('sounds (triangle, gain 0.12, attack 5 ms, release 30 ms), once per sim event', () => {
   it('the envelope is the brief', () => { expect(TONE).toEqual({ type: 'triangle', gain: 0.12, attackMs: 5, releaseMs: 30 }); });
-  it('needle 880 Hz 60 ms at the release', () => {
-    expect(ninjaTones([{ t: 'needle-spawn', id: 1, actionId: 1, tick: 5, x: 0, z: 0, dx: 0, dz: 1 }])).toEqual([{ hz: 880, ms: 60, delayMs: 0 }]);
+  // team A REVIEW-teamA-2026-12-08-owner-fixes §5 row 7 / §6 (owner "Replace them too"): these three are pitchless noise now, not tones
+  it('needle (and its landing): the noise whoosh at the release, no tone', () => {
+    expect(ninjaTones([{ t: 'needle-spawn', id: 1, actionId: 1, tick: 5, x: 0, z: 0, dx: 0, dz: 1 }])).toEqual([{ hz: 0, ms: 70, delayMs: 0, noise: 'whoosh' }]);
+    expect(ninjaTones([{ t: 'needle-hit', id: 1, target: 2, x: 0, z: 0 } as any])).toEqual([{ hz: 0, ms: 70, delayMs: 0, noise: 'whoosh' }]);
   });
-  it('mark eaten: 660 Hz 40 ms, 20 ms apart, 880 Hz 40 ms', () => {
-    expect(ninjaTones([{ t: 'mark-consume', target: 4, tick: 9, actionId: 2 }])).toEqual([{ hz: 660, ms: 40, delayMs: 0 }, { hz: 880, ms: 40, delayMs: 60 }]);
+  it('mark eaten: one dry noise hit', () => {
+    expect(ninjaTones([{ t: 'mark-consume', target: 4, tick: 9, actionId: 2 }])).toEqual([{ hz: 0, ms: 60, delayMs: 0, noise: 'mark' }]);
   });
-  it('perfect 1174.66 Hz 100 ms', () => { expect(ninjaTones([{ t: 'perfect', x: 0, z: 0, dodgeId: 3 }])).toEqual([{ hz: 1174.66, ms: 100, delayMs: 0 }]); });
+  it('perfect: one short noise brush', () => { expect(ninjaTones([{ t: 'perfect', x: 0, z: 0, dodgeId: 3 }])).toEqual([{ hz: 0, ms: 80, delayMs: 0, noise: 'perfect' }]); });
   it('the ult: one 80 ms tone per pulse that the sim really made', () => {
     expect([0, 1, 2].map((i) => ninjaTones([pulse('lumen_loom', 100, i)]))).toEqual([[{ hz: 587.33, ms: 80, delayMs: 0 }], [{ hz: 783.99, ms: 80, delayMs: 0 }], [{ hz: 1174.66, ms: 80, delayMs: 0 }]]);
   });

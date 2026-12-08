@@ -1,0 +1,18 @@
+{
+  "_": "real-v04-cc0 + four recorded sounds for the synthesized tones that are not warnings (owner 2026-12-07 'เสียงในเกมยังมีเป็นโน้ตอยู่'; team A docs/design/REVIEW-teamA-2026-12-08-owner-fixes.md §5 rows 1, 3, 4, 5, files picked from the CC0 candidates of docs/qa/owner-fixes-1207/sound-notes.md). Each: the candidate's file, cut to team A's length with its fade, the 2-5 kHz carve (3.2 kHz bell -6 dB, Q 0.8) before the peak normalise, then playDb = team A's starting level against the candidate (both files peak -1 dBFS). Build: node tools/sfx/build-real-sfx.mjs C:/SYNES_ASSETS/ASSET_LIBRARY/Audio C:/SYNES_ASSETS/sfx/real-v05-cc0 tools/sfx/real-sfx-spec-cc0-v05.json",
+  "base": "real-sfx-spec-cc0-v04.json",
+  "cc0Only": true,
+  "version": "real-v05-cc0",
+  "title": "CC0 real sounds + stage music for Synes Online (v04 + the note replacements)",
+  "notes": [
+    "Kenney Impact Sounds and 400 Sounds Pack (ci.itch.io) = CC0 (license checks 2026-12-05 / 2026-12-07). Never 96 Extra SFX or Ovani.",
+    "Team A REVIEW-teamA-2026-12-08-owner-fixes §5: start levels -6 / -6 / -9 / -9 dB against the candidate files (C:/SYNES_ASSETS/sfx/note-audit-1207/candidates, peak -1 dBFS); listen to the tails."
+  ],
+  "packs": {},
+  "sounds": [
+    {"id": "rock_glass", "pack": "kenney", "src": "Kenney_Impact_Sounds/Audio/impactMining_002.ogg", "start": 0.0, "end": 0.22, "fadeOut": 0.04, "eq": [[3200, -6, 0.8]], "playDb": -6, "use": "#4: every glass / tinkle / chirp branch of a crystal or ice break (the low thump stays synthesized under it)"},
+    {"id": "heal", "pack": "ci400", "src": "400_Sounds_Pack/Other/drink_slurp.wav", "start": 0.0, "end": 0.35, "fadeOut": 0.03, "eq": [[3200, -6, 0.8]], "playDb": -6, "use": "#7: drinking a potion"},
+    {"id": "gate", "pack": "ci400", "src": "400_Sounds_Pack/Materials/stone_push_long.wav", "start": 0.0, "end": 0.6, "fadeOut": 0.06, "eq": [[3200, -6, 0.8]], "playDb": -9, "use": "#8: the boss arena's crystal gate (not the warp)"},
+    {"id": "stun", "pack": "ci400", "src": "400_Sounds_Pack/Materials/metal_blunt_tap.wav", "start": 0.0, "end": 0.12, "fadeOut": 0.03, "eq": [[3200, -6, 0.8]], "playDb": -9, "use": "#9: an enemy / the boss stunned"}
+  ]
+}

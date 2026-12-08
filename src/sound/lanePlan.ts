@@ -66,11 +66,12 @@ export function combine(hits: readonly RockHit[], ice: boolean, boss: boolean): 
 }
 
 /** level of each impact part before the lane trim (tuned on offline renders, docs/qa/sound-lane) */
-export const ROCK_LEVEL = { thump: [0.34, 0.62], crack: [0.26, 0.44], crunch: [0.2, 0.36], rattle: [0.16, 0.26], glass: 0.075, tinkle: 0.06, chirp: 0.06, dust: 0.5, snow: 0.12, pebble: [0.22, 0.35] } as const;
+export const ROCK_LEVEL = { thump: [0.34, 0.62], crack: [0.26, 0.44], crunch: [0.2, 0.36], rattle: [0.16, 0.26], dust: 0.5, snow: 0.12, pebble: [0.22, 0.35] } as const;
 
 /** the impact as voices. Stone: a low thump that drops in pitch, a dry crack, a crunchy body, a pebble rattle that thins out.
- *  Crystal (share c): three inharmonic glass partials + a tinkle row. Ice: brighter crack, the falling "pew" chirp of lake ice,
- *  snow instead of grit, glass always on. Dust only (chunks false): a soft puff and a few pebbles. */
+ *  Ice: brighter crack, snow instead of grit. Dust only (chunks false): a soft puff and a few pebbles. The crystal / ice glass (three
+ *  sine partials, a tinkle row, the ice chirp) is no longer synthesized (owner 2026-12-07 "เสียงในเกมยังมีเป็นโน้ตอยู่", team A
+ *  REVIEW-teamA-2026-12-08-owner-fixes §5 row 1): the set's recorded `rock_glass` plays there instead, at rockGlassGain (lane.ts). */
 export function rockPlan(im: Impact, seed = 1): LVoice[] {
   const rnd = mulberry32(seed * 7919 + 17), s = im.size, L = ROCK_LEVEL, out: LVoice[] = [];
   const extra = Math.min(4, Math.max(0, im.count - 1)), tail = 0.22 + 0.5 * s + 0.06 * extra;
@@ -80,7 +81,7 @@ export function rockPlan(im: Impact, seed = 1): LVoice[] {
     if (taps.length) out.push(noise('dissipation', 0, planLengthOf(taps), 2600, 1, { fq: 6, pri: 1, taps }));
     return out;
   }
-  const c = im.ice ? Math.max(0.5, im.crystal) : im.crystal, th = im.ice ? 0.75 : 1, amp = 0.3 + 0.7 * s; // a small blow is ~10 dB under a boss slam
+  const th = im.ice ? 0.75 : 1, amp = 0.3 + 0.7 * s; // a small blow is ~10 dB under a boss slam
   out.push(osc('impact', 0, 0.16 + 0.24 * s, lerp(118, 70, s), lerp(L.thump[0], L.thump[1], s) * th, { f2: lerp(52, 38, s), atk: 0.003, pri: 4 }));
   out.push(noise('impact', 0, 0.045 + 0.05 * s, im.ice ? lerp(3600, 3000, s) : lerp(2700, 1900, s), lerp(L.crack[0], L.crack[1], s), { f2: im.ice ? 1700 : 1100, fq: 0.9, atk: 0.001, pri: 4 }));
   // the body: bandpass noise that settles at 650 / 900 Hz, never down in the heavy warn's 200-400 Hz (the thump below 120 Hz carries the weight)
@@ -89,15 +90,15 @@ export function rockPlan(im: Impact, seed = 1): LVoice[] {
   // the pebble rattle: one noise source, its filter jumps to each pebble's pitch
   const rat = tapRow(rnd, 3 + Math.round(5 * s) + extra * 2, 0.05, 0.05 + tail, [0.014, 0.034], [L.rattle[0], L.rattle[1]], im.ice ? [2800, 6200] : [1500, 4800]);
   if (rat.length) out.push(noise('dissipation', 0, planLengthOf(rat), 3000, 1, { fq: 7, pri: 2, taps: rat }));
-  if (c > 0.05) {
-    const f0 = im.ice ? lerp(2500, 3300, rnd()) : lerp(1800, 2600, rnd());
-    [1, 2.41, 3.93].forEach((r, i) => out.push(osc('sustain', 0.006 + 0.004 * i, 0.32 + 0.35 * s - 0.08 * i, f0 * r, L.glass * c * (1 - 0.28 * i) * (0.75 + 0.5 * s), { atk: 0.002, pri: i ? 1 : 3 })));
-    const tk = tapRow(rnd, 2 + Math.round(3 * c * (0.5 + s)), 0.06, 0.06 + tail * 0.9, [0.05, 0.09], [L.tinkle * c * 0.6, L.tinkle * c], im.ice ? [3800, 7200] : [3200, 6400], 0.4);
-    if (tk.length) out.push(osc('dissipation', 0, planLengthOf(tk), 4000, 1, { pri: 1, taps: tk }));
-  }
-  if (im.ice) out.push(osc('impact', 0.004, 0.1 + 0.08 * s, lerp(4400, 3800, rnd()), L.chirp * (0.7 + 0.6 * s), { f2: lerp(900, 650, rnd()), atk: 0.001, pri: 2 }));
   for (const v of out) v.v *= amp;
   return out;
+}
+/** the recorded glass (`rock_glass`, team A §5 row 1) where the synthesized glass / tinkle / chirp were: crystal breaks (share > 0.05)
+ *  and every ice break; scaled like that glass by crystal share and size (1 = a full-size pure-crystal break, the file's own level) */
+export function rockGlassGain(im: Impact): number {
+  if (!im.chunks || (!im.ice && im.crystal <= 0.05)) return 0;
+  const c = im.ice ? Math.max(0.5, im.crystal) : im.crystal, s = im.size;
+  return c * (0.6 + 0.4 * s) * (0.3 + 0.7 * s);
 }
 const planLengthOf = (taps: readonly Tap[]) => taps.reduce((m, t) => Math.max(m, t.t + t.d), 0) + 0.005;
 
@@ -161,20 +162,20 @@ export interface BedSpec {
   wind: { lp: number; sweep: number; sweepHz: number; gustHz: number; gustDepth: number; level: number; whistle?: { f: number; q: number; sweep: number; level: number } };
   /** water near the player: creek babble (bandpass + fast wobble) or the hot spring's simmer (lowpass + slow wobble) */
   water: { ft: BiquadFilterType; f: number; q: number; wobble: number; wobbleHz: number; level: number; falloff: number };
-  /** one-shots: kind and the gap range between them (s); scaled by the tension (birds go quiet when the boss fight starts) */
+  /** one-shots: kind and the gap range between them (s); scaled by the tension (calm ones go quiet when the boss fight starts) */
   sprinkles: { kind: SprinkleKind; gap: [number, number]; level: number; calm?: boolean }[];
 }
-export type SprinkleKind = 'bird' | 'chime' | 'leaf' | 'creak' | 'bubble';
+export type SprinkleKind = 'chime' | 'leaf' | 'creak' | 'bubble';
 export const BEDS: Readonly<Record<Theme, BedSpec>> = {
   meadow: {
     wind: { lp: 620, sweep: 260, sweepHz: 0.07, gustHz: 0.11, gustDepth: 0.45, level: 0.06 },
     water: { ft: 'bandpass', f: 1150, q: 0.9, wobble: 420, wobbleHz: 4.3, level: 0.05, falloff: 15 },
-    sprinkles: [{ kind: 'bird', gap: [2.2, 6.5], level: 1, calm: true }],
+    sprinkles: [], // the synthesized birds are cut (team A REVIEW-teamA-2026-12-08-owner-fixes §5 row 2); the wind stays
   },
   windleaf: {
     wind: { lp: 1100, sweep: 520, sweepHz: 0.09, gustHz: 0.14, gustDepth: 0.6, level: 0.035 },
     water: { ft: 'bandpass', f: 1250, q: 1.0, wobble: 450, wobbleHz: 4.9, level: 0.05, falloff: 14 },
-    sprinkles: [{ kind: 'leaf', gap: [2.6, 6.5], level: 0.6 }, { kind: 'chime', gap: [3.5, 9], level: 1, calm: true }, { kind: 'bird', gap: [6, 14], level: 0.7, calm: true }],
+    sprinkles: [{ kind: 'leaf', gap: [2.6, 6.5], level: 0.6 }, { kind: 'chime', gap: [3.5, 9], level: 1, calm: true }], // no birds (§5 row 2)
   },
   frost: {
     wind: { lp: 480, sweep: 220, sweepHz: 0.05, gustHz: 0.09, gustDepth: 0.55, level: 0.08, whistle: { f: 1250, q: 9, sweep: 380, level: 0.04 } },
@@ -213,23 +214,13 @@ export function bedTargets(theme: Theme, g: StageGeo, l: Listener, b: BossState)
   else if (g.arena) tension = 0.35 * clamp(1 - edge(l, g.arena) / 18, 0, 1);
   return { wind: 1 - 0.35 * tension, water: fall(waterD, W.falloff), tension, throbHz: b.phase >= 2 ? TENSION.throbHz[1] : TENSION.throbHz[0], calm: 1 - tension, iceNear: fall(nearest(l, g.ice), 14), springNear: fall(springD, 9) };
 }
-/** how often a sprinkle comes, as a multiplier of its gap: 0 = never (birds in the boss fight, bubbles far from the spring) */
+/** how often a sprinkle comes, as a multiplier of its gap: 0 = never (calm ones in the boss fight, bubbles far from the spring) */
 export function sprinkleRate(kind: SprinkleKind, t: BedTargets, calm: boolean): number {
   if (kind === 'bubble') return t.springNear;
   const base = calm ? t.calm : 1;
   return kind === 'creak' ? base * (0.5 + t.iceNear) : base;
 }
 
-/** one bird: 2-5 quick notes high up (2.4-4.6 kHz), each gliding the same way, with a small warble: one tap voice (2 sources) */
-export function birdPlan(rnd: () => number, level = 1): LVoice[] {
-  const n = 2 + Math.floor(rnd() * 4), base = lerp(2400, 4200, rnd()), glide = rnd() < 0.5 ? lerp(1.1, 1.35, rnd()) : lerp(0.75, 0.9, rnd()), taps: Tap[] = []; let t = 0;
-  for (let i = 0; i < n; i++) {
-    const d = lerp(0.045, 0.09, rnd());
-    taps.push({ t, d, v: 0.045 * level * lerp(0.75, 1, rnd()), f: base * lerp(0.92, 1.12, rnd()) });
-    t += d + lerp(0.03, 0.11, rnd());
-  }
-  return [osc('sustain', 0, planLengthOf(taps), base, 1, { f2: base * glide, fmR: 0.012, fmD: 0.06, pri: 0, taps })];
-}
 /** soft crystal chimes (the lumen song): 1-3 notes of a C-major pentatonic, two octaves up, a faint FM shimmer on each */
 export const CHIME_HZ = [1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093, 2349.32] as const;
 export function chimePlan(rnd: () => number, level = 1): LVoice[] {
@@ -259,4 +250,4 @@ export function bubblePlan(rnd: () => number, level = 1): LVoice[] {
   for (let i = 0; i < n; i++) { const d = lerp(0.025, 0.05, rnd()); taps.push({ t, d, v: 0.05 * level * lerp(0.6, 1, rnd()), f: lerp(300, 620, rnd()) }); t += d + lerp(0.04, 0.14, rnd()); }
   return [osc('sustain', 0, planLengthOf(taps), 400, 1, { pri: 0, taps, f2: 880 })]; // each bubble glides up x2.2 (f2 / f)
 }
-export const SPRINKLE_PLAN: Record<SprinkleKind, (rnd: () => number, level?: number) => LVoice[]> = { bird: birdPlan, chime: chimePlan, leaf: leafPlan, creak: creakPlan, bubble: bubblePlan };
+export const SPRINKLE_PLAN: Record<SprinkleKind, (rnd: () => number, level?: number) => LVoice[]> = { chime: chimePlan, leaf: leafPlan, creak: creakPlan, bubble: bubblePlan };

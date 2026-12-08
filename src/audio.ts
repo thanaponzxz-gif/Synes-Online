@@ -1,6 +1,7 @@
 // Synthesized SFX (no audio files to download or license). Pitch/colour pairing echoes the Synes "light-song" theme.
 import { warnCue } from './sound/warnCue.ts';
 import { HIT_TRIM } from './exp/sfxV2Plan.ts';
+import { NOISE_FALLBACK, playNoise, type NoiseId } from './sound/noiseCue.ts';
 /** the curve of the master limiter over the WaveShaper's input range [-1, 1] (inputs beyond it take the end values):
  *  y = x for |x| <= 0.7, then 0.7 + 0.3 tanh((|x| - 0.7) / 0.3), so the output never passes 0.93 */
 export function masterLimiterCurve(n = 4097): Float32Array<ArrayBuffer> {
@@ -55,7 +56,10 @@ export class Sfx {
   hit(crit: boolean) { this.tone(crit ? 880 : 520, 0.12, 'square', 0.12 * HIT_TRIM, 0.5); if (crit) this.tone(1320, 0.25, 'sine', 0.12 * HIT_TRIM, 1, 0.03); }
   hurt() { this.tone(180, 0.25, 'sawtooth', 0.18, 0.5); this.noise(0.15, 0.2, 400, 1); }
   dodge() { this.noise(0.18, 0.18, 900, 0.6); }
-  perfect() { this.tone(1046, 0.5, 'sine', 0.2); this.tone(1568, 0.6, 'sine', 0.14, 1, 0.05); this.tone(2093, 0.7, 'sine', 0.08, 1, 0.1); }
+  /** a pitchless noise sound (src/sound/noiseCue.ts) into master: the notes that are not warnings (owner 2026-12-07 "เสียงในเกมยังมีเป็นโน้ตอยู่";
+   *  team A REVIEW-teamA-2026-12-08-owner-fixes §5 / §6, owner "Replace them too" 2026-12-08) */
+  noiseCue(id: NoiseId, delay = 0) { playNoise(this, id, delay); }
+  perfect() { this.noiseCue('perfect'); }
   /** a boss warning: one buffer source straight to master (never ducked); heavy = sawtooth 220 Hz, light = triangle 440 Hz, each with a
    *  100 ms band-noise head (team A 2026-12-08, REVIEW-teamA-2026-12-08-boss-warn-audio §2) */
   warn(heavy: boolean) {
@@ -64,11 +68,13 @@ export class Sfx {
     const s = c.createBufferSource(); s.buffer = b; s.connect(m); s.onended = () => s.disconnect(); s.start(c.currentTime);
   }
   skill() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.5, 'sine', 0.12, 1, i * 0.04)); }
-  heal() { [784, 988, 1175].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.1, 1, i * 0.08)); }
+  /** heal / stun / gate: noise until the set's recorded sound is decoded (src/sound/noteSwap.ts then plays the file) */
+  heal() { this.noiseCue(NOISE_FALLBACK.heal); }
   roar() { this.tone(90, 0.9, 'sawtooth', 0.25, 0.6); this.noise(0.8, 0.25, 300, 0.7); }
-  stun() { this.tone(1400, 0.15, 'square', 0.1, 0.4); this.noise(0.4, 0.3, 600, 0.5); }
-  gate() { this.tone(392, 0.6, 'sine', 0.15, 1.5); }
-  victory() { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.16, 1, i * 0.11)); }
-  defeat() { [392, 349, 294, 262].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.14, 1, i * 0.18)); }
-  tap() { this.tone(880, 0.05, 'sine', 0.06); }
+  stun() { this.noiseCue(NOISE_FALLBACK.stun); }
+  gate() { this.noiseCue(NOISE_FALLBACK.gate); }
+  victory() { this.noiseCue('victory'); }
+  defeat() { this.noiseCue('defeat'); }
+  /** the UI tap before the real click is decoded (lane.ts realReady swaps in the file) */
+  tap() { this.noiseCue('click'); }
 }
