@@ -23,6 +23,9 @@
   body.hud3.skinP.hud02 #hud .h2-face:focus-visible { outline: 3px solid #A78BFA; outline-offset: -6px; border-radius: 50%; }
   body.hud3.skinP.hud02 #hud .who { left: calc(122 * var(--q)); top: calc(32 * var(--q)); width: calc(160 * var(--q)); height: calc(24 * var(--q)); line-height: calc(24 * var(--q)); font-size: max(15px, calc(19 * var(--q))); }
   body.hud3.skinP.hud02 #hud .bar.hp { left: calc(120 * var(--q)); top: calc(61 * var(--q)); width: calc(154 * var(--q)); height: calc(21 * var(--q)); }
+  /* the review-build REVIEW chip sits under the bars, so the hero's name keeps its place beside Lv on narrow phones (reviewLabel hides the name when the row is full) */
+  body.hud3.skinP.hud02 #hud .who [data-review-status] { position: absolute; left: 0; top: calc(64 * var(--q)); height: max(16px, calc(17 * var(--q))) !important; line-height: max(13px, calc(14 * var(--q))) !important;
+    font-size: max(10px, calc(11 * var(--q))) !important; padding: 0 calc(5 * var(--q)) !important; }
   body.hud3.skinP.hud02 #hud #hp-text { font-size: max(13px, calc(15 * var(--q))); }
   body.hud3.skinP.hud02 #hud #exp-bar:not([hidden]) { left: calc(122 * var(--q)); top: calc(86 * var(--q)); width: calc(150 * var(--q)); height: calc(6 * var(--q)); }
   body.hud3.skinP.hud02 #hud #lv-chip:not([hidden]) { background: linear-gradient(#FFE27A, #F2C64E 55%, #D9A532); border-color: #2A1A08; }
@@ -47,8 +50,11 @@
   body.hud3.skinP.hud02 #hud #boss { left: calc(var(--sl) + 4 * var(--q)); top: calc(var(--st) + 130 * var(--q)); width: calc(100vw - var(--sl) - var(--sr) - 8 * var(--q)); }
   body.hud3.skinP.hud02 #hud #boss:not(.show) { transform: translateY(calc(-190 * var(--q) - var(--st))); }
   body.hud3.skinP.hud02 #hud #boss.show ~ #objective { top: calc(var(--st) + 184 * var(--q)); }
-  body.hud3.skinP.hud02 #hud #banner, body.hud3.skinP.hud02 #hud #dps-mini { top: calc(var(--st) + 168 * var(--q)); }
-  body.hud3.skinP.hud02 #hud #boss.show ~ #banner, body.hud3.skinP.hud02 #hud #boss.show ~ #dps-mini { top: calc(var(--st) + 224 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #dps-mini { top: calc(var(--st) + 168 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss.show ~ #dps-mini { top: calc(var(--st) + 224 * var(--q)); }
+  /* the banner is placed by its centre (translate -50%): keep its top edge under the quest pill */
+  body.hud3.skinP.hud02 #hud #banner { top: calc(var(--st) + 190 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss.show ~ #banner { top: calc(var(--st) + 246 * var(--q)); }
   body.hud3.skinP.hud02 #loot-toast { top: calc(var(--st) + 168 * var(--q)); }
 
   /* ---- the left rail (state "แสดง"): skill 3, skill 2, skill 1, attack on the gold / crystal frame; it stands on the bottom edge
@@ -81,7 +87,13 @@
     color: #fff; font-size: max(24px, calc(34 * var(--q))); font-weight: 900; line-height: 1; -webkit-text-stroke: 1px rgba(8, 14, 30, 0.6); transition: opacity 0.1s; }
   body.hud3.skinP.hud02 #hud .act.h2r#btn-skill2 .slot { text-shadow: 0 0 6px rgba(92, 242, 230, 0.95), 0 2px 2px rgba(0, 0, 0, 0.7); }
   body.hud3.skinP.hud02 #hud .act.h2r#btn-skill .slot { text-shadow: 0 0 6px rgba(196, 168, 255, 0.95), 0 2px 2px rgba(0, 0, 0, 0.7); }
-  body.hud3.skinP.hud02 #hud .act.h2r.cooling:is(#btn-skill, #btn-skill2) .slot { opacity: 0.25; }
+  /* while a skill cools, its own number stays readable over the shade and the countdown moves to a small chip at the top-right:
+     a centred count read as the skill's number (skill 1 with 3 s left showed a big "3") */
+  body.hud3.skinP.hud02 #hud .act.h2r.cooling:is(#btn-skill, #btn-skill2) .slot { z-index: 3; opacity: 0.6; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill) .cdnum { inset: auto; left: auto; top: calc(-4 * var(--q)); right: calc(-6 * var(--q)); width: max(22px, calc(26 * var(--q))); height: max(22px, calc(26 * var(--q)));
+    box-sizing: border-box; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2A2A33, #08080C 80%); border: 1.5px solid #FFC857; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    font-size: max(12px, calc(15 * var(--q))); line-height: 1; text-shadow: none; z-index: 6; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill) .cdnum:empty { display: none; }
   /* skill 3: its art + a dark round number badge at the bottom (the golden image) */
   body.hud3.skinP.hud02 #hud .act.h2r#btn-skill3 .slot { display: flex; position: absolute; z-index: 4; left: 50%; right: auto; top: auto; bottom: calc(5 * var(--q)); transform: translateX(-50%);
     width: calc(20 * var(--q)); min-width: 0; height: calc(20 * var(--q)); padding: 0; align-items: center; justify-content: center; border-radius: 50%;

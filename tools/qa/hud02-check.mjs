@@ -61,7 +61,12 @@ const layout = (page) => page.evaluate(() => {
   const W = window.__synes.world, p = { x: 0, y: 0, vis: false }; window.__synes.view.actorScreenPos(W.player.id, 1, p);
   const pb = { l: p.x - 30, r: p.x + 30, t: p.y - 40, b: p.y + 40 };
   const overPlayer = controls.filter((id) => touch(box[id], pb));
-  return { size: [innerWidth, innerHeight], hidden: document.body.classList.contains('h2-hidden'), box, overlaps, small, off, overPlayer, ring: document.querySelector('.h2-ring-auto')?.textContent ?? null,
+  // the hero name beside Lv (reviewLabel hides it when the row is full) and the banner (placed by its centre) against the quest / boss bar
+  const nm = document.querySelector('#top-left .who > span:first-child > span:first-child'), nb = R(nm), tr = R(document.getElementById('top-right'));
+  const name = { text: nm?.textContent ?? null, shown: !!nb, clearOfRight: !!nb && (!tr || nb.r <= tr.l) };
+  const bn = document.getElementById('banner'), bb = bn?.classList.contains('show') ? R(bn) : null;
+  const banner = bb ? { text: bn.textContent, hits: ['objective', 'boss'].filter((k) => box[k] && touch(bb, box[k])) } : null;
+  return { name, banner, size: [innerWidth, innerHeight], hidden: document.body.classList.contains('h2-hidden'), box, overlaps, small, off, overPlayer, ring: document.querySelector('.h2-ring-auto')?.textContent ?? null,
     tags: ['btn-skill', 'btn-skill2', 'btn-skill3'].map((id) => document.getElementById(id)?.querySelector('.atag')?.textContent ?? ''), auto: { ...W.auto.s }, tick: W.tick };
 });
 
@@ -74,7 +79,7 @@ async function shoot(opt, file) {
   if (opt.hudOnly) await page.addStyleTag({ content: '#game { visibility: hidden !important; } html, body { background: #000 !important; }' });
   await page.screenshot({ path: path.join(out, file) });
   report.layout[file] = await layout(page); report.errors[file] = errors;
-  const L = report.layout[file]; console.log(file, JSON.stringify({ hidden: L.hidden, ring: L.ring, tags: L.tags, overlaps: L.overlaps, small: L.small, off: L.off, overPlayer: L.overPlayer, errors: errors.length }));
+  const L = report.layout[file]; console.log(file, JSON.stringify({ name: L.name, banner: L.banner, hidden: L.hidden, ring: L.ring, tags: L.tags, overlaps: L.overlaps, small: L.small, off: L.off, overPlayer: L.overPlayer, errors: errors.length }));
   await ctx.close();
 }
 
