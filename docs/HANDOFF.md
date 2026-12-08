@@ -2,6 +2,42 @@
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
 
+## สาย 🔵 DES-045 เอฟเฟกต์อ่านง่ายบนมือถือ (ทุกแถว + §3–§7 + อัลติ + §4) · 2026-12-07/08 (ทีม B · Claude Opus 5.5) · `lane/vfx-mobile-r2` (push แล้ว ยังไม่ merge · `lane/vfx-mobile` เดิมเป็น branch ค้าง ไม่ใช้)
+
+- **ที่มา:** DES-045 ของทีม A (เจ้าของ "Approve DES-045" 2026-12-07 รวม §4 ปิด bloom ระหว่างอัลติ และ §5 feel บน Low) จากผลตรวจ `docs/team/2026-12-07-vfx-diagnosis.md` · ภาพอย่างเดียว: **ไม่แตะ `shared/`** (sim, hitbox, ระยะ, ดาเมจ, เวลาตี) · **`?fx45=0` = ภาพก่อนงานนี้ทุกชั้น** (ใช้ทำภาพ before ใน build เดียวกัน)
+- **ทำอะไร (รายละเอียดแถวต่อแถว + 19 ข้อที่ทีม B เลือกเอง: `docs/design/DES-045-teamB.md`):**
+  - **§7 atlas เดียวต่อ tier:** `fx_vfx_atlas_low_v01.png` 512² (1 MiB GPU) · `fx_vfx_atlas_v01.png` 1024² (4 MiB) · ไม่มี mipmap · premultiply ครั้งเดียวใน shader · RGB ขาวทุก texel · gutter 2 · repack จาก Kenney ที่อนุมัติแล้ว + 8 เฟรม projectile ของ atlas ไฟเดิม ไม่มีภาพใหม่ (`tools/fx/build-vfx-atlas.mjs`, ลงทะเบียน `docs/ASSETS.md`) · batch เดิมได้ UV (+0 call) · sprite/ไฟวาดเฉพาะกล่องภาพ ไม่ใช่ทั้งช่อง
+  - **§3 เส้น:** เส้นหลักนุ่ม ≥6 px CSS (knot 8) คงที่ทุก pixel ratio · ขอบไล่ ~1.5 px · เกรน smoke_07 ≤15% · ใต้เส้น teal α.30 · วง/เส้นพื้นใช้ขอบ sim เป็นขอบนอก ขยายเข้าด้านใน · ในวงเตือน/ใกล้มอนง้าง ทุกชั้นถูกกดตาม §3
+  - **§2 ตีปกติ / สกิล 1–3 / มอนตีผู้เล่น / หิน-น้ำแข็ง:** ตามตาราง DES (core, เส้น, glow, trace, ควัน, รอยพื้น) ใน batch `ninja-fx` + sprite หินแตก · สกิล 3: เส้น rune magic_02 + ขอบ circle_03 ตามรัศมีจริง · หินแตก 3 หิน + 2 shard 24t ทุก tier
+  - **อัลติ (บนฝน 5 ลูกของ DES-041 ที่ merge แล้ว):** atlas เดียว (ไม่โหลด atlas ไฟ v03) · เปลว α.7 · core C/W 2t + glow C 4t แทนแสงวาบขาว 6t · ประกาย 4 เส้น/ระลอก · ควัน .18 · รอยแตก .45 · วง field เส้นเดียว ≤.6 ≥3 px + มุม [ ] · คง scatter / เวลา / การจาง / 2 calls
+  - **§4:** `view.bloomHold` = bloom 0 ทันทีตั้งแต่เฟรมแรกของอัลติจนชั้นสุดท้ายหาย แล้วคืนค่าตาม tier/arena
+  - **§5 Low:** ค้างภาพเฉพาะท่า/เส้น/ประกายของผู้เล่น (ตีปกติ 1t, สกิล + ระลอกสุดท้ายอัลติ 2t, ≤2t ต่อ 12t) · สั่น 1/2/4 px · ลดการเคลื่อนไหวหรือเมนูสั่น "ปิด" = 0 · sim/มอน/บอส/วงเตือน/field ไม่หยุด
+  - **§6 อาชีพ:** สี/ความหนา/หางของเส้นวง, รอยตีปกติ (คู่ขนาน / slash กว้าง / ขวานหนา + ฝุ่น / star / trace / scratch ไขว้), ลูกเวท orb/arrow, สีใบมีดสกิล 1 + รอยฟันสกิล 2 ตามอาชีพ (`LOOKS[*].s45`)
+  - **ring-visibility "หินแตกทับผู้เล่น":** ฝุ่น/ประกายหินที่สี่เหลี่ยมบนจอทับตัวผู้เล่นไม่ถูกวาด
+- **ผลวัด (Edge + SwiftShader บน PC, seed 3, ไม่ใช่มือถือ: calls/bytes/coverage ใช้เทียบได้ FPS ไม่ได้) · before = `?fx45=0` เฟรมเดียวกัน:**
+
+| | Low แนวนอน/ตั้ง (ratio 1 และ 0.6 เท่ากัน) | Medium แนวนอน/ตั้ง | เกณฑ์ §7 |
+|---|---|---|---|
+| draw call เพิ่มสูงสุด (ทุกเฟรมที่ถ่าย) | **+1** (มอนตีผู้เล่น: batch ninja-fx เปิด) · เฟรมหนักสุด 126/148 (before 136/158) | **+1** · เฟรมหนักสุด 216/246 (before 235/265) | +0…+2 |
+| VFX texture ที่ GPU (วัดจาก WebGL hook) | **1.00 MiB** (before 12.33) | 4.00 MiB (before 18.33) | Low ≤2, เพิ่ม ≤1 |
+| sprite สกิล/โดนพร้อมกันสูงสุด | **8** | 12 | ≤32 |
+| quad อัลติสูงสุด | **37/72** (before 56) | 57/160 (before 95) | Low ≤72 |
+| coverage เพิ่ม (นอกอัลติ) | +0.001 | +0.001 | ≤0.10× |
+| ชั้นซ้อนสูงสุด/px นอกอัลติ | **4** (before 13) | 5 ที่ knot + หินแตก T+14/T+18 → แก้แล้ว `32c5c18` (ฝุ่นหินหลีกจุดโดนตลอดอายุ glow/ประกาย) · **ตรวจซ้ำ Medium 2 config อยู่ในคิว heavylock (`vfx45-recheck`)** | ≤4 |
+| ชั้นซ้อนสูงสุด/px ตอนอัลติ | 16 (before 26) | 21 (before 31) | ≤4 **ไม่ผ่าน** (B18 รอทีม A) |
+| bloom ระหว่างอัลติ | (Low ไม่มี post) | ปิดทุกเฟรม T+4…T+24, กลับมาที่ T+48 | ปิดตลอดอัลติ |
+
+- **feel Low (§5, อ่านจาก `__ninjaFx.feelAt` ทุก ¼ tick):** ตีปกติ ค้าง 1t สั่นสูงสุด ~1 px · สกิล 1/2 ค้าง 2t ~2 px · ลดการเคลื่อนไหว: 0/0 · เมนูสั่นปิด: 0/0 · Medium: ไม่ค้าง สั่นตามค่าเดิม (4.2 / 6.7 px)
+- **ring-visibility (เครื่องมือจาก `lane/codex-qa-1`, ตอนนี้ใช้ฉบับเดียวกับ main; บิลด์ `580d532`, 24 ชุด = 3 ด่าน × field/boss × Low/Medium × แนวนอน/ตั้ง, บอทเล่น 30 วิ ตรวจทุก 6 tick):** ตรวจ 728 เฟรมที่มีวงเตือน · **VFX ของงานนี้ (ninja-fx, หินแตก, ไฟอัลติ, วง field) บังวงเตือนหรือผู้เล่น 0 เฟรม** · "หินแตกทับผู้เล่น" ที่สาย QA เจอ **หายแล้ว** · ทุกชุดยังขึ้น FAIL เพราะของที่ไม่ใช่ VFX (ไม่ได้แก้ในสายนี้ แจ้ง PM): ปุ่ม HUD ไม่โปร่งเมื่ออยู่บนวงเตือนกว้าง 529 ครั้ง (`stick-base` 146, `btn-skill` 97, `btn-auto` 84, `btn-auto-set` 84, `btn-skill2` 39, `btn-skill3` 28, `btn-dodge` 17, `btn-ult` 16, `btn-attack` 10, `btn-potion` 8) · `player-marker` ของผู้เล่นเอง 470 (สาย QA บอกว่าเป็นการนับผิด) · คริสตัล/หญ้าบังผู้เล่น 5 · mesh ไม่มีชื่อ 2 เฟรม (ด่าน 2 บอส) · ภาพ + `summary.json` ใน `ring-visibility/` (contact sheet ไม่ได้ทำ: ถูกตัดที่เพดานเวลา 60 นาทีหลังครบ 24 ชุด) · **อัลติใต้วงเตือนบอส:** บอทไม่ใช้อัลติ จึงรัน `tools/qa/ult-boss-overlay.mjs` ของสายอัลติเพิ่ม (อยู่ในคิว `vfx45-recheck`)
+- **ทดสอบ:** tsc ผ่าน (ในเครื่อง ทุก commit) · เทสต์ที่แตะ: `fx45` 26 + `fireUlt45` 5 + `fireUlt` 33 + `ninjaFx`/`ninjaFxAnswers`/`rockBurst`/`kaykitFx`/`screenShake` ผ่านทั้งหมด (ชุดย่อย) · **tsc / vitest ทั้งชุด / golden / lifecycle ผ่าน heavylock อยู่ในคิว (`vfx45-verify`) จะอัปเดตส่วนนี้เมื่อเสร็จ** · ไม่แตะ `shared/` (golden ควรเท่าเดิม 27/27)
+- **ภาพ:** `C:/SYNES_ASSETS/review/vfx-mobile-2026-12-07/` · ต่อ config (`low-land`, `low-port`, `medium-land`, `medium-port`, `low06-land`, `low06-port`) แผ่น before/after ขนาดจริง 1:1 ต่อเอฟเฟกต์: `basic` (+1/+4t), `skill1` (T+6/+12), `skill2` (T+14/+18), `skill3` (pulse แรก/สุดท้าย/+6t), `ult` (T+4 กลางอากาศ, T+6/+12/+18, +0.73s, T+24, T+48), `hurt` (+0/+2t), `rock-sand` / `rock-grass` / `rock-snow` (+2/+9/+24t) · `classes/` 6 อาชีพ (ตีปกติ +1t + สกิล 2 T+14) · `feel/report.json` · `ring-visibility/` · ตัวเลขทุกเฟรม `*/report.json` · เครื่องมือ `tools/qa/vfx45-shots.mjs`
+- **Android: ยังไม่ได้ทดสอบ · iPhone: ยังไม่ได้ทดสอบ** (§9 ข้อ 4: p95 ≤35 ms, เฟรม >50 ms ≤1%, มัธยฐาน ≥29 fps ต้องวัดบนเครื่องจริง)
+- **รอทีม A ตัดสิน (สำคัญ):** **B1** ชั้นเก่าของอาชีพ (เสาแสงนักเวท DES-026/028, สไปรต์ Kenney อัศวิน DES-030, ดาว additive) ขัดกฎ DES-045 จึงไม่วาดเมื่อเปิดงานนี้ → นักเวท/อัศวินดูเบาลง (แผ่น `classes/`, `*/skill1-*`) · **B18** อัลติยังซ้อนเกิน 4 ชั้น (โครง 3 ชั้นของ DES-041) · B14 ตัดวงใน+เพชรของ field ตาม DES-045 · ที่เหลือ B2–B19 ในเอกสารทีม B
+- **ไม่ได้ทำ:** §8 Blender (later ตาม DES; Blender ของเจ้าของปิดอยู่) · ภาพจริงบนมือถือ · ไม่แตะ `/seyrin/` · ไม่ merge main
+- **ไฟล์:** ใหม่ `src/render/fxAtlas.ts`, `fxAtlasCells.ts`, `fxBusy.ts`, `src/seyrin/fx45.ts`, `hitStop.ts`, `tests/fx45.test.ts`, `tests/fireUlt45.test.ts`, `tools/fx/build-vfx-atlas.mjs`, `tools/qa/vfx45-shots.mjs`, atlas 2 ไฟล์, `docs/qa/vfx-mobile/atlas_v01.json`, `docs/design/DES-045-teamB.md` · แก้ `src/seyrin/ninjaFxCore.ts`, `ninjaFx.ts`, `screenShake.ts`, `src/render/vfxskill.ts` (FxBuf UV), `rockBurst.ts`, `rockBurstFx.ts`, `fireUlt.ts`, `fireUltFx.ts`, `view.ts` (bloomHold), `src/exp/kaykitFx.ts` (s45), `kaykit.ts` (heroClock), `hitFeel.ts`, `vfxLayered.ts`, `src/main.ts` (fx45), `tests/rockBurst.test.ts`, `docs/ASSETS.md` · `tools/qa/ring-visibility.mjs` = ฉบับ main (ไม่มี conflict ตอน merge)
+- **merge:** `lane/vfx-mobile-r2` merge เข้า `origin/main` ได้ไม่มี conflict (ตรวจด้วย `git merge-tree` บน main `8307b57`) · `lane/vfx-mobile` เดิมค้างก่อน rebase (force-push ถูกปฏิเสธ) ลบได้เมื่อเจ้าของอนุญาต
+- **โมเดลถัดไป:** Opus ตรวจภาพร่วมทีม A (B1/B18) · Sonnet วัดมือถือจริง + QA อิสระ §9 ข้อ 1–4
+
 ## สาย 🔵 อัลติฝนลูกไฟ 5 ลูกสุ่มในวงสกิล (สเปกทีม A ข้อ 2 ครบ) · 2026-12-07/08 (ทีม B · Claude Opus 5.5) · `lane/ult-meteor-scatter` (push แล้ว ยังไม่ merge)
 
 - **คำสั่งเจ้าของ (2026-12-07 ตามตัวอักษร):** "สกิลลูกไฟที่เพิ่มมามีลูกเดียว อยากให้มี5-6 ลูกหล่นลงมาแบบสุ่มในวงระยะของสกิล pm เรียกทีมมาจัดการ"
