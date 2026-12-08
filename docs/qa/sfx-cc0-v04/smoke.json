@@ -1,0 +1,150 @@
+{
+ "when": "2026-12-08T14:40:04.122Z",
+ "base": "http://127.0.0.1:8151",
+ "note": "headless Edge on the PC, autoplay allowed by flag; a bot plays (not a person); not a phone; nothing listened to",
+ "loadOrder": {
+  "pageClock": {
+   "buttonReadyAt": 2585.2000000029802,
+   "firstSfxRequestAt": 2585.2,
+   "gapMs": 0,
+   "requestsMoreThan5msBeforeReady": 0,
+   "note": "the button is enabled and the prefetch starts in the same task (main.ts); the observer fires just after it, so a gap of a few ms either way is the same moment"
+  },
+  "startButtonSeenByPollMs": 2594,
+  "sfxRequestsMs": [
+   2594,
+   2602,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2603,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604,
+   2604
+  ],
+  "stateBeforeTap": "fetched",
+  "bytes": 259801,
+  "afterTap": {
+   "real": {
+    "state": "ready",
+    "version": "real-v04-cc0",
+    "played": 0,
+    "dropped": 0,
+    "live": 0,
+    "bytes": 259801,
+    "files": 37,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: 400 Sounds Pack และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 62
+  },
+  "pageErrors": []
+ },
+ "fights": [
+  {
+   "name": "knight-stage1-boss",
+   "query": "start=boss",
+   "pick": "knight",
+   "sfxRequests": 38,
+   "real": {
+    "state": "ready",
+    "version": "real-v04-cc0",
+    "played": 39,
+    "dropped": 0,
+    "live": 4,
+    "bytes": 259801,
+    "files": 37,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: 400 Sounds Pack และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 531,
+   "pageErrors": []
+  },
+  {
+   "name": "mage-stage1",
+   "query": "",
+   "pick": "mage",
+   "sfxRequests": 38,
+   "real": {
+    "state": "ready",
+    "version": "real-v04-cc0",
+    "played": 25,
+    "dropped": 0,
+    "live": 0,
+    "bytes": 259801,
+    "files": 37,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: 400 Sounds Pack และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 566,
+   "pageErrors": []
+  },
+  {
+   "name": "barbarian-frost",
+   "query": "stage=2",
+   "pick": "barbarian",
+   "sfxRequests": 38,
+   "real": {
+    "state": "ready",
+    "version": "real-v04-cc0",
+    "played": 25,
+    "dropped": 0,
+    "live": 0,
+    "bytes": 259801,
+    "files": 37,
+    "combat": true
+   },
+   "credit": "เสียงต่อสู้: 400 Sounds Pack และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio",
+   "tick": 578,
+   "pageErrors": []
+  },
+  {
+   "name": "synth-switch",
+   "query": "sfx=synth&start=boss",
+   "pick": "knight",
+   "sfxRequests": 0,
+   "real": {
+    "state": "none",
+    "version": "",
+    "played": 0,
+    "dropped": 0,
+    "live": 0,
+    "bytes": 0,
+    "files": 0,
+    "combat": false
+   },
+   "credit": "เสียงทั้งหมดสังเคราะห์สดด้วย Web Audio โดยไม่ใช้ไฟล์เสียงภายนอก",
+   "tick": 546,
+   "pageErrors": []
+  }
+ ]
+}

@@ -1,0 +1,689 @@
+{
+ "when": "2026-12-08T14:37:39.960Z",
+ "note": "headless PC render (OfflineAudioContext 44.1 kHz), game master 0.5 + limiter; not a phone; nobody has listened yet",
+ "solo": [
+  {
+   "id": "swing",
+   "variants": 1,
+   "peakDbFS": -28.55,
+   "rmsDbFS": -56.47
+  },
+  {
+   "id": "spin",
+   "variants": 1,
+   "peakDbFS": -29.68,
+   "rmsDbFS": -52.27
+  },
+  {
+   "id": "hit",
+   "variants": 5,
+   "peakDbFS": -20.98,
+   "rmsDbFS": -45.04
+  },
+  {
+   "id": "hit_heavy",
+   "variants": 5,
+   "peakDbFS": -19.89,
+   "rmsDbFS": -41.71
+  },
+  {
+   "id": "hit_light",
+   "variants": 5,
+   "peakDbFS": -22.83,
+   "rmsDbFS": -46.43
+  },
+  {
+   "id": "counter",
+   "variants": 2,
+   "peakDbFS": -31.06,
+   "rmsDbFS": -59.81
+  },
+  {
+   "id": "glass",
+   "variants": 3,
+   "peakDbFS": -28.56,
+   "rmsDbFS": -58.35
+  },
+  {
+   "id": "hurt",
+   "variants": 1,
+   "peakDbFS": -26.25,
+   "rmsDbFS": -46.71
+  },
+  {
+   "id": "slam",
+   "variants": 1,
+   "peakDbFS": -28.68,
+   "rmsDbFS": -50.11
+  },
+  {
+   "id": "storm",
+   "variants": 1,
+   "peakDbFS": -25.15,
+   "rmsDbFS": -47.87
+  },
+  {
+   "id": "bolt",
+   "variants": 1,
+   "peakDbFS": -27.91,
+   "rmsDbFS": -54.83
+  },
+  {
+   "id": "bow",
+   "variants": 1,
+   "peakDbFS": -26.41,
+   "rmsDbFS": -51.34
+  },
+  {
+   "id": "arrow",
+   "variants": 5,
+   "peakDbFS": -22.23,
+   "rmsDbFS": -50.87
+  },
+  {
+   "id": "fire_down",
+   "variants": 1,
+   "peakDbFS": -26.94,
+   "rmsDbFS": -52.75
+  },
+  {
+   "id": "ult_hit",
+   "variants": 1,
+   "peakDbFS": -25.84,
+   "rmsDbFS": -46.02
+  },
+  {
+   "id": "ult_final",
+   "variants": 1,
+   "peakDbFS": -23.16,
+   "rmsDbFS": -41.08
+  },
+  {
+   "id": "fire_tail",
+   "variants": 1,
+   "peakDbFS": -31.61,
+   "rmsDbFS": -52.87
+  },
+  {
+   "id": "ui_tap",
+   "variants": 1,
+   "peakDbFS": -41.64,
+   "rmsDbFS": -80.11
+  }
+ ],
+ "fight": {
+  "synth_knight": {
+   "look": "knight",
+   "music": false,
+   "all": {
+    "peakDbFS": -16.18,
+    "rmsDbFS": -36.69
+   },
+   "segments": [
+    {
+     "name": "combo 1-2-3",
+     "fromS": 0.3,
+     "toS": 1.85,
+     "peakDbFS": -19.3,
+     "rmsDbFS": -38.31
+    },
+    {
+     "name": "dodge",
+     "fromS": 1.9,
+     "toS": 2.25,
+     "peakDbFS": -29.26,
+     "rmsDbFS": -45.39
+    },
+    {
+     "name": "skill 1 spin",
+     "fromS": 2.3,
+     "toS": 2.95,
+     "peakDbFS": -16.18,
+     "rmsDbFS": -32.74
+    },
+    {
+     "name": "skill 2 knot",
+     "fromS": 3,
+     "toS": 3.95,
+     "peakDbFS": -19.65,
+     "rmsDbFS": -39.6
+    },
+    {
+     "name": "skill 3 storm",
+     "fromS": 4,
+     "toS": 5.75,
+     "peakDbFS": -19.63,
+     "rmsDbFS": -36.24
+    },
+    {
+     "name": "player hit",
+     "fromS": 5.8,
+     "toS": 6.25,
+     "peakDbFS": -21.58,
+     "rmsDbFS": -41.21
+    },
+    {
+     "name": "ult (3 blows)",
+     "fromS": 6.3,
+     "toS": 7.55,
+     "peakDbFS": -16.94,
+     "rmsDbFS": -33.73
+    },
+    {
+     "name": "counter hit",
+     "fromS": 7.6,
+     "toS": 8.6,
+     "peakDbFS": -17.91,
+     "rmsDbFS": -35.84
+    }
+   ],
+   "warnDuringUlt": {
+    "warnOverRestBandDb": 28.4,
+    "worstFrameBandDb": 14.97,
+    "warnOverRestWholeDb": -22.08,
+    "restPeakInWindowDbFS": -17.05
+   },
+   "warnDuringCombo": {
+    "warnOverRestBandDb": 37.61,
+    "worstFrameBandDb": 27.97,
+    "warnOverRestWholeDb": -9.83,
+    "restPeakInWindowDbFS": -21.14
+   }
+  },
+  "real_knight": {
+   "look": "knight",
+   "music": false,
+   "all": {
+    "peakDbFS": -20.39,
+    "rmsDbFS": -42.28
+   },
+   "segments": [
+    {
+     "name": "combo 1-2-3",
+     "fromS": 0.3,
+     "toS": 1.85,
+     "peakDbFS": -20.39,
+     "rmsDbFS": -37.81
+    },
+    {
+     "name": "dodge",
+     "fromS": 1.9,
+     "toS": 2.25,
+     "peakDbFS": -31.31,
+     "rmsDbFS": -52.18
+    },
+    {
+     "name": "skill 1 spin",
+     "fromS": 2.3,
+     "toS": 2.95,
+     "peakDbFS": -25.08,
+     "rmsDbFS": -41.14
+    },
+    {
+     "name": "skill 2 knot",
+     "fromS": 3,
+     "toS": 3.95,
+     "peakDbFS": -25.51,
+     "rmsDbFS": -45.19
+    },
+    {
+     "name": "skill 3 storm",
+     "fromS": 4,
+     "toS": 5.75,
+     "peakDbFS": -25.24,
+     "rmsDbFS": -44.4
+    },
+    {
+     "name": "player hit",
+     "fromS": 5.8,
+     "toS": 6.25,
+     "peakDbFS": -25.78,
+     "rmsDbFS": -38.22
+    },
+    {
+     "name": "ult (3 blows)",
+     "fromS": 6.3,
+     "toS": 7.55,
+     "peakDbFS": -24.99,
+     "rmsDbFS": -44.59
+    },
+    {
+     "name": "counter hit",
+     "fromS": 7.6,
+     "toS": 8.6,
+     "peakDbFS": -27.33,
+     "rmsDbFS": -47.42
+    }
+   ],
+   "warnDuringUlt": {
+    "warnOverRestBandDb": 14.35,
+    "worstFrameBandDb": -16.14,
+    "warnOverRestWholeDb": 3.42,
+    "restPeakInWindowDbFS": -28.27
+   },
+   "warnDuringCombo": {
+    "warnOverRestBandDb": 17.73,
+    "worstFrameBandDb": 12.42,
+    "warnOverRestWholeDb": 6.19,
+    "restPeakInWindowDbFS": -32.42
+   }
+  },
+  "real_knight_music": {
+   "look": "knight",
+   "music": true,
+   "all": {
+    "peakDbFS": -20.4,
+    "rmsDbFS": -42
+   },
+   "segments": [
+    {
+     "name": "combo 1-2-3",
+     "fromS": 0.3,
+     "toS": 1.85,
+     "peakDbFS": -20.4,
+     "rmsDbFS": -37.76
+    },
+    {
+     "name": "dodge",
+     "fromS": 1.9,
+     "toS": 2.25,
+     "peakDbFS": -31.89,
+     "rmsDbFS": -51.84
+    },
+    {
+     "name": "skill 1 spin",
+     "fromS": 2.3,
+     "toS": 2.95,
+     "peakDbFS": -24.62,
+     "rmsDbFS": -40.71
+    },
+    {
+     "name": "skill 2 knot",
+     "fromS": 3,
+     "toS": 3.95,
+     "peakDbFS": -25.64,
+     "rmsDbFS": -44.62
+    },
+    {
+     "name": "skill 3 storm",
+     "fromS": 4,
+     "toS": 5.75,
+     "peakDbFS": -25.27,
+     "rmsDbFS": -43.65
+    },
+    {
+     "name": "player hit",
+     "fromS": 5.8,
+     "toS": 6.25,
+     "peakDbFS": -25.42,
+     "rmsDbFS": -38.13
+    },
+    {
+     "name": "ult (3 blows)",
+     "fromS": 6.3,
+     "toS": 7.55,
+     "peakDbFS": -24.75,
+     "rmsDbFS": -44.5
+    },
+    {
+     "name": "counter hit",
+     "fromS": 7.6,
+     "toS": 8.6,
+     "peakDbFS": -27.18,
+     "rmsDbFS": -46.27
+    }
+   ],
+   "warnDuringUlt": {
+    "warnOverRestBandDb": 14.14,
+    "worstFrameBandDb": -16.15,
+    "warnOverRestWholeDb": 3.12,
+    "restPeakInWindowDbFS": -29.15
+   },
+   "warnDuringCombo": {
+    "warnOverRestBandDb": 17.73,
+    "worstFrameBandDb": 11.56,
+    "warnOverRestWholeDb": 6.19,
+    "restPeakInWindowDbFS": -32.42
+   }
+  },
+  "real_ranger": {
+   "look": "ranger",
+   "music": false,
+   "all": {
+    "peakDbFS": -20.64,
+    "rmsDbFS": -44.2
+   },
+   "segments": [
+    {
+     "name": "combo 1-2-3",
+     "fromS": 0.3,
+     "toS": 1.85,
+     "peakDbFS": -20.64,
+     "rmsDbFS": -41.84
+    },
+    {
+     "name": "dodge",
+     "fromS": 1.9,
+     "toS": 2.25,
+     "peakDbFS": -31.75,
+     "rmsDbFS": -52.5
+    },
+    {
+     "name": "skill 1 spin",
+     "fromS": 2.3,
+     "toS": 2.95,
+     "peakDbFS": -26.84,
+     "rmsDbFS": -43.15
+    },
+    {
+     "name": "skill 2 knot",
+     "fromS": 3,
+     "toS": 3.95,
+     "peakDbFS": -23.89,
+     "rmsDbFS": -43.56
+    },
+    {
+     "name": "skill 3 storm",
+     "fromS": 4,
+     "toS": 5.75,
+     "peakDbFS": -22.76,
+     "rmsDbFS": -45.35
+    },
+    {
+     "name": "player hit",
+     "fromS": 5.8,
+     "toS": 6.25,
+     "peakDbFS": -25.71,
+     "rmsDbFS": -38.23
+    },
+    {
+     "name": "ult (3 blows)",
+     "fromS": 6.3,
+     "toS": 7.55,
+     "peakDbFS": -24.99,
+     "rmsDbFS": -44.59
+    },
+    {
+     "name": "counter hit",
+     "fromS": 7.6,
+     "toS": 8.6,
+     "peakDbFS": -32.23,
+     "rmsDbFS": -54.82
+    }
+   ]
+  },
+  "real_barbarian": {
+   "look": "barbarian",
+   "music": false,
+   "all": {
+    "peakDbFS": -19.97,
+    "rmsDbFS": -41.36
+   },
+   "segments": [
+    {
+     "name": "combo 1-2-3",
+     "fromS": 0.3,
+     "toS": 1.85,
+     "peakDbFS": -19.97,
+     "rmsDbFS": -37.26
+    },
+    {
+     "name": "dodge",
+     "fromS": 1.9,
+     "toS": 2.25,
+     "peakDbFS": -31.66,
+     "rmsDbFS": -52.23
+    },
+    {
+     "name": "skill 1 spin",
+     "fromS": 2.3,
+     "toS": 2.95,
+     "peakDbFS": -24.54,
+     "rmsDbFS": -38.96
+    },
+    {
+     "name": "skill 2 knot",
+     "fromS": 3,
+     "toS": 3.95,
+     "peakDbFS": -25.13,
+     "rmsDbFS": -44.43
+    },
+    {
+     "name": "skill 3 storm",
+     "fromS": 4,
+     "toS": 5.75,
+     "peakDbFS": -25.24,
+     "rmsDbFS": -42.46
+    },
+    {
+     "name": "player hit",
+     "fromS": 5.8,
+     "toS": 6.25,
+     "peakDbFS": -25.61,
+     "rmsDbFS": -38.18
+    },
+    {
+     "name": "ult (3 blows)",
+     "fromS": 6.3,
+     "toS": 7.55,
+     "peakDbFS": -24.99,
+     "rmsDbFS": -44.59
+    },
+    {
+     "name": "counter hit",
+     "fromS": 7.6,
+     "toS": 8.6,
+     "peakDbFS": -26.21,
+     "rmsDbFS": -44.53
+    }
+   ],
+   "warnDuringUlt": {
+    "warnOverRestBandDb": 14.35,
+    "worstFrameBandDb": -16.14,
+    "warnOverRestWholeDb": 3.42,
+    "restPeakInWindowDbFS": -28.27
+   },
+   "warnDuringCombo": {
+    "warnOverRestBandDb": 21.36,
+    "worstFrameBandDb": 1.62,
+    "warnOverRestWholeDb": 5.31,
+    "restPeakInWindowDbFS": -29.93
+   }
+  },
+  "real_rogue": {
+   "look": "rogue",
+   "music": false,
+   "all": {
+    "peakDbFS": -21.2,
+    "rmsDbFS": -43.87
+   },
+   "segments": [
+    {
+     "name": "combo 1-2-3",
+     "fromS": 0.3,
+     "toS": 1.85,
+     "peakDbFS": -21.2,
+     "rmsDbFS": -40.89
+    },
+    {
+     "name": "dodge",
+     "fromS": 1.9,
+     "toS": 2.25,
+     "peakDbFS": -31.75,
+     "rmsDbFS": -52.5
+    },
+    {
+     "name": "skill 1 spin",
+     "fromS": 2.3,
+     "toS": 2.95,
+     "peakDbFS": -26.51,
+     "rmsDbFS": -41.92
+    },
+    {
+     "name": "skill 2 knot",
+     "fromS": 3,
+     "toS": 3.95,
+     "peakDbFS": -26.95,
+     "rmsDbFS": -46.13
+    },
+    {
+     "name": "skill 3 storm",
+     "fromS": 4,
+     "toS": 5.75,
+     "peakDbFS": -25.24,
+     "rmsDbFS": -45.07
+    },
+    {
+     "name": "player hit",
+     "fromS": 5.8,
+     "toS": 6.25,
+     "peakDbFS": -25.78,
+     "rmsDbFS": -38.22
+    },
+    {
+     "name": "ult (3 blows)",
+     "fromS": 6.3,
+     "toS": 7.55,
+     "peakDbFS": -24.99,
+     "rmsDbFS": -44.59
+    },
+    {
+     "name": "counter hit",
+     "fromS": 7.6,
+     "toS": 8.6,
+     "peakDbFS": -30.02,
+     "rmsDbFS": -50
+    }
+   ]
+  },
+  "real_mage": {
+   "look": "mage",
+   "music": false,
+   "all": {
+    "peakDbFS": -18.73,
+    "rmsDbFS": -42.26
+   },
+   "segments": [
+    {
+     "name": "combo 1-2-3",
+     "fromS": 0.3,
+     "toS": 1.85,
+     "peakDbFS": -18.73,
+     "rmsDbFS": -37.75
+    },
+    {
+     "name": "dodge",
+     "fromS": 1.9,
+     "toS": 2.25,
+     "peakDbFS": -31.31,
+     "rmsDbFS": -52.18
+    },
+    {
+     "name": "skill 1 spin",
+     "fromS": 2.3,
+     "toS": 2.95,
+     "peakDbFS": -25.08,
+     "rmsDbFS": -41.14
+    },
+    {
+     "name": "skill 2 knot",
+     "fromS": 3,
+     "toS": 3.95,
+     "peakDbFS": -25.51,
+     "rmsDbFS": -45.19
+    },
+    {
+     "name": "skill 3 storm",
+     "fromS": 4,
+     "toS": 5.75,
+     "peakDbFS": -25.24,
+     "rmsDbFS": -44.4
+    },
+    {
+     "name": "player hit",
+     "fromS": 5.8,
+     "toS": 6.25,
+     "peakDbFS": -25.78,
+     "rmsDbFS": -38.22
+    },
+    {
+     "name": "ult (3 blows)",
+     "fromS": 6.3,
+     "toS": 7.55,
+     "peakDbFS": -24.99,
+     "rmsDbFS": -44.59
+    },
+    {
+     "name": "counter hit",
+     "fromS": 7.6,
+     "toS": 8.6,
+     "peakDbFS": -27.34,
+     "rmsDbFS": -47.5
+    }
+   ]
+  }
+ },
+ "music": [
+  {
+   "id": "meadow",
+   "withBed": {
+    "peakDbFS": -31.62,
+    "rmsDbFS": -49.8
+   },
+   "bedOnly": {
+    "peakDbFS": -31.97,
+    "rmsDbFS": -51.42
+   },
+   "musicOnly": {
+    "peakDbFS": -38.5,
+    "rmsDbFS": -54.92
+   }
+  },
+  {
+   "id": "frost",
+   "withBed": {
+    "peakDbFS": -35.08,
+    "rmsDbFS": -50.52
+   },
+   "bedOnly": {
+    "peakDbFS": -36.33,
+    "rmsDbFS": -52.33
+   },
+   "musicOnly": {
+    "peakDbFS": -46,
+    "rmsDbFS": -55.4
+   }
+  },
+  {
+   "id": "windleaf",
+   "withBed": {
+    "peakDbFS": -31.42,
+    "rmsDbFS": -48.44
+   },
+   "bedOnly": {
+    "peakDbFS": -31.39,
+    "rmsDbFS": -50.03
+   },
+   "musicOnly": {
+    "peakDbFS": -38.13,
+    "rmsDbFS": -53.52
+   }
+  },
+  {
+   "id": "boss",
+   "withBed": {
+    "peakDbFS": -28.39,
+    "rmsDbFS": -44.35
+   },
+   "bedOnly": {
+    "peakDbFS": -30.05,
+    "rmsDbFS": -45.19
+   },
+   "musicOnly": {
+    "peakDbFS": -39.72,
+    "rmsDbFS": -52.02
+   }
+  }
+ ],
+ "pageErrors": []
+}
