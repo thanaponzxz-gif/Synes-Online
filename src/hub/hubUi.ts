@@ -51,7 +51,10 @@ export class HubUi {
   private measureSafe() {
     const s = getComputedStyle(this.probe);
     this.safe = { l: parseFloat(s.paddingLeft) || 0, t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0 };
+    // the HUD's top corners (portrait chip, network chip, menu buttons): a tag that would cover one steps down below it
+    this.avoid = [...document.querySelectorAll<HTMLElement>('#top-left, #top-right')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
   }
+  private avoid: DOMRect[] = [];
   /** the town's warps: one tag each, over its frame (a town swap rebuilds them) */
   setTown(town: TownDef) {
     for (const t of this.tags.values()) t.box.remove();
@@ -72,7 +75,7 @@ export class HubUi {
       this.root.prepend(box); this.tags.set(wp.key, { box, done, check, fade: 1, w: 0, h: 0, x: wp.x, y: town.gateH + 0.7, z: wp.z, near: false });
     }
   }
-  show(on: boolean) { this.root.hidden = !on; if (!on) { this.shopBtn.hidden = true; this.closeCard(); } }
+  show(on: boolean) { this.root.hidden = !on; if (!on) { this.shopBtn.hidden = true; this.closeCard(); } else this.measureSafe(); }
   /** the badges: "ผ่านแล้ว" per stage, and the last stage taken highlighted */
   marks(cleared: (k: StageKey) => boolean, last: StageKey | null) {
     for (const [k, t] of this.tags) { t.done.hidden = t.check.hidden = !cleared(k); t.box.classList.toggle('last', k === last); t.w = 0; }
@@ -92,7 +95,9 @@ export class HubUi {
       t.box.style.visibility = '';
       if (!t.w) { t.w = t.box.offsetWidth; t.h = t.box.offsetHeight; } // its size (read when it changes: no layout read every frame)
       // the tag's top-left: centred over the frame, kept 4 px inside the safe area (at the spawn the frames sit high on a landscape screen)
-      const x = Math.max(safe.l + 4, Math.min(W - safe.r - 4 - t.w, this.pt.x - t.w / 2)), y = Math.max(safe.t + 4, this.pt.y - t.h);
+      const x = Math.max(safe.l + 4, Math.min(W - safe.r - 4 - t.w, this.pt.x - t.w / 2));
+      let y = Math.max(safe.t + 4, this.pt.y - t.h);
+      for (const r of this.avoid) if (x < r.right && x + t.w > r.left && y < r.bottom && y + t.h > r.top) y = r.bottom + 4;
       t.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       t.box.style.zIndex = near ? '2' : '1';
       let want = 1;

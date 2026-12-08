@@ -74,8 +74,8 @@ export class Hub {
     this.gates?.dispose(); this.gates = new HubGates(this.host.scene, this.town);
     this.trig.reset(w.player.x, w.player.z);
     this.refreshMarks();
+    document.body.classList.add('hub-on'); // (first: the HUD's town layout is what the tags measure)
     this.ui.show(true);
-    document.body.classList.add('hub-on');
     const note = this.progress.takeNotice(); if (note) this.host.banner(note, 3.2);
   }
   /** the "ผ่านแล้ว" badges and the last stage's highlight, from the progress record */
