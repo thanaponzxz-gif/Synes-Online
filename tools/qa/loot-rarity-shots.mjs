@@ -10,7 +10,8 @@ import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
 import { LAUNCH_ARGS } from './profiles.mjs';
 
-const [base = 'http://127.0.0.1:8137', out = 'qa-output/loot-rarity'] = process.argv.slice(2);
+const [base = 'http://127.0.0.1:8137', out = 'qa-output/loot-rarity'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const CARD_ONLY = process.argv.includes('--card-only'); // re-shoot the result card only (the field pouch shots stay as they are)
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: LAUNCH_ARGS, ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
@@ -95,7 +96,7 @@ for (const q of ['low', 'medium']) for (const [orient, vw, vh] of [['land', 844,
     await ctx.close();
   }
   // ---- field: the "?" pouch at a fall (offline trial vault run, bot)
-  {
+  if (!CARD_ONLY) {
     // the mage fights from range, so a fall is often away from the hero; step until a pouch is really drawn (several falls if needed)
     const { ctx, page } = await open(vw, vh, q, '&bot=1&player=mage');
     for (let i = 0; i < 900; i++) { const st = await page.evaluate(() => { window.__synesQA.stepTicks(3); return window.__synesQA.lootDrops(); }); if (st.shown.length || st.falls >= 12) break; }
@@ -110,7 +111,7 @@ for (const q of ['low', 'medium']) for (const [orient, vw, vh] of [['land', 844,
     await ctx.close();
   }
 }
-fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(out, CARD_ONLY ? 'report-card.json' : 'report.json'), JSON.stringify(report, null, 2));
 await browser.close();
 const bad = Object.entries(report.layout).filter(([, v]) => v.smallTaps.length || v.itemsOverButtons || v.figOverGrid);
 console.log(report.errors.length ? 'page errors: ' + report.errors.length : 'no page errors', bad.length ? 'LAYOUT ISSUES: ' + bad.map(([k]) => k).join(', ') : 'layout ok');
