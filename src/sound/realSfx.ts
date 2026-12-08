@@ -24,15 +24,16 @@ export const REAL_LEVEL: Readonly<Record<RealId, number>> = {
 };
 /** the kinds of action that are a skill (the ult is lumen_loom) */
 const SKILL = new Set(['spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom']);
-/** per class (the body's KayKit id; null = the placeholder, read as the knight): how its blade swings and what its blows sound like */
+/** per class (the body's KayKit id; null = the placeholder, read as the knight): how its blade swings and what its blows sound like.
+ *  hitRate <= 1 (owner 2026-12-07 "เสียงตอนตี ... ยังไม่ดี": a blow pitched up sounds thinner, so the rogue's 1.05 and the mage's 1.15 went to 1) */
 export interface ClassVoice { swing: number | null; swingGain: number; hit: RealId; hitHeavy: RealId; hitRate: number; shot: RealId | null }
 export const CLASS_VOICE: Readonly<Record<string, ClassVoice>> = {
   knight: { swing: 1, swingGain: 1, hit: 'hit', hitHeavy: 'hit_heavy', hitRate: 1, shot: null },
   barbarian: { swing: 0.85, swingGain: 1.1, hit: 'hit_heavy', hitHeavy: 'hit_heavy', hitRate: 0.92, shot: null }, // the axe: every blow heavy
-  rogue: { swing: 1.22, swingGain: 0.8, hit: 'hit_light', hitHeavy: 'hit', hitRate: 1.05, shot: null }, // daggers: quick and light
-  rogue_hooded: { swing: 1.22, swingGain: 0.8, hit: 'hit_light', hitHeavy: 'hit', hitRate: 1.05, shot: null },
+  rogue: { swing: 1.22, swingGain: 0.8, hit: 'hit_light', hitHeavy: 'hit', hitRate: 1, shot: null }, // daggers: quick and light
+  rogue_hooded: { swing: 1.22, swingGain: 0.8, hit: 'hit_light', hitHeavy: 'hit', hitRate: 1, shot: null },
   ranger: { swing: null, swingGain: 0, hit: 'arrow', hitHeavy: 'arrow', hitRate: 1, shot: 'bow' }, // shoots on every step (DES-035)
-  mage: { swing: null, swingGain: 0, hit: 'hit', hitHeavy: 'hit_heavy', hitRate: 1.15, shot: 'bolt' },
+  mage: { swing: null, swingGain: 0, hit: 'hit', hitHeavy: 'hit_heavy', hitRate: 1, shot: 'bolt' },
 };
 export const voiceOf = (look: string | null) => CLASS_VOICE[look ?? 'knight'] ?? CLASS_VOICE.knight;
 

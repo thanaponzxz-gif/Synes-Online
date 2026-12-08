@@ -8,6 +8,7 @@ import { laneBus } from '../src/sound/laneEngine.ts';
 import { ninjaTones, REAL_REPLACES, realReplaces } from '../src/seyrin/ninjaSfx.ts';
 import spec from '../tools/sfx/real-sfx-spec.json';
 import cc0Spec from '../tools/sfx/real-sfx-spec-cc0.json';
+import cc0V04 from '../tools/sfx/real-sfx-spec-cc0-v04.json';
 import { deriveSpec, notCc0, usedPacks, type Spec } from '../tools/sfx/spec.mjs';
 
 const ids = (cs: Cue[]) => cs.map((c) => c.id);
@@ -92,6 +93,10 @@ describe('per class', () => {
     expect(s[0].rate!).toBeGreaterThan(1.25); expect(ids(m.map([hit(1)], 'rogue', 2))).toEqual(['hit_light']);
     m.map([start(2, 'resonant_knot')], 'rogue', 3);
     const k = m.map([pulse(2, 'resonant_knot', 0)], 'rogue', 6); expect(ids(k)).toEqual(['swing', 'swing']); expect(k[1].delay).toBeGreaterThan(0);
+  });
+  it('no class pitches its blows up (owner 2026-12-07: a pitched-up blow sounds thinner)', () => {
+    for (const [c, v] of Object.entries(CLASS_VOICE)) expect(v.hitRate, c).toBeLessThanOrEqual(1);
+    const m = new CueMapper(); expect(m.map([hit(1)], 'mage', 2)[0].rate).toBe(1); expect(m.map([hit(2)], 'rogue', 3)[0].rate).toBe(1);
   });
   it('every class has a voice; unknown looks fall back to the knight', () => {
     for (const c of ['knight', 'barbarian', 'rogue', 'rogue_hooded', 'ranger', 'mage']) expect(CLASS_VOICE[c]).toBeTruthy();
@@ -262,5 +267,32 @@ describe('the CC0 set real-v03-cc0 (400 Sounds Pack)', () => {
     expect(soundCredit(['kenney'])).toBe('เสียงโดนและเสียงคลิก: Kenney (CC0) ตัดต่อแล้ว · เสียงอื่นสังเคราะห์สดด้วย Web Audio'); // unchanged
     expect(soundCredit(['ovani', 'kenney', 'hydrogene'])).toBe('เสียงต่อสู้: Sound FX by Ovani Sound และ Kenney (CC0) ตัดต่อแล้ว · เพลงประกอบ (ทดลอง): HydroGene (CC0) · เสียงอื่นสังเคราะห์สดด้วย Web Audio'); // unchanged
     expect(soundCredit(['ovani'])).toBe('เสียงต่อสู้: Sound FX by Ovani Sound ตัดต่อแล้ว · เสียงอื่นสังเคราะห์สดด้วย Web Audio');
+  });
+});
+
+// owner 2026-12-07: "เสียงตอนตีกับเสียงธนูยังไม่ดี … ให้เข้มกว่านี้ไหม" -> real-v04-cc0 = real-v03-cc0 with the blows landing, the bow and the
+// arrow hit rebuilt from layers of the same CC0 packs (tools/sfx/real-sfx-spec-cc0-v04.json; the builder picks a layer's variant per file)
+describe('the CC0 set real-v04-cc0 (punchier blows, bow, arrow)', () => {
+  const v03 = deriveSpec(cc0Spec as Spec, spec as Spec), v04 = deriveSpec(cc0V04 as Spec, v03);
+  const changed = ['hit', 'hit_heavy', 'hit_light', 'bow', 'arrow'];
+  const layerFiles = (l: NonNullable<Spec['sounds'][number]['layers']>[number]) => (l.variants ? l.variants.map((v) => (typeof v === 'string' ? v : v.src ?? l.src)) : [l.src]);
+  it('names every sound the game asks for, from CC0 packs only: Kenney / 400 Sounds Pack / HydroGene files, no Ovani, nothing from 96 Extra SFX', () => {
+    expect(v04.version).toBe('real-v04-cc0');
+    expect(v04.sounds.map((s) => s.id).sort()).toEqual([...REAL_IDS].sort());
+    expect(usedPacks(v04).sort()).toEqual(['ci400', 'hydrogene', 'kenney']); expect(notCc0(v04)).toEqual([]);
+    const files = v04.sounds.flatMap((s) => [...(s.variants ?? [s.src!]), ...(s.layers ?? []).flatMap(layerFiles)]);
+    for (const f of files) { expect(f).toMatch(/^(400_Sounds_Pack|Kenney_Impact_Sounds|Kenney_Interface_Sounds)\/.+\.(wav|ogg)$/); expect(f).not.toMatch(/ovani|96_Extra/i); }
+  });
+  it('only the blows, the bow and the arrow change; each gets layers on top and keeps the heavy warning band cut', () => {
+    for (const s of v04.sounds) {
+      const old = v03.sounds.find((b) => b.id === s.id)!;
+      if (!changed.includes(s.id)) { expect(s).toEqual(old); continue; }
+      expect(s.layers?.length, s.id).toBeGreaterThan(0); expect(s).not.toEqual(old);
+      for (const l of s.layers!) for (const f of layerFiles(l)) expect(f, s.id).toBeTruthy();
+      if (s.id !== 'hit_light') expect(s.eq!.some(([hz, dB]) => hz >= 200 && hz <= 400 && dB < 0), s.id).toBe(true); // the daggers' thump has nothing there
+      expect(s.end! - (s.start ?? 0)).toBeLessThanOrEqual(0.7);
+    }
+    expect(v04.sounds.find((s) => s.id === 'hit')!.variants).toEqual(v03.sounds.find((s) => s.id === 'hit')!.variants); // the Kenney bodies stay
+    expect(v04.music).toEqual(v03.music);
   });
 });

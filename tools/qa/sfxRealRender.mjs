@@ -17,7 +17,7 @@ const music = (await run('renderMusic')).map(({ wav, ...m }) => { save('music', 
 fs.writeFileSync(`${docs}/metrics.json`, JSON.stringify({ when: new Date().toISOString(), note: 'headless PC render (OfflineAudioContext 44.1 kHz), game master 0.5 + limiter; not a phone; nobody has listened yet', solo, fight, music, pageErrors: errs }, null, 1));
 console.log(solo.map((s) => `${s.id.padEnd(10)} x${s.variants} peak ${String(s.peakDbFS).padStart(7)} rms ${String(s.rmsDbFS).padStart(7)}`).join('\n'));
 for (const k of Object.keys(fight)) {
-  console.log(`== ${k}: all ${JSON.stringify(fight[k].all)} warn-during-ult ${JSON.stringify(fight[k].warnDuringUlt ?? null)}`);
+  console.log(`== ${k}: all ${JSON.stringify(fight[k].all)} warn-during-ult ${JSON.stringify(fight[k].warnDuringUlt ?? null)} warn-during-combo ${JSON.stringify(fight[k].warnDuringCombo ?? null)}`);
   console.log(fight[k].segments.map((s) => `  ${s.name.padEnd(14)} peak ${String(s.peakDbFS).padStart(7)} rms ${String(s.rmsDbFS).padStart(7)}`).join('\n'));
 }
 console.log(music.map((m) => `music ${m.id.padEnd(9)} with bed ${JSON.stringify(m.withBed)} bed ${JSON.stringify(m.bedOnly)} music ${JSON.stringify(m.musicOnly)}`).join('\n'));

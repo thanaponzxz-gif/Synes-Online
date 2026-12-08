@@ -10,6 +10,8 @@
 // `eq` (peaking filters on the whole mix: [[Hz, dB, Q]], e.g. a dip where the heavy warning sits so the warn stays the clearest cue)
 // and `playDb` (written to the manifest as `gain`: the game plays this set's file that much louder / quieter, so a set can match
 // another set's loudness while REAL_LEVEL stays one mix and every file keeps its -1 dBFS peak).
+// A layer may set `variants` (2026-12-07, real-v04-cc0): one entry per sound variant, in turn (a src, or { src, start, end, ... } over
+// the layer's own fields), so each variant of a hit gets its own crack.
 // Writes <id>.m4a (or <id>_<n>.m4a per variant), manifest.json, PROVENANCE.md. No audio ever goes into git (ADR-028).
 import { chromium } from '../qa/pw.mjs';
 import fs from 'node:fs';
@@ -122,7 +124,10 @@ await p.route('https://sfx.local/', (r) => r.fulfill({ contentType: 'text/html',
 await p.goto('https://sfx.local/');
 await p.addScriptTag({ content: `window.__buildOne = ${buildOne.toString()};` });
 const used = usedPacks(spec), manifest = { version: spec.version, packs: Object.fromEntries(Object.entries(spec.packs).filter(([k]) => used.includes(k))), sampleRate: spec.sampleRate, sounds: {}, music: {} }, rows = [];
-const run = async (item, srcPath, fileName, o) => {
+/** a layer for variant vi: its `variants` entry (a src, or fields over the layer's own) in turn */
+const layerFor = (l, vi) => { if (!l.variants) return l; const { variants, ...rest } = l, v = variants[vi % variants.length]; return typeof v === 'string' ? { ...rest, src: v } : { ...rest, ...v }; };
+const run = async (spItem, srcPath, fileName, o, vi = 0) => {
+  const item = spItem.layers ? { ...spItem, layers: spItem.layers.map((l) => layerFor(l, vi)) } : spItem;
   const r = await p.evaluate((a) => window.__buildOne(a), { b64: readSrc(srcPath).toString('base64'), layerB64: (item.layers ?? []).map((l) => readSrc(l.src).toString('base64')), s: item, sr: spec.sampleRate, peakDb: spec.peakDb, ...o });
   if (r.error) throw new Error(`${fileName}: ${r.error}`);
   fs.writeFileSync(path.join(out, fileName), Buffer.from(r.m4a, 'base64')); const { m4a, ...m } = r;
@@ -134,7 +139,7 @@ const run = async (item, srcPath, fileName, o) => {
 };
 for (const s of spec.sounds) {
   const srcs = s.variants ?? [s.src], files = [];
-  for (let i = 0; i < srcs.length; i++) { const f = srcs.length > 1 ? `${s.id}_${i}.m4a` : `${s.id}.m4a`; await run(s, srcs[i], f, { channels: 1, bitrates: [spec.bitrate] }); files.push(f); }
+  for (let i = 0; i < srcs.length; i++) { const f = srcs.length > 1 ? `${s.id}_${i}.m4a` : `${s.id}.m4a`; await run(s, srcs[i], f, { channels: 1, bitrates: [spec.bitrate] }, i); files.push(f); }
   manifest.sounds[s.id] = { files, pack: s.pack, ...(s.playDb ? { gain: +(10 ** (s.playDb / 20)).toFixed(3) } : {}) };
 }
 for (const m of spec.music ?? []) {

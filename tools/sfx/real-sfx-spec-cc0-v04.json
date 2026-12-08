@@ -1,0 +1,39 @@
+{
+  "_": "real-v04-cc0 (owner 2026-12-07: 'เสียงตอนตีกับเสียงธนูยังไม่ดี … ให้เข้มกว่านี้ไหม หรือต้องหาโหลดเพิ่ม'). = real-v03-cc0 (real-sfx-spec-cc0.json) with the blows landing (hit / hit_heavy / hit_light), the bow and the arrow hit made punchier from the CC0 files already here: each Kenney blow keeps its body and gets a crack from 400 Sounds Pack (high-passed, a different one per variant), the heavy blow a low boom under it, the daggers a faint blade glint; the bow a release snap, an air whizz and a low thump under its twang; the arrow a wooden thunk with a tok and a smack. eq dips 200-400 Hz (the heavy warning's band) so the warn stays the clearest cue; playDb = this set's level for the file (a crack raises the peak, so the peak-normalised body comes out quieter; +3..+5 dB brings each back to at least v03's loudness). Team B picks (ADR-016 / ADR-020) for team A's retro review: docs/qa/sfx-cc0-v04/README.md. Build: node tools/sfx/build-real-sfx.mjs C:/SYNES_ASSETS/ASSET_LIBRARY/Audio C:/SYNES_ASSETS/sfx/real-v04-cc0 tools/sfx/real-sfx-spec-cc0-v04.json",
+  "base": "real-sfx-spec-cc0.json",
+  "cc0Only": true,
+  "version": "real-v04-cc0",
+  "title": "CC0 real sounds + stage music for Synes Online, punchier blows / bow / arrow (every pack CC0)",
+  "notes": [
+    "License checks 2026-12-05 (license-legal-checker): Kenney, HydroGene = CC0; 400 Sounds Pack = CC0 when it comes from ci.itch.io.",
+    "400 Sounds Pack source: the zip's Windows download record (Zone.Identifier) reads ReferrerUrl=https://ci.itch.io/400-sounds-pack?download (checked by the PM and the sound lane 2026-12-07).",
+    "No Ovani file and nothing from 96 Extra SFX is in this set. v04 = v03 with hit / hit_heavy / hit_light / bow / arrow rebuilt from layers of the same CC0 packs."
+  ],
+  "sounds": [
+    {"id": "hit", "pack": "kenney", "variants": ["Kenney_Impact_Sounds/Audio/impactPunch_medium_000.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_medium_001.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_medium_002.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_medium_003.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_medium_004.ogg"], "end": 0.6, "fadeOut": 0.15, "playDb": 4,
+      "eq": [[300, -9, 0.9], [110, 4, 1], [2500, 3, 1]],
+      "layers": [{"hp": 1000, "gainDb": -3, "variants": [{"src": "400_Sounds_Pack/Combat and Gore/punch_2.wav", "start": 0.01, "end": 0.18}, {"src": "400_Sounds_Pack/Combat and Gore/slap.wav", "start": 0.087, "end": 0.4}, {"src": "400_Sounds_Pack/Combat and Gore/punch.wav", "start": 0.084, "end": 0.45}, {"src": "400_Sounds_Pack/Combat and Gore/punch_2.wav", "start": 0.01, "end": 0.18, "rate": 1.1}, {"src": "400_Sounds_Pack/Combat and Gore/slap.wav", "start": 0.087, "end": 0.4, "rate": 0.92}]}],
+      "use": "a blade / magic blow lands (knight steps 1-2, the mage's bolt, skill pulses): the Kenney punch's body + a crack from 400 Sounds Pack"},
+    {"id": "hit_heavy", "pack": "kenney", "variants": ["Kenney_Impact_Sounds/Audio/impactPunch_heavy_000.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_heavy_001.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_heavy_002.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_heavy_003.ogg", "Kenney_Impact_Sounds/Audio/impactPunch_heavy_004.ogg"], "end": 0.7, "fadeOut": 0.25, "playDb": 4,
+      "eq": [[300, -12, 0.8], [100, 3, 1], [2500, 3, 1]],
+      "layers": [{"hp": 900, "gainDb": -3, "variants": [{"src": "400_Sounds_Pack/Combat and Gore/punch_3.wav", "start": 0.0, "end": 0.35}, {"src": "400_Sounds_Pack/Combat and Gore/punch.wav", "start": 0.09, "end": 0.45}, {"src": "400_Sounds_Pack/Combat and Gore/slap.wav", "start": 0.095, "end": 0.4}, {"src": "400_Sounds_Pack/Combat and Gore/punch_3.wav", "start": 0.0, "end": 0.35, "rate": 0.9}, {"src": "400_Sounds_Pack/Combat and Gore/punch.wav", "start": 0.09, "end": 0.45, "rate": 0.9}]},
+        {"src": "400_Sounds_Pack/Weapons/shot_muffled.wav", "start": 0.0, "end": 0.56, "lp": 160, "gainDb": -9}],
+      "use": "combo step 3, critical hits, every barbarian axe blow: the Kenney heavy punch + a crack + a low boom under it"},
+    {"id": "hit_light", "pack": "kenney", "variants": ["Kenney_Impact_Sounds/Audio/impactSoft_medium_000.ogg", "Kenney_Impact_Sounds/Audio/impactSoft_medium_001.ogg", "Kenney_Impact_Sounds/Audio/impactSoft_medium_002.ogg", "Kenney_Impact_Sounds/Audio/impactSoft_medium_003.ogg", "Kenney_Impact_Sounds/Audio/impactSoft_medium_004.ogg"], "end": 0.25, "fadeOut": 0.06, "playDb": 3,
+      "eq": [[2500, 3, 1]],
+      "layers": [{"hp": 1500, "gainDb": -2, "variants": [{"src": "400_Sounds_Pack/Combat and Gore/punch_2.wav", "start": 0.0, "end": 0.15}, {"src": "400_Sounds_Pack/Combat and Gore/slap.wav", "start": 0.1, "end": 0.3}, {"src": "400_Sounds_Pack/Combat and Gore/punch_2.wav", "start": 0.0, "end": 0.15, "rate": 1.15}, {"src": "400_Sounds_Pack/Combat and Gore/slap.wav", "start": 0.1, "end": 0.3, "rate": 1.1}, {"src": "400_Sounds_Pack/Combat and Gore/punch_2.wav", "start": 0.0, "end": 0.15, "rate": 0.95}]},
+        {"src": "400_Sounds_Pack/Weapons/sword_light.wav", "start": 0.035, "end": 0.12, "hp": 3500, "gainDb": -14}],
+      "use": "the rogues' dagger blows (steps 1-2), and the ranger's arrow hit when a build lacks `arrow`: the Kenney soft thump + a crack + a faint blade glint"},
+    {"id": "bow", "pack": "ci400", "src": "400_Sounds_Pack/Other/elastic_twang.wav", "start": 0.0, "end": 0.3, "fadeOut": 0.08, "playDb": 5,
+      "eq": [[300, -8, 0.9]],
+      "layers": [{"src": "400_Sounds_Pack/Other/snap.wav", "start": 0.0, "end": 0.2, "hp": 1200, "gainDb": -6},
+        {"src": "400_Sounds_Pack/Weapons/sword_light.wav", "start": 0.03, "end": 0.25, "hp": 2500, "gainDb": -12, "at": 0.02},
+        {"src": "400_Sounds_Pack/Weapons/shot_muffled.wav", "start": 0.0, "end": 0.4, "rate": 0.8, "lp": 250, "gainDb": -9}],
+      "use": "the ranger's arrow leaves the bow, the scatter / arrow rain, the hooded rogue's crossbow: the string twang + a release snap + an air whizz + a low thump"},
+    {"id": "arrow", "pack": "kenney", "variants": ["Kenney_Impact_Sounds/Audio/impactWood_heavy_000.ogg", "Kenney_Impact_Sounds/Audio/impactWood_heavy_001.ogg", "Kenney_Impact_Sounds/Audio/impactWood_heavy_002.ogg", "Kenney_Impact_Sounds/Audio/impactWood_heavy_003.ogg", "Kenney_Impact_Sounds/Audio/impactWood_heavy_004.ogg"], "end": 0.35, "fadeOut": 0.1, "playDb": 5,
+      "eq": [[300, -8, 0.9]],
+      "layers": [{"src": "400_Sounds_Pack/Materials/wood_small_hollow.wav", "start": 0.04, "end": 0.2, "lp": 6000, "gainDb": -4},
+        {"hp": 900, "gainDb": -8, "variants": [{"src": "400_Sounds_Pack/Combat and Gore/punch_2.wav", "start": 0.03, "end": 0.18}, {"src": "400_Sounds_Pack/Combat and Gore/slap.wav", "start": 0.11, "end": 0.35}, {"src": "400_Sounds_Pack/Combat and Gore/punch_2.wav", "start": 0.03, "end": 0.18, "rate": 0.9}]}],
+      "use": "an arrow lands: a heavy wooden thunk (Kenney) + a tok + a smack (400 Sounds Pack)"}
+  ]
+}

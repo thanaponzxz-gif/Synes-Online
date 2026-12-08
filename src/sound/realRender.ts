@@ -4,7 +4,8 @@
 //   synth = what main does today on the ninja stages (v2 hit / dodge, the legacy hurt, the ninja tones, the legacy warn)
 //   real  = SoundLane with the real sounds (rocks / ambience off so only the combat sounds differ) + the ninja tones that stay + the warn;
 //           a sound the build lacks (a CC0-only set, owner 2026-12-07) keeps its synthesized one, as main.ts does (Sfx.covers / realReplaces)
-// Stems (all / warn only / without the warn) measure how the warn stands out while the ult's last blow lands.
+// Stems (all / warn only / without the warn) measure how the warn stands out while the ult's last blow lands, and (2026-12-07, the
+// punchier blows of real-v04-cc0) while a combo's blows land: a second render with a boss warning 0.05 s before combo step 2's hit.
 import { Sfx, masterLimiterCurve } from '../audio.ts';
 import { SfxV2 } from '../exp/sfxV2.ts';
 import { levels, warnClarity } from '../exp/sfxV2Analyze.ts';
@@ -30,8 +31,10 @@ const mono = (b: AudioBuffer) => { const l = b.getChannelData(0), r = b.numberOf
 type Ev = Record<string, unknown> & { t: string };
 /** the fight: tick -> events (action ids offset per render so the ninja tones' "heard" memory never skips a render's hits) */
 export const SECONDS = 9;
+/** the combo-warn render: the warning starts here, 0.05 s before step 2's hit */
+export const COMBO_WARN_S = 0.95;
 export const SEGMENTS: [string, number, number][] = [['combo 1-2-3', 0.3, 1.85], ['dodge', 1.9, 2.25], ['skill 1 spin', 2.3, 2.95], ['skill 2 knot', 3.0, 3.95], ['skill 3 storm', 4.0, 5.75], ['player hit', 5.8, 6.25], ['ult (3 blows)', 6.3, 7.55], ['counter hit', 7.6, 8.6]];
-function script(off: number, look = 'knight'): Map<number, Ev[]> {
+function script(off: number, look = 'knight', comboWarn = false): Map<number, Ev[]> {
   const ranged = look === 'ranger' || look === 'mage';
   const m = new Map<number, Ev[]>(), at = (s: number, ...e: Ev[]) => { const k = Math.round(s * 30); m.set(k, [...(m.get(k) ?? []), ...e]); };
   const st = (s: number, id: number, kind: string, step = 0) => at(s, { t: 'action-start', id: id + off, kind, step, startTick: 0, x: 0, z: 0, fx: 0, fz: -1 });
@@ -46,6 +49,7 @@ function script(off: number, look = 'knight'): Map<number, Ev[]> {
   at(5.8, { t: 'hit', target: 1, amount: 9, x: 0, z: 0, crit: false, byPlayer: false });
   st(6.3, 13, 'lumen_loom'); [0, 1, 2].forEach((i) => { pulse(6.5 + i * 0.2, 13, 'lumen_loom', i); hit(6.5 + i * 0.2, 13, { pulseIndex: i }); });
   at(6.55, { t: 'telegraph', id: 900 }); // a boss warning appears while the ult's blows land (the warn must stay on top)
+  if (comboWarn) at(COMBO_WARN_S, { t: 'telegraph', id: 900 }); // ... and while the combo's blows land (step 2's hit at 1.0 s)
   st(7.6, 20, 'attack', 0); hit(7.8, 20, { counterApplied: true });
   return m;
 }
@@ -58,7 +62,7 @@ async function realFor(ctx: BaseAudioContext) {
 /** music tracks decoded ahead (an offline render runs faster than a fetch) */
 async function preloadMusic(lane: SoundLane, ctx: BaseAudioContext, ids: string[]) { for (const id of ids) await (lane.music as any).load(ctx, id, lane.real.music[id]); lane.music.on = true; }
 
-async function renderFight(mode: 'synth' | 'real', stem: 'all' | 'warn' | 'rest', off: number, look = 'knight', music = false) {
+async function renderFight(mode: 'synth' | 'real', stem: 'all' | 'warn' | 'rest', off: number, look = 'knight', music = false, comboWarn = false) {
   const ctx = new OfflineAudioContext(2, SECONDS * SR, SR), m = master(ctx), host = { ctx: ctx as unknown as AudioContext, master: m, muted: false, realCombat: false };
   const legacy = new Sfx(); legacy.ctx = ctx as unknown as AudioContext; legacy.master = m;
   const lane = mode === 'real' && stem !== 'warn' ? new SoundLane(host, { look: () => look, camYaw: () => 0, offline: true, rock: false, amb: false, real: true }) : null;
@@ -69,7 +73,7 @@ async function renderFight(mode: 'synth' | 'real', stem: 'all' | 'warn' | 'rest'
   const v2 = stem !== 'warn' && !(mode === 'real' && covers('hit', 'swing')) ? new SfxV2(host, null) : null;
   const w: any = { ruleset: 'ninja-roam-1', seed: 3, tick: 0, level: NINJA_LEVEL, player: { x: 0, z: 0 }, boss: { id: 99, alive: true, x: 0, z: -30, fx: 0, fz: 1, r: 2 }, tele: [], pillars: [], bossStarted: true, phase: 1, victory: false };
   lane?.onRun(w);
-  const ev = script(off, look);
+  const ev = script(off, look, comboWarn);
   for (let k = 1; k < SECONDS * 30; k++) {
     const evts = ev.get(k) ?? []; if (!evts.length && !(music && k % 6 === 1)) continue;
     void ctx.suspend(k / 30).then(() => {
@@ -96,6 +100,9 @@ async function measureFight(mode: 'synth' | 'real', off: number, look = 'knight'
     const W = mono(await renderFight(mode, 'warn', off + 300, look, music)), R = mono(await renderFight(mode, 'rest', off + 600, look, music));
     const wa = Math.round(6.55 * SR), wb = wa + Math.round(0.35 * SR), heavy = warnClarity(W, R, SR, 200, 400, wa, wb), whole = warnClarity(W, R, SR, 150, 8000, wa, wb);
     res.warnDuringUlt = { warnOverRestBandDb: db(heavy.ratioDb), worstFrameBandDb: db(heavy.worstFrameDb), warnOverRestWholeDb: db(whole.ratioDb), restPeakInWindowDbFS: db(levels(R.subarray(wa, wb)).peakDb) };
+    const W2 = mono(await renderFight(mode, 'warn', off + 900, look, music, true)), R2 = mono(await renderFight(mode, 'rest', off + 1200, look, music, true));
+    const ca = Math.round(COMBO_WARN_S * SR), cb = ca + Math.round(0.35 * SR), cHeavy = warnClarity(W2, R2, SR, 200, 400, ca, cb), cWhole = warnClarity(W2, R2, SR, 150, 8000, ca, cb);
+    res.warnDuringCombo = { warnOverRestBandDb: db(cHeavy.ratioDb), worstFrameBandDb: db(cHeavy.worstFrameDb), warnOverRestWholeDb: db(cWhole.ratioDb), restPeakInWindowDbFS: db(levels(R2.subarray(ca, cb)).peakDb) };
   }
   return res;
 }
@@ -105,7 +112,8 @@ export async function renderSfxReal() {
   out.synth_knight = await measureFight('synth', 1000);
   out.real_knight = await measureFight('real', 2000, 'knight');
   out.real_knight_music = await measureFight('real', 3000, 'knight', true);
-  for (const [i, look] of ['ranger', 'barbarian', 'rogue', 'mage'].entries()) out[`real_${look}`] = await measureFight('real', 4000 + i * 1000, look, false, false);
+  // the barbarian (every blow heavy) also gets the warn stems: the loudest blows under a warning
+  for (const [i, look] of ['ranger', 'barbarian', 'rogue', 'mage'].entries()) out[`real_${look}`] = await measureFight('real', 4000 + i * 2000, look, false, look === 'barbarian');
   return out;
 }
 
