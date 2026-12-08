@@ -13,7 +13,9 @@ import { chromium } from './pw.mjs';
 
 const args = process.argv.slice(2), pos = args.filter((a) => !a.startsWith('--'));
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const tag = opt('tag', 'after'), ZOOM = +opt('zoom', '1'), pos2 = pos.filter((a) => a !== tag && a !== opt('zoom', ''));
+const tag = opt('tag', 'after'), ZOOM = +opt('zoom', '1'), EXTRA = opt('extra', ''), LONG = args.includes('--long'), pos2 = pos.filter((a) => a !== tag && a !== opt('zoom', '') && a !== EXTRA);
+// --long: the timeline of the long ult rain (DES-045, 10 beats over 3.5 s: a frame just after every landing, then the fade);
+// --extra "&ultrain=0": more query for the page (here: the same build with the old three blows, as the "before")
 // --zoom Z: the player's pinch zoom (View.camZoom, 0.7 = closest .. 1.45 = farthest; 1 = the designed framing), for team A's 'red <= 5 % at
 // every zoom' (review 2026-12-07); the control run uses the same zoom
 const [build, out = 'docs/qa/ult-fire', tiersArg = 'low,medium'] = pos2, withClasses = args.includes('--classes');
@@ -30,13 +32,13 @@ let W = 844, H = 390, ORI = 'land';
 const ORIENTS = opt('orient', 'land').split(',');
 /** frame times after the press, in ticks (30 Hz): the three blows on 6 / 12 / 18 (the big meteor falls from 9); since the rain (owner
  *  2026-12-07, team A 2 / 2 / 1) two meteors land on 6 and on 12, so the frames 2 ticks before and 1 after each blow are taken too */
-const AT = [0, 3, 4, 6, 7, 8, 10, 12, 13, 14, 16, 18, 19, 20, 22, 30, 60, 90, 120];
-const KEY_FRAMES = [16, 22, 90];
+const AT = LONG ? [0, 4, 7, 18, 29, 40, 51, 62, 73, 84, 95, 102, 106, 112, 120, 136, 150] : [0, 3, 4, 6, 7, 8, 10, 12, 13, 14, 16, 18, 19, 20, 22, 30, 60, 90, 120];
+const KEY_FRAMES = LONG ? [51, 102, 106] : [16, 22, 90];
 /** the owner's concept, panel by panel (DES-041): each wave just before (the meteor coming in) and just after it lands */
 const PANELS = [[6, '01 in'], [8, '01 hit'], [12, '02 in'], [14, '02 hit'], [18, '03 in'], [20, '03 hit']];
 /** the rain (owner 2026-12-07, team A 2 / 2 / 1): each blow's meteors coming in, then just after they land, each on its own spot in the
  *  circle (before = the same moments) */
-const RAIN = [[4, '01: 2 falling'], [7, '01: 2 landed'], [10, '02: 2 falling'], [13, '02: 2 landed'], [16, '03: big falling'], [19, '03: landed']];
+const RAIN = LONG ? [[7, 'beat 1'], [18, 'beat 2'], [29, 'beat 3 (flames)'], [40, 'beat 4'], [51, 'beat 5'], [62, 'beat 6 (flames)'], [73, 'beat 7'], [84, 'beat 8'], [95, 'beat 9 (flames)'], [102, 'big falling'], [106, 'beat 10: big'], [136, '+1 s: gone']] : [[4, '01: 2 falling'], [7, '01: 2 landed'], [10, '02: 2 falling'], [13, '02: 2 landed'], [16, '03: big falling'], [19, '03: landed']];
 const report = { build: path.basename(build), zoom: ZOOM, sizes: ORIENTS.map((o) => (o === 'port' ? '390x844' : '844x390')), seed: 3, generatedAt: new Date().toISOString(), note: 'Edge + SwiftShader on a PC, not a phone: calls / triangles transfer, FPS does not', at: AT, runs: [], errors: [] };
 
 async function open(tier, q) {
@@ -47,7 +49,7 @@ async function open(tier, q) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => report.errors.push(`${tier} ${q}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) report.errors.push(`console ${tier} ${q}: ${m.text()}`); });
-  await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&ult=1${q}`, { waitUntil: 'load' });
+  await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&ult=1${q}${EXTRA}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synes.world, null, { timeout: 180000 });
   await page.evaluate(() => window.__synesQA.stepTicks(0));
   // three resting forest monsters ahead (north, up the screen); everything else far away and asleep
@@ -144,7 +146,7 @@ for (const ori of ORIENTS) for (const tier of tiersArg.split(',')) {
     // portrait strips are tall: two strips (the fall, then the burn) so each stays a readable width
     if (ori === 'port') { await strip(`${c.name}-${ori}-${tier}-a`, fr.slice(0, half).map((f, i) => ({ label: lab(i), png: f.png }))); await strip(`${c.name}-${ori}-${tier}-b`, fr.slice(half).map((f, i) => ({ label: lab(i + half), png: f.png }))); }
     else await strip(`${c.name}-${ori}-${tier}`, fr.map((f, i) => ({ label: lab(i), png: f.png })));
-    if (tag === 'after' && c.name === 'after-knight-ult') await strip(`${c.name}-${ori}-${tier}-panels`, PANELS.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
+    if (!LONG && tag === 'after' && c.name === 'after-knight-ult') await strip(`${c.name}-${ori}-${tier}-panels`, PANELS.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
     if (c.name === `${tag}-knight-ult`) await strip(`${c.name}-${ori}-${tier}-rain`, RAIN.map(([t, l]) => ({ label: l, png: fr[AT.indexOf(t)].png })));
     for (const t of KEY_FRAMES) { const i = AT.indexOf(t); await jpg(`${c.name}-${ori}-${tier}-${label(t).replace(/[+ ]/g, '').replace('.', '_')}`, fr[i].png); }
     const r = { name: c.name, orient: ori, tier, what: c.what, ticks: fr.map((f) => f.tick), action: fr.map((f) => f.act), changed: cov, red, calls: fr.map((f) => f.calls), callsControl: control.map((f) => f.calls),

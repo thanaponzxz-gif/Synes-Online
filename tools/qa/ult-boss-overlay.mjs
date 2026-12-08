@@ -19,7 +19,11 @@ await new Promise((r) => srv.listen(PORT, '127.0.0.1', r));
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 /** ticks after the press: both of blow 01 landed (7), blow 02 coming (10), landed (13), the big one coming (16), landed (19), fading (26) */
-const AT = [0, 7, 10, 13, 16, 19, 26];
+const AT = process.env.ULTBOSS_AT ? process.env.ULTBOSS_AT.split(',').map(Number) : [0, 7, 10, 13, 16, 19, 26];
+/** ULTBOSS_PRESS: press the ult on this sim tick (found beforehand so that boss warnings overlap the beats wanted, e.g. a middle beat
+ *  and the last one of the long rain, DES-041 §8); default: the first tick the boss shows a warning. ULTBOSS_ZOOM: View.camZoom.
+ *  ULTBOSS_NAME: file name prefix (default boss-overlay). */
+const PRESS = process.env.ULTBOSS_PRESS ? +process.env.ULTBOSS_PRESS : null, ZOOM = +(process.env.ULTBOSS_ZOOM || 1), NAME = process.env.ULTBOSS_NAME || 'boss-overlay';
 const report = { build: path.basename(build), note: 'Edge + SwiftShader on a PC, not a phone', at: AT, runs: [], errors: [] };
 
 for (const orient of orientArg.split(',')) for (const tier of tiersArg.split(',')) {
@@ -32,12 +36,13 @@ for (const orient of orientArg.split(',')) for (const tier of tiersArg.split(','
   await page.goto(`http://127.0.0.1:${PORT}/?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&ult=1&player=knight&start=boss&ultfeel=0`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synes.world && window.__fireUlt, null, { timeout: 180000 });
   // into the boss area, 3 m in front of the boss, kept alive and in place until the boss shows a warning
-  const found = await page.evaluate(() => {
+  if (ZOOM !== 1) await page.evaluate((z) => { window.__synes.view.camZoom = z; }, ZOOM);
+  const found = await page.evaluate((PRESS) => {
     const Q = window.__synesQA, w = window.__synes.world, b = w.boss;
     const put = () => { const p = w.player; p.hp = p.maxHp; p.x = b.x; p.z = b.z + b.r + 3; p.fx = 0; p.fz = -1; };
-    for (let i = 0; i < 900; i++) { put(); Q.stepTicks(1, false); if (w.bossStarted && w.tele.some((t) => t.owner === b.id)) { Q.stepTicks(0); return { tick: w.tick, ok: true, tele: w.tele.filter((t) => t.owner === b.id).map((t) => ({ t: +(t.t ?? 0).toFixed(2) })) }; } }
+    for (let i = 0; i < 900; i++) { put(); if (PRESS !== null && w.tick < PRESS) { Q.stepTicks(1, false); continue; } if (PRESS === null) Q.stepTicks(1, false); if (PRESS !== null ? w.tick === PRESS : w.bossStarted && w.tele.some((t) => t.owner === b.id)) { Q.stepTicks(0); return { tick: w.tick, ok: true, tele: w.tele.filter((t) => t.owner === b.id).map((t) => ({ t: +(t.t ?? 0).toFixed(2) })) }; } }
     Q.stepTicks(0); return { tick: w.tick, ok: false };
-  });
+  }, PRESS);
   if (!found.ok) { report.errors.push(`${orient} ${tier}: no boss warning within 900 ticks`); await ctx.close(); continue; }
   await page.keyboard.press('4');
   const frames = []; let done = 0;
@@ -46,17 +51,17 @@ for (const orient of orientArg.split(',')) for (const tier of tiersArg.split(','
     const r = await page.evaluate(async () => {
       const v = window.__synes.view, w = window.__synes.world, sc = v.scene;
       const near = (d, p) => Math.hypot(d[p] - 255, d[p + 1] - 122, d[p + 2] - 26) < 60 || Math.hypot(d[p] - 255, d[p + 1] - 51, d[p + 2] - 85) < 60;
-      const grab = async (hideUlt) => {
+      const grab = async (hide) => {
         const onB = sc.onBeforeRender;
-        if (hideUlt) sc.onBeforeRender = (...a) => { onB.apply(sc, a); for (const o of sc.children) if (o.name === 'fire-ult' || o.name === 'fire-ult-marks') o.visible = false; };
+        if (hide) sc.onBeforeRender = (...a) => { onB.apply(sc, a); for (const o of sc.children) if (hide.includes(o.name)) o.visible = false; };
         v.render(w, 1, 0); sc.onBeforeRender = onB;
         const url = v.renderer.domElement.toDataURL('image/png'), im = new Image(); im.src = url; await im.decode();
         const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
         const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let p = 0; p < d.length; p += 4) if (near(d, p)) n++;
         return { n, url, px: d.length / 4 };
       };
-      const without = await grab(true), withUlt = await grab(false);
-      return { tick: w.tick, tele: w.tele.filter((t) => t.owner === w.boss.id).length, fire: window.__fireUlt.count(), warnWith: withUlt.n, warnWithout: without.n, px: withUlt.px, png: withUlt.url.split(',')[1] };
+      const without = await grab(['fire-ult', 'fire-ult-marks']), noRing = await grab(['fire-ult-marks']), withUlt = await grab(null);
+      return { tick: w.tick, tele: w.tele.filter((t) => t.owner === w.boss.id).length, fire: window.__fireUlt.count(), warnWith: withUlt.n, warnWithout: without.n, warnNoRing: noRing.n, px: withUlt.px, png: withUlt.url.split(',')[1] };
     });
     frames.push({ t, ...r, png: Buffer.from(r.png, 'base64') });
   }
@@ -67,16 +72,16 @@ for (const orient of orientArg.split(',')) for (const tier of tiersArg.split(','
     x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); x.font = '13px sans-serif'; x.fillStyle = '#fff';
     for (let i = 0; i < fr.length; i++) { const img = new Image(); img.src = 'data:image/png;base64,' + fr[i].b64; await img.decode(); x.drawImage(img, i * w, pad, w, h); x.fillText(fr[i].label, i * w + 6, 16); }
     return c.toDataURL('image/jpeg', 0.86);
-  }, frames.map((f) => ({ label: `+${(f.t / 30).toFixed(2)} s · warn ${f.tele} · ult +${f.warnWith - f.warnWithout} px`, b64: f.png.toString('base64'), w: Math.round(W / 2), h: Math.round(H / 2) })));
+  }, frames.map((f) => ({ label: `+${(f.t / 30).toFixed(2)} s · warn ${f.tele} · ult +${f.warnWith - f.warnWithout} px (ring ${f.warnWith - f.warnNoRing})`, b64: f.png.toString('base64'), w: Math.round(W / 2), h: Math.round(H / 2) })));
   await pg.close();
-  fs.writeFileSync(path.join(out, `boss-overlay-${orient}-${tier}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
-  const mid = frames.find((f) => f.t === 13) ?? frames[0];
-  fs.writeFileSync(path.join(out, `boss-overlay-${orient}-${tier}-0_43s.png`), mid.png);
-  const run = { orient, tier, pressTick: found.tick, frames: frames.map((f) => ({ t: f.t, bossWarnings: f.tele, fireQuads: f.fire, nearWarnWithUlt: f.warnWith, nearWarnWithoutUlt: f.warnWithout, ultAdds: f.warnWith - f.warnWithout, ultAddsShare: +((100 * (f.warnWith - f.warnWithout)) / f.px).toFixed(3) })) };
+  fs.writeFileSync(path.join(out, `${NAME}-${orient}-${tier}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
+  if (!process.env.ULTBOSS_AT) { const mid = frames.find((f) => f.t === 13) ?? frames[0]; fs.writeFileSync(path.join(out, `${NAME}-${orient}-${tier}-0_43s.png`), mid.png); }
+  else for (const f of frames.filter((x) => x.tele > 0 && x.fire > 0)) fs.writeFileSync(path.join(out, `${NAME}-${orient}-${tier}-t${f.t}.png`), f.png);
+  const run = { orient, tier, pressTick: found.tick, frames: frames.map((f) => ({ t: f.t, bossWarnings: f.tele, fireQuads: f.fire, nearWarnWithUlt: f.warnWith, nearWarnWithoutUlt: f.warnWithout, ultAdds: f.warnWith - f.warnWithout, fieldRingAdds: f.warnWith - f.warnNoRing, ultAddsShare: +((100 * (f.warnWith - f.warnWithout)) / f.px).toFixed(3) })) };
   report.runs.push(run);
-  console.log(orient, tier, JSON.stringify(run.frames.map((f) => [f.t, f.bossWarnings, f.ultAdds, f.ultAddsShare])));
+  console.log(orient, tier, JSON.stringify(run.frames.map((f) => [f.t, f.bossWarnings, f.ultAdds, f.fieldRingAdds, f.fireQuads])));
   await ctx.close();
 }
-fs.writeFileSync(path.join(out, 'boss-overlay.json'), JSON.stringify(report, null, 1) + '\n');
+fs.writeFileSync(path.join(out, `${NAME}.json`), JSON.stringify(report, null, 1) + '\n');
 console.log('errors', report.errors.length, report.errors.slice(0, 5));
 await browser.close(); srv.close();

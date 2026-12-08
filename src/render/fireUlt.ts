@@ -87,6 +87,11 @@ export const FIRE_ULT = {
      *  behind him (along the way from him to the burst point; his facing when it is round him: the fire falls on the side he attacks,
      *  DES-041 "ใส่มอนเตอที่เราโจมตีอยุ่ไม่ใช่ใส่รอบตัวเอง"), each as far from the ones before it as `tries` hashed candidates allow (best
      *  candidate). In the older cone: within `coneK` of its half-angle. */
+    /** the long rain (owner 2026-12-08 "ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ", DES-041 §8; the sim's NINJA_ULT_RAIN: 10 beats over 3.5 s): one meteor
+     *  per beat, each a blow of the sim. The look of beat i: every `flameEvery`-th is the 02 look (flames + a crack where it lands), the
+     *  others the 01 look scaled by `k` (a slow swell through the rain), the last the big 03 on the locked monster. Each landing's fire
+     *  lives by its own blow (FIRE_ULT.burn), so nothing burns on through the rain where no blow falls. */
+    long: { flameEvery: 3, k: [0.85, 1.15] },
     scatter: { ahead: 2.2, keep: 1.0, behind: 0, tries: 24, coneK: 0.85 },
     /** the start, relative to the landing point: to the side (-x = from the left, as in the concept), up, toward the camera (+z) (m), +-
      *  jitter (m). Measured on the game's camera (landscape 844x390, an enemy 2.2 m ahead): only ~4.5-5 m above it is on screen, so a start
@@ -161,8 +166,15 @@ export function splash(wave: number, k = 1): number {
 export interface RainSpec { n: number; wave: number; blow: number; main: boolean; k: number; land: number; fall: number }
 /** the rain of one ult, blow by blow: each blow's own meteor (`main`, the look of that wave) then its second ones (the 01 look scaled
  *  by k), all landing on the blow's tick (counted from the press) */
-export function rainPlan(): RainSpec[] {
+export function rainPlan(beats?: readonly number[]): RainSpec[] {
   const M = FIRE_ULT.meteor, hits = NINJA.loom.hits, out: Omit<RainSpec, 'n'>[] = [];
+  if (beats) { // DES-041 §8 the long rain: one meteor per beat of the sim
+    const L = M.long, last = beats.length - 1;
+    return beats.map((h, i) => {
+      const wave = i === last ? HEAVY : i % L.flameEvery === L.flameEvery - 1 ? 1 : 0;
+      return { n: i, wave, blow: i, main: true, k: wave === 0 ? lerp(L.k[0], L.k[1], last > 1 ? i / (last - 1) : 0) : 1, land: h, fall: Math.min(M.waves[wave].fall, h) };
+    });
+  }
   hits.forEach((h, i) => {
     out.push({ wave: i, blow: i, main: true, k: 1, land: h, fall: Math.min(M.waves[i].fall, h) });
     for (const X of M.extras) if (X.blow === i) out.push({ wave: 0, blow: i, main: false, k: X.k, land: h, fall: Math.min(X.fall, h) });
@@ -178,7 +190,7 @@ export function rainSpots(id: number, px: number, pz: number, fx: number, fz: nu
   const R = c ? NINJA_SKILL_AIM.ultR : NINJA.loom.range;
   /** the side he attacks: toward the burst point, or his facing when the burst is round him (or the older cone) */
   const cd = c ? Math.hypot(c.x - px, c.z - pz) : 0, ax = c && cd >= 0.5 ? (c.x - px) / cd : ux, az = c && cd >= 0.5 ? (c.z - pz) / cd : uz;
-  const bigI = plan.findIndex((m) => m.main && m.blow === HEAVY);
+  const lastBlow = Math.max(...plan.map((m) => m.blow)), bigI = plan.findIndex((m) => m.main && m.blow === lastBlow);
   if (bigI >= 0) {
     const sb = splash(HEAVY), ahead = Math.min(S.ahead, R - sb);
     const spot = !c ? { x: px + ux * FIRE_ULT.cone.at, z: pz + uz * FIRE_ULT.cone.at }
@@ -215,6 +227,9 @@ interface Ult {
   c: { x: number; z: number } | null;
   /** the aim (the burst point, or ahead in the cone); each meteor has its own spot */
   px: number; pz: number;
+  /** the index of the last, heavy blow (2; the long rain: its last beat), and whether this is the long rain (DES-041 §8: it is not the
+   *  caster's action, a cancelled action does not stop it, and each landing's fire lives by its own blow) */
+  heavy: number; long: boolean;
   /** blow index -> the tick it landed (the sim's pulse) */
   rows: Map<number, number>;
   mets: Meteor[];
@@ -240,24 +255,24 @@ export class FireUltCore {
         case 'action-start':
           if (e.kind === 'lumen_loom') {
             const c = e.tx !== undefined ? { x: e.tx, z: e.tz! } : null, px = c ? c.x : e.x + e.fx * FIRE_ULT.cone.at, pz = c ? c.z : e.z + e.fz * FIRE_ULT.cone.at;
-            const plan = rainPlan(), spots = rainSpots(e.id, e.x, e.z, e.fx, e.fz, c, plan);
+            const plan = rainPlan(e.beats), spots = rainSpots(e.id, e.x, e.z, e.fx, e.fz, c, plan);
             const mets = plan.map((m, i): Meteor => {
               const W = M.waves[m.wave], { x, z } = spots[i];
               const jx = (fireHash(e.id, 200 + m.n) - 0.5) * 2 * M.jitter, jz = (fireHash(e.id, 300 + m.n) - 0.5) * 2 * M.jitter;
               return { n: m.n, wave: m.wave, blow: m.blow, main: m.main, k: m.k, x, z, sx: x + M.from.dx + jx, sy: M.from.y, sz: z + M.from.dz + jz, land: e.startTick + m.land, fall: m.fall,
                 head: W.head * m.k, trail: W.trail * m.k };
             });
-            this.ults.push({ id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, cancel: Infinity, c, px, pz, rows: new Map(), mets });
+            this.ults.push({ id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, cancel: Infinity, c, px, pz, heavy: e.beats ? e.beats.length - 1 : HEAVY, long: !!e.beats, rows: new Map(), mets });
             if (this.ults.length > 3) this.ults.shift();
           }
           break;
-        case 'action-cancel': { const u = this.ults.find((x) => x.id === e.id); if (u) u.cancel = Math.min(u.cancel, e.tick); break; }
+        case 'action-cancel': { const u = this.ults.find((x) => x.id === e.id); if (u && !u.long) u.cancel = Math.min(u.cancel, e.tick); break; } // the long rain falls on (DES-041 §8)
         case 'attack-pulse': {
           if (e.kind !== 'lumen_loom') break;
           const u = this.ults.find((x) => x.id === e.actionId);
           if (!u || e.tick >= u.cancel || u.rows.has(e.pulseIndex)) break;
           u.rows.set(e.pulseIndex, e.tick);
-          for (const m of u.mets) if (m.blow === e.pulseIndex) hits.push({ tick: e.tick, wave: m.wave, x: m.x, z: m.z, main: m.main, big: m.main && m.blow === HEAVY, n: m.n });
+          for (const m of u.mets) if (m.blow === e.pulseIndex) hits.push({ tick: e.tick, wave: m.wave, x: m.x, z: m.z, main: m.main, big: m.main && m.blow === u.heavy, n: m.n });
           break;
         }
         case 'respawn': case 'player-down': this.clear(); break;
@@ -272,12 +287,13 @@ export class FireUltCore {
     for (const u of this.ults) {
       if (!u.c || t < u.start) continue;
       let a = F.a[0];
-      for (let i = 0; i < F.a.length - 1; i++) {
-        const rt = u.rows.get(i); if (rt === undefined || t < rt) continue;
-        a = F.a[i + 1] + F.pulse * sat(1 - (t - rt) / F.pulseTicks);
+      for (const [i, rt] of u.rows) { // in landing order: the latest blow sets the level (the long rain: spread over its beats)
+        if (t < rt) continue;
+        const lvl = u.long ? lerp(F.a[1], F.a[F.a.length - 1], u.heavy > 0 ? i / u.heavy : 1) : F.a[Math.min(i + 1, F.a.length - 1)];
+        a = lvl + F.pulse * sat(1 - (t - rt) / F.pulseTicks);
       }
       a *= sat((t - u.start) / F.fadeIn);
-      const heavy = u.rows.get(HEAVY);
+      const heavy = u.rows.get(u.heavy);
       if (heavy !== undefined) a *= sat(1 - (t - heavy - F.hold) / F.out);
       else if (u.cancel !== Infinity && t >= u.cancel) a *= sat(1 - (t - u.cancel) / F.cancelOut);
       if (a > 0.005) out.push({ x: u.c.x, z: u.c.z, r: NINJA_SKILL_AIM.ultR, a });
@@ -299,7 +315,7 @@ export class FireUltCore {
   /** the last tick anything of this ult can still show */
   private endOf(u: Ult): number {
     if (!u.rows.size && u.cancel !== Infinity) return u.cancel + Math.max(FIRE_ULT.meteor.fade, FIRE_ULT.field.cancelOut) + 1;
-    let last = u.start + NINJA.loom.hits[HEAVY];
+    let last = Math.max(u.start + NINJA.loom.hits[HEAVY], ...u.mets.map((m) => m.land));
     for (const t of u.rows.values()) last = Math.max(last, t);
     return last + Math.max(FIRE_ULT.burn.ticks + FIRE_ULT.burn.jit, FIRE_ULT.smoke.delay + FIRE_ULT.smoke.gap * (FIRE_ULT.smoke.n[1] - 1) + FIRE_ULT.smoke.ticks[1], FIRE_ULT.ember.life[1] + 3, FIRE_ULT.field.hold + FIRE_ULT.field.out) + 2;
   }
@@ -312,9 +328,9 @@ export class FireUltCore {
     for (const u of this.ults) {
       const lastRow = Math.max(u.start + NINJA.loom.hits[0], ...u.rows.values());
       /** a flame's strength over its life: grows from its blow, full until `hold` of the time to the end, then fades; and its shrink */
-      const life = (b0: number, salt: number) => { const b1 = lastRow + B.ticks + B.jit * fireHash(u.id, 30, salt), ub = (t - b0) / (b1 - b0); return ub < 0 || ub >= 1 ? null : { a: B.a * (ub < B.hold ? 1 : (1 - ub) / (1 - B.hold)), k: easeOut(sat((t - b0) / B.grow)) * (1 - B.shrink * ub) }; };
+      const life = (b0: number, salt: number) => { const b1 = (u.long ? b0 : lastRow) + B.ticks + B.jit * fireHash(u.id, 30, salt), ub = (t - b0) / (b1 - b0); return ub < 0 || ub >= 1 ? null : { a: B.a * (ub < B.hold ? 1 : (1 - ub) / (1 - B.hold)), k: easeOut(sat((t - b0) / B.grow)) * (1 - B.shrink * ub) }; };
       for (const m of u.mets) {
-        const spawn = m.land - m.fall, main = m.main, tag = { wave: m.wave, main, n: m.n }, big = main && m.blow === HEAVY, n = m.n;
+        const spawn = m.land - m.fall, main = m.main, tag = { wave: m.wave, main, n: m.n }, big = main && m.blow === u.heavy, n = m.n;
         // ---- in the air: it falls along a straight line, faster and faster, touching the ground on its blow's tick
         if (t >= spawn && t < m.land) {
           const cf = t < u.cancel ? 1 : sat(1 - (t - u.cancel) / M.fade);
@@ -373,7 +389,7 @@ export class FireUltCore {
         }
         // thin golden fire cracks on the ground (02, 03): they glow from the blow and fade some 1.3 s after the last
         if (I.crack[i] > 0) {
-          const out = lastRow + B.crackOut, a = B.crackA * sat(age / 3) * (t < out ? 1 : sat(1 - (t - out) / B.crackOut));
+          const out = (u.long ? rt : lastRow) + B.crackOut, a = B.crackA * sat(age / 3) * (t < out ? 1 : sat(1 - (t - out) / B.crackOut));
           this.add('crack', 'crack', 'flat', m.x, 0.03, m.z, I.crack[i], I.crack[i], C.core, a, 0, { rot: fireHash(u.id, 1600 + n) * Math.PI * 2 });
         }
         // 03: smoke round it, a fire column, embers rising

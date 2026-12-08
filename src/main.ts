@@ -34,7 +34,7 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, skillAimFor, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -455,6 +455,9 @@ async function newRun() {
   lootUi.close();
   dpsMeter?.reset();
   variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : pickedClass(); // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
+  // DES-041 §8 (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"): the ult is the long rain wherever it goes to the locked enemy;
+  // recorded in the run's variant so the server replays it (`?ultrain=0` = the three blows, for comparing)
+  if (skillAimFor(ruleset) && Q.get('ultrain') !== '0') variant.ult = 'rain'; else delete variant.ult;
   finishing = null;
   ticket = await net.start(variant, simRuleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);

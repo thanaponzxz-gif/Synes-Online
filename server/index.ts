@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { replayRun } from '../shared/rules/validate.ts';
 import { parseVariant, DEFAULT_VARIANT, type RunVariant } from '../shared/sim/variant.ts';
-import { parseRuleset, tuningHash, isNinja, farmFor, type Ruleset } from '../shared/sim/ruleset.ts';
+import { parseRuleset, tuningHash, runTuningHash, skillAimFor, isNinja, farmFor, type Ruleset } from '../shared/sim/ruleset.ts';
 import { rewardFor } from '../shared/rules/reward.ts';
 import { isClassId } from '../shared/rules/loot.ts';
 import { LootError, lootFromEnv, type LootService } from './loot/service.ts';
@@ -99,7 +99,9 @@ export function makeServer(o: ServerOptions = {}): http.Server {
         if (isNinja(ruleset) && !reviewRulesets() && !farm) return json(res, 422, { error: 'ruleset-in-review' });
         // the ninja's dodge has its own fixed cooldown: the Wayfarer dodge-cooldown variant means nothing there
         if (isNinja(ruleset) && variant.dodgeCdTicks !== DEFAULT_VARIANT.dodgeCdTicks) return json(res, 422, { error: 'bad-variant' });
-        const tuning = tuningHash(ruleset);
+        // DES-041 §8: the long ult rain only exists where the ult goes to the locked enemy
+        if (variant.ult !== undefined && !skillAimFor(ruleset)) return json(res, 422, { error: 'bad-variant' });
+        const tuning = runTuningHash(ruleset, variant);
         if (body?.tuningHash !== undefined && body.tuningHash !== tuning) return json(res, 422, { error: 'tuning-mismatch' });
         if (farm) {
           const p = pid(); if (!p) return json(res, 401, { error: 'no-token' });
