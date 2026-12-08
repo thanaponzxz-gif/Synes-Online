@@ -3,12 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { STAGE_LABEL, stageLabel, LoadProgress, LOAD_WEIGHTS, TIPS } from '../src/ui/titleV2.ts';
-import { NINJA_LEVEL, NINJA_HUNT_LEVEL } from '../shared/data/ninjaStage.ts';
-import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL } from '../shared/data/ninjaStage2.ts';
+import { NINJA_LEVEL, NINJA_HUNT_LEVEL, NINJA_HUNT_PACK_LEVEL } from '../shared/data/ninjaStage.ts';
+import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL, NINJA_STAGE2_FROST_PACK_LEVEL } from '../shared/data/ninjaStage2.ts';
 import { NINJA_STAGE3_LEVEL } from '../shared/data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../shared/data/ninjaStage4.ts';
 import { NINJA_STAGE5_LEVEL } from '../shared/data/ninjaStage5.ts';
-import { NINJA_WINDLEAF_LEVEL } from '../shared/data/ninjaWindleaf.ts';
+import { NINJA_WINDLEAF_LEVEL, NINJA_WINDLEAF_PACK_LEVEL } from '../shared/data/ninjaWindleaf.ts';
 import { NINJA_RULESETS } from '../shared/sim/ruleset.ts';
 
 describe('loading screen stage names', () => {
@@ -17,6 +17,7 @@ describe('loading screen stage names', () => {
       'ninja-roam-1': NINJA_LEVEL.nameTh, 'ninja-roam-2': NINJA_HUNT_LEVEL.nameTh, 'ninja-stage2-1': NINJA_STAGE2_LEVEL.nameTh,
       'ninja-stage2-2': NINJA_STAGE2_FROST_LEVEL.nameTh, 'ninja-stage3-1': NINJA_STAGE3_LEVEL.nameTh, 'ninja-stage4-1': NINJA_STAGE4_LEVEL.nameTh,
       'ninja-stage5-1': NINJA_STAGE5_LEVEL.nameTh, 'ninja-windleaf-1': NINJA_WINDLEAF_LEVEL.nameTh,
+      'ninja-roam-3': NINJA_HUNT_PACK_LEVEL.nameTh, 'ninja-stage2-3': NINJA_STAGE2_FROST_PACK_LEVEL.nameTh, 'ninja-windleaf-2': NINJA_WINDLEAF_PACK_LEVEL.nameTh,
     };
     for (const r of NINJA_RULESETS) { expect(STAGE_LABEL[r], r).toBeDefined(); expect(STAGE_LABEL[r].name, r).toBe(levels[r]); }
     expect(stageLabel('ninja-roam-2').no).toBe('ด่าน 1');
