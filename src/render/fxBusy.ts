@@ -53,11 +53,12 @@ export const fxLayers = {
   /** a new layer */
   group(): number { return ++this.gid; },
   /** one quad (or triangle) of the open group, its screen box in CSS px: a must (`tier` <= core) always claims; anything else claims
-   *  only when every cell under the box (not counting this group's own) is under MAX. Returns whether it may draw */
-  take(x0: number, y0: number, x1: number, y1: number, tier: number): boolean {
+   *  only when every cell under the box (not counting this group's own) is under MAX. `gid` = the layer (default: the open group).
+   *  Returns whether it may draw */
+  take(x0: number, y0: number, x1: number, y1: number, tier: number, gid?: number): boolean {
     if (!(x1 >= 0 && y1 >= 0 && x0 <= this.W && y0 <= this.H)) return true; // off screen: costs no pixel
     const C = this.CELL, gw = this.gw, cx0 = Math.max(0, Math.floor(x0 / C)), cx1 = Math.min(gw - 1, Math.floor(x1 / C)), cy0 = Math.max(0, Math.floor(y0 / C)), cy1 = Math.min(this.gh - 1, Math.floor(y1 / C));
-    const g = this.gid, cnt = this.cnt, st = this.stamp;
+    const g = gid ?? this.gid, cnt = this.cnt, st = this.stamp;
     if (tier > TIER.core) {
       for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) { const i = y * gw + x; if (cnt[i] - (st[i] === g ? 1 : 0) >= this.MAX) { this.refused[tier]++; return false; } }
     }

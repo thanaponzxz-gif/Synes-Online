@@ -22,7 +22,7 @@ import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { Facing } from './vfxskill.ts';
 import { flattenProp, kitHas } from './models.ts';
 import { fxAtlas } from './fxAtlas.ts';
-import { fxBusy } from './fxBusy.ts';
+import { fxBusy, fxLayers, TIER } from './fxBusy.ts';
 import { fireUltLook } from '../exp/kaykitFx.ts';
 import { cropOf, quadFor, type FxCell } from './fxAtlasCells.ts';
 import { liveScreenS } from '../seyrin/screenFactor.ts';
@@ -196,6 +196,12 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
         const ax = cs, az = -sn, bx = sn, bz = cs;
         for (let k = 0; k < 4; k++) { corners[k * 3] = x + ax * hw * sx[k] + bx * hh * sy[k]; corners[k * 3 + 1] = y; corners[k * 3 + 2] = z + az * hw * sx[k] + bz * hh * sy[k]; }
       }
+      if (K) { // B9 / B18: the frame's layer budget (smoke goes first, then dirt, then glow; the crack is a line; the ice flare a core)
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let k = 0; k < 4; k++) { view.project(corners[k * 3], corners[k * 3 + 1], corners[k * 3 + 2], pa); if (!pa.vis) continue; x0 = Math.min(x0, pa.x); x1 = Math.max(x1, pa.x); y0 = Math.min(y0, pa.y); y1 = Math.max(y1, pa.y); }
+        const tier = kind === 'flare' ? TIER.core : kind === 'crack' ? TIER.line : kind === 'glow' ? TIER.glow : kind === 'rubble' ? TIER.trace : TIER.smoke;
+        if (x0 <= x1 && !fxLayers.take(x0, y0, x1, y1, tier, fxLayers.group())) return;
+      }
       C.setHex(color);
       if (K) sprites.quad(corners, K.uv, C.r, C.g, C.b, a);
       else sprites.quad(corners, kind === 'puff' && variant === 1 ? PUFF2 : CELL[kind as keyof typeof CELL], C.r, C.g, C.b, a);
@@ -248,6 +254,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   view.scene.onBeforeRender = (...args) => {
     before.apply(view.scene, args);
     F.from(view.camera); n.rock = 0; n.bit = 0; sprites?.begin();
+    if (fx45) fxLayers.sync(view.renderer.info.render.frame, innerWidth, innerHeight);
     body = fx45 ? bodyRect() : null;
     core.setTier(view.q.tier); core.still = reduced.matches;
     core.draw(rt, sink);

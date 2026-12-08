@@ -19,7 +19,8 @@ import { ScreenShake, shakeOf, shakeOfLow, SHAKE, loadShakeStrength, type ShakeS
 import { liveScreenS } from './screenFactor.ts';
 import { ninjaTones, playTones, realReplaces } from './ninjaSfx.ts';
 import { fxAtlas } from '../render/fxAtlas.ts';
-import { fxBusy } from '../render/fxBusy.ts';
+import { fxBusy, fxLayers } from '../render/fxBusy.ts';
+import { LayerRecorder } from '../render/fxLayerRecorder.ts';
 import { WHITE_UV } from '../render/fxAtlasCells.ts';
 import { HitStop, heroClock } from './hitStop.ts';
 import { FEEL_LOW, R45, perLayer } from './fx45.ts';
@@ -41,6 +42,8 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null, opt: 
   // DES-045 §7: the batch samples the tier's atlas (+0 draw calls: the same mesh, a UV per vertex); without the look, no texture at all
   const buf = new FxBuf(view.scene, fx45 ? MAX_TRIS_45 : MAX_TRIS, 5, true, fx45 ? { tex: () => fxAtlas(view.q.tier === 'low'), white: WHITE_UV } : undefined);
   buf.mesh.name = 'ninja-fx';
+  /** B9 / B18: with the layered look the frame's triangles go through the layer budget first (fxLayers) */
+  const rec = fx45 ? new LayerRecorder(MAX_TRIS_45) : null, proj = view.project.bind(view);
   // DES-045 §5: the Low hit-stop (the player's own picture clock) and the Low shake
   const stop = new HitStop(), impLow = new ScreenShake();
   core.held = (tt) => stop.at(tt);
@@ -106,6 +109,7 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null, opt: 
   view.scene.onBeforeRender = (...args) => {
     before.apply(view.scene, args);
     buf.begin(); noteBuf.begin(); fxBusy.clear();
+    fxLayers.sync(view.renderer.info.render.frame, innerWidth, innerHeight); // the first batch of the frame starts the layer grid
     if (world && on) {
       core.quiet = grandLook(hero?.look?.()); core.noUlt = fireUltLook(hero?.look?.()); // DES-040 §1: the red fire ult draws it
       core.look = lookOf(hero?.look?.()); // DES-021 §4.2: the look of the body on screen (Seyrin's by default)
@@ -121,13 +125,15 @@ export function withNinjaFx(view: View, sfx: Sfx, hero: SeyrinHero | null, opt: 
       const nw = world as unknown as NinjaWorld;
       screen.S = S(); screen.reduced = reduced.matches;
       notes.player = view.occluderFade(world.boss.id) < 1; // the boss is fading because it stands between the camera and the player
-      core.draw(buf, t, cam, actorAt, { id: world.player.id, fx: world.player.fx, fz: world.player.fz, counterReady: world.tick - 1 < nw.ns.counterUntil, down: !!nw.ns.down }, screen, notes);
+      const me = { id: world.player.id, fx: world.player.fx, fz: world.player.fz, counterReady: world.tick - 1 < nw.ns.counterUntil, down: !!nw.ns.down };
+      if (rec) { rec.begin(); core.draw(rec, t, cam, actorAt, me, screen, notes); rec.flush(buf, proj); }
+      else core.draw(buf, t, cam, actorAt, me, screen, notes);
     }
     buf.end(); noteBuf.end();
   };
   (window as unknown as Record<string, unknown>).__ninjaFx = {
     snapshot: () => ({ tris: buf.n, noteTris: noteBuf.n, S: S(), visible: buf.mesh.visible, low: core.low, blade: !!hero?.blade?.(), last: core.last, impulsePx: view.impulsePx, impulsePy: view.impulsePy, shake: strength, reduced: reduced.matches,
-      fx45, n45: { ...core.n45 }, uvTris: buf.uvTris, holding: stop.holding(t), heldT: stop.at(t), t }),
+      fx45, n45: { ...core.n45 }, uvTris: buf.uvTris, holding: stop.holding(t), heldT: stop.at(t), t, dropped: rec?.dropped ?? 0, layersGrid: fxLayers.most(), refused: [...fxLayers.refused] }),
     /** QA: draw calls of this very frame with and without the batch */
     calls: () => {
       const r = view.renderer, was = on, n = () => { r.render(view.scene, view.camera); return r.info.render.calls; };
