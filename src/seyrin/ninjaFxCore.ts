@@ -605,7 +605,7 @@ export class NinjaFxCore {
     const lay = (L: Layer, rgb: V3 = RGB[L.c], rot = 0, px = L.px, at: V3 = c) => { if (age >= 0 && age < L.ticks) sprite(d, L.cell, at, px, rgb, L.a * (1 - age / L.ticks), rot); };
     if (k.kind === 'attack') {
       const B = R45.basic, S5 = this.look.s45, hue = this.hue(S5.edge.hue), noMark = !!this.look.trail.skip?.includes(k.step);
-      lay(B.core); if (age < B.stroke.ticks) d.busy?.(c, B.stroke.len / 2 + 4);
+      lay(B.core); if (age < Math.max(B.stroke.ticks, B.sparks.ticks)) d.busy?.(c, Math.max(B.stroke.len / 2, B.sparks.len * 2.1) + 4);
       if (!noMark && age < B.stroke.ticks) {
         const a = B.stroke.a * (1 - age / B.stroke.ticks), rot = [0.6, -0.6, 0][k.step] ?? 0, thick = Math.max(1, S5.edge.px / B.stroke.w), len = B.stroke.len * thick;
         const ppm = d.ppm(c[0], c[1], c[2]), off = ppm > 0 ? (4 * d.S) / ppm : 0.06;
@@ -622,18 +622,18 @@ export class NinjaFxCore {
       } else streaks(d, B.sparks, c, age, seed, n);
     } else if (k.kind === 'spin_slash') {
       const SP = R45.spin;
-      lay(SP.core); if (first && age < SP.glow.ticks) d.busy?.(c, SP.glow.px / 2 + 4);
+      lay(SP.core); if (first && age < Math.max(SP.glow.ticks, SP.sparks.ticks)) d.busy?.(c, Math.max(SP.glow.px / 2, SP.sparks.len * 2.1) + 4);
       if (first) { lay(SP.glow); streaks(d, SP.sparks, c, age, seed, this.sparkN(SP.sparks.n, reduced)); }
     } else if (k.kind === 'resonant_knot') {
       const KN = R45.knot;
       lay(KN.core, k.counter || k.gold ? RGB.C : RGB[KN.core.c]); // §3: the counter on a staggered enemy gets the white-gold core
-      if (first && age < KN.glow.ticks) d.busy?.(c, KN.glow.px / 2 + 4);
+      if (first && age < Math.max(KN.glow.ticks, KN.sparks.ticks)) d.busy?.(c, Math.max(KN.glow.px / 2, KN.sparks.len * 2.1) + 4); // while its glow or streaks show, dust leaves this spot (§7)
       if (first) { lay(KN.glow); streaks(d, KN.sparks, c, age, seed, this.sparkN(KN.sparks.n, reduced)); }
     } else if (k.kind === 'lumen_loom') { // the fire ult draws the blows; each monster it really hit gets the small hit core (DES-045 §2: no layers of its own)
       lay(R45.spin.core);
     } else if (k.kind === 'chime_storm') {
       const ST = R45.storm;
-      lay(ST.star); if (first && age < ST.glow.ticks) d.busy?.(c, ST.glow.px / 2 + 4);
+      lay(ST.star); if (first && age < Math.max(ST.glow.ticks, ST.sparks.ticks)) d.busy?.(c, Math.max(ST.glow.px / 2, ST.sparks.len * 2.1) + 4);
       if (first) { lay(ST.glow); streaks(d, ST.sparks, c, age, seed, this.sparkN(ST.sparks.n, reduced)); }
     }
   }
