@@ -141,7 +141,8 @@ if (want('interact')) {
   I.questOpen = { tapped: await tap('#btn-h2-quest'), folded: await page.evaluate(() => document.querySelector('#objective').classList.contains('h2-fold')) };
   // fullscreen: the HUD button is there where the page can go fullscreen; a tap flips it (Edge on the PC)
   I.fullscreen = { shown: await page.evaluate(() => !document.querySelector('#btn-fullscreen').hidden) };
-  if (I.fullscreen.shown) { await tap('#btn-fullscreen'); await page.waitForTimeout(500); I.fullscreen.after = await page.evaluate(() => ({ el: !!document.fullscreenElement, pressed: document.querySelector('#btn-fullscreen').getAttribute('aria-pressed') })); }
+  // wait out the game's 350 ms double-tap guard (main.ts touchend): it cancels a second quick touch on the HUD, and the button acts on click
+  if (I.fullscreen.shown) { await page.waitForTimeout(450); await tap('#btn-fullscreen'); await page.waitForTimeout(500); I.fullscreen.after = await page.evaluate(() => ({ el: !!document.fullscreenElement, pressed: document.querySelector('#btn-fullscreen').getAttribute('aria-pressed') })); }
   I.errors = errors;
   console.log('interactions', JSON.stringify(I));
   await ctx.close();
