@@ -2,7 +2,10 @@
 // screen areas (§6, v2: four patterns, the side lanes searched for free y intervals once, at spawn).
 // DES-047 (team A, owner "Approve DES-047" 2026-12-07) replaces that placement for the damage numbers and the gold total: one column
 // above the head (anchor A from a cached body envelope), a straight rise, hits merged within 3 ticks, ≤ 2 small numbers per target and
-// ≤ 5 number labels on screen. The four patterns stay for the status words and heals only. The DOM layer (floaters.ts)
+// ≤ 5 number labels on screen. DES-047 r3 (team A, main 130a3f0): one small number per target, tried at (dx, lift) = (0,0), (−40,0),
+// (+40,0), (−80,0), (+80,0), then those x at lift 24, locked at spawn; an 8 px / 300 ms rise; bodies and the target's own ✦ neither
+// block nor mask a number (opaque over bodies); HUD / HP bars / other marks still refuse and mask, warnings still cut.
+// The four patterns stay for the status words and heals only. The DOM layer (floaters.ts)
 // measures glyphs, gathers the protected rects every frame and paints; everything here is plain arithmetic on CSS px and a UI clock
 // in ms, so it can be unit-tested without a browser. No Math.random (§4.2).
 
@@ -29,10 +32,10 @@ export interface FStyle {
 }
 /** §3.1 at 844x390 (S = 1) */
 export const STYLE: Record<FKind, FStyle> = {
-  // DES-047 §4/§7: the column kinds (damage, bonus = crit, hurt, part) are 24 / 30 / 24 / 24 CSS px, outer ink 4 / inner 1, life 500 ms
-  damage: { size: 24, weight: 900, lineH: 1, fill: ['#F8FCFF', '#DDD5FF', '#A78BFA'], outer: [4, '#231D42'], inner: [1, '#F7F5FF'], life: 500, lifeLow: 500, lifeReduced: 500 },
-  bonus: { size: 30, weight: 900, lineH: 1, fill: ['#FFF3B0', '#FFC857', '#FFC857'], outer: [4, '#231D42'], inner: [1, '#FFF9E8'], life: 500, lifeLow: 500, lifeReduced: 500 },
-  hurt: { size: 24, weight: 900, lineH: 1, fill: ['#FFE8F4', '#FFC7E2', '#FF9EC7'], outer: [4, '#30213F'], inner: [1, '#FFF5FB'], life: 500, lifeLow: 500, lifeReduced: 500 },
+  // DES-047 §4/§7: the column kinds (damage, bonus = crit, hurt, part) are 24 / 30 / 24 / 24 CSS px, outer ink 4 / inner 1; r3 §1: life 300 ms
+  damage: { size: 24, weight: 900, lineH: 1, fill: ['#F8FCFF', '#DDD5FF', '#A78BFA'], outer: [4, '#231D42'], inner: [1, '#F7F5FF'], life: 300, lifeLow: 300, lifeReduced: 300 },
+  bonus: { size: 30, weight: 900, lineH: 1, fill: ['#FFF3B0', '#FFC857', '#FFC857'], outer: [4, '#231D42'], inner: [1, '#FFF9E8'], life: 300, lifeLow: 300, lifeReduced: 300 },
+  hurt: { size: 24, weight: 900, lineH: 1, fill: ['#FFE8F4', '#FFC7E2', '#FF9EC7'], outer: [4, '#30213F'], inner: [1, '#FFF5FB'], life: 300, lifeLow: 300, lifeReduced: 300 },
   heal: { size: 28, weight: 900, lineH: 1, fill: ['#E8FFF5', '#A5F3D2', '#2BB3A3'], outer: [7, '#18363B'], inner: [2, '#F3FFF9'], life: 750, lifeLow: 700, lifeReduced: 600 },
   perfect: { size: 24, weight: 800, lineH: 1.3, fill: '#5CF2E6', outer: [3, '#182B3C'], inner: null, life: 900, lifeLow: 900, lifeReduced: 900, text: 'จับจังหวะได้' },
   stagger: { size: 22, weight: 800, lineH: 1.3, fill: '#D7C8FF', outer: [3, '#231D42'], inner: null, life: 900, lifeLow: 900, lifeReduced: 900, text: 'เสียหลัก' },
@@ -41,7 +44,7 @@ export const STYLE: Record<FKind, FStyle> = {
   // DES-040 §4: gold-amber (owner picked it over orange: the warnings keep #FF7A1A), bigger and warmer than the bonus; life = hold + fade
   // after its last number (extended on every number)
   total: { size: 48, weight: 900, lineH: 1, fill: ['#FFF3B0', '#FFD36B', '#FFB02E'], outer: [9, '#3A2308'], inner: [3, '#FFF9E8'], life: 950, lifeLow: 950, lifeReduced: 950 },
-  part: { size: 24, weight: 900, lineH: 1, fill: ['#F8FCFF', '#DDD5FF', '#A78BFA'], outer: [4, '#231D42'], inner: [1, '#F7F5FF'], life: 500, lifeLow: 500, lifeReduced: 500 },
+  part: { size: 24, weight: 900, lineH: 1, fill: ['#F8FCFF', '#DDD5FF', '#A78BFA'], outer: [4, '#231D42'], inner: [1, '#F7F5FF'], life: 300, lifeLow: 300, lifeReduced: 300 },
 };
 /** DES-040 §4 (team meeting 2026-12-04): the total holds `hold` ms after its last number then fades over `fade`; pops `pop` ms (1.15 -> 1)
  *  on every number; sits `lift` px (x S) higher than a normal number. Skill presses of these kinds get one; the ult always, others from
@@ -244,29 +247,35 @@ function refusal(r: Rect, c: { x: number; y: number }, a: Rect, geo: Geo, others
 export const COLUMN: Record<FKind, boolean> = { damage: true, bonus: true, part: true, hurt: true, total: true, heal: false, perfect: false, stagger: false, interrupt: false, early: false };
 /** a number of a player attack on a target (≤ 3 on screen); 'bonus' = crit / counter */
 export const isAttack = (k: FKind) => k === 'damage' || k === 'bonus' || k === 'part';
-/** DES-047 values in CSS px / ms (never x S or DPR, §7): A sits `gap` above the envelope top; rows `rowMin` apart centre to centre (or half
- *  the two boxes + `rowPad`), shifted up over `rowMs`; the column may lift 24 or 48; numbers rise `rise` over `life` (opacity 1 to `hold`,
- *  then fade); hits merge within `merge` (3 ticks); checks pad the box `pad`, keep `edge` inside the safe view; the total sits
- *  `totalOffset` above the default bottom row; a replaced / waiting label needs `minRead` of real paint. */
+/** DES-047 values in CSS px / ms (never x S or DPR, §7): A sits `gap` above the envelope top; r3 §1: one small number per target, tried
+ *  at each `dxs` x at lift 0, then each at lift 24 (`lifts`), chosen once at spawn and locked; numbers rise `rise` over `life` (opacity 1
+ *  to `hold`, then fade); hits merge within `merge` (3 ticks); checks pad the box `pad` (8 px between two labels), keep `edge` inside the
+ *  safe view; the total's centre sits `totalOffset` above the default bottom row's centre; a replaced label needs `minRead` of real paint. */
 export const COL = {
-  gap: 10, rowMin: 42, rowPad: 8, rowMs: 80, lifts: [0, 24, 48] as readonly number[], rise: 18, life: 500, hold: 350, merge: 100,
-  pad: 4, edge: 8, totalOffset: 80, rows: 2, caps: { attack: 3, hurt: 1, total: 1 }, minRead: 180, badge: 12, badgeGap: 4,
+  gap: 10, lifts: [0, 24] as readonly number[], dxs: [0, -40, 40, -80, 80] as readonly number[], rise: 8, life: 300, hold: 240, merge: 100,
+  pad: 4, edge: 8, totalOffset: 80, caps: { attack: 3, hurt: 1, total: 1 }, minRead: 180, badge: 12, badgeGap: 4,
   /** total size: landscape / portrait, and the smallest a landscape total may shrink to when it does not fit */
   totalSize: [48, 44] as const, totalMin: 44,
 } as const;
 const easeOut = (v: number) => 1 - (1 - v) ** 3;
-/** px risen at this age: 18 px over 500 ms ease-out (0 with reduced motion) */
+/** px risen at this age: r3 §1 8 px over 300 ms ease-out (0 with reduced motion, same life) */
 export function colRise(age: number, reduced: boolean) { return reduced ? 0 : COL.rise * easeOut(clamp01(age / COL.life)); }
-/** opacity 1 from the first frame, held to 350 ms, then a linear fade to 0 at 500 ms (all qualities, reduced motion too) */
+/** opacity 1 from the first frame, held to 240 ms, then a linear fade to 0 at 300 ms (all qualities, reduced motion too) */
 export function colOpacity(age: number) { return age >= COL.life ? 0 : age <= COL.hold ? 1 : clamp01((COL.life - age) / (COL.life - COL.hold)); }
 /** the opacity a label is painted at (column numbers, the total, or the DES-008 curve) */
 export function paintOpacity(l: { kind: FKind; life: number }, age: number, reduced: boolean) {
   return COLUMN[l.kind] && l.kind !== 'total' ? colOpacity(age) : opacityAt(l.kind, age, l.life, reduced);
 }
-/** centre-to-centre distance of two stacked rows (§2) */
-export const rowGap = (hUpper: number, hLower: number) => Math.max(COL.rowMin, (hUpper + hLower) / 2 + COL.rowPad);
-/** how far above the bottom row an upper label's box bottom sits so that its centre is rowGap above the lower label's centre */
-export const rowOffset = (hUpper: number, hLower: number) => rowGap(hUpper, hLower) + hLower / 2 - hUpper / 2;
+/** r3 §2: protected areas that neither refuse nor mask a column label: every body (the player too) and its own target's ✦ */
+export const passes = (p: Rect, actor: number) => p.k === 'body' || p.k === 'player' || (p.k === 'star' && p.id === actor);
+/** the name of a protected area as the r3 counters give it (drop reason / mask source) */
+export function areaName(k: string | undefined): string {
+  if (k === 'warn' || k === 'warn-near') return 'ring';
+  if (k === 'bar') return 'bar';
+  if (k === 'star') return 'mark';
+  if (k && (k.startsWith('hud') || k.startsWith('#') || k.startsWith('.'))) return 'hud';
+  return k ?? '?';
+}
 /** §3 merge group: (target, sourceActionId, normal / crit); a hit with no action id merges with its own target + kind only */
 export const mergeKey = (e: { actor: number; src?: number; kind: FKind }) => `${e.actor}|${e.src ?? 'x'}|${e.kind === 'bonus' ? 'c' : e.kind === 'hurt' ? 'h' : 'n'}`;
 /** inside [T, T + 3 ticks): the window is fixed at the first hit (0.01 ms tolerance for tick × 1000/30 rounding) */
@@ -322,20 +331,33 @@ export interface Label {
   shownAt: number;
   /** DES-040 §4: the skill press this number belongs to; a total pops again from `popAt` on every number */
   src?: number; popAt: number;
-  /** DES-047: the column it sits in (its target, the player, or the total's actor; −1 = a DES-008 pattern label), the column's lift, its
-   *  row offset above the bottom row (rowFrom → rowTo over 80 ms from rowAt, never back down), this frame's mask rects (screen px:
-   *  bodies / HUD / bars that moved over it) and whether it is held unpainted this frame (a warning too close to project) */
-  col: number; lift: number; rowFrom: number; rowTo: number; rowAt: number; mask: Rect[]; hide: boolean;
+  /** DES-047: the actor it sits over (its target, the player, or the total's actor; −1 = a DES-008 pattern label), its lift (0 / 24,
+   *  locked at spawn), this frame's mask rects (screen px: HUD / bars / other marks that moved over it) and whether it is held unpainted
+   *  this frame (a warning too close to project, or its owner off screen) */
+  col: number; lift: number; mask: Rect[]; hide: boolean;
   /** DES-047 r2 §3: the hit group this label stands for was counted in N (an on-screen target): 'attack' or 'hurt' */
   inN?: R2Side;
+  /** DES-047 r3: x offset from A locked at spawn (0 / ±40 / ±80; a total takes its target's small number's), the r3 §3 crowd class of
+   *  its hit group, and whether its owner was off screen in some frame of its life */
+  dx: number; crowd?: boolean; offSeen?: boolean;
+  /** r3 counters: the names of the areas masking it this frame (hud / bar / mark / qa) */
+  maskK?: string[];
 }
 export type R2Side = 'attack' | 'hurt';
-/** DES-047 r2 §3 acceptance counters for one side (attack numbers / player hurt): N = hit groups that should make a label (the [T,T+3)
+/** DES-047 r3 §3: one crowd class of hit groups: N, accepted, drops by final reason, shown (first drawn pixel) and where it started */
+export interface CrowdCount { N: number; accepted: number; drop: Record<string, number>; shown: number; place: Record<string, number> }
+const zeroCrowd = (): CrowdCount => ({ N: 0, accepted: 0, drop: {}, shown: 0, place: {} });
+/** DES-047 r2/r3 acceptance counters for one side (attack numbers / player hurt): N = hit groups that should make a label (the [T,T+3)
  *  window, target on screen in the safe area, before room/quota checks); each group ends once: accepted, or dropped with one final reason.
  *  An accepted label never drawn (masked / held all its life) is also one drop ('unseen'). done/readable/ringCut: accepted labels that
- *  have ended; readable = every glyph unmasked at opacity ≥ 0.8 for 180 ms in a row. */
-export interface R2Count { N: number; accepted: number; drop: Record<string, number>; done: number; readable: number; ringCut: number; unseen: number }
-const zeroR2 = (): R2Count => ({ N: 0, accepted: 0, drop: {}, done: 0, readable: 0, ringCut: 0, unseen: 0 });
+ *  have ended; readable = every glyph unmasked at opacity ≥ 0.8 for 180 ms in a row; offscreen: of those, ones whose owner left the
+ *  screen during their life (they stay in the readable denominator). byCrowd: r3 §3 uncrowded ('clear') and crowded groups apart. */
+export interface R2Count { N: number; accepted: number; drop: Record<string, number>; done: number; readable: number; ringCut: number; unseen: number; offscreen: number; byCrowd: { clear: CrowdCount; crowd: CrowdCount } }
+const zeroR2 = (): R2Count => ({ N: 0, accepted: 0, drop: {}, done: 0, readable: 0, ringCut: 0, unseen: 0, offscreen: 0, byCrowd: { clear: zeroCrowd(), crowd: zeroCrowd() } });
+/** DES-047 r3 §4: the gold totals: presses due a total, shown, never shown, ended / readable / cut by a warning, the wait from due to the
+ *  first show (ms: count, sum, max) and re-shows after a cut or a target leaving */
+export interface TotCount { due: number; shown: number; lost: number; done: number; readable: number; ringCut: number; waitN: number; waitSum: number; waitMax: number; reshown: number }
+const zeroTot = (): TotCount => ({ due: 0, shown: 0, lost: 0, done: 0, readable: 0, ringCut: 0, waitN: 0, waitSum: 0, waitMax: 0, reshown: 0 });
 /** DES-040 §4: one skill press's running sum, the enemy it sits over, and its label once shown */
 interface Total {
   src: number; sum: number; count: number; anchor: number; self: number; always: boolean; lastAt: number; label: Label | null;
@@ -344,6 +366,8 @@ interface Total {
   reshow: boolean; toPlayer: boolean; safeSince: number;
   /** it has been on screen once (a press that already showed its total does not hold the queue for younger presses) */
   shown: boolean;
+  /** r3 counters: picture ms it became due (the ult's first hit, another press's 2nd), −1 not yet */
+  due: number;
 }
 /** what the DOM layer supplies for one placement / frame */
 export interface Geo {
@@ -387,18 +411,23 @@ export interface FStats extends KindStats {
   ringCut: number; maskedFrames: number; heldFrames: number;
   /** DES-047 r2 §3 acceptance counters, attack numbers and player hurt apart */
   r2: Record<R2Side, R2Count>;
+  /** DES-047 r3 §4: the gold totals' counters, and the painted column label frames by mask source (one count per source per frame) */
+  tot: TotCount; maskBy: Record<string, number>;
 }
-export const zeroStats = (): FStats => ({ ...zeroKind(), invalid: 0, why: {}, retireWhy: {}, clearWhy: {}, byKind: {}, lift: {}, ringCut: 0, maskedFrames: 0, heldFrames: 0, r2: { attack: zeroR2(), hurt: zeroR2() } });
-/** DES-047 r2 §3: one final drop reason per group, from a refusal string ('48:prot:hud#boss' → 'hud') */
+export const zeroStats = (): FStats => ({ ...zeroKind(), invalid: 0, why: {}, retireWhy: {}, clearWhy: {}, byKind: {}, lift: {}, ringCut: 0, maskedFrames: 0, heldFrames: 0, r2: { attack: zeroR2(), hurt: zeroR2() }, tot: zeroTot(), maskBy: {} });
+/** DES-047 r2 §3: one final drop reason per group, from a refusal string ('-40,24:prot:hud#boss' / '48:prot:hud#boss' → 'hud') */
 export function dropReason(why: string): string {
-  const w = why.replace(/^\d+:/, '');
-  if (w === 'label') return 'label';
-  if (w === 'edge') return 'edge';
-  if (w === 'prot:warn' || w === 'prot:warn-near') return 'ring';
-  if (w === 'prot:bar') return 'bar';
-  if (w === 'prot:star') return 'mark';
-  if (w.startsWith('prot:hud') || w.startsWith('prot:#') || w.startsWith('prot:.')) return 'hud';
-  return w.startsWith('prot:') ? w.slice(5) : w;
+  const w = why.replace(/^-?\d+(,-?\d+)?:/, '');
+  if (w === 'label' || w === 'edge') return w;
+  return w.startsWith('prot:') ? areaName(w.slice(5)) : w;
+}
+/** r3: the one final reason of a group no spot took: the reason most spots gave (ties: the one met first, in the order tried) */
+export function finalReason(why: readonly string[]): string {
+  const n = new Map<string, number>();
+  for (const w of why) { const r = dropReason(w); n.set(r, (n.get(r) ?? 0) + 1); }
+  let best = 'none', most = 0;
+  for (const [r, c] of n) if (c > most) { best = r; most = c; }
+  return best;
 }
 
 /** QA: the geometry of one placement attempt, so a checker that shares no code with this file can decide whether a legal spot existed */
@@ -442,8 +471,10 @@ export class FloatBook {
   private pt = { x: 0, y: 0 };
   /** DES-040 §4: running sums per skill press (sourceActionId), shown or waiting for room */
   private totals = new Map<number, Total>();
-  /** DES-047: columns with live labels: the lift locked when the column started, and this frame's anchor A (x, envelope top − 10) */
-  private cols = new Map<number, { lift: number; x: number; y: number; off: boolean }>(); // off: its owner is off screen this frame (r2 §4: drawing paused)
+  /** DES-047: actors with live column labels and this frame's anchor A (x, envelope top − 10); each label keeps its own dx / lift (r3) */
+  private cols = new Map<number, { x: number; y: number; off: boolean }>(); // off: its owner is off screen this frame (r2 §4: drawing paused)
+  /** r3 §3: the crowd class of each new hit group of the batch being placed, decided before any of them is accepted or dropped */
+  private crowdNow = new Map<string, boolean>();
   /** DES-047 §3: merge groups by mergeKey: the time of their first hit and their label (null = that group was not shown) */
   private groups = new Map<string, { born: number; label: Label | null }>();
   /** DES-047 §6: the last anchor seen on screen per actor (a target that dies keeps its spot) */
@@ -479,9 +510,17 @@ export class FloatBook {
     if (l.inN && cause !== 'clear') { // DES-047 r2 §3: an accepted label has ended
       const s = this.stats.r2[l.inN];
       s.done++;
-      if (l.shownAt < 0) { s.unseen++; s.drop.unseen = (s.drop.unseen ?? 0) + 1; } // never one drawn pixel: counted as a drop too
+      if (l.offSeen) s.offscreen++; // r3 §2: reported apart, never taken out of the readable denominator
+      if (l.shownAt < 0) { // never one drawn pixel: counted as a drop too (and in its crowd class)
+        s.unseen++; s.drop.unseen = (s.drop.unseen ?? 0) + 1;
+        const c = s.byCrowd[l.crowd ? 'crowd' : 'clear']; c.drop.unseen = (c.drop.unseen ?? 0) + 1;
+      }
       if (cause === 'safety' && why === 'warn') s.ringCut++;
       else if (l.readable) s.readable++;
+    }
+    if (l.kind === 'total' && cause !== 'clear') { // r3 §4 the totals' own counters
+      const t = this.stats.tot; t.done++;
+      if (cause === 'safety' && why === 'warn') t.ringCut++; else if (l.readable) t.readable++;
     }
     this.onRetire(l, cause, why);
   }
@@ -502,12 +541,19 @@ export class FloatBook {
     if (!l.alive || !(opacity > 0) || cover === 2) { l.since = -1; return; }
     if (l.shownAt < 0) {
       l.shownAt = this.clock;
-      if (l.col >= 0 && l.kind !== 'total') this.stats.lift[l.lift] = (this.stats.lift[l.lift] ?? 0) + 1; // DES-047 §8: started at A or lifted
+      if (l.col >= 0 && l.kind !== 'total') {
+        this.stats.lift[l.lift] = (this.stats.lift[l.lift] ?? 0) + 1; // DES-047 §8: started at A or lifted
+        if (l.inN) { // r3 §3: where it started, by crowd class, at its first drawn pixel
+          const c = this.stats.r2[l.inN].byCrowd[l.crowd ? 'crowd' : 'clear'], k = `${l.dx},${l.lift}`;
+          c.shown++; c.place[k] = (c.place[k] ?? 0) + 1;
+        }
+      }
     }
     if (!l.painted) { l.painted = true; this.count('painted', l.kind); }
     // a gap = the clock stepped past a frame in which this label was not painted
     const gap = l.paintedAt !== this.clock && l.paintedAt !== this.prevClock;
     l.paintedAt = this.clock;
+    if (cover > 0 && l.maskK) for (const k of l.maskK) this.stats.maskBy[k] = (this.stats.maskBy[k] ?? 0) + 1; // r3: mask source per painted frame
     if (opacity < READ_OPACITY - TOL || cover > 0) { l.since = -1; return; }
     if (l.since < 0 || gap) l.since = this.clock;
     if (!l.readable && this.clock - l.since >= MIN_READ - TOL) { l.readable = true; this.count('readable', l.kind); }
@@ -525,13 +571,17 @@ export class FloatBook {
       if (e.src === undefined || !(TOTAL.from as readonly string[]).includes(e.srcKind ?? '') || (e.kind !== 'damage' && e.kind !== 'bonus')) return e;
       if (!Number.isFinite(e.amount) || e.amount <= 0 || !Number.isInteger(e.amount)) return e;
       let T = this.totals.get(e.src);
-      if (!T) { T = { src: e.src, sum: 0, count: 0, anchor: e.anchor ?? e.actor, self: e.self ?? e.actor, always: e.srcKind === TOTAL.always, lastAt: at, label: null, reshow: false, toPlayer: false, safeSince: -1, shown: false }; this.totals.set(e.src, T); }
+      if (!T) { T = { src: e.src, sum: 0, count: 0, anchor: e.anchor ?? e.actor, self: e.self ?? e.actor, always: e.srcKind === TOTAL.always, lastAt: at, label: null, reshow: false, toPlayer: false, safeSince: -1, shown: false, due: -1 }; this.totals.set(e.src, T); }
       T.sum += e.amount; T.count++; T.lastAt = Math.max(T.lastAt, at); touched.add(T);
+      if (T.due < 0 && (T.always || T.count >= 2)) { T.due = at; this.stats.tot.due++; } // r3 §4: from here its wait is counted
       return e.kind === 'damage' && (T.always || T.count >= 2) ? { ...e, kind: 'part' } : e;
     });
-    const list = marked.sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.dist - b.dist || a.actor - b.actor || a.order - b.order);
+    // DES-047 r3 §1: hits of one tick are taken in actor id, then event index order; the crowd class of each new group is fixed first (§3)
+    const cols = marked.filter((e) => COLUMN[e.kind]).sort((a, b) => a.actor - b.actor || a.order - b.order);
+    this.classify(cols, geo, at);
+    for (const e of cols) this.colIngest(e, geo, at); // DES-047: damage numbers go to the column
+    const list = marked.filter((e) => !COLUMN[e.kind]).sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.dist - b.dist || a.actor - b.actor || a.order - b.order);
     for (const e of list) {
-      if (COLUMN[e.kind]) { this.colIngest(e, geo, at); continue; } // DES-047: damage numbers go to the column
       if (NUMERIC[e.kind]) {
         if (!Number.isFinite(e.amount) || e.amount < 0 || !Number.isInteger(e.amount)) { this.stats.invalid++; continue; }
         if (e.amount === 0) continue;
@@ -564,16 +614,12 @@ export class FloatBook {
     return st;
   }
   /** why a rect (already padded) may not start here: the safe view edge, a protected area, another label, or null.
-   *  DES-047 r2 §1-2: bodies (+6, every actor, the player too) never pick the level or drop a number: they only mask it from its first
-   *  frame. The target's own ✦ (+4) only masks too; another actor's ✦, HP bars (+4), HUD (+8), warnings and the safe edge still refuse. */
+   *  DES-047 r3 §2: bodies (every actor, the player too) and the target's own ✦ never refuse (nor mask) a number; another actor's ✦,
+   *  HP bars (+4), HUD (+8), warnings (+8) and the safe edge (+8) still refuse. */
   private colRefusal(r: Rect, geo: Geo, others: readonly Rect[], actor = -1): string | null {
     const m = COL.edge;
     if (r.l < geo.safe.l + m - TOL || r.r > geo.safe.r - m + TOL || r.t < geo.safe.t + m - TOL || r.b > geo.safe.b - m + TOL) return 'edge';
-    for (const p of geo.prot) if (hits(r, p)) {
-      if (p.k === 'body' || p.k === 'player') continue;
-      if (p.k === 'star' && p.id === actor) continue;
-      return 'prot:' + (p.k ?? '?');
-    }
+    for (const p of geo.prot) if (hits(r, p) && !passes(p, actor)) return 'prot:' + (p.k ?? '?');
     for (const o of others) if (hits(r, o)) return 'label';
     return null;
   }
@@ -583,20 +629,13 @@ export class FloatBook {
     const a = colRect(l.box, A.x, y0), b = colRect(l.box, A.x, y1);
     return { l: Math.min(a.l, b.l) - pad, r: Math.max(a.r, b.r) + pad, t: Math.min(a.t, b.t) - pad, b: Math.max(a.b, b.b) + pad };
   }
-  private rowAt(l: Label, t = this.clock) { return l.rowFrom + (l.rowTo - l.rowFrom) * easeOut(clamp01((t - l.rowAt) / COL.rowMs)); }
-  /** the rect another label keeps clear for the rest of its life (its painted rect for a total), padded */
+  /** the rect another label keeps clear for the rest of its life (its painted rect for a total), padded, at its own dx / lift */
   private keepOut(l: Label, pad: number): Rect {
     if (l.col < 0) return grow(l.screen, pad);
     const c = this.cols.get(l.col);
     if (!c) return grow(l.screen, pad);
-    if (l.kind === 'total') { const pk = peakScale('total', this.q, this.reduced), cy = c.y - l.oy; return grow(colRect(l.box, c.x, cy + (l.box.h * pk) / 2, pk), pad); } // at its pop size
-    return this.sweep(l, c, c.lift, Math.max(l.rowTo, this.rowAt(l)), pad);
-  }
-  /** a target with a total over it (live or waiting to show) keeps one small-number row (§2) */
-  private reserved(actor: number) {
-    for (const l of this.labels) if (l.alive && l.kind === 'total' && l.col === actor) return true;
-    for (const T of this.totals.values()) if (!(T.label?.alive) && (T.always || T.count >= 2) && !T.toPlayer && T.anchor === actor) return true;
-    return false;
+    if (l.kind === 'total') { const pk = peakScale('total', this.q, this.reduced), cy = c.y - l.oy; return grow(colRect(l.box, c.x + l.dx, cy + (l.box.h * pk) / 2, pk), pad); } // at its pop size
+    return this.sweep(l, { x: c.x + l.dx, y: c.y }, l.lift, 0, pad);
   }
 
   private colIngest(e: FIn, geo: Geo, at: number) {
@@ -618,7 +657,30 @@ export class FloatBook {
     this.groups.set(key, { born: at, label: this.colSpawn(e, geo, at) });
   }
 
-  /** §2/§3/§5: a new small number at the bottom of its target's column, or nothing (no queue) */
+  /** r3 §3: before any group of this tick is accepted or dropped, a new group is "crowded" when the path box of a fresh number at its A
+   *  (lift 0, dx 0, padded 4 so 8 px apart) meets that of another target's new group this tick, or the rest of the path at A of another
+   *  target's live attack number; its own target's labels are not a crowd (one small number per target: replaced or waited for) */
+  private classify(list: readonly FIn[], geo: Geo, at: number) {
+    this.crowdNow.clear();
+    const mine: { key: string; actor: number; r: Rect }[] = [];
+    for (const e of list) {
+      const key = mergeKey(e), g = this.groups.get(key);
+      if (this.crowdNow.has(key) || (g && inMergeWindow(g.born, at))) continue;
+      this.crowdNow.set(key, false);
+      if (!Number.isInteger(e.amount) || e.amount <= 0 || this.anchorOf(geo, e.actor, this.tmpP) !== 0) continue;
+      const box = geo.box(e.kind, labelText(e.kind, e.amount), 1);
+      if (box) mine.push({ key, actor: e.actor, r: this.sweep({ box, born: this.clock } as Label, this.tmpP, 0, 0, COL.pad) });
+    }
+    const live: { actor: number; r: Rect }[] = [];
+    for (const l of this.labels) {
+      if (!l.alive || l.col < 0 || !isAttack(l.kind)) continue;
+      const c = this.cols.get(l.col); if (c) live.push({ actor: l.col, r: this.sweep(l, c, 0, 0, COL.pad) });
+    }
+    for (const m of mine) this.crowdNow.set(m.key, mine.some((o) => o.actor !== m.actor && hits(m.r, o.r)) || live.some((o) => o.actor !== m.actor && hits(m.r, o.r)));
+  }
+
+  /** r3 §1: a new small number over its target (one per target) at the first free (dx, lift) of the fixed order, locked; or nothing (no
+   *  queue). Bodies and its target's own ✦ never refuse it; HUD / bars / other marks / warnings / the safe edge / other labels do. */
   private colSpawn(e: FIn, geo: Geo, at: number): Label | null {
     const report = (result: Attempt['result'], extra: Partial<Attempt> = {}) => this.onAttempt?.({ t: at, kind: e.kind, actor: e.actor, n: 0, S: geo.S, safe: { ...geo.safe }, a: null, w: 0, h: 0, blocks: [], result, R: null, why: [], ...extra });
     // r2 §3: N counts this hit group when its target is on screen with A inside the safe area, before any room / quota check
@@ -626,59 +688,70 @@ export class FloatBook {
     const st = this.anchorOf(geo, e.actor, this.tmpP);
     const A = { x: this.tmpP.x, y: this.tmpP.y };
     const inN = st === 0 && A.x >= geo.safe.l && A.x <= geo.safe.r && A.y >= geo.safe.t && A.y <= geo.safe.b;
-    if (inN) r2.N++;
-    const fin = (reason: string) => { if (inN) r2.drop[reason] = (r2.drop[reason] ?? 0) + 1; }; // one final reason per group
-    const drop = (key: 'dropCap' | 'dropPlace', why: string) => { fin(key === 'dropCap' ? (why === 'rows' ? 'rows' : 'cap') : dropReason(why)); this.count(key, e.kind); this.stats.why[why] = (this.stats.why[why] ?? 0) + 1; report(key === 'dropCap' ? 'cap' : why === 'offscreen' || why === 'gone' || why === 'tooWide' ? why as Attempt['result'] : 'none', { why: [why] }); return null; };
+    const crowd = this.crowdNow.get(mergeKey(e)) ?? false, cls = r2.byCrowd[crowd ? 'crowd' : 'clear'];
+    if (inN) { r2.N++; cls.N++; }
+    const fin = (reason: string) => { if (inN) { r2.drop[reason] = (r2.drop[reason] ?? 0) + 1; cls.drop[reason] = (cls.drop[reason] ?? 0) + 1; } }; // one final reason per group
+    const drop = (key: 'dropCap' | 'dropPlace', why: string, reason: string) => { fin(reason); this.count(key, e.kind); this.stats.why[why] = (this.stats.why[why] ?? 0) + 1; report(key === 'dropCap' ? 'cap' : why === 'offscreen' || why === 'gone' || why === 'tooWide' ? why as Attempt['result'] : 'none', { why: [why] }); return null; };
     const live = this.labels.filter((l) => l.alive);
-    // caps: this column's rows (2, or 1 under a total; more than that = wait for them to end), then the screen (attack 3, hurt 1)
-    const rows = live.filter((l) => l.col === e.actor && l.kind !== 'total');
-    const rowCap = this.reserved(e.actor) ? 1 : COL.rows;
-    if (rows.length > rowCap) return drop('dropCap', 'rows');
-    let victim: Label | null = null;
-    if (rows.length === rowCap) { victim = oldestRead(rows, this.clock); if (!victim) return drop('dropCap', 'rows'); }
-    const attack = isAttack(e.kind), pool = live.filter((l) => (attack ? isAttack(l.kind) : l.kind === 'hurt') && l !== victim);
+    // one small number per target: a new one takes the old one's place only once that one has been fully readable 180 ms, else it is dropped
+    const own = live.find((l) => l.col === e.actor && l.kind !== 'total') ?? null;
+    if (own && !own.readable) return drop('dropCap', 'own', 'own');
+    const out: Label[] = own ? [own] : [];
+    // caps (attack 3 / hurt 1 on screen): when full, the oldest attack number already read 180 ms may go (any target, never a hurt or a
+    // total), once per new number: for the cap here, or for room below
+    let spare = true;
+    const attack = isAttack(e.kind);
+    const pool = live.filter((l) => (attack ? isAttack(l.kind) : l.kind === 'hurt') && !out.includes(l));
     if (pool.length >= (attack ? COL.caps.attack : COL.caps.hurt)) {
-      if (victim) return drop('dropCap', 'screen'); // one replacement per number at most
-      victim = oldestRead(pool, this.clock); if (!victim) return drop('dropCap', 'screen');
+      const v = oldestRead(pool.filter((l) => isAttack(l.kind)), this.clock);
+      if (!v) return drop('dropCap', 'screen', 'cap');
+      out.push(v); spare = false;
     }
-    if (st !== 0) return drop('dropPlace', st === 2 ? 'offscreen' : 'gone');
+    if (st !== 0) return drop('dropPlace', st === 2 ? 'offscreen' : 'gone', st === 2 ? 'offscreen' : 'gone');
     const text = labelText(e.kind, e.amount), box = geo.box(e.kind, text, 1);
-    if (!box) return drop('dropPlace', 'tooWide');
-    const stay = rows.filter((l) => l !== victim); // ≤ 1: it moves up one row
-    const others = live.filter((l) => l !== victim && !stay.includes(l)).map((l) => this.keepOut(l, COL.pad));
-    const col = this.cols.get(e.actor), why: string[] = [];
-    const probe = { box, born: at } as Label;
-    for (const lift of col ? [col.lift] : COL.lifts) {
-      // the new number's whole rise, then every row that moves up, at this lift and this x only (§5)
-      const own = this.sweep({ ...probe, born: this.clock } as Label, A, lift, 0, COL.pad);
-      let bad = this.colRefusal(own, geo, others, e.actor);
-      for (const u of stay) if (!bad) {
-        const to = Math.max(u.rowTo, rowOffset(u.box.h, box.h));
-        const r = this.sweep(u, A, lift, to, COL.pad); bad = this.colRefusal(r, geo, others, e.actor);
+    if (!box) return drop('dropPlace', 'tooWide', 'tooWide');
+    const probe = { box, born: this.clock } as Label, why: string[] = [];
+    // every spot in order: its whole rise against the safe edge, the protected areas and the rest of every other label's path (8 px apart)
+    const seek = (gone: readonly Label[]): { dx: number; lift: number; r: Rect } | Set<Label> => {
+      why.length = 0;
+      const others = live.filter((l) => !gone.includes(l)), rects = others.map((l) => this.keepOut(l, COL.pad)), block = new Set<Label>();
+      for (const lift of COL.lifts) for (const dx of COL.dxs) {
+        const r = this.sweep(probe, { x: A.x + dx, y: A.y }, lift, 0, COL.pad);
+        const bad = this.colRefusal(r, geo, rects, e.actor);
+        if (!bad) return { dx, lift, r };
+        why.push(`${dx},${lift}:${bad}`);
+        if (bad === 'label') others.forEach((l, i) => { if (hits(r, rects[i])) block.add(l); });
       }
-      if (bad) { why.push(`${lift}:${bad}`); continue; }
-      if (victim) { this.retire(victim, 'replaced'); this.compact(); }
-      for (const u of stay) { u.rowFrom = this.rowAt(u, at); u.rowTo = Math.max(u.rowTo, rowOffset(u.box.h, box.h)); u.rowAt = at; }
-      if (!this.cols.has(e.actor)) this.cols.set(e.actor, { lift, x: A.x, y: A.y, off: false });
-      const r = colRect(box, A.x, A.y - lift);
-      const made: Label = { uid: ++this.uid, kind: e.kind, actor: e.actor, total: e.amount, count: 1, text, born: at, life: COL.life, seq: 0, s: 1, place: 'above', spark: false,
-        box, local: { l: 0, t: 0, r: 0, b: 0 }, screen: r, ax: A.x, ay: (r.t + r.b) / 2, lastActor: null, alive: true, fw: 0, fh: 0, ox: 0, oy: 0, dy: 0,
-        painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: e.src, popAt: at,
-        col: e.actor, lift, rowFrom: 0, rowTo: 0, rowAt: at, mask: [], hide: false, inN: inN ? side : undefined };
-      this.labels.push(made);
-      this.count('created', e.kind);
-      if (inN) r2.accepted++;
-      for (const w of why) this.stats.why['lifted ' + w] = (this.stats.why['lifted ' + w] ?? 0) + 1; // QA: what kept a shown number off A
-      report('col', { R: { ...own }, uid: made.uid, lift, w: box.w, h: box.h, why: [...why] });
-      return made;
+      return block;
+    };
+    let got = seek(out);
+    if (got instanceof Set && spare) { // stuck on other labels: the oldest attack number among them already read 180 ms goes, one more try
+      const v = oldestRead([...got].filter((l) => isAttack(l.kind)), this.clock);
+      if (v) { got = seek([...out, v]); if (!(got instanceof Set)) out.push(v); }
     }
-    fin(dropReason(why[why.length - 1] ?? 'none')); // the reason at the last level tried
-    this.count('dropPlace', e.kind);
-    for (const w of why) this.stats.why[w] = (this.stats.why[w] ?? 0) + 1;
-    this.dropLog.push({ t: at, kind: e.kind, actor: e.actor, a: { l: A.x, t: A.y, r: A.x, b: A.y }, R: { w: box.w, h: box.h }, why: [...why] });
-    if (this.dropLog.length > 40) this.dropLog.shift();
-    report('none', { why: [...why] });
-    return null;
+    if (got instanceof Set) {
+      fin(finalReason(why));
+      this.count('dropPlace', e.kind);
+      for (const w of why) this.stats.why[w] = (this.stats.why[w] ?? 0) + 1;
+      this.dropLog.push({ t: at, kind: e.kind, actor: e.actor, a: { l: A.x, t: A.y, r: A.x, b: A.y }, R: { w: box.w, h: box.h }, why: [...why] });
+      if (this.dropLog.length > 40) this.dropLog.shift();
+      report('none', { why: [...why] });
+      return null;
+    }
+    for (const v of out) this.retire(v, 'replaced');
+    if (out.length) this.compact();
+    if (!this.cols.has(e.actor)) this.cols.set(e.actor, { x: A.x, y: A.y, off: false });
+    const { dx, lift } = got, r = colRect(box, A.x + dx, A.y - lift);
+    const made: Label = { uid: ++this.uid, kind: e.kind, actor: e.actor, total: e.amount, count: 1, text, born: at, life: COL.life, seq: 0, s: 1, place: 'above', spark: false,
+      box, local: { l: 0, t: 0, r: 0, b: 0 }, screen: r, ax: A.x + dx, ay: (r.t + r.b) / 2, lastActor: null, alive: true, fw: 0, fh: 0, ox: 0, oy: 0, dy: 0,
+      painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: e.src, popAt: at,
+      col: e.actor, lift, mask: [], hide: false, inN: inN ? side : undefined, dx, crowd };
+    this.labels.push(made);
+    this.count('created', e.kind);
+    if (inN) { r2.accepted++; cls.accepted++; }
+    for (const w of why) this.stats.why['moved ' + w] = (this.stats.why['moved ' + w] ?? 0) + 1; // QA: what kept a shown number off A
+    report('col', { R: { ...got.r }, uid: made.uid, lift, w: box.w, h: box.h, why: [...why] });
+    return made;
   }
 
   /** DES-040 §4 + DES-047 §6: the total of a press: update the live label (count up, pop, hold again), or show it when there is room */
@@ -692,7 +765,8 @@ export class FloatBook {
     this.placeTotal(T, geo, at); // DES-047 §6: a waiting total keeps its sum and shows (with a fresh 700/250) when its turn comes
   }
   /** §3/§6: ≤ 1 total on screen (older presses first); over the locked target, its last spot if it died on screen, else over the player;
-   *  80 px above the default bottom row, at the column's lift; it waits (keeping its sum) rather than take another label's slot */
+   *  r3 §2: centre 80 px above the default bottom row's centre (no column lift added), at the dx of its target's live small number (else
+   *  0), locked when it shows; no room = it waits (keeping its sum), never lifted further or moved into another label's slot */
   private placeTotal(T: Total, geo: Geo, at: number) {
     if (this.labels.some((l) => l.alive && l.kind === 'total')) return;
     for (const U of this.totals.values()) if (U !== T && U.src < T.src && !(U.label?.alive) && (U.always || U.count >= 2) && !U.shown) return; // older presses first
@@ -704,28 +778,26 @@ export class FloatBook {
     const A = { x: this.tmpP.x, y: this.tmpP.y };
     const box = geo.box('total', labelText('total', T.sum), 1), def = geo.box('damage', '0', 1);
     if (!box || !def) return;
-    const col = this.cols.get(actor), others = this.labels.filter((l) => l.alive).map((l) => this.keepOut(l, COL.pad));
-    const pk = peakScale('total', this.q, this.reduced);
-    let lift = -1;
-    for (const L of col ? [col.lift] : COL.lifts) {
-      const cy = A.y - L - def.h / 2 - COL.totalOffset, r = colRect(box, A.x, cy + (box.h * pk) / 2, pk);
-      if (!this.colRefusal(grow(r, COL.pad), geo, others, actor)) { lift = L; break; } // r2: bodies / its actor's own ✦ only mask a total too
-    }
-    if (lift < 0) { T.safeSince = -1; return; }
+    const sub = this.labels.find((l) => l.alive && l.col === actor && l.kind !== 'total'), dx = sub ? sub.dx : 0;
+    const others = this.labels.filter((l) => l.alive).map((l) => this.keepOut(l, COL.pad));
+    const pk = peakScale('total', this.q, this.reduced), cy = A.y - def.h / 2 - COL.totalOffset;
+    if (this.colRefusal(grow(colRect(box, A.x + dx, cy + (box.h * pk) / 2, pk), COL.pad), geo, others, actor)) { T.safeSince = -1; return; } // r3: bodies / its own ✦ pass
     if (T.reshow) { // §6: after a cut, 180 ms of a safe spot first
       if (T.safeSince < 0) T.safeSince = this.clock;
       if (this.clock - T.safeSince < COL.minRead - TOL) return;
     }
-    const born = T.reshow ? this.clock : at;
-    const cy = A.y - lift - def.h / 2 - COL.totalOffset, r = colRect(box, A.x, cy + box.h / 2);
-    if (!this.cols.has(actor)) this.cols.set(actor, { lift, x: A.x, y: A.y, off: false });
+    const born = T.reshow ? this.clock : at, r = colRect(box, A.x + dx, cy + box.h / 2);
+    if (!this.cols.has(actor)) this.cols.set(actor, { x: A.x, y: A.y, off: false });
+    const tc = this.stats.tot;
+    if (T.reshow) tc.reshown++;
+    else if (!T.shown) { const w = Math.max(0, born - (T.due < 0 ? born : T.due)); tc.shown++; tc.waitN++; tc.waitSum += w; tc.waitMax = Math.max(tc.waitMax, w); }
     const made: Label = { uid: ++this.uid, kind: 'total', actor, total: T.sum, count: 1, text: labelText('total', T.sum), born, life: (T.reshow ? 0 : Math.max(0, T.lastAt - born)) + TOTAL.hold + TOTAL.fade,
-      seq: 0, s: 1, place: 'above', spark: false, box, local: { l: 0, t: 0, r: 0, b: 0 }, screen: r, ax: A.x, ay: cy, lastActor: null, alive: true,
+      seq: 0, s: 1, place: 'above', spark: false, box, local: { l: 0, t: 0, r: 0, b: 0 }, screen: r, ax: A.x + dx, ay: cy, lastActor: null, alive: true,
       fw: 0, fh: 0, ox: 0, oy: A.y - cy, dy: 0, painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: T.src, popAt: born,
-      col: actor, lift, rowFrom: 0, rowTo: 0, rowAt: born, mask: [], hide: false };
+      col: actor, lift: 0, mask: [], hide: false, dx };
     this.labels.push(made); this.count('created', 'total');
     T.label = made; T.reshow = false; T.safeSince = -1; T.shown = true;
-    this.onAttempt?.({ t: born, kind: 'total', actor, n: 1, S: geo.S, safe: { ...geo.safe }, a: null, w: box.w, h: box.h, blocks: [], result: 'col', R: { ...r }, uid: made.uid, lift, why: [] });
+    this.onAttempt?.({ t: born, kind: 'total', actor, n: 1, S: geo.S, safe: { ...geo.safe }, a: null, w: box.w, h: box.h, blocks: [], result: 'col', R: { ...r }, uid: made.uid, lift: 0, why: [] });
   }
 
   private relocal(l: Label, S: number) {
@@ -788,7 +860,7 @@ export class FloatBook {
         const made: Label = { uid: ++this.uid, kind: e.kind, actor: e.actor, total: e.amount, count: 1, text, born: at, life: lifeMs(e.kind, this.q, this.reduced),
           seq: n, s, place, spark, box, local, screen, ax, ay, lastActor: { ...a }, alive: true, fw, fh, ox, oy, dy,
           painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: e.src, popAt: at,
-          col: -1, lift: 0, rowFrom: 0, rowTo: 0, rowAt: at, mask: [], hide: false };
+          col: -1, lift: 0, mask: [], hide: false, dx: 0 };
         this.labels.push(made);
         this.count('created', e.kind);
         if (this.onAttempt) report(place, { ...snapshot(), R: { ...screen }, uid: this.uid });
@@ -827,14 +899,14 @@ export class FloatBook {
       const c = this.cols.get(l.col); if (!c) continue;
       let r: Rect;
       if (l.kind === 'total') {
-        const sc = scaleOf(l, this.clock, this.q, this.reduced), cy = c.y - l.oy; // its centre keeps lift + default row/2 + 80 above A
-        r = colRect(l.box, c.x, cy + (l.box.h * sc) / 2, sc);
-        l.ax = c.x; l.ay = cy;
+        const sc = scaleOf(l, this.clock, this.q, this.reduced), cy = c.y - l.oy; // its centre keeps default row/2 + 80 above A
+        r = colRect(l.box, c.x + l.dx, cy + (l.box.h * sc) / 2, sc);
+        l.ax = c.x + l.dx; l.ay = cy;
       } else {
-        const bottom = c.y - l.lift - this.rowAt(l) - colRise(this.age(l), this.reduced);
-        r = colRect(l.box, c.x, bottom);
-        l.ax = c.x; l.ay = (r.t + r.b) / 2;
-        if (c.off) { l.hide = true; l.mask = []; continue; } // r2 §4: owner off screen: not drawn this frame, its life runs on
+        const bottom = c.y - l.lift - colRise(this.age(l), this.reduced); // its locked dx / lift from the current A, straight up
+        r = colRect(l.box, c.x + l.dx, bottom);
+        l.ax = c.x + l.dx; l.ay = (r.t + r.b) / 2;
+        if (c.off) { l.hide = true; l.mask = []; l.maskK = undefined; l.offSeen = true; continue; } // r2 §4: owner off screen: not drawn, life runs on
       }
       l.hide = near;
       const warn = !near && geo.prot.find((p) => p.k === 'warn' && hits(r, p));
@@ -843,7 +915,10 @@ export class FloatBook {
         if (l.kind === 'total' && l.src !== undefined) { const T = this.totals.get(l.src); if (T) { T.reshow = true; T.safeSince = -1; T.label = null; } }
         this.retire(l, 'safety', 'warn'); continue;
       }
-      l.mask = near ? [] : mergeMasks(geo.prot.filter((p) => p.k !== 'warn' && hits(r, p)).map((p) => ({ l: Math.max(p.l, r.l), t: Math.max(p.t, r.t), r: Math.min(p.r, r.r), b: Math.min(p.b, r.b) })));
+      // r3 §2: HUD / bars / other marks that moved over it hide those pixels; bodies and its target's own ✦ never do (opaque over bodies)
+      const over = near ? [] : geo.prot.filter((p) => p.k !== 'warn' && !passes(p, l.col) && hits(r, p));
+      l.mask = mergeMasks(over.map((p) => ({ l: Math.max(p.l, r.l), t: Math.max(p.t, r.t), r: Math.min(p.r, r.r), b: Math.min(p.b, r.b) })));
+      l.maskK = over.length ? [...new Set(over.map((p) => areaName(p.k)))] : undefined;
       l.screen = r; // the painted rect this frame (keepOut() gives the rest of the path to other labels)
       accepted.push(grow(r, 6 * geo.S));
     }
@@ -852,7 +927,7 @@ export class FloatBook {
     for (const [src, T] of [...this.totals].sort((a, b) => a[0] - b[0])) {
       const live = T.label?.alive === true;
       if (!live && T.shown && !T.reshow) { this.totals.delete(src); continue; } // shown and ended: done (a later hit starts no new total)
-      if (!live && this.clock - T.lastAt > TOTAL.hold + TOTAL.fade + 1000 && !T.reshow) { this.totals.delete(src); continue; }
+      if (!live && this.clock - T.lastAt > TOTAL.hold + TOTAL.fade + 1000 && !T.reshow) { if (T.due >= 0 && !T.shown) this.stats.tot.lost++; this.totals.delete(src); continue; }
       if (!live && T.reshow && this.clock - T.lastAt > TOTAL.hold + TOTAL.fade + 3000) { this.totals.delete(src); continue; }
       if (!live && (T.always || T.count >= 2)) this.showTotal(T, geo, this.clock);
     }

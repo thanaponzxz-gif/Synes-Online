@@ -42,6 +42,8 @@ const STILL = new Set(['opacity', 'filter', 'box-shadow', 'background', 'backgro
 const HUD: { sel: string; on?: string }[] = [
   { sel: '.act' }, { sel: '#stick-base', on: 'on' }, { sel: '#top-left' }, { sel: '#top-right' }, { sel: '#boss', on: 'show' },
   { sel: '#hint', on: 'show' }, { sel: '#banner', on: 'show' }, { sel: '#auto-bar' }, { sel: '.overlay', on: 'show' },
+  // DES-047 r3 §1: the visible stage-goal box and the loot toast are HUD too (+8, refuse and mask)
+  { sel: '#objective', on: 'show' }, { sel: '#loot-toast', on: 'show' },
 ];
 
 /** QA (R3-4): one entry of the frame trace replayed by tools/qa/dmg-replay.mjs */
@@ -136,6 +138,7 @@ export class Floaters {
     for (const h of this.hudEls) {
       ro?.observe(h.el);
       if (h.on === 'on') mo?.observe(h.el, { attributes: true, attributeFilter: ['style'] }); // the floating stick moves by style.left/top
+      if (h.tag === 'hud#objective') mo?.observe(h.el, { attributes: true, attributeFilter: ['class'] }); // r3: its .aside class moves it
       // only changes that can move the element's own box count (opacity/filter fades and pseudo-element layers do not)
       const moves = (e: Event) => e.target === h.el && !(e as TransitionEvent).pseudoElement && (!(e instanceof TransitionEvent) || !STILL.has(e.propertyName));
       const start = (e: Event) => { if (moves(e)) h.busy++; };
@@ -220,7 +223,7 @@ export class Floaters {
       clock: this.book.clock, domOutsideR: this.qa.domOutsideR,
       labels: this.book.labels.map((l) => {
         const el = this.byUid.get(l.uid), shown = !!el && el.root.style.display !== 'none';
-        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) }, masked: l.mask.length > 0, col: l.col, x: round(l.ax),
+        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) }, masked: l.mask.length > 0, maskK: l.maskK ?? [], col: l.col, x: round(l.ax), dx: l.dx, lift: l.lift, crowd: !!l.crowd, hide: l.hide,
           shared: this.prot.reduce((n, p) => n + overlapArea(l.screen, p), 0) };
       }),
     };

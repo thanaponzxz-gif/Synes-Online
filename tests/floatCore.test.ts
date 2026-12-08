@@ -100,9 +100,9 @@ describe('DES-008 §4 timing curves', () => {
   });
   it('lives (ms): Medium / Low / reduced', () => {
     // DES-047 §4: every damage number lives 500 ms in all qualities and with reduced motion; heals and words keep DES-008
-    expect([lifeMs('damage', 'medium', false), lifeMs('bonus', 'medium', false), lifeMs('hurt', 'medium', false), lifeMs('heal', 'medium', false)]).toEqual([500, 500, 500, 750]);
-    expect([lifeMs('damage', 'low', false), lifeMs('bonus', 'low', false), lifeMs('hurt', 'low', false), lifeMs('heal', 'low', false)]).toEqual([500, 500, 500, 700]);
-    expect([lifeMs('damage', 'low', true), lifeMs('bonus', 'medium', true), lifeMs('heal', 'medium', true), lifeMs('early', 'low', true)]).toEqual([500, 500, 600, 1300]);
+    expect([lifeMs('damage', 'medium', false), lifeMs('bonus', 'medium', false), lifeMs('hurt', 'medium', false), lifeMs('heal', 'medium', false)]).toEqual([300, 300, 300, 750]);
+    expect([lifeMs('damage', 'low', false), lifeMs('bonus', 'low', false), lifeMs('hurt', 'low', false), lifeMs('heal', 'low', false)]).toEqual([300, 300, 300, 700]);
+    expect([lifeMs('damage', 'low', true), lifeMs('bonus', 'medium', true), lifeMs('heal', 'medium', true), lifeMs('early', 'low', true)]).toEqual([300, 300, 600, 1300]);
   });
   it('path: side sign flips x, Low shortens number paths to 0.75x, reduced motion has no path; Bezier starts at P0 and ends at P3', () => {
     expect(pathPoints('damage', 1, 1, 'medium', false)).toEqual([0, 0, 18, -30, 28, -42, 32, -20]);
