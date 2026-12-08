@@ -125,6 +125,9 @@ export function playerHits(look: string | null, e: PulseFact): RockHit[] {
   if (e.kind === 'chime_storm' && (who === 'barbarian' || who === 'ranger')) return [at(0, 0.7, { chunks: false, amount: 0.5 })];
   return [];
 }
+/** skill 3 (the storm) rock / dust sounds, at its field spawn and on its pulses: -3 dB (team A 2026-12-08, REVIEW-teamA-2026-12-08-boss-warn-audio
+ *  §2: the storm filled the warn's 2-5 kHz); only the storm's own events, every other rock sound keeps its level */
+export const STORM_ROCK_GAIN = 0.708;
 /** skill 3's field spawn: only the knight's starts with a slam */
 export const fieldHits = (look: string | null, x: number, z: number): RockHit[] => ((look ?? 'knight') === 'knight' ? [{ x, z, r: 1.1, amount: 0.8 }] : []);
 export interface TeleFact { atk: string; x: number; z: number; r: number; ri?: number }
@@ -180,8 +183,9 @@ export const BEDS: Readonly<Record<Theme, BedSpec>> = {
   },
 };
 /** the boss-arena tension bed, kept out of the warn lane (200-700 Hz): two low saws a fifth apart under a 150 Hz lowpass (felt more than heard,
- *  phones barely play it) + a high shimmer (the wind's noise through a 2.6 kHz band, the part a phone plays); both throb (faster in phase 2) */
-export const TENSION = { hz: [55, 82.6], lp: 150, q: 0.9, shimmerHz: 2600, shimmerQ: 3, shimmer: 5, throbHz: [0.75, 1.25], throbDepth: 0.35, level: 0.02 } as const;
+ *  phones barely play it) + a high shimmer (the wind's noise through a 2.6 kHz band, the part a phone plays); both throb (faster in phase 2).
+ *  shimmer 5 -> 2.506 (-6 dB): team A 2026-12-08 (docs/design/REVIEW-teamA-2026-12-08-boss-warn-audio.md §2): it filled the warn's 2-5 kHz in the boss arena */
+export const TENSION = { hz: [55, 82.6], lp: 150, q: 0.9, shimmerHz: 2600, shimmerQ: 3, shimmer: 2.506, throbHz: [0.75, 1.25], throbDepth: 0.35, level: 0.02 } as const;
 /** the warn sounds' lane (heavy 220-350 Hz, light 440-660 Hz): the ambience is always cut here, like orange / red are kept for warnings */
 export const WARN_CARVE = { hz: 400, q: 0.7, db: -10 } as const;
 

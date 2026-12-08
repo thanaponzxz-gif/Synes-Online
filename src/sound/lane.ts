@@ -10,7 +10,7 @@ import type { SimEvent, World } from '../../shared/sim/world.ts';
 import { TICK } from '../../shared/data/tuning.ts';
 import { mulberry32 } from '../exp/sfxV2Plan.ts';
 import {
-  bedTargets, bossHits, combine, distGain, fieldHits, panOf, pillarHits, playerHits, rockPlan, SPRINKLE_PLAN, sprinkleRate, stageGeo, themeFor, wallHits,
+  bedTargets, bossHits, combine, distGain, fieldHits, panOf, pillarHits, playerHits, rockPlan, SPRINKLE_PLAN, sprinkleRate, stageGeo, STORM_ROCK_GAIN, themeFor, wallHits,
   type BedTargets, type RockHit, type StageGeo, type TeleFact, type Theme,
 } from './lanePlan.ts';
 import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
@@ -62,10 +62,10 @@ export class SoundLane {
   }
 
   afterStep(w: World, evts: readonly SimEvent[]) {
-    const hits: RockHit[] = [], boss = w.boss; let bossHit = false, bossEvt = false, warnMs = 0;
+    const hits: RockHit[] = [], boss = w.boss; let bossHit = false, bossEvt = false, warnMs = 0, storm = 0;
     for (const e of evts) {
-      if (e.t === 'attack-pulse') hits.push(...playerHits(this.o.look(), e));
-      else if (e.t === 'field-spawn') hits.push(...fieldHits(this.o.look(), e.x, e.z));
+      if (e.t === 'attack-pulse') { const h = playerHits(this.o.look(), e); hits.push(...h); if (e.kind === 'chime_storm') storm += h.length; }
+      else if (e.t === 'field-spawn') { const h = fieldHits(this.o.look(), e.x, e.z); hits.push(...h); storm += h.length; }
       else if (e.t === 'pillar-break') { const p = w.pillars[e.i]; if (p) { hits.push(...pillarHits(p.x, p.z)); bossHit = true; } }
       else if (e.t === 'stun' && e.id === boss.id && !e.long) { hits.push(...wallHits(boss.x, boss.z, boss.fx, boss.fz, boss.r)); bossHit = true; }
       else if (e.t === 'telegraph') { const t = w.tele.find((x) => x.id === e.id); if (t) warnMs = Math.max(warnMs, 380, t.t * 1000); }
@@ -87,8 +87,8 @@ export class SoundLane {
     if (c.state !== 'running' && !this.o.offline) { this.qa.skippedPaused++; return; } // paused (suspended): nothing is scheduled
     const now = c.currentTime;
     if (this.real.state === 'ready') this.playReal(bus, w, evts, now);
-    if (warnMs) { duckLane(bus, warnMs, now); this.qa.ducks++; }
-    if (this.o.rock && hits.length) this.rock(bus, w, hits, bossHit, now);
+    if (warnMs) { duckLane(bus, warnMs, now, w.bossStarted && boss.alive && !w.victory); this.qa.ducks++; }
+    if (this.o.rock && hits.length) this.rock(bus, w, hits, bossHit, now, storm === hits.length ? STORM_ROCK_GAIN : 1);
     if (this.o.amb && this.geo && (bossEvt || this.steps % BED_EVERY === 1)) this.ambience(bus, w, now, bossEvt);
     if (this.real.state === 'ready' && (bossEvt || this.steps % BED_EVERY === 1)) this.music.update(bus, musicFor(this.theme, w.bossStarted && w.boss.alive && !w.victory), now);
   }
@@ -110,12 +110,13 @@ export class SoundLane {
     }
   }
 
-  private rock(bus: LaneBus, w: World, hits: RockHit[], boss: boolean, now: number) {
+  /** gain: STORM_ROCK_GAIN when every hit of this step is skill 3's (the storm) */
+  private rock(bus: LaneBus, w: World, hits: RockHit[], boss: boolean, now: number, gain = 1) {
     const im = combine(hits, this.theme === 'frost', boss); if (!im) return;
     if (!im.chunks ? now - this.lastDust < 0.12 : now - this.lastRock < 0.045) return; // storm pulses: one dust sound per 120 ms at most
     if (im.chunks) this.lastRock = now; else this.lastDust = now;
     const p = w.player, dx = im.x - p.x, dz = im.z - p.z;
-    playPlan(bus, 'fx', rockPlan(im, w.tick), now + 0.005, { gain: distGain(Math.hypot(dx, dz)), pan: panOf(dx, dz, this.o.camYaw()), tag: 'rock' });
+    playPlan(bus, 'fx', rockPlan(im, w.tick), now + 0.005, { gain: gain * distGain(Math.hypot(dx, dz)), pan: panOf(dx, dz, this.o.camYaw()), tag: 'rock' });
     if (!im.chunks) this.qa.dust++; else { this.qa.rocks++; if (im.size > 0.75) this.qa.rockBig++; }
   }
 

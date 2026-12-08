@@ -3,10 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   BEDS, bedTargets, bossHits, combine, playerHits, rockPlan, sizeOf, SPRINKLE_PLAN, sprinkleRate, stageGeo, themeFor, lvCount, planLength, panOf, distGain,
+  STORM_ROCK_GAIN, TENSION,
   type LVoice, type StageGeo,
 } from '../src/sound/lanePlan.ts';
-import { BED_SOURCES, Bed, DUCK, LANE_CAP, duckLane, laneBus, playPlan } from '../src/sound/laneEngine.ts';
+import { BED_SOURCES, BOSS_DUCK, Bed, DUCK, LANE_CAP, WARN_HI, duckLane, laneBus, playPlan } from '../src/sound/laneEngine.ts';
 import { SoundLane } from '../src/sound/lane.ts';
+import { REAL_LEVEL } from '../src/sound/realSfx.ts';
 import { masterLimiterCurve } from '../src/audio.ts';
 import { mulberry32 } from '../src/exp/sfxV2Plan.ts';
 import { NINJA_LEVEL } from '../shared/data/ninjaStage.ts';
@@ -169,6 +171,24 @@ describe('lane engine', () => {
     const cv = (bus.fxCarve.gain as unknown as P).ev; expect(cv).toContainEqual(['target', -12, 1, expect.any(Number)]); expect(cv).toContainEqual(['target', 0, 1.9, expect.any(Number)]);
     duckLane(bus, 200, 1.2); // a shorter overlapping warning keeps the longer hold
     expect(amb.at(-1)).toEqual(['target', 1, 1.9, expect.any(Number)]);
+  });
+  it('boss fight (team A 2026-12-08): a warning ducks to x0.20 / x0.25 in 5 ms, dips 3150 Hz by 9 dB, holds to the last warning, back in 150 ms', () => {
+    const { master, ac } = fake(), bus = laneBus(ac, master as unknown as AudioNode), ev = (g: AudioParam) => (g as unknown as P).ev;
+    expect([BOSS_DUCK.amb, BOSS_DUCK.fx, WARN_HI.hz, WARN_HI.q, WARN_HI.db]).toEqual([0.2, 0.25, 3150, 0.7, -9]);
+    duckLane(bus, 900, 1, true);
+    for (const [g, k, rest] of [[bus.ambDuck.gain, 0.2, 1], [bus.fxDuck.gain, 0.25, 1], [bus.fxHi.gain, -9, 0], [bus.ambHi.gain, -9, 0], [bus.fxCarve.gain, -12, 0]] as const) {
+      const e = ev(g); expect(e).toContainEqual(['lin', k, 1.005]); expect(e).toContainEqual(['set', k, 1.9]); expect(e.at(-1)).toEqual(['lin', rest, 2.05]);
+    }
+    duckLane(bus, 1500, 1.5, true); // a second, longer warning: held from where it is (no lift between them, no extra cut), released after the last
+    const amb = ev(bus.ambDuck.gain), after = amb.slice(amb.map((x) => x[0]).lastIndexOf('cancel') + 1);
+    expect(amb.at(amb.length - after.length - 1)).toEqual(['cancel', 1.5]);
+    expect(after).toEqual([['set', expect.any(Number), 1.5], ['lin', 0.2, 1.505], ['set', 0.2, 3], ['lin', 1, 3.15]]);
+    const { master: m2, ac: ac2 } = fake(), out = laneBus(ac2, m2 as unknown as AudioNode); duckLane(out, 900, 1); // outside the boss fight: the old duck, no 3150 Hz dip
+    expect(ev(out.fxHi.gain)).toEqual([]); expect(ev(out.ambDuck.gain)).toContainEqual(['target', DUCK.amb, 1, expect.any(Number)]);
+  });
+  it('boss-warn masking levels (team A 2026-12-08): shimmer -6 dB, the storm -3 dB (its rock sounds and the real storm)', () => {
+    expect(TENSION.shimmer).toBeCloseTo(5 * 10 ** (-6 / 20), 2); expect(STORM_ROCK_GAIN).toBeCloseTo(10 ** (-3 / 20), 2);
+    expect(REAL_LEVEL.storm).toBeCloseTo(0.8 * 10 ** (-3 / 20), 2);
   });
   it('master limiter: exactly linear below 0.7, never above 0.93', () => {
     const cv = masterLimiterCurve(4097), at = (x: number) => cv[Math.round((x + 1) / 2 * 4096)];

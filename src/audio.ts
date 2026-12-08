@@ -1,4 +1,5 @@
 // Synthesized SFX (no audio files to download or license). Pitch/colour pairing echoes the Synes "light-song" theme.
+import { warnCue } from './sound/warnCue.ts';
 /** the curve of the master limiter over the WaveShaper's input range [-1, 1] (inputs beyond it take the end values):
  *  y = x for |x| <= 0.7, then 0.7 + 0.3 tanh((|x| - 0.7) / 0.3), so the output never passes 0.93 */
 export function masterLimiterCurve(n = 4097): Float32Array<ArrayBuffer> {
@@ -21,7 +22,16 @@ export class Sfx {
       this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.5;
       // master limiter (sound lane 2026-12-04): a soft clipper, exactly linear up to 0.7 (-3.1 dBFS), so no sound below that changes; above it bends toward 1 and never clips
       const lim = this.ctx.createWaveShaper(); lim.curve = masterLimiterCurve(); this.master.connect(lim); lim.connect(this.ctx.destination);
+      this.warnBuffer(true); this.warnBuffer(false); // made now, at the start tap, not at the first warning
     } catch { this.ctx = null; }
+  }
+  private warnBufs = new Map<string, AudioBuffer>();
+  /** the warning cue (core + noise head, src/sound/warnCue.ts) as one buffer, made once per context */
+  private warnBuffer(heavy: boolean): AudioBuffer | null {
+    const c = this.ctx; if (!c) return null;
+    const key = `${c.sampleRate}:${heavy}`, hit = this.warnBufs.get(key); if (hit) return hit;
+    const d = warnCue(c.sampleRate, heavy), b = c.createBuffer(1, d.length, c.sampleRate); b.getChannelData(0).set(d);
+    this.warnBufs.set(key, b); return b;
   }
   setMuted(m: boolean) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.5; }
   suspend() { this.ctx?.suspend().catch(() => {}); }
@@ -45,7 +55,13 @@ export class Sfx {
   hurt() { this.tone(180, 0.25, 'sawtooth', 0.18, 0.5); this.noise(0.15, 0.2, 400, 1); }
   dodge() { this.noise(0.18, 0.18, 900, 0.6); }
   perfect() { this.tone(1046, 0.5, 'sine', 0.2); this.tone(1568, 0.6, 'sine', 0.14, 1, 0.05); this.tone(2093, 0.7, 'sine', 0.08, 1, 0.1); }
-  warn(heavy: boolean) { this.tone(heavy ? 220 : 440, 0.35, heavy ? 'sawtooth' : 'triangle', 0.09, heavy ? 1.6 : 1.5); }
+  /** a boss warning: one buffer source straight to master (never ducked); heavy = sawtooth 220 Hz, light = triangle 440 Hz, each with a
+   *  100 ms band-noise head (team A 2026-12-08, REVIEW-teamA-2026-12-08-boss-warn-audio §2) */
+  warn(heavy: boolean) {
+    const c = this.ctx, m = this.master; if (!c || !m || this.muted) return;
+    const b = this.warnBuffer(heavy); if (!b) return;
+    const s = c.createBufferSource(); s.buffer = b; s.connect(m); s.onended = () => s.disconnect(); s.start(c.currentTime);
+  }
   skill() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.5, 'sine', 0.12, 1, i * 0.04)); }
   heal() { [784, 988, 1175].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.1, 1, i * 0.08)); }
   roar() { this.tone(90, 0.9, 'sawtooth', 0.25, 0.6); this.noise(0.8, 0.25, 300, 0.7); }

@@ -1,6 +1,6 @@
 // Sound lane engine (Web Audio; works on the live AudioContext and on an OfflineAudioContext for the QA renders).
-// Bus: rock fx -> fx duck --\
-//      ambience -> warn carve -> amb duck --> limiter (compressor + tanh clip) -> trim -> the game's master gain (mute + 0.5)
+// Bus: rock fx + real -> fx duck -> fx carve -> fx hi --\
+//      ambience -> warn carve -> amb hi -> amb duck ------> limiter (compressor + tanh clip) -> trim -> the game's master gain (mute + 0.5)
 // The legacy warn (src/audio.ts sfx.warn) does not pass through here: ducking this bus under a telegraph keeps the warn on top.
 // Voice cap: one-shot sources (rock + ambience sprinkles) share LANE_CAP (lowest priority dropped first). Persistent bed sources
 // (at most BED_SOURCES) are counted apart. Every node a one-shot makes is disconnected when its source ends (stats.liveNodes).
@@ -20,11 +20,18 @@ export const REAL_TRIM = 0.2;
  *  cut a further 12 dB (the real booms are broadband); 20 ms down, held for the whole warning, ~150 ms back */
 export const DUCK = { amb: 0.3, fx: 0.35, down: 0.02, up: 0.15 } as const;
 export const FX_CARVE = { hz: 400, q: 0.6, db: -12 } as const;
+/** in the boss fight (team A 2026-12-08, docs/design/REVIEW-teamA-2026-12-08-boss-warn-audio.md §2: the warn stood only 3.6 dB over the
+ *  rest in 2-5 kHz there) a warning ducks harder instead (these values replace DUCK, they do not multiply it): ambience x0.20 (-14 dB),
+ *  rock + real x0.25 (-12 dB), straight ramps reaching the target in 5 ms and back in 150 ms; and both sides get a dip at 3150 Hz
+ *  (`WARN_HI`, 0 dB otherwise) so the warn's noise head and harmonics stand clear. Held to the last of overlapping warnings. */
+export const BOSS_DUCK = { amb: 0.2, fx: 0.25, down: 0.005, up: 0.15 } as const;
+export const WARN_HI = { hz: 3150, q: 0.7, db: -9 } as const;
 
 export interface LaneStats { calls: number; scheduled: number; dropped: number; liveNodes: number; made: number }
 export interface LaneBus {
   ctx: BaseAudioContext; fx: GainNode; amb: GainNode; /** the real combat sounds (realSfx.ts): ducked with the rocks */ real: GainNode; fxDuck: GainNode; ambDuck: GainNode; carve: BiquadFilterNode;
   /** the warn-band cut of the fx side, 0 dB except under a warning */ fxCarve: BiquadFilterNode;
+  /** the 3150 Hz dip of each side (`WARN_HI`), 0 dB except under a boss-fight warning */ fxHi: BiquadFilterNode; ambHi: BiquadFilterNode;
   comp: DynamicsCompressorNode; clip: WaveShaperNode; out: GainNode; noise: AudioBuffer;
   active: Interval[]; cap: number; duckUntil: number; stats: LaneStats;
 }
@@ -43,22 +50,37 @@ export function laneBus(ctx: BaseAudioContext, dest: AudioNode, cap = LANE_CAP):
   const fx = ctx.createGain(), amb = ctx.createGain(), real = ctx.createGain(), fxDuck = ctx.createGain(), ambDuck = ctx.createGain(), carve = ctx.createBiquadFilter();
   const comp = ctx.createDynamicsCompressor(), clip = ctx.createWaveShaper(), out = ctx.createGain(), fxCarve = ctx.createBiquadFilter();
   fxCarve.type = 'peaking'; fxCarve.frequency.value = FX_CARVE.hz; fxCarve.Q.value = FX_CARVE.q; fxCarve.gain.value = 0;
+  const fxHi = ctx.createBiquadFilter(), ambHi = ctx.createBiquadFilter();
+  for (const f of [fxHi, ambHi]) { f.type = 'peaking'; f.frequency.value = WARN_HI.hz; f.Q.value = WARN_HI.q; f.gain.value = 0; }
   carve.type = 'peaking'; carve.frequency.value = WARN_CARVE.hz; carve.Q.value = WARN_CARVE.q; carve.gain.value = WARN_CARVE.db;
   // a safety limiter only: one sound alone stays under the threshold (no pumping); a pile-up is held down. (The compressor's fixed
   // makeup gain, +3.4 dB here, is part of the calibration.) Then a clip that is exactly linear up to 0.5 and bends toward 1.
   comp.threshold.value = -6; comp.knee.value = 3; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.15;
   const curve = new Float32Array(2049); for (let i = 0; i < curve.length; i++) { const x = i / 1024 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a <= 0.5 ? a : 0.5 + 0.5 * Math.tanh((a - 0.5) / 0.5)); }
   clip.curve = curve; out.gain.value = LANE_TRIM; fx.gain.value = FX_TRIM; amb.gain.value = AMB_TRIM;
-  fx.connect(fxDuck); real.connect(fxDuck); real.gain.value = REAL_TRIM; amb.connect(carve); carve.connect(ambDuck); fxDuck.connect(fxCarve); fxCarve.connect(comp); ambDuck.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
-  const bus: LaneBus = { ctx, fx, amb, real, fxDuck, ambDuck, carve, fxCarve, comp, clip, out, noise: noiseBuffer(ctx), active: [], cap, duckUntil: 0, stats: { calls: 0, scheduled: 0, dropped: 0, liveNodes: 0, made: 0 } };
+  fx.connect(fxDuck); real.connect(fxDuck); real.gain.value = REAL_TRIM; amb.connect(carve); carve.connect(ambHi); ambHi.connect(ambDuck); fxDuck.connect(fxCarve); fxCarve.connect(fxHi); fxHi.connect(comp); ambDuck.connect(comp); comp.connect(clip); clip.connect(out); out.connect(dest);
+  const bus: LaneBus = { ctx, fx, amb, real, fxDuck, ambDuck, carve, fxCarve, fxHi, ambHi, comp, clip, out, noise: noiseBuffer(ctx), active: [], cap, duckUntil: 0, stats: { calls: 0, scheduled: 0, dropped: 0, liveNodes: 0, made: 0 } };
   buses.set(ctx, bus); return bus;
 }
 
-/** pull the lane down for a warning of `ms`; overlapping warnings hold until the latest one ends */
-export function duckLane(bus: LaneBus, ms: number, at = bus.ctx.currentTime) {
+/** cancel what is scheduled from `at` on, keeping the value the param has there (a new warning never makes the level jump) */
+function holdAt(p: AudioParam, at: number) {
+  const h = p as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+  if (typeof h.cancelAndHoldAtTime === 'function') h.cancelAndHoldAtTime(at); else { const v = p.value; p.cancelScheduledValues(at); p.setValueAtTime(v, at); }
+}
+/** pull the lane down for a warning of `ms`; overlapping warnings hold until the latest one ends (no extra cut, no lift between them).
+ *  boss = a boss fight is on: BOSS_DUCK + the WARN_HI dip instead of DUCK */
+export function duckLane(bus: LaneBus, ms: number, at = bus.ctx.currentTime, boss = false) {
   const end = Math.max(at + ms / 1000, bus.duckUntil); bus.duckUntil = end;
-  for (const [g, k, rest] of [[bus.ambDuck.gain, DUCK.amb, 1], [bus.fxDuck.gain, DUCK.fx, 1], [bus.fxCarve.gain, FX_CARVE.db, 0]] as const) {
-    g.cancelScheduledValues(at); g.setTargetAtTime(k, at, DUCK.down / 3); g.setTargetAtTime(rest, end, DUCK.up / 3);
+  if (!boss) {
+    for (const [g, k, rest] of [[bus.ambDuck.gain, DUCK.amb, 1], [bus.fxDuck.gain, DUCK.fx, 1], [bus.fxCarve.gain, FX_CARVE.db, 0]] as const) {
+      holdAt(g, at); g.setTargetAtTime(k, at, DUCK.down / 3); g.setTargetAtTime(rest, end, DUCK.up / 3);
+    }
+    return;
+  }
+  const D = BOSS_DUCK;
+  for (const [g, k, rest] of [[bus.ambDuck.gain, D.amb, 1], [bus.fxDuck.gain, D.fx, 1], [bus.fxCarve.gain, FX_CARVE.db, 0], [bus.fxHi.gain, WARN_HI.db, 0], [bus.ambHi.gain, WARN_HI.db, 0]] as const) {
+    holdAt(g, at); g.linearRampToValueAtTime(k, at + D.down); g.setValueAtTime(k, end); g.linearRampToValueAtTime(rest, end + D.up);
   }
 }
 
