@@ -103,7 +103,7 @@ export function streaks(d: Draw45, s: Streaks, c: V3, age: number, seed: number,
   if (!(ppm > 0)) return;
   const base = hash01(seed, 7) * Math.PI * 2;
   for (let i = 0; i < n; i++) {
-    const ang = base + (i / n) * Math.PI * 2 + (hash01(seed, i) - 0.5) * 0.9, dirS: V3 = add([d.r[0] * Math.cos(ang), d.r[1] * Math.cos(ang), d.r[2] * Math.cos(ang)], d.u, Math.sin(ang));
+    const ang = base + (i / n) * Math.PI * 2 + (hash01(seed, i) - 0.5) * (Math.PI / n) * 0.8, dirS: V3 = add([d.r[0] * Math.cos(ang), d.r[1] * Math.cos(ang), d.r[2] * Math.cos(ang)], d.u, Math.sin(ang));
     const out = ((s.len * 0.9 + s.len * 1.2 * q) * d.S) / ppm; // they fly out from the core's edge over their life
     // the trace art is vertical: turn it so its long side lies along the way it flies
     sprite(d, 'trace', add(c, dirS, out), s.len, rgb, a, ang - Math.PI / 2);
