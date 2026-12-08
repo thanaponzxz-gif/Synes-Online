@@ -16,7 +16,7 @@ describe('hub warp frames', () => {
     g.dispose(); expect(parent.children).toHaveLength(0);
   });
   it('palette colours only: every vertex colour is one of lumen / violet / gold (or its darker post shade), never a warning hue', () => {
-    const parent = new Group(), g = new HubGates(parent, HUB), allowed = STAGES.flatMap((s) => [new Color(s.colour), postShade(new Color(s.colour))]);
+    const parent = new Group(), g = new HubGates(parent, HUB), allowed = STAGES.flatMap((s) => [new Color(s.colour), postShade(new Color(s.colour)), ...(s.edge === null ? [] : [new Color(s.edge)])]);
     for (const m of meshes(parent)) {
       const c = m.geometry.getAttribute('color') as BufferAttribute;
       for (let i = 0; i < c.count; i++) {
@@ -27,7 +27,7 @@ describe('hub warp frames', () => {
     g.dispose();
   });
   it('every frame colour is clear of the reserved hue bands (owner rule: within 15 deg of #FF7A1A / #FF3355), the post shade included', () => {
-    for (const s of STAGES) for (const c of [new Color(s.colour), postShade(new Color(s.colour))]) {
+    for (const s of STAGES) for (const c of [new Color(s.colour), postShade(new Color(s.colour)), ...(s.edge === null ? [] : [new Color(s.edge)])]) {
       const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl, SRGBColorSpace); const h = hsl.h * 360;
       const off = (a: number) => Math.min(Math.abs(h - a), 360 - Math.abs(h - a));
       expect(off(24), s.key).toBeGreaterThan(15); expect(off(350), s.key).toBeGreaterThan(15);
@@ -37,10 +37,11 @@ describe('hub warp frames', () => {
     const parent = new Group(), g = new HubGates(parent, HUB), [frames] = meshes(parent);
     frames.geometry.computeBoundingBox();
     const b = frames.geometry.boundingBox!;
-    expect(b.min.y).toBeGreaterThanOrEqual(-1e-6);
+    expect(b.min.y).toBeGreaterThanOrEqual(-0.061); // (the gold's dark edge round the posts' feet sits just under the ground)
     // each frame's own width across its posts (measured along its local x: the frames face the spawn, so check the post spread in 3D)
     const pos = frames.geometry.getAttribute('position');
     for (const s of HUB.warps) {
+      const grow = STAGES.find((r) => r.key === s.key)!.edge === null ? 0 : 0.12; // the dark edge, both sides
       let maxD = 0, top = 0;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i) - s.x, z = pos.getZ(i) - s.z, d = Math.hypot(x, z);
@@ -48,10 +49,26 @@ describe('hub warp frames', () => {
         if (pos.getY(i) <= HUB.gateH + 1e-6) maxD = Math.max(maxD, d);
         top = Math.max(top, pos.getY(i));
       }
-      expect(maxD * 2).toBeLessThanOrEqual(HUB.gateW + 0.03);
-      expect(maxD * 2).toBeGreaterThan(HUB.gateW - 0.1);
+      expect(maxD * 2).toBeLessThanOrEqual(HUB.gateW + grow + 0.03);
+      expect(maxD * 2).toBeGreaterThan(HUB.gateW + grow - 0.1);
       expect(top).toBeGreaterThan(HUB.gateH); // the sign sits above the arch
     }
+    g.dispose();
+  });
+  it('team A A2: the gold frame carries a dark #20263D edge in the same mesh (the others none), all round its arch and sign', () => {
+    const parent = new Group(), g = new HubGates(parent, HUB), [frames] = meshes(parent), edge = new Color(0x20263d);
+    const pos = frames.geometry.getAttribute('position'), col = frames.geometry.getAttribute('color');
+    for (const s of HUB.warps) {
+      const r = STAGES.find((x) => x.key === s.key)!; let dark = 0, top = 0, darkTop = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.hypot(pos.getX(i) - s.x, pos.getZ(i) - s.z) > 1.2) continue;
+        const isDark = Math.abs(col.getX(i) - edge.r) + Math.abs(col.getY(i) - edge.g) + Math.abs(col.getZ(i) - edge.b) < 1e-4;
+        if (isDark) { dark++; darkTop = Math.max(darkTop, pos.getY(i)); } else top = Math.max(top, pos.getY(i));
+      }
+      if (r.edge === null) expect(dark, s.key).toBe(0);
+      else { expect(dark, s.key).toBeGreaterThan(100); expect(darkTop, s.key).toBeGreaterThan(top); } // the sign's edge reaches past its top
+    }
+    expect(meshes(parent)).toHaveLength(2);
     g.dispose();
   });
   it('a frame between the camera and the hero fades alone; the others stay solid', () => {

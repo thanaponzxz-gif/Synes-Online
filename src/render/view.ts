@@ -200,6 +200,12 @@ export class View {
   /** DES-040 §5 (src/seyrin/ultFeel.ts): the ult's push-in, a share of the eye's distance (0..0.04); it gives way to the warning pull-back */
   camPush = 0;
   private camBase = new Vector3(); private camPull = 0; private camPullHold = 0; private noPull = /[?&]nopull\b/.test(location.search); /* QA only: ?nopull = the pre-pull-back camera, for before/after */
+  /** DES-050 (team A review 2026-12-09): arriving somewhere new (the town, a trip's stage), the next frame's camera is already in its
+   *  own framing: no fly from the last place, no boss pull-back / ult push-in / shake carried over (before the loading screen lifts) */
+  snapCamera() { this.camBase.set(0, 0, 0); this.camPull = 0; this.camPullHold = 0; this.camPush = 0; this.shake = 0; }
+  /** DES-050 town (src/hub): the level is drawn as the town: only its camp and edge woods (centre, walk radius, scenery radius, m);
+   *  null = a stage. Set before buildLevel (main.ts). */
+  town: { x: number; z: number; r: number; keep: number } | null = null;
   /** ?cam=high (owner 2026-12-01 "ทำกล้องสูงไว้เทียบ", team B in team A's place, ADR-016): a high 3/4 view in landscape for a
    *  side-by-side look against the low over-the-shoulder camera the owner chose on 2026-11-21. Comparison only: the default is
    *  unchanged, render only (the sim and the controls never see it). */
@@ -667,7 +673,7 @@ export class View {
       }
     }
     if (fset) {
-      this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', south: this.forestSouth, gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
+      this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', south: this.forestSouth, town: this.town, gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.forestB.group); this.envProf.forestItems = this.forestB.items;
       this.forestB.group.updateMatrixWorld(true);
       this.addFarCards(fset, this.forestB.group, 'forest_');

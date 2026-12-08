@@ -267,6 +267,8 @@ export function buildForest(o: {
   gdark?: boolean;
   /** lane stage1-forest: also the stretch past the clearing to the arena's edge (false = `?forest=north`) */
   south?: boolean;
+  /** DES-050 town (team A review 2026-12-09): the camp drawn as the town: centre, walkable radius, scenery radius (m); null = the stage */
+  town?: { x: number; z: number; r: number; keep: number } | null;
 }): ForestBuild {
   const { set, L, field, path } = o, zc = FOREST.zCut;
   let rnd = prng(o.seed * 7477 + 11); // the pass past the clearing swaps in its own stream, then this one is put back
@@ -585,7 +587,8 @@ export function buildForest(o: {
   });
   lg.computeBoundingSphere();
   const wells = new Mesh(lg, lm); wells.name = 'forest_wells'; wells.renderOrder = 2;
-  group.add(wells);
+  // the town draws no well: the camp's one (0.9, 3.6) read as a fourth warp (team A review 2026-12-09); the stage keeps all four
+  if (!o.town) group.add(wells);
   return {
     group, casters, northCasters, items: items.length,
     update(time: number) { uT.value = time; },

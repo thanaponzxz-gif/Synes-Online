@@ -7,13 +7,14 @@ import { stage, type StageKey, type StageRoute, type TownDef } from './route.ts'
 
 type Project = (x: number, y: number, z: number, out: { x: number; y: number; vis: boolean }) => unknown;
 type Rect = { l: number; t: number; r: number; b: number };
+type Tag = { box: HTMLElement; done: HTMLElement; check: HTMLElement; fade: number; w: number; h: number; x: number; y: number; z: number; near: boolean };
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
 const stageLine = (s: StageRoute) => (s.no ? `${s.no} · ${s.th}` : s.th);
 
 export class HubUi {
   readonly root = el('div', 'hub-ui');
-  private tags = new Map<StageKey, { box: HTMLElement; done: HTMLElement; check: HTMLElement; fade: number; w: number; h: number; x: number; y: number; z: number; near: boolean }>();
+  private tags = new Map<StageKey, Tag>();
   /** a warp within this many metres (the closest one) shows its full tag */
   static readonly NEAR_M = 3.2;
   private shopBtn = el('button', 'hub-shop', 'กระเป๋า / ร้าน');
@@ -51,14 +52,23 @@ export class HubUi {
   private measureSafe() {
     const s = getComputedStyle(this.probe);
     this.safe = { l: parseFloat(s.paddingLeft) || 0, t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0 };
-    // the HUD's top corners (portrait chip, network chip, menu buttons): a tag that would cover one steps down below it
-    this.avoid = [...document.querySelectorAll<HTMLElement>('#top-left, #top-right')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
   }
-  private avoid: DOMRect[] = [];
-  private frames = 0;
+  /** team A review 2026-12-09 A4: a tag keeps this far (CSS px) from the HUD and from the other tags */
+  static readonly GAP = 8;
+  /** the HUD's top corners (portrait chip, network chip, menu buttons) and the bag button under them, read in the same frame as the tags are placed (so the first
+   *  frame after the load or a turn of the phone already steps clear, and a chip whose text changed is seen at once) */
+  private hudCorners() {
+    this.avoid.length = 0;
+    for (const e of this.corners) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) this.avoid.push({ l: r.left, t: r.top, r: r.right, b: r.bottom }); }
+  }
+  private cornerEls: HTMLElement[] = [];
+  private get corners() { if (!this.cornerEls.length) this.cornerEls = [...document.querySelectorAll<HTMLElement>('#top-left, #top-right, #btn-bag')]; return this.cornerEls; }
+  private avoid: Rect[] = [];
+  /** a tag's size is read again when it changes (a badge shown, the near / far text, a font arriving) */
+  private sized = typeof ResizeObserver === 'function' ? new ResizeObserver((list) => { for (const e of list) for (const t of this.tags.values()) if (t.box === e.target) t.w = 0; }) : null;
   /** the town's warps: one tag each, over its frame (a town swap rebuilds them) */
   setTown(town: TownDef) {
-    for (const t of this.tags.values()) t.box.remove();
+    for (const t of this.tags.values()) { this.sized?.unobserve(t.box); t.box.remove(); }
     this.tags.clear();
     for (const wp of town.warps) {
       const s = stage(wp.key)!;
@@ -74,6 +84,7 @@ export class HubUi {
       const trial = el('i', 'hub-badge trial', 'เปิดทดลอง'), done = el('i', 'hub-badge done', 'ผ่านแล้ว');
       badges.append(trial, done); full.append(name, badges); box.append(short, full);
       this.root.prepend(box); this.tags.set(wp.key, { box, done, check, fade: 1, w: 0, h: 0, x: wp.x, y: town.gateH + 0.7, z: wp.z, near: false });
+      this.sized?.observe(box);
     }
   }
   show(on: boolean) { this.root.hidden = !on; if (!on) { this.shopBtn.hidden = true; this.closeCard(); } else this.measureSafe(); }
@@ -84,31 +95,44 @@ export class HubUi {
   /** each frame: the tags over their frames (the closest warp within NEAR_M shows its full tag; a tag fades while it covers the hero;
    *  tags stay inside the safe area), the shop button near the signpost. `hx` / `hz` = the hero (m), `safe` = the safe-area insets (px). */
   update(project: Project, hero: Rect | null, nearShop: boolean, dt: number, hx: number, hz: number) {
-    if (++this.frames % 30 === 0) this.measureSafe(); // the HUD corners can change size (a chip's text): looked at again about once a second
-    const safe = this.safe;
+    this.hudCorners();
+    const safe = this.safe, G = HubUi.GAP;
     let nearKey: StageKey | null = null, best = HubUi.NEAR_M;
     for (const [k, t] of this.tags) { const d = Math.hypot(hx - t.x, hz - t.z); if (d < best) { best = d; nearKey = k; } }
     const W = innerWidth;
+    // where each tag wants to be: centred over its frame, inside the safe area (at the spawn the frames sit high on a landscape screen)
+    const want: { t: Tag; near: boolean; x: number; y: number }[] = [];
     for (const [k, t] of this.tags) {
       const near = k === nearKey;
       if (near !== t.near) { t.near = near; t.box.classList.toggle('near', near); t.w = 0; }
       project(t.x, t.y, t.z, this.pt);
       if (!this.pt.vis) { t.box.style.visibility = 'hidden'; continue; }
       t.box.style.visibility = '';
-      if (!t.w) { t.w = t.box.offsetWidth; t.h = t.box.offsetHeight; } // its size (read when it changes: no layout read every frame)
-      // the tag's top-left: centred over the frame, kept 4 px inside the safe area (at the spawn the frames sit high on a landscape screen)
-      const x = Math.max(safe.l + 4, Math.min(W - safe.r - 4 - t.w, this.pt.x - t.w / 2));
-      let y = Math.max(safe.t + 4, this.pt.y - t.h);
-      for (const r of this.avoid) if (x < r.right && x + t.w > r.left && y < r.bottom && y + t.h > r.top) y = r.bottom + 4;
+      if (!t.w) { t.w = t.box.offsetWidth; t.h = t.box.offsetHeight; } // its size (read again only when it changes)
+      want.push({ t, near, x: Math.max(safe.l + 4, Math.min(W - safe.r - 4 - t.w, this.pt.x - t.w / 2)), y: Math.max(safe.t + 4, this.pt.y - t.h) });
+    }
+    // the near tag first, then left to right: a tag that would come within GAP px of the HUD's corners or of a tag already placed
+    // steps down below it (again until it is clear of all of them)
+    want.sort((a, b) => Number(b.near) - Number(a.near) || a.x - b.x);
+    const placed: Rect[] = [];
+    for (const p of want) {
+      const { t } = p, x = p.x; let y = p.y;
+      for (let pass = 0, moved = true; moved && pass < 8; pass++) {
+        moved = false;
+        for (const r of [...this.avoid, ...placed]) if (x < r.r + G && x + t.w > r.l - G && y < r.b + G && y + t.h > r.t - G) { y = r.b + G; moved = true; }
+      }
+      placed.push({ l: x, t: y, r: x + t.w, b: y + t.h });
       t.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      t.box.style.zIndex = near ? '2' : '1';
-      let want = 1;
-      if (hero && x < hero.r && x + t.w > hero.l && y < hero.b && y + t.h > hero.t) want = 0.28;
-      t.fade += Math.sign(want - t.fade) * Math.min(Math.abs(want - t.fade), dt * 5);
+      t.box.style.zIndex = p.near ? '2' : '1';
+      let a = 1;
+      if (hero && x < hero.r && x + t.w > hero.l && y < hero.b && y + t.h > hero.t) a = 0.28;
+      t.fade += Math.sign(a - t.fade) * Math.min(Math.abs(a - t.fade), dt * 5);
       t.box.style.opacity = t.fade.toFixed(2);
     }
     this.shopBtn.hidden = !nearShop || !this.card.hidden;
   }
+  /** QA (team A A4): each visible tag's box and the HUD corners, CSS px */
+  qaRects() { this.hudCorners(); return { tags: [...this.tags.values()].filter((t) => t.box.style.visibility !== 'hidden').map((t) => t.box.getBoundingClientRect()).map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })), hud: this.avoid.slice() }; }
   /** the confirm card: the stage, the class, what the trip does; `closing` = the last run is still being closed (travel waits) */
   openCard(s: StageRoute, classTh: string, opts: { cleared: boolean; offlineLabel: string; closing: boolean }) {
     this.openKey = s.key;

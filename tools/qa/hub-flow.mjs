@@ -12,6 +12,9 @@
 //   D. 10 round trips hub <-> meadow: geometries / textures / scene objects at every hub arrival (no growth per trip).
 //   E. load times, 5 fresh pages, network 10 Mbps / RTT 100 ms (CDP), this PC's CPU: tap -> hub (cold), hub -> meadow (cold),
 //      meadow -> hub (warm), hub -> meadow (warm); loading screen shown after the tap (ms).
+//   F. team A review 2026-12-09 (A2 / A4 / A5, ring, camera), both orientations: tags >= 8 px from the HUD and each other in the frame
+//      that lifts the loading screen, by each warp and right after the screen turns; 0 reserved-hue pixels added (spawn, the gold up
+//      close); the town camera settled when the loading screen lifts (also back from the boss road); the defeat card's words.
 // LIMITS: Edge + SwiftShader (software GPU) on a PC, not a phone: fps and times are not a phone's. Android / iPhone: not tested.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium } from './pw.mjs';
@@ -19,7 +22,7 @@ import { LAUNCH_ARGS } from './profiles.mjs';
 
 const build = path.resolve(process.argv[2] || 'dist');
 const out = path.resolve(process.argv[3] || 'docs/qa/hub-v01');
-const only = (process.env.HUB_PHASES || 'ABCDE').toUpperCase();
+const only = (process.env.HUB_PHASES || 'ABCDEF').toUpperCase();
 fs.mkdirSync(out, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.gltf': 'model/gltf+json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const srv = http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(build, p); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600' }); res.end(fs.readFileSync(f)); });
@@ -297,6 +300,63 @@ if (only.includes('E')) {
   }
   base0.sort((a, b) => a - b); report.loadTimes.beforeHubTapToStage = { median: base0[1], all: base0 };
   console.log('before the hub (?hub=0): tap -> stage first frame', base0);
+}
+
+// ------------------------------------------------------------------ F. team A review 2026-12-09: tags, ring, edge, defeat card, camera
+/** the smallest gap (CSS px) between any warp tag and the HUD corners / the other tags (Infinity = nothing to compare) */
+const gapOf = (r) => {
+  if (!r) return { min: -1 };
+  const gap = (a, b) => Math.max(a.l - b.r, b.l - a.r, a.t - b.b, b.t - a.b);
+  let min = Infinity, where = '';
+  r.tags.forEach((a, i) => { for (const h of r.hud) { const g = gap(a, h); if (g < min) { min = g; where = `tag ${i} / HUD`; } } r.tags.forEach((b, j) => { if (j > i) { const g = gap(a, b); if (g < min) { min = g; where = `tag ${i} / tag ${j}`; } } }); });
+  return { min: Math.round(min * 10) / 10, where, tags: r.tags.length };
+};
+/** the tags as they stand in the frame that lifts the loading screen (read inside that same animation frame) */
+const firstFrameRects = (page) => page.evaluate(() => new Promise((res) => {
+  const tick = () => { if (window.__synes?.state === 'hub' && document.getElementById('loading')?.classList.contains('hidden')) res({ r: window.__synesHub.rects(), cam: window.__synesHub.cam() }); else requestAnimationFrame(tick); };
+  tick();
+}));
+const camMoved = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+if (only.includes('F')) for (const [tag, vp, other] of [['land', LAND, PORT], ['port', PORT, LAND]]) {
+  const { ctx, page } = await newPage(vp, '?offline&q=low&start=boss&seed=5');
+  await waitStart(page); await page.tap('#btn-start');
+  const f0 = await firstFrameRects(page); const g0 = gapOf(f0.r);
+  check(`F ${tag}: first frame in town: every tag >= 8 px from the HUD and the other tags (A4)`, g0.min >= 7.5, JSON.stringify(g0));
+  await wait(1500); const c1 = await page.evaluate(() => window.__synesHub.cam());
+  check(`F ${tag}: the town camera is settled when the loading screen lifts (moves < 0.1 m in the next 1.5 s)`, camMoved(f0.cam, c1) < 0.1, `${camMoved(f0.cam, c1).toFixed(3)} m`);
+  await shot(page, `F-${tag}-01-town.png`, 'arrival in town (Low): tags clear of the HUD, no ground ring by the spawn');
+  const rp = await reservedAdded(page, `F-${tag}-02-town-hue.png`); report[`F_reserved_${tag}_spawn`] = rp;
+  check(`F ${tag}: the town adds 0 reserved-hue pixels at the spawn (A2)`, rp.added === 0, JSON.stringify(rp));
+  report[`F_calls_${tag}_spawn`] = await page.evaluate(() => { const i = window.__synes.view.renderer.info.render; return { calls: i.calls, tris: i.triangles }; });
+  for (const s of STAGES) { // standing by each warp: its full tag
+    await page.evaluate(([x, z]) => window.__synesHub.place(x, z), [s.gate[0] + s.from[0] * 0.8, s.gate[1] + s.from[1] * 0.8]); await wait(700);
+    const g = gapOf(await page.evaluate(() => window.__synesHub.rects()));
+    check(`F ${tag}: by the ${s.key} warp, tags >= 8 px apart and from the HUD`, g.min >= 7.5, JSON.stringify(g));
+    await shot(page, `F-${tag}-1${STAGES.indexOf(s)}-near-${s.key}.png`, `by the ${s.key} warp: its full tag${s.key === 'windleaf' ? ', the gold frame\'s dark edge' : ''}`);
+    if (s.key === 'windleaf') { const rw = await reservedAdded(page, `F-${tag}-13-windleaf-hue.png`); report[`F_reserved_${tag}_windleaf`] = rw; check(`F ${tag}: the gold frame up close adds 0 reserved-hue pixels (A2)`, rw.added === 0, JSON.stringify(rw)); }
+  }
+  // the phone turned: the first frame after it
+  await page.evaluate(() => window.__synesHub.place(0, 1.5)); await wait(500);
+  await page.setViewportSize(other);
+  const gr = gapOf(await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => res(window.__synesHub.rects()))))));
+  check(`F ${tag}: the first frame after turning the screen: tags >= 8 px from the HUD and each other`, gr.min >= 7.5, JSON.stringify(gr));
+  await shot(page, `F-${tag}-20-turned.png`, `turned to ${other.width}x${other.height}: tags at the first frames after it`);
+  await page.setViewportSize(vp); await wait(600);
+  // a run, then the defeat card's words (A5), then back to town by the pause menu: the camera from the boss road settles at once
+  await walkIn(page, STAGES[0]); await page.tap('.hub-go'); await waitRun(page);
+  await page.evaluate(() => window.__synesHub.defeatCard()); await wait(500);
+  const words = await page.evaluate(() => ({ a: document.querySelector('#defeat .primary')?.textContent, sub: document.querySelector('#defeat .hub-btn-sub')?.textContent, b: document.querySelector('#defeat .tohub')?.textContent }));
+  check(`F ${tag}: defeat card "ฟื้นที่จุดพัก" + "เล่นต่อจากจุดพักเดิม" / "กลับเมือง" (A5)`, words.a === 'ฟื้นที่จุดพัก' && words.sub === 'เล่นต่อจากจุดพักเดิม' && words.b === 'กลับเมือง', JSON.stringify(words));
+  await shot(page, `F-${tag}-30-defeat.png`, 'the defeat card in the town flow (opened by the QA hook with a sample cause)');
+  const cs = await page.evaluate(() => [...document.querySelectorAll('#defeat button')].filter((b) => b.offsetWidth).map((b) => [b.offsetWidth, b.offsetHeight]));
+  check(`F ${tag}: defeat card buttons >= 44 px`, cs.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(cs));
+  await page.evaluate(() => document.getElementById('defeat').classList.remove('show'));
+  await page.tap('#btn-pause'); await wait(400); await page.tap('#btn-tohub');
+  const f1 = await firstFrameRects(page); await wait(1500); const c2 = await page.evaluate(() => window.__synesHub.cam());
+  check(`F ${tag}: back from the boss road: the town camera is settled at once (moves < 0.1 m after the load)`, camMoved(f1.cam, c2) < 0.1, `${camMoved(f1.cam, c2).toFixed(3)} m`);
+  check(`F ${tag}: back in town: tags >= 8 px at the first frame`, gapOf(f1.r).min >= 7.5, JSON.stringify(gapOf(f1.r)));
+  await shot(page, `F-${tag}-31-back.png`, 'back in town from the run (pause menu "กลับเมือง")');
+  await ctx.close();
 }
 
 report.errors = [...new Set(report.errors)]; report.missingFiles = [...new Set(report.missingFiles)];

@@ -28,12 +28,15 @@ export interface StageRoute {
   css: string;
   /** the warp's own shape (colour is never the only cue): grass blade / snowflake / leaf */
   glyph: 'grass' | 'snow' | 'leaf';
+  /** a dark solid edge round the frame and its sign, or null (team A review 2026-12-09 A2: the gold, where it met the trunks behind
+   *  it, blended into the reserved orange band; a #20263D edge keeps it clear) */
+  edge: number | null;
 }
 
 export const STAGES: readonly StageRoute[] = [
-  { key: 'meadow', ruleset: NINJA_HUNT_RULESET, th: 'ทุ่งน้ำค้างแสง', no: 'ด่าน 1', colour: 0x5cf2e6, css: '#5CF2E6', glyph: 'grass' },
-  { key: 'frost', ruleset: NINJA_STAGE2_FROST_RULESET, th: 'ทะเลสาบผลึกเยือกแข็ง', no: 'ด่าน 2', colour: 0xa78bfa, css: '#A78BFA', glyph: 'snow' },
-  { key: 'windleaf', ruleset: NINJA_WINDLEAF_RULESET, th: 'ป่าใบลมผลึก', no: '', colour: 0xffc857, css: '#FFC857', glyph: 'leaf' },
+  { key: 'meadow', ruleset: NINJA_HUNT_RULESET, th: 'ทุ่งน้ำค้างแสง', no: 'ด่าน 1', colour: 0x5cf2e6, css: '#5CF2E6', glyph: 'grass', edge: null },
+  { key: 'frost', ruleset: NINJA_STAGE2_FROST_RULESET, th: 'ทะเลสาบผลึกเยือกแข็ง', no: 'ด่าน 2', colour: 0xa78bfa, css: '#A78BFA', glyph: 'snow', edge: null },
+  { key: 'windleaf', ruleset: NINJA_WINDLEAF_RULESET, th: 'ป่าใบลมผลึก', no: '', colour: 0xffc857, css: '#FFC857', glyph: 'leaf', edge: 0x20263d },
 ];
 export const STAGE_KEYS: readonly StageKey[] = STAGES.map((s) => s.key);
 
@@ -51,6 +54,9 @@ export interface TownDef {
   ruleset: Ruleset;
   /** the walkable area: a disc; walking stops at its edge (the walk never leaves the town except by a warp) */
   area: Point & { r: number };
+  /** team A review 2026-12-09 A1: the level's scenery is built only this far from the area's centre (m): the camp and its edge
+   *  woods, never the field past it */
+  keep: number;
   /** where the hero appears on arriving / coming back */
   spawn: Point;
   /** walk speed, m/s */
@@ -71,6 +77,7 @@ export const CAMP_LUMEN: TownDef = {
   label: { no: 'เมือง', name: 'แคมป์ลูเมน' },
   ruleset: NINJA_HUNT_RULESET,
   area: { x: 0, z: 0, r: 8 },
+  keep: 14,
   spawn: { x: 0, z: 1.5 },
   speed: 4,
   enterR: 1.0, rearmR: 1.5,

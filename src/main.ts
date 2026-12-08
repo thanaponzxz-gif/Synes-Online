@@ -543,11 +543,13 @@ async function enterHub() {
   const w = mod.Hub.prepare(createWorld(1, { ...variant, start: 'normal' }, town.ruleset, null), town);
   if (title2?.loadingVisible) { title2.report('level', 0.15); await nextPaint(); }
   world = w; log = new InputLog(); bot = null; input.bot = null; input.autoPending = null; autoSet.enabled = false;
+  view.town = { ...town.area, keep: town.keep }; // team A review 2026-12-09 A1: the camp and its edge only, never the stage's field
   view.buildLevel(w, 7);
   title2?.report('level', 1);
   heroChain?.onRun(w); lane?.onRun(w);
   hud.netChip.textContent = `${net.mode === 'online' ? 'ออนไลน์' : 'ออฟไลน์'} · เมือง`; // (before enter(): the warp tags measure the HUD corner it sits in)
   h.enter(w);
+  view.snapCamera(); // the first frame (the one that lifts the loading screen) is already the town's framing: no zoom after it
   state = 'hub'; acc = 0; last = performance.now(); firstFramePending = true;
   (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };
   if (document.hidden) pause('hidden');
@@ -571,7 +573,9 @@ async function startStage(key: StageKey) {
   }
   title2?.report('mon', 1);
   hubProgress().setLast(key);
+  view.town = null; // the stage's whole scene again
   await newRun();
+  view.snapCamera(); // (from the town: no fly / zoom into the stage's start)
   firstFramePending = true;
 }
 /** DES-050 §3: every trip: from the start screen's hub, a warp, "กลับเมือง" (result card, defeat card, pause menu) or the post-boss warp
@@ -610,6 +614,10 @@ function hubStep() {
 if (HUB_ON) {
   $('#victory .camp').textContent = 'กลับเมือง';
   const back = $<HTMLButtonElement>('#defeat .tohub'); back.hidden = false;
+  { // team A review 2026-12-09 A5: the defeat card's first button respawns at the last rest point (not a new run): say so
+    const rev = $<HTMLButtonElement>('#defeat .primary'); rev.textContent = 'ฟื้นที่จุดพัก';
+    const sub = document.createElement('p'); sub.className = 'hub-btn-sub'; sub.textContent = 'เล่นต่อจากจุดพักเดิม'; rev.after(sub);
+  }
   back.addEventListener('click', () => { $('#defeat').classList.remove('show'); void travel('hub'); });
   $('#btn-tohub').addEventListener('click', () => { void travel('hub'); });
   // the post-boss warp's "ไปต่อ" / "กลับเมือง" (lane/owner-fixes-1207) and QA: a request names one of the four places, nothing else
@@ -620,6 +628,10 @@ if (HUB_ON) {
     open: (key: StageKey) => hub?.open(key), travel: (to: Dest) => travel(to), adds: (on: boolean) => hub?.qaAdds(on),
     /** QA only (tools/qa/hub-flow.mjs): the test bot plays the current run (a run started by a warp has no ?bot) */
     qaBot: (on: boolean) => { bot = on && state === 'playing' ? new Bot(1, { useSkills: true }) : null; input.bot = bot ? () => bot!.think(world!) : null; },
+    /** QA (team A review 2026-12-09): the warp tags' boxes and the HUD corners (CSS px); the camera's position (m) */
+    rects: () => hub?.ui.qaRects() ?? null, cam: () => view.camera.position.toArray(),
+    /** QA only: the defeat card as a defeat in this run opens it (a sample cause; picture of the card's words, nothing else happens) */
+    defeatCard: () => { if (state === 'playing') hud.showDefeat({ enemyTh: 'พัฟแคป', attackTh: 'พ่นสปอร์', tipTh: 'หลบออกจากวงก่อนวงเต็ม', attackId: 'qa' }, false, () => {}); },
   };
 }
 
@@ -736,7 +748,6 @@ function frame(now: number) {
     renderFrame(walking && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
     drawnSize = `${canvas.width}x${canvas.height}`;
   }
-  if (state === 'hub') hub?.frame(dt); // frame fades, warp tags, the supply-point button
   if (firstFramePending && walking) { // DES-050: a trip's first drawn frame ends its loading screen
     firstFramePending = false; title2?.firstFrame();
     if (tripOpen) { tripOpen.readyMs = performance.now() - tripOpen.t0; tripOpen = null; }
@@ -750,6 +761,7 @@ function frame(now: number) {
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
   hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
+  if (state === 'hub') hub?.frame(dt); // frame fades, warp tags, the supply-point button (after the HUD's own updates: the tags read its corners)
   if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;

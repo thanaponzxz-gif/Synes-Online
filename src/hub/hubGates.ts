@@ -6,7 +6,7 @@
 // veils ONE more; the names / badges are HTML (src/hub/hubUi.ts), not textures. Each frame fades when it stands in front of the hero.
 // These frames are not the post-boss warp (lane/owner-fixes-1207, src/render/warpGate.ts) and add nothing to any sim.
 import {
-  BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, TorusGeometry,
+  BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, TorusGeometry,
   AdditiveBlending, Color, SRGBColorSpace, Vector3, type Camera, type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -30,17 +30,19 @@ function paint(g: BufferGeometry, c: Color, a = 1): BufferGeometry {
   n.setAttribute('color', new BufferAttribute(col, 4));
   return n;
 }
-/** the stage's sign: a flat shape facing the camp, ~0.5 m */
-function signShapes(glyph: StageRoute['glyph']): BufferGeometry[] {
-  if (glyph === 'leaf') { // a leaf with its midrib cut out as a gap
-    const s = new Shape(); s.moveTo(0, -0.26); s.quadraticCurveTo(0.24, -0.06, 0, 0.28); s.quadraticCurveTo(-0.24, -0.06, 0, -0.26);
-    const stem = new Shape(); stem.moveTo(-0.015, -0.34); stem.lineTo(0.015, -0.34); stem.lineTo(0.015, -0.2); stem.lineTo(-0.015, -0.2);
+/** the stage's sign: a flat shape facing the camp, ~0.5 m; `grow` (m) = the same sign that much wider all round (its dark edge) */
+function signShapes(glyph: StageRoute['glyph'], grow = 0): BufferGeometry[] {
+  const e = grow;
+  if (glyph === 'leaf') { // a leaf on a short stem
+    const s = new Shape(); s.moveTo(0, -0.26 - e); s.quadraticCurveTo(0.24 + 1.6 * e, -0.06, 0, 0.28 + e); s.quadraticCurveTo(-0.24 - 1.6 * e, -0.06, 0, -0.26 - e);
+    const stem = new Shape(); stem.moveTo(-0.015 - e, -0.34 - e); stem.lineTo(0.015 + e, -0.34 - e); stem.lineTo(0.015 + e, -0.2); stem.lineTo(-0.015 - e, -0.2);
     return [new ShapeGeometry(s, 6), new ShapeGeometry(stem)];
   }
   if (glyph === 'snow') { // six arms with a small V near each tip
     const out: BufferGeometry[] = [];
     const bar = (len: number, w: number, ang: number, ox = 0, oy = 0) => {
-      const c = Math.cos(ang), s = Math.sin(ang), px = -s * w / 2, py = c * w / 2, sh = new Shape();
+      const c = Math.cos(ang), s = Math.sin(ang); w += 2 * e; ox -= c * e; oy -= s * e; len += 2 * e;
+      const px = -s * w / 2, py = c * w / 2, sh = new Shape();
       sh.moveTo(ox + px, oy + py); sh.lineTo(ox + c * len + px, oy + s * len + py); sh.lineTo(ox + c * len - px, oy + s * len - py); sh.lineTo(ox - px, oy - py);
       return new ShapeGeometry(sh);
     };
@@ -52,11 +54,23 @@ function signShapes(glyph: StageRoute['glyph']): BufferGeometry[] {
   }
   // grass: three blades fanned from one root
   return [-0.45, 0, 0.45].map((tilt, i) => {
-    const h = i === 1 ? 0.5 : 0.38, w = 0.07, s = new Shape();
-    s.moveTo(-w, 0); s.quadraticCurveTo(-w * 0.6 + tilt * h * 0.5, h * 0.55, tilt * h * 0.9, h); s.quadraticCurveTo(w * 0.6 + tilt * h * 0.4, h * 0.5, w, 0);
+    const h = (i === 1 ? 0.5 : 0.38) + e, w = 0.07 + e, s = new Shape();
+    s.moveTo(-w, -e); s.quadraticCurveTo(-w * 0.6 + tilt * h * 0.5, h * 0.55, tilt * h * 0.9, h); s.quadraticCurveTo(w * 0.6 + tilt * h * 0.4, h * 0.5, w, -e);
     const g = new ShapeGeometry(s, 5); g.translate(0, -0.25, 0); return g;
   });
 }
+/** a painted non-indexed geometry turned to face the other way (winding and normals reversed): with the single-sided material it is
+ *  the back of a flat sign, or (grown along its normals first) the dark edge of a solid shape seen from any side ("inverted hull") */
+function flipped(g: BufferGeometry, grow = 0, c: Color | null = null): BufferGeometry {
+  const n = g.clone(), pos = n.getAttribute('position'), nor = n.getAttribute('normal'), col = n.getAttribute('color');
+  if (grow) for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * grow, pos.getY(i) + nor.getY(i) * grow, pos.getZ(i) + nor.getZ(i) * grow);
+  if (c) for (let i = 0; i < col.count; i++) col.setXYZW(i, c.r, c.g, c.b, 1);
+  for (let t = 0; t < pos.count; t += 3) for (const a of [pos, nor, col]) for (let k = 0; k < a.itemSize; k++) { const v = a.getComponent(t + 1, k); a.setComponent(t + 1, k, a.getComponent(t + 2, k)); a.setComponent(t + 2, k, v); }
+  for (let i = 0; i < nor.count; i++) nor.setXYZ(i, -nor.getX(i), -nor.getY(i), -nor.getZ(i));
+  return n;
+}
+/** team A A2: the dark edge, m (about 2 CSS px at the camp's usual camera distance: ~31 px per metre at the warps in 844x390) */
+const EDGE_M = 0.06;
 
 interface FrameSpan { start: number; count: number; vstart: number; vcount: number; x: number; z: number; alpha: number }
 
@@ -77,12 +91,18 @@ export class HubGates {
       const s = stage(wp.key)!, c = new Color(s.colour), dark = postShade(c);
       const yaw = Math.atan2(town.spawn.x - wp.x, town.spawn.z - wp.z); // faces the spawn (the side the hero walks in from)
       const place = (g: BufferGeometry) => { g.rotateY(yaw); g.translate(wp.x, 0, wp.z); return g; };
-      const mine: BufferGeometry[] = [];
-      for (const side of [-1, 1]) { const p = new CylinderGeometry(POST_R, POST_R * 1.25, POST_H, 6, 1); p.translate(side * ARCH_R, POST_H / 2, 0); mine.push(paint(p, dark)); }
-      const arch = new TorusGeometry(ARCH_R, POST_R, 6, 16, Math.PI); arch.translate(0, POST_H, 0); mine.push(paint(arch, c));
+      const mine: BufferGeometry[] = [], edge = s.edge === null ? null : new Color(s.edge);
+      const solid: BufferGeometry[] = [];
+      for (const side of [-1, 1]) { const p = new CylinderGeometry(POST_R, POST_R * 1.25, POST_H, 6, 1); p.translate(side * ARCH_R, POST_H / 2, 0); solid.push(paint(p, dark)); }
+      const arch = new TorusGeometry(ARCH_R, POST_R, 6, 16, Math.PI); arch.translate(0, POST_H, 0); solid.push(paint(arch, c));
+      mine.push(...solid);
       // a thin bright inner line along the posts (reads as light at a distance; same mesh)
       for (const side of [-1, 1]) { const l = new CylinderGeometry(0.025, 0.025, POST_H, 4, 1); l.translate(side * (ARCH_R - POST_R * 0.9), POST_H / 2, 0.02); mine.push(paint(l, c)); }
-      for (const g of signShapes(s.glyph)) { g.translate(0, SIGN_Y, 0); mine.push(paint(g, c)); }
+      if (edge) for (const g of solid) mine.push(flipped(g, EDGE_M, edge)); // the posts' and the arch's dark edge (it encloses the inner lines too)
+      // the sign, seen from both sides (front + its flipped back); with an edge: a wider dark sign between the two
+      const Z = edge ? 0.012 : 0;
+      for (const g of signShapes(s.glyph)) { g.translate(0, SIGN_Y, 0); const f = paint(g, c); const b = flipped(f); b.translate(0, 0, -2 * Z); mine.push(f, b); }
+      if (edge) for (const g of signShapes(s.glyph, EDGE_M)) { g.translate(0, SIGN_Y, -Z); const f = paint(g, edge); mine.push(f, flipped(f)); }
       const merged = mineMerged(mine.map(place));
       this.spans.push({ start: fv, count: merged.getAttribute('position').count, vstart: 0, vcount: 0, x: wp.x, z: wp.z, alpha: 1 });
       fv += merged.getAttribute('position').count; frameParts.push(merged);
@@ -98,7 +118,7 @@ export class HubGates {
     const fg = mergeGeometries(frameParts, false)!; for (const g of frameParts) g.dispose();
     const vg = mergeGeometries(veilParts, false)!; for (const g of veilParts) g.dispose();
     // unlit palette colours, not tone-mapped (the exact palette on screen; the frames read as light, not as painted wood); fog on like the scene
-    this.frames = new Mesh(fg, new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: true, toneMapped: false }));
+    this.frames = new Mesh(fg, new MeshBasicMaterial({ vertexColors: true, transparent: true, side: FrontSide, depthWrite: true, toneMapped: false })); // single-sided: the signs carry their own backs, the edges are inverted hulls
     this.veils = new Mesh(vg, new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending, toneMapped: false }));
     this.frames.name = 'hub-gate-frames'; this.veils.name = 'hub-gate-veils';
     this.veils.renderOrder = 5;
