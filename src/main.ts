@@ -164,7 +164,7 @@ const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio,
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
 view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : ruleset === NINJA_STAGE2_FROST_RULESET ? FROST_TONE : ruleset === NINJA_WINDLEAF_RULESET && view.forestOn ? WINDLEAF_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone; DES-023: stage 2 frost · windleaf forest asset pass (windleaf.ts): its cool forest tone
-hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out), actorAnchor: (id, out) => view.actorAnchor(id, out) }, tierName); // DES-008 + DES-047 anchor
+hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out), actorAnchor: (id, out) => view.actorAnchor(id, out), actorStars: (id, out) => view.actorStars(id, out) }, tierName); // DES-008 + DES-047 anchor + r2 ✦ rect
 
 let world: World | null = null;
 let log = new InputLog();
@@ -213,8 +213,8 @@ const qaLog: { t: number; e: string }[] = [];
   floatAttempts() { return hud.floaters.drain(); },
   floatPerfReset(deep = false) { hud.floaters.perfReset(deep); },
   floatClear() { hud.floaters.clear(); },
-  /** QA only: DES-047 measurement switch, the target's own body does not refuse its own new number (default off) */
-  floatOwnFree(on: boolean) { hud.floaters.book.ownFree = !!on; },
+  /** QA only (DES-047 r2 §3 merge check): start (true) / stop (false) the log of every column hit; no argument = read it */
+  floatHits(on?: boolean) { if (on !== undefined) hud.floaters.book.hitLog = on ? [] : null; return hud.floaters.book.hitLog; },
   /** QA, with the sim frozen: let the game's own frame loop run the damage-number clock in real time (the scene and HUD timers hold) */
   floatLive(on: boolean) { qaFloatLive = !!on; },
   floatPaintState() { return hud.floaters.paintState(); },

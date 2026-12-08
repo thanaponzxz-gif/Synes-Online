@@ -29,11 +29,13 @@ function one() {
 const PLAYER = 99;
 const hit = (actor: number, amount: number, extra: Partial<FIn> = {}): FIn => ({ kind: 'damage', actor, amount, dist: actor, order: 0, ...extra });
 const press = (actor: number, amount: number, src: number, srcKind: string, anchor = actor, kind: FKind = 'damage'): FIn => ({ kind, actor, amount, dist: actor, order: 0, src, srcKind, anchor, self: PLAYER });
-/** what the DOM layer does each frame: advance, re-check, paint at the label's opacity (0 while masked or held) */
+/** r2 §3 cover as the DOM layer reports it: 0 no mask, 1 part of the painted rect masked, 2 all of it */
+const cover = (l: Label): 0 | 1 | 2 => !l.mask.length ? 0 : l.mask.some((m) => m.l <= l.screen.l + 0.5 && m.t <= l.screen.t + 0.5 && m.r >= l.screen.r - 0.5 && m.b >= l.screen.b - 0.5) ? 2 : 1;
+/** what the DOM layer does each frame: advance, re-check, paint at the label's opacity (0 while held), with its mask cover */
 function play(b: FloatBook, geo: Geo, ms: number, step = 1000 / 60) {
   for (let t = 0; t < ms - 1e-9; t += step) {
     b.advance(step); b.frame(geo);
-    for (const l of b.labels) b.notePaint(l, l.hide || l.mask.length ? 0 : paintOpacity(l, b.age(l), b.reduced));
+    for (const l of b.labels) b.notePaint(l, l.hide ? 0 : paintOpacity(l, b.age(l), b.reduced), l.col >= 0 ? cover(l) : 0);
   }
 }
 const nums = (b: FloatBook) => b.labels.filter((l) => l.alive && l.kind !== 'total');
@@ -122,7 +124,7 @@ describe('DES-047 §2 the stack', () => {
     expect(bottom(old)).toBeCloseTo(190 - 42 - colRise(b.age(old), false), 6);
     expect(old.ax).toBe(neu.ax);
   });
-  it('a third number replaces the oldest once it has been painted 180 ms, else it is dropped (no queue)', () => {
+  it('a third number replaces the oldest once it has been fully readable 180 ms, else it is dropped (no queue)', () => {
     const { geo } = one(), b = new FloatBook();
     b.ingest([hit(1, 5, { src: 1 })], geo); play(b, geo, 50);
     b.ingest([hit(1, 6, { src: 2 })], geo); play(b, geo, 50);
@@ -134,10 +136,19 @@ describe('DES-047 §2 the stack', () => {
     expect(nums(b).map((l) => l.text)).toEqual(['6', '8']);
     expect(b.stats.replaced).toBe(1);
   });
-  it('oldestRead: ties go by tick, then actor id, then order made', () => {
-    const mk = (uid: number, born: number, actor: number) => ({ uid, born, actor, shownAt: 0 }) as Label;
+  it('oldestRead: only a label already fully readable for 180 ms (r2 §2); ties go by tick, then actor id, then order made', () => {
+    const mk = (uid: number, born: number, actor: number) => ({ uid, born, actor, shownAt: 0, readable: true }) as Label;
     expect(oldestRead([mk(3, 5, 2), mk(2, 5, 1), mk(1, 9, 0)], 500)!.uid).toBe(2);
-    expect(oldestRead([{ ...mk(1, 0, 0), shownAt: 400 }], 500)).toBeNull();
+    expect(oldestRead([{ ...mk(1, 0, 0), readable: false }], 500)).toBeNull(); // shown long ago but masked / faint: never cut for room
+  });
+  it('a masked number is not readable, so it is never replaced; it becomes readable once 180 ms pass with every glyph unmasked', () => {
+    const s = one(), b = new FloatBook();
+    s.prot.push({ l: 420, r: 600, t: 100, b: 300, k: 'body', id: 2 }); // half of the column under another body
+    b.ingest([hit(1, 5, { src: 1 })], s.geo); play(b, s.geo, 80);
+    const l = nums(b)[0];
+    expect(l.lift).toBe(0); expect(l.painted).toBe(true); expect(l.readable).toBe(false);
+    s.prot.length = 0; play(b, s.geo, 220); // 220 ms unmasked at opacity 1 (it fades below 0.8 only after 380 ms)
+    expect(l.readable).toBe(true);
   });
 });
 
@@ -171,15 +182,33 @@ describe('DES-047 §5 conflicts', () => {
     b.ingest([hit(1, 5)], s.geo);
     expect(nums(b).length).toBe(0); expect(b.stats.dropPlace).toBe(1);
   });
-  it('QA: the target\'s own body refusing A is counted as prot:own (another body stays prot:body); the ownFree switch, off in the game, skips only its own body', () => {
-    const s = one();
-    s.prot.push({ l: 394, r: 446, t: 120, b: 286, k: 'body', id: 1 }); // its own body + 6 with a hop / ✦: over A and both lifts
-    const b = new FloatBook(); b.ingest([hit(1, 5)], s.geo);
-    expect(b.ownFree).toBe(false); expect(nums(b).length).toBe(0); expect(b.stats.why['0:prot:own']).toBe(1);
-    const f = new FloatBook(); f.ownFree = true; f.ingest([hit(1, 5)], s.geo); f.frame(s.geo);
-    expect(nums(f).length).toBe(1); expect(nums(f)[0].lift).toBe(0); expect(nums(f)[0].mask.length).toBe(1); // in flight: masked, not moved
-    s.prot[0].id = 2; const o = new FloatBook(); o.ownFree = true; o.ingest([hit(1, 5)], s.geo);
-    expect(nums(o).length).toBe(0); expect(o.stats.why['0:prot:body']).toBe(1);
+  it('r2 §1-2: a body over A (its own, another one, the player) never lifts or drops a number: it starts at A, masked from its first frame', () => {
+    for (const [k, id] of [['body', 1], ['body', 2], ['player', PLAYER]] as const) {
+      const s = one(), b = new FloatBook();
+      s.prot.push({ l: 394, r: 446, t: 120, b: 286, k, id }); // a body + 6 over A and both lifts (a hop, a monster behind the target)
+      b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+      const l = nums(b)[0];
+      expect(l.lift).toBe(0); expect(bottom(l)).toBeCloseTo(190, 6); expect(l.mask.length).toBe(1); expect(b.stats.dropPlace).toBe(0);
+    }
+  });
+  it('r2 §1: the target\'s own ✦ (+4) only masks, another actor\'s ✦ still lifts; own ✦ / hit pop on or off gives the same start level', () => {
+    const level = (prot: Rect[]) => { const s = one(), b = new FloatBook(); s.prot.push(...prot); b.ingest([hit(1, 5)], s.geo); b.frame(s.geo); return nums(b)[0]?.lift ?? null; };
+    const star = (id: number): Rect => ({ l: 400, r: 440, t: 170, b: 186, k: 'star', id }); // ✦ circling just over A
+    const pop: Rect = { l: 380, r: 460, t: 150, b: 286, k: 'body', id: 1 }; // the hit pop: its own body rect grows
+    expect(level([])).toBe(0); expect(level([star(1)])).toBe(0); expect(level([star(1), pop])).toBe(0); expect(level([pop])).toBe(0);
+    expect(level([star(2)])).toBe(24);
+  });
+  it('r2 §4: an owner off screen pauses the drawing (its life runs on); back on screen the number follows its current A at the same lift', () => {
+    const s = one(), b = new FloatBook();
+    s.prot.push({ l: 380, r: 460, t: 170, b: 186, k: 'bar' }); // lift 24
+    b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+    const l = nums(b)[0]; expect(l.lift).toBe(24);
+    s.prot.length = 0; s.anchors.set(1, 2); play(b, s.geo, 100);
+    expect(l.alive).toBe(true); expect(l.hide).toBe(true);
+    s.anchors.set(1, { x: 300, y: 250 }); play(b, s.geo, 20);
+    expect(l.hide).toBe(false); expect(l.ax).toBe(300); expect(l.lift).toBe(24);
+    expect(bottom(l)).toBeCloseTo(240 - 24 - colRise(b.age(l), false), 6); // A = 250 − 10
+    expect(b.age(l)).toBeGreaterThan(119); // not restarted
   });
   it('a warning that reaches a number ends it in that frame; a body or HUD moving over it only masks those pixels', () => {
     const s = one(), b = new FloatBook();
@@ -261,5 +290,43 @@ describe('DES-047 §6 the gold total', () => {
     play(b, s.geo, 120);
     const t = b.labels.find((l) => l.kind === 'total')!;
     expect(t.text).toBe('15'); expect(t.life).toBe(950);
+  });
+});
+
+describe('DES-047 r2 §3 acceptance counters', () => {
+  /** four targets of a pack on screen, one off screen */
+  function pack() {
+    const s = screen();
+    for (let i = 1; i <= 4; i++) { s.anchors.set(i, { x: 120 + i * 150, y: 220 }); s.actors.set(i, { l: 105 + i * 150, r: 135 + i * 150, t: 220, b: 300 }); }
+    s.anchors.set(9, 2);
+    return s;
+  }
+  it('one press hitting three targets twice within 3 ticks: three groups in N, three labels "รวม 2", the hit log shows the merges', () => {
+    const s = pack(), b = new FloatBook(); b.hitLog = [];
+    b.ingest([1, 2, 3].map((i) => hit(i, 10, { src: 5 })).concat([hit(9, 10, { src: 5 })]), s.geo, 0);
+    b.ingest([1, 2, 3].map((i) => hit(i, 7, { src: 5 })), s.geo, 2 * TICK);
+    const r = b.stats.r2.attack;
+    expect([r.N, r.accepted]).toEqual([3, 3]); // the off-screen target is not in N
+    expect(nums(b).map((l) => [l.text, l.count])).toEqual([['17', 2], ['17', 2], ['17', 2]]);
+    expect(b.hitLog!.filter((h) => h.merged).map((h) => h.actor)).toEqual([1, 2, 3]);
+    b.ingest([hit(4, 3, { src: 6 })], s.geo, 3 * TICK); // a fourth target with 3 attack numbers on screen, none read yet
+    expect(r.N).toBe(4); expect(r.drop).toEqual({ cap: 1 });
+  });
+  it('an accepted number masked all its life is one "unseen" drop and not readable; one shown clear is readable', () => {
+    const s = one(), b = new FloatBook();
+    s.prot.push({ l: 300, r: 540, t: 100, b: 300, k: 'body', id: 2 }); // another body over the whole column
+    b.ingest([hit(1, 5, { src: 1 })], s.geo); play(b, s.geo, 600);
+    const r = b.stats.r2.attack;
+    expect([r.N, r.accepted, r.done, r.unseen, r.readable]).toEqual([1, 1, 1, 1, 0]); expect(r.drop).toEqual({ unseen: 1 });
+    expect(b.stats.lift).toEqual({}); // never a drawn pixel: not in the A share either
+    s.prot.length = 0;
+    b.ingest([hit(1, 6, { src: 2 })], s.geo); play(b, s.geo, 600);
+    expect([r.N, r.done, r.readable]).toEqual([2, 2, 1]); expect(b.stats.lift).toEqual({ 0: 1 });
+  });
+  it('a drop keeps one final reason, from the last level tried (HUD over A and both lifts = "hud")', () => {
+    const s = one(), b = new FloatBook();
+    s.prot.push({ l: 300, r: 540, t: 60, b: 186, k: 'hud#boss' });
+    b.ingest([hit(1, 5)], s.geo);
+    expect(b.stats.r2.attack.drop).toEqual({ hud: 1 }); expect(b.stats.r2.attack.N).toBe(1);
   });
 });

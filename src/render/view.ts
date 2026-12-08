@@ -1424,14 +1424,16 @@ export class View {
     return out;
   }
   /** DES-008 §6.1: screen rect (CSS px) of an actor's drawn body: the union of every visible body mesh's posed bounding box
-   *  (8 corners through its current world matrix), so swords, scarves, hops, the hit pop and the ✦ stars are all inside.
+   *  (8 corners through its current world matrix), so swords, scarves, hops and the hit pop are all inside. DES-047 r2 §1: the ✦ stars
+   *  are their own rect (`stars` = true: only them, 1 while they are hidden) so they can be a +4 mark apart from the +6 body.
    *  0 = drawn and on screen, 1 = no longer drawn (dead / faded / hidden), 2 = off screen or partly behind the camera. */
-  actorRect(id: number, out: { l: number; t: number; r: number; b: number }): 0 | 1 | 2 {
+  actorRect(id: number, out: { l: number; t: number; r: number; b: number }, stars = false): 0 | 1 | 2 {
     const v = this.actors.get(id); if (!v || !v.root.visible) return 1;
     out.l = Infinity; out.t = Infinity; out.r = -Infinity; out.b = -Infinity;
     const o = ENV_PT, P = ENV_V;
     let any = false;
-    const own = this.actorBox.get(id);
+    const own = stars ? undefined : this.actorBox.get(id);
+    if (stars && !v.stars.visible) return 1;
     if (own) {
       const bb = ENV_BOX;
       if (!own(bb)) return 1;
@@ -1444,7 +1446,7 @@ export class View {
       return out.r < 0 || out.l > window.innerWidth || out.b < 0 || out.t > window.innerHeight ? 2 : 0;
     }
     for (const m of v.bodyMeshes) {
-      if (!m.visible) continue;
+      if (!m.visible || (m.parent === v.stars) !== stars) continue;
       let p: Object3D | null = m.parent, shown = true; // a hidden group (the ✦ stars, a swapped occluder twin) hides its meshes too
       while (p && p !== v.root) { if (!p.visible) { shown = false; break; } p = p.parent; }
       if (!shown) continue;
@@ -1459,6 +1461,8 @@ export class View {
     if (!any) return 1;
     return out.r < 0 || out.l > window.innerWidth || out.b < 0 || out.t > window.innerHeight ? 2 : 0;
   }
+  /** DES-047 r2 §1: the ✦ stars' own screen rect while they show (0), else 1 / 2 */
+  actorStars(id: number, out: { l: number; t: number; r: number; b: number }): 0 | 1 | 2 { return this.actorRect(id, out, true); }
   /** DES-047 §2: the number anchor of an actor: the screen top centre of its cached body envelope (root place + scale now, not the
    *  pose: no ✦ stars, VFX, swinging cloth or hit pop). x = the root axis; y = the highest projected top corner. Same states as
    *  actorRect. An actor with its own box (crab boss) caches that box's height and radius from the first call. */

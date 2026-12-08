@@ -18,6 +18,8 @@ export interface FloatHost {
   project(x: number, y: number, z: number, out: { x: number; y: number; vis: boolean }): unknown;
   /** DES-047 §2: the top centre of the actor's cached body envelope (no ✦ / VFX / hit pop); without it the body rect's top centre */
   actorAnchor?(id: number, out: { x: number; y: number }): 0 | 1 | 2;
+  /** DES-047 r2 §1: the screen rect of the actor's ✦ stars when they show (0), else 1 / 2; the body rect then leaves them out */
+  actorStars?(id: number, out: Rect): 0 | 1 | 2;
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Thonburi", sans-serif';
@@ -218,7 +220,7 @@ export class Floaters {
       clock: this.book.clock, domOutsideR: this.qa.domOutsideR,
       labels: this.book.labels.map((l) => {
         const el = this.byUid.get(l.uid), shown = !!el && el.root.style.display !== 'none';
-        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) },
+        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) }, masked: l.mask.length > 0, col: l.col, x: round(l.ax),
           shared: this.prot.reduce((n, p) => n + overlapArea(l.screen, p), 0) };
       }),
     };
@@ -403,7 +405,10 @@ export class Floaters {
     // 2. bodies of everything still drawn (+6), and the enemy HP bars (+4)
     const q1 = performance.now();
     const a: Rect = { l: 0, t: 0, r: 0, b: 0 };
-    for (const x of w.actors) if (this.host!.actorRect(x.id, a) === 0) { const g = tag(grow(a, 6 * S), x.id === w.player.id ? 'player' : 'body'); g.id = x.id; prot.push(g); }
+    for (const x of w.actors) {
+      if (this.host!.actorRect(x.id, a) === 0) { const g = tag(grow(a, 6 * S), x.id === w.player.id ? 'player' : 'body'); g.id = x.id; prot.push(g); }
+      if (this.host!.actorStars?.(x.id, a) === 0) { const g = tag(grow(a, 4 * S), 'star'); g.id = x.id; prot.push(g); } // r2 §1: ✦ +4, apart from the body
+    }
     for (const b of bars) prot.push(tag(grow(b, 4 * S), 'bar'));
     // 3. visible HUD (+8); touch zones without a picture are not reserved
     // QA deep mode only: flush any pending style/layout of the whole page first, so the HUD reads below are timed without it
@@ -499,7 +504,9 @@ export class Floaters {
         const clip = l.mask.length && op > 0 ? maskPath(l.mask, x, y, sc) : '';
         if (el.root.style.clipPath !== clip) el.root.style.clipPath = clip;
         if (clip) book.stats.maskedFrames++;
-        book.notePaint(l, clip ? 0 : op); // readable time counts only unmasked frames (§8)
+        // r2 §3: a masked frame is drawn but not readable; a mask over the whole painted rect draws no pixel at all
+        const s = l.screen, full = clip && l.mask.some((m) => m.l <= s.l + 0.5 && m.t <= s.t + 0.5 && m.r >= s.r - 0.5 && m.b >= s.b - 0.5);
+        book.notePaint(l, op, !clip ? 0 : full ? 2 : 1);
       } else book.notePaint(l, op); // §10.3 painted / readable counters follow what was really painted
       if (l.spark && age < SPARK.life) {
         let k = this.sparks.find((s) => s.uid === l.uid) ?? this.sparks.find((s) => !s.uid);

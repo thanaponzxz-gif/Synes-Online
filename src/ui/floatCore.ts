@@ -276,11 +276,13 @@ export function colRect(box: GlyphBox, x: number, bottom: number, scale = 1): Re
   const hw = (box.w * scale) / 2, h = box.h * scale;
   return { l: x - hw, r: x + hw + (box.badgeW > 0 ? (COL.badgeGap + box.badgeW) * scale : 0), t: bottom - h, b: bottom };
 }
-/** the oldest label that has been painted for 180 ms (ties: tick, then actor id, then the order it was made) */
+/** DES-047 r2 §2: the oldest label that has been fully readable (every glyph unmasked, opacity ≥ 0.8) for 180 ms in a row (ties: tick,
+ *  then actor id, then the order it was made); a label not yet read that way is never cut to make room */
 export function oldestRead(list: readonly Label[], clock: number): Label | null {
+  void clock;
   let best: Label | null = null;
   for (const l of list) {
-    if (!(l.shownAt >= 0 && clock - l.shownAt >= COL.minRead - 1e-6)) continue;
+    if (!l.readable) continue;
     if (!best || l.born < best.born || (l.born === best.born && (l.actor < best.actor || (l.actor === best.actor && l.uid < best.uid)))) best = l;
   }
   return best;
@@ -324,7 +326,16 @@ export interface Label {
    *  row offset above the bottom row (rowFrom → rowTo over 80 ms from rowAt, never back down), this frame's mask rects (screen px:
    *  bodies / HUD / bars that moved over it) and whether it is held unpainted this frame (a warning too close to project) */
   col: number; lift: number; rowFrom: number; rowTo: number; rowAt: number; mask: Rect[]; hide: boolean;
+  /** DES-047 r2 §3: the hit group this label stands for was counted in N (an on-screen target): 'attack' or 'hurt' */
+  inN?: R2Side;
 }
+export type R2Side = 'attack' | 'hurt';
+/** DES-047 r2 §3 acceptance counters for one side (attack numbers / player hurt): N = hit groups that should make a label (the [T,T+3)
+ *  window, target on screen in the safe area, before room/quota checks); each group ends once: accepted, or dropped with one final reason.
+ *  An accepted label never drawn (masked / held all its life) is also one drop ('unseen'). done/readable/ringCut: accepted labels that
+ *  have ended; readable = every glyph unmasked at opacity ≥ 0.8 for 180 ms in a row. */
+export interface R2Count { N: number; accepted: number; drop: Record<string, number>; done: number; readable: number; ringCut: number; unseen: number }
+const zeroR2 = (): R2Count => ({ N: 0, accepted: 0, drop: {}, done: 0, readable: 0, ringCut: 0, unseen: 0 });
 /** DES-040 §4: one skill press's running sum, the enemy it sits over, and its label once shown */
 interface Total {
   src: number; sum: number; count: number; anchor: number; self: number; always: boolean; lastAt: number; label: Label | null;
@@ -370,12 +381,25 @@ export interface FStats extends KindStats {
   /** cleared labels by reason: run (new world), retry, result-screen, quality, motion */
   clearWhy: Record<string, number>;
   byKind: Partial<Record<FKind, KindStats>>;
-  /** DES-047 §8: column numbers (not totals) by the lift they started at, counted at their first paint ('0' = at A) */
+  /** DES-047 §8 / r2 §3: column numbers (not totals) by the lift they started at, counted at their first drawn pixel ('0' = at A) */
   lift: Record<string, number>;
   /** DES-047 §8: column labels cut by a warning, painted frames with a mask, frames held unpainted */
   ringCut: number; maskedFrames: number; heldFrames: number;
+  /** DES-047 r2 §3 acceptance counters, attack numbers and player hurt apart */
+  r2: Record<R2Side, R2Count>;
 }
-export const zeroStats = (): FStats => ({ ...zeroKind(), invalid: 0, why: {}, retireWhy: {}, clearWhy: {}, byKind: {}, lift: {}, ringCut: 0, maskedFrames: 0, heldFrames: 0 });
+export const zeroStats = (): FStats => ({ ...zeroKind(), invalid: 0, why: {}, retireWhy: {}, clearWhy: {}, byKind: {}, lift: {}, ringCut: 0, maskedFrames: 0, heldFrames: 0, r2: { attack: zeroR2(), hurt: zeroR2() } });
+/** DES-047 r2 §3: one final drop reason per group, from a refusal string ('48:prot:hud#boss' → 'hud') */
+export function dropReason(why: string): string {
+  const w = why.replace(/^\d+:/, '');
+  if (w === 'label') return 'label';
+  if (w === 'edge') return 'edge';
+  if (w === 'prot:warn' || w === 'prot:warn-near') return 'ring';
+  if (w === 'prot:bar') return 'bar';
+  if (w === 'prot:star') return 'mark';
+  if (w.startsWith('prot:hud') || w.startsWith('prot:#') || w.startsWith('prot:.')) return 'hud';
+  return w.startsWith('prot:') ? w.slice(5) : w;
+}
 
 /** QA: the geometry of one placement attempt, so a checker that shares no code with this file can decide whether a legal spot existed */
 export interface Attempt {
@@ -405,8 +429,8 @@ export class FloatBook {
   stats: FStats = zeroStats();
   /** QA: the last 40 labels dropped for lack of room (actor rect on screen, R size, the refusal of each pattern) */
   dropLog: { t: number; kind: FKind; actor: number; a: Rect; R: { w: number; h: number }; why: string[] }[] = [];
-  /** QA only (off in the game): the target's own body does not refuse its own new number (measures that reading of DES-047 §5) */
-  ownFree = false;
+  /** QA only (null in the game): every column hit as it comes (picture ms, target, action id, kind, merged into an open label or not) */
+  hitLog: { t: number; actor: number; src: number | null; kind: FKind; merged: boolean }[] | null = null;
   /** QA: called for every placement attempt when set (off in normal play) */
   onAttempt: ((a: Attempt) => void) | null = null;
   /** called when a label leaves (life over, safety, replaced, cleared) so the DOM layer can return its element to the pool */
@@ -419,7 +443,7 @@ export class FloatBook {
   /** DES-040 §4: running sums per skill press (sourceActionId), shown or waiting for room */
   private totals = new Map<number, Total>();
   /** DES-047: columns with live labels: the lift locked when the column started, and this frame's anchor A (x, envelope top − 10) */
-  private cols = new Map<number, { lift: number; x: number; y: number }>();
+  private cols = new Map<number, { lift: number; x: number; y: number; off: boolean }>(); // off: its owner is off screen this frame (r2 §4: drawing paused)
   /** DES-047 §3: merge groups by mergeKey: the time of their first hit and their label (null = that group was not shown) */
   private groups = new Map<string, { born: number; label: Label | null }>();
   /** DES-047 §6: the last anchor seen on screen per actor (a target that dies keeps its spot) */
@@ -452,6 +476,13 @@ export class FloatBook {
       this.stats.retireWhy[why] = (this.stats.retireWhy[why] ?? 0) + 1;
     }
     if (!l.painted) this.count('retiredUnpainted', l.kind);
+    if (l.inN && cause !== 'clear') { // DES-047 r2 §3: an accepted label has ended
+      const s = this.stats.r2[l.inN];
+      s.done++;
+      if (l.shownAt < 0) { s.unseen++; s.drop.unseen = (s.drop.unseen ?? 0) + 1; } // never one drawn pixel: counted as a drop too
+      if (cause === 'safety' && why === 'warn') s.ringCut++;
+      else if (l.readable) s.readable++;
+    }
     this.onRetire(l, cause, why);
   }
   private compact() {
@@ -464,9 +495,11 @@ export class FloatBook {
     this.compact();
   }
 
-  /** The DOM layer calls this right after painting a label, with the opacity it set (§10.3 painted / readable ≥ 180 ms). */
-  notePaint(l: Label, opacity: number) {
-    if (!l.alive || !(opacity > 0)) { l.since = -1; return; }
+  /** The DOM layer calls this right after painting a label, with the opacity it set (§10.3 painted / readable ≥ 180 ms).
+   *  cover (DES-047 r2 §3): 0 = no mask on it, 1 = part of it masked, 2 = all of it masked (no pixel drawn). Readable needs every glyph
+   *  unmasked; a fully masked frame is not a drawn frame. */
+  notePaint(l: Label, opacity: number, cover: 0 | 1 | 2 = 0) {
+    if (!l.alive || !(opacity > 0) || cover === 2) { l.since = -1; return; }
     if (l.shownAt < 0) {
       l.shownAt = this.clock;
       if (l.col >= 0 && l.kind !== 'total') this.stats.lift[l.lift] = (this.stats.lift[l.lift] ?? 0) + 1; // DES-047 §8: started at A or lifted
@@ -475,7 +508,7 @@ export class FloatBook {
     // a gap = the clock stepped past a frame in which this label was not painted
     const gap = l.paintedAt !== this.clock && l.paintedAt !== this.prevClock;
     l.paintedAt = this.clock;
-    if (opacity < READ_OPACITY - TOL) { l.since = -1; return; }
+    if (opacity < READ_OPACITY - TOL || cover > 0) { l.since = -1; return; }
     if (l.since < 0 || gap) l.since = this.clock;
     if (!l.readable && this.clock - l.since >= MIN_READ - TOL) { l.readable = true; this.count('readable', l.kind); }
   }
@@ -530,14 +563,16 @@ export class FloatBook {
     else if (st === 2) this.lastA.delete(id); // off screen: a later death there gives no last spot
     return st;
   }
-  /** why a rect (already padded) may not be here: the safe view edge, a protected area, another label, or null */
+  /** why a rect (already padded) may not start here: the safe view edge, a protected area, another label, or null.
+   *  DES-047 r2 §1-2: bodies (+6, every actor, the player too) never pick the level or drop a number: they only mask it from its first
+   *  frame. The target's own ✦ (+4) only masks too; another actor's ✦, HP bars (+4), HUD (+8), warnings and the safe edge still refuse. */
   private colRefusal(r: Rect, geo: Geo, others: readonly Rect[], actor = -1): string | null {
     const m = COL.edge;
     if (r.l < geo.safe.l + m - TOL || r.r > geo.safe.r - m + TOL || r.t < geo.safe.t + m - TOL || r.b > geo.safe.b - m + TOL) return 'edge';
     for (const p of geo.prot) if (hits(r, p)) {
-      const own = (p.k === 'body' || p.k === 'player') && p.id === actor; // QA: the target's own body (pose, ✦, hit pop) vs another body
-      if (own && this.ownFree) continue;
-      return 'prot:' + (own ? 'own' : p.k ?? '?');
+      if (p.k === 'body' || p.k === 'player') continue;
+      if (p.k === 'star' && p.id === actor) continue;
+      return 'prot:' + (p.k ?? '?');
     }
     for (const o of others) if (hits(r, o)) return 'label';
     return null;
@@ -568,6 +603,7 @@ export class FloatBook {
     if (!Number.isFinite(e.amount) || e.amount < 0 || !Number.isInteger(e.amount)) { this.stats.invalid++; return; }
     if (e.amount === 0) return;
     const key = mergeKey(e), g = this.groups.get(key);
+    this.hitLog?.push({ t: at, actor: e.actor, src: e.src ?? null, kind: e.kind, merged: !!g && inMergeWindow(g.born, at) });
     if (g && inMergeWindow(g.born, at)) { // §3: the same label counts up (no new life, no pop); "รวม N" from the 2nd hit
       this.count('merged', e.kind);
       const l = g.label;
@@ -585,7 +621,14 @@ export class FloatBook {
   /** §2/§3/§5: a new small number at the bottom of its target's column, or nothing (no queue) */
   private colSpawn(e: FIn, geo: Geo, at: number): Label | null {
     const report = (result: Attempt['result'], extra: Partial<Attempt> = {}) => this.onAttempt?.({ t: at, kind: e.kind, actor: e.actor, n: 0, S: geo.S, safe: { ...geo.safe }, a: null, w: 0, h: 0, blocks: [], result, R: null, why: [], ...extra });
-    const drop = (key: 'dropCap' | 'dropPlace', why: string) => { this.count(key, e.kind); this.stats.why[why] = (this.stats.why[why] ?? 0) + 1; report(key === 'dropCap' ? 'cap' : why === 'offscreen' || why === 'gone' || why === 'tooWide' ? why as Attempt['result'] : 'none', { why: [why] }); return null; };
+    // r2 §3: N counts this hit group when its target is on screen with A inside the safe area, before any room / quota check
+    const side: R2Side = isAttack(e.kind) ? 'attack' : 'hurt', r2 = this.stats.r2[side];
+    const st = this.anchorOf(geo, e.actor, this.tmpP);
+    const A = { x: this.tmpP.x, y: this.tmpP.y };
+    const inN = st === 0 && A.x >= geo.safe.l && A.x <= geo.safe.r && A.y >= geo.safe.t && A.y <= geo.safe.b;
+    if (inN) r2.N++;
+    const fin = (reason: string) => { if (inN) r2.drop[reason] = (r2.drop[reason] ?? 0) + 1; }; // one final reason per group
+    const drop = (key: 'dropCap' | 'dropPlace', why: string) => { fin(key === 'dropCap' ? (why === 'rows' ? 'rows' : 'cap') : dropReason(why)); this.count(key, e.kind); this.stats.why[why] = (this.stats.why[why] ?? 0) + 1; report(key === 'dropCap' ? 'cap' : why === 'offscreen' || why === 'gone' || why === 'tooWide' ? why as Attempt['result'] : 'none', { why: [why] }); return null; };
     const live = this.labels.filter((l) => l.alive);
     // caps: this column's rows (2, or 1 under a total; more than that = wait for them to end), then the screen (attack 3, hurt 1)
     const rows = live.filter((l) => l.col === e.actor && l.kind !== 'total');
@@ -598,9 +641,7 @@ export class FloatBook {
       if (victim) return drop('dropCap', 'screen'); // one replacement per number at most
       victim = oldestRead(pool, this.clock); if (!victim) return drop('dropCap', 'screen');
     }
-    const st = this.anchorOf(geo, e.actor, this.tmpP);
     if (st !== 0) return drop('dropPlace', st === 2 ? 'offscreen' : 'gone');
-    const A = { x: this.tmpP.x, y: this.tmpP.y };
     const text = labelText(e.kind, e.amount), box = geo.box(e.kind, text, 1);
     if (!box) return drop('dropPlace', 'tooWide');
     const stay = rows.filter((l) => l !== victim); // ≤ 1: it moves up one row
@@ -618,18 +659,20 @@ export class FloatBook {
       if (bad) { why.push(`${lift}:${bad}`); continue; }
       if (victim) { this.retire(victim, 'replaced'); this.compact(); }
       for (const u of stay) { u.rowFrom = this.rowAt(u, at); u.rowTo = Math.max(u.rowTo, rowOffset(u.box.h, box.h)); u.rowAt = at; }
-      if (!this.cols.has(e.actor)) this.cols.set(e.actor, { lift, x: A.x, y: A.y });
+      if (!this.cols.has(e.actor)) this.cols.set(e.actor, { lift, x: A.x, y: A.y, off: false });
       const r = colRect(box, A.x, A.y - lift);
       const made: Label = { uid: ++this.uid, kind: e.kind, actor: e.actor, total: e.amount, count: 1, text, born: at, life: COL.life, seq: 0, s: 1, place: 'above', spark: false,
         box, local: { l: 0, t: 0, r: 0, b: 0 }, screen: r, ax: A.x, ay: (r.t + r.b) / 2, lastActor: null, alive: true, fw: 0, fh: 0, ox: 0, oy: 0, dy: 0,
         painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: e.src, popAt: at,
-        col: e.actor, lift, rowFrom: 0, rowTo: 0, rowAt: at, mask: [], hide: false };
+        col: e.actor, lift, rowFrom: 0, rowTo: 0, rowAt: at, mask: [], hide: false, inN: inN ? side : undefined };
       this.labels.push(made);
       this.count('created', e.kind);
+      if (inN) r2.accepted++;
       for (const w of why) this.stats.why['lifted ' + w] = (this.stats.why['lifted ' + w] ?? 0) + 1; // QA: what kept a shown number off A
       report('col', { R: { ...own }, uid: made.uid, lift, w: box.w, h: box.h, why: [...why] });
       return made;
     }
+    fin(dropReason(why[why.length - 1] ?? 'none')); // the reason at the last level tried
     this.count('dropPlace', e.kind);
     for (const w of why) this.stats.why[w] = (this.stats.why[w] ?? 0) + 1;
     this.dropLog.push({ t: at, kind: e.kind, actor: e.actor, a: { l: A.x, t: A.y, r: A.x, b: A.y }, R: { w: box.w, h: box.h }, why: [...why] });
@@ -666,7 +709,7 @@ export class FloatBook {
     let lift = -1;
     for (const L of col ? [col.lift] : COL.lifts) {
       const cy = A.y - L - def.h / 2 - COL.totalOffset, r = colRect(box, A.x, cy + (box.h * pk) / 2, pk);
-      if (!this.colRefusal(grow(r, COL.pad), geo, others)) { lift = L; break; }
+      if (!this.colRefusal(grow(r, COL.pad), geo, others, actor)) { lift = L; break; } // r2: bodies / its actor's own ✦ only mask a total too
     }
     if (lift < 0) { T.safeSince = -1; return; }
     if (T.reshow) { // §6: after a cut, 180 ms of a safe spot first
@@ -675,7 +718,7 @@ export class FloatBook {
     }
     const born = T.reshow ? this.clock : at;
     const cy = A.y - lift - def.h / 2 - COL.totalOffset, r = colRect(box, A.x, cy + box.h / 2);
-    if (!this.cols.has(actor)) this.cols.set(actor, { lift, x: A.x, y: A.y });
+    if (!this.cols.has(actor)) this.cols.set(actor, { lift, x: A.x, y: A.y, off: false });
     const made: Label = { uid: ++this.uid, kind: 'total', actor, total: T.sum, count: 1, text: labelText('total', T.sum), born, life: (T.reshow ? 0 : Math.max(0, T.lastAt - born)) + TOTAL.hold + TOTAL.fade,
       seq: 0, s: 1, place: 'above', spark: false, box, local: { l: 0, t: 0, r: 0, b: 0 }, screen: r, ax: A.x, ay: cy, lastActor: null, alive: true,
       fw: 0, fh: 0, ox: 0, oy: A.y - cy, dy: 0, painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: T.src, popAt: born,
@@ -765,9 +808,11 @@ export class FloatBook {
    *  DES-008 pattern labels (status words, heals) keep their pattern and are retired when their R meets a protected area or a label. */
   frame(geo: Geo) {
     this.expire();
-    // columns: this frame's anchor (a dead or off-screen target keeps its last spot)
+    // columns: this frame's anchor. A target that died on screen keeps its last spot; one off screen pauses the drawing of its numbers
+    // (their life runs on) and they follow its current A at the same lift when it comes back (DES-047 r2 §4)
     for (const [id, c] of this.cols) {
       const st = this.anchorOf(geo, id, this.tmpP);
+      c.off = st === 2;
       if (st === 0) { c.x = this.tmpP.x; c.y = this.tmpP.y; }
       else if (st === 2) for (const l of this.labels) if (l.alive && l.kind === 'total' && l.col === id) { // §6: a total whose target left the screen: shown again over the player
         const T = l.src !== undefined ? this.totals.get(l.src) : undefined;
@@ -789,6 +834,7 @@ export class FloatBook {
         const bottom = c.y - l.lift - this.rowAt(l) - colRise(this.age(l), this.reduced);
         r = colRect(l.box, c.x, bottom);
         l.ax = c.x; l.ay = (r.t + r.b) / 2;
+        if (c.off) { l.hide = true; l.mask = []; continue; } // r2 §4: owner off screen: not drawn this frame, its life runs on
       }
       l.hide = near;
       const warn = !near && geo.prot.find((p) => p.k === 'warn' && hits(r, p));
