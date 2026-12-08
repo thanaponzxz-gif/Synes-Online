@@ -103,6 +103,7 @@ async function composite(page, tag) {
     const v = document.getElementById('victory'), src = [...document.querySelectorAll('#victory .lgrid .lslot')].slice(0, 6), pouch = document.querySelector('#loot-drops .ldrop')?.innerHTML ?? '';
     const box = document.createElement('div'); box.id = 'qa-comp';
     box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;';
+    box.style.setProperty('--loot-wpn', document.querySelector('#victory .card')?.style.getPropertyValue('--loot-wpn') ?? ''); // the weapon atlas (set on the card)
     for (const [name, bg] of [['cream', '#F6EFE0'], ['black', '#000000'], ['sand', '#D9C49A'], ['snow', '#EEF4F8']]) {
       const cell = document.createElement('div'); cell.dataset.bg = name;
       cell.style.cssText = `background:${bg};display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;padding:6px;`;
@@ -199,6 +200,6 @@ await browser.close();
 const verified = ['mixed', 'picked', 'selected', 'many', 'all'];
 const bad = Object.entries(report.layout).filter(([k, v]) => v.smallTaps.length || v.itemsOverButtons || v.figOverGrid || v.bagOverCamp || v.bagOverAnyCardButton || !v.pinOk
   || (k.startsWith('selected') && (!v.selected || v.selected.underStatButton || v.selected.overOtherSlot)) || (k.startsWith('picked') && (!v.panel || v.panel.nameCut))
-  || (verified.some((p) => k.startsWith(p)) && !/เข้ากระเป๋า/.test(v.pin.map((p) => p.text).join(' '))));
+  || (verified.some((p) => k.startsWith(p)) && !/เข้ากระเป๋า|ปลายทาง/.test(v.pin.map((p) => p.text).join(' '))));
 console.log(report.errors.length ? 'page errors: ' + report.errors.length : 'no page errors', bad.length ? 'LAYOUT ISSUES: ' + bad.map(([k]) => k).join(', ') : 'layout ok', 'composite', JSON.stringify(report.composite));
 process.exitCode = report.errors.length || bad.length ? 1 : 0;

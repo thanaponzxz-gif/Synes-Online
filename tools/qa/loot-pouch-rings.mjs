@@ -42,7 +42,7 @@ try {
         const f = await page.evaluate(async ({ stress, ult }) => {
           const Q = window.__synesQA;
           if (window.__synes.state !== 'playing') return null;
-          if (stress) Q.lootStress({ pouches: 4, labels: 5, ult });
+          if (stress) Q.lootStress({ pouches: 4, labels: 5, ult, r: 3.2 });
           Q.stepTicks(1);
           await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
           return Q.lootRingFrame();
