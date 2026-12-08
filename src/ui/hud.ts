@@ -19,7 +19,7 @@ export const HINTS: Record<string, { icon: string; text: string; when?: (w: Worl
   skill: { icon: '✧', text: 'ศัตรูหลายตัว! ✧ ระฆังสะท้อนตีรอบตัวและขัดจังหวะท่าที่กำลังชาร์จ', when: (w) => w.actors.filter((e) => e.kind !== 'player' && e.alive && e.active).length >= 2 },
   line: { icon: '➤', text: 'แถบยาวคือแนวพุ่งชน ก้าวออกด้านข้าง อย่าถอยหลังตามแถบ', when: (w) => w.tele.some((t) => t.shape === 'line' && t.t > 0.3), urgent: true },
   perfect: { icon: '✨', text: 'หลบเพอร์เฟกต์! ตีครั้งถัดไปแรงขึ้น ×1.5 และคูลดาวน์สกิลลดลง' },
-  spring: { icon: '💧', text: 'บ่อแสงฟื้นพลังและเติมยา ถ้าแพ้ที่บอส จะกลับมาเริ่มที่นี่' },
+  spring: { icon: '💧', text: 'เข้าใกล้บ่อเติมยาเพื่อเติมขวดยา ถ้าแพ้ที่บอส จะกลับมาเริ่มที่นี่' }, // team A 2026-12-08: "บ่อเติมยา" (was บ่อแสง),
   pillar: { icon: '💎', text: 'ยืนหน้าเสาคริสตัลเพื่อล่อบอสพุ่งชน แล้วก้าวหลบด้านข้าง บอสจะมึนนาน', when: (w) => w.boss.state !== 'intro' },
   phase2: { icon: '⚠', text: 'บอสโกรธแล้ว! เสางอกใหม่ ท่าเร็วขึ้น และมีฝนผลึก ให้เดินตลอด', urgent: true },
   pillarP2: { icon: '💎', text: 'หลังฝนผลึก บอสจะพุ่งชนทุกครั้ง รีบไปยืนหน้าเสาแล้วหลบด้านข้าง!', urgent: true },
@@ -202,14 +202,17 @@ export class Hud {
   }
   dismissHintIf(id: string) { if (this.hintCur === id) this.hintTimer = Math.min(this.hintTimer, 0.6); }
 
-  showDefeat(c: DefeatCause, atSpring: boolean, onRetry: () => void) {
+  /** `onCamp` (team A 2026-12-08 §1): the second plate "กลับแคมป์" (hidden without it); the first plate "ลองด่านนี้อีกครั้ง" = the retry */
+  showDefeat(c: DefeatCause, atSpring: boolean, onRetry: () => void, onCamp?: () => void) {
     const el = $('#defeat');
     el.querySelector('.cause')!.innerHTML = `แพ้ให้ <b>${c.enemyTh}</b> ด้วยท่า <b>“${c.attackTh}”</b>`;
     el.querySelector('.tip')!.textContent = `เคล็ดลับ: ${c.tipTh}`;
-    el.querySelector('.where')!.textContent = atSpring ? 'จะกลับไปเริ่มที่บ่อแสงหน้าลานบอส บอสจะฟื้นเต็ม' : 'จะกลับไปเริ่มที่จุดพักล่าสุด';
+    el.querySelector('.where')!.textContent = atSpring ? 'จะกลับไปเริ่มที่บ่อเติมยาหน้าลานบอส บอสจะฟื้นเต็ม' : 'จะกลับไปเริ่มที่จุดพักล่าสุด';
     el.classList.add('show');
-    const btn = el.querySelector('button')!;
+    const btn = el.querySelector('.replay') as HTMLButtonElement;
     btn.onclick = () => { el.classList.remove('show'); onRetry(); };
+    const camp = el.querySelector('.camp') as HTMLButtonElement | null;
+    if (camp) { camp.hidden = !onCamp; camp.onclick = () => { el.classList.remove('show'); onCamp?.(); }; }
   }
 
   /** DES-036 par.C: the result card. `run` = the ninja sim's whole-run numbers (absent on the old ruleset); `names` = attack, 1, 2, 3, ult */

@@ -131,7 +131,7 @@
   <p>⚔ <b>ฟัน</b>: แตะเพื่อฟัน แตะต่อเนื่องเพื่อคอมโบ 3 จังหวะ (J)</p>
   <p>↯ <b>พุ่งหลบ</b>: ระหว่างพุ่งจะไม่โดนโจมตี ถ้าพุ่ง<b>ผ่าน</b>การโจมตีพอดีจะได้ “เพอร์เฟกต์” และตีครั้งถัดไปแรงขึ้น (Space)</p>
   <p id="howto-skills">✧ <b>ระฆังสะท้อน</b>: ทำดาเมจรอบตัวและขัดจังหวะศัตรูที่กำลังชาร์จท่า (L)</p>
-  <p>✚ <b>ยา</b>: ฟื้นพลัง 45 หน่วย มี 2 ขวด และบ่อแสงจะเติมให้ (Q)</p>
+  <p>✚ <b>ยา</b>: ฟื้นพลัง 45 หน่วย มี 2 ขวด เข้าใกล้บ่อเติมยาเพื่อเติมขวดยา (Q)</p>
   <p><b>วงเตือน</b>: <span class="sw o"></span> สีส้ม = ท่าปกติ <span class="sw r"></span> สีแดง = ท่าหนัก ท่าจะออกเมื่อสีเติมเต็มวง ส่วนดาว ✦ บนหัวศัตรูหมายถึงช่วงที่ตีสวนได้</p>
   <button class="close">ปิด</button>
 </div></div>
@@ -168,7 +168,7 @@
   <p class="cause"></p>
   <p class="tip"></p>
   <p class="where"></p>
-  <button class="primary">ลองใหม่</button>
+  <div class="vbtns"><button class="primary replay">ลองด่านนี้อีกครั้ง</button><button class="camp" hidden>กลับแคมป์</button></div>
 </div></div>
 <!-- BRUSH HERO result card (owner mockup 2026-12-05): torn paper, the hero in ink wash on the left, the title on an ink strip, the
      rank letter in crimson ink. The paper / swash shapes are drawn by src/ui/brushCard.ts; the hero picture is a render of the game's
@@ -193,9 +193,12 @@
 <div id="warpcard" class="overlay" role="dialog" aria-modal="true" aria-labelledby="warpcard-title"><div class="card">
   <button class="close" type="button" aria-label="ปิด">✕</button>
   <h2 id="warpcard-title">เลือกเส้นทาง</h2>
-  <div class="vbtns"><button class="back camp" type="button">กลับแคมป์</button><button class="next warp" type="button">ไปต่อ</button></div>
+  <div class="vbtns"><button class="back camp" type="button">กลับแคมป์</button><button class="next" type="button">ไปต่อ</button></div>
 </div></div>
 <div id="warp-flash" aria-hidden="true"></div>
+<!-- the gate's name plate (follows the gate on screen) and the walk prompt (team A 2026-12-08 §2) -->
+<div id="warp-label" aria-hidden="true"></div>
+<div id="warp-hint" role="status"></div>
 
 <script>
   // start-flow 1d (2026-12-05): the game's code never arrived (connection lost right after this page): after 30 s the start button

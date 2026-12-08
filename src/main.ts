@@ -44,6 +44,7 @@ import { dist } from '../shared/sim/math.ts';
 import { numberClockInput } from './ui/numberClock.ts';
 import { hasWarp, warpTo, warpText, warpSpot, warpUrl, arrivedByWarp, withoutWarp, WarpTrigger, type WarpCardText } from './stageWarp.ts';
 import { installInkVars } from './ui/brushCard.ts';
+import { playWarpWhoosh } from './sound/warpWhoosh.ts';
 import type { TickInput } from '../shared/sim/input.ts';
 
 // flags: ?debug / ?bot etc. locally; artifact hosting only passes a plain #name, so mirror a few as hashes
@@ -548,6 +549,7 @@ function frame(now: number) {
     renderFrame((state === 'playing' || state === 'warp') && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
     drawnSize = `${canvas.width}x${canvas.height}`;
   }
+  if (state === 'warp') warpLabelPlace(); // the gate's name follows it on screen (team A 2026-12-08 §2)
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoShown(world), autoNote(world)); // DES-042: shown in the boss fight too where Auto fights the boss
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
@@ -591,7 +593,7 @@ function handleEvents(evts: SimEvent[]) {
       case 'gate': sfx.gate(); break;
       case 'player-down':
         sfx.defeat();
-        setTimeout(() => hud.showDefeat(e.cause, world!.checkpoint.id === 'spring', () => { input.press('retry'); sfx.tap(); }), 700);
+        setTimeout(() => hud.showDefeat(e.cause, world!.checkpoint.id === 'spring', () => { input.press('retry'); sfx.tap(); }, NINJA_OK && isNinja(ruleset) ? toCamp : undefined), 700); // team A 2026-12-08: + "กลับแคมป์"
         if (bot) setTimeout(() => $('#defeat').classList.remove('show'), 1200);
         break;
       case 'victory': onVictory(); break;
@@ -629,7 +631,7 @@ async function raiseWarp(w: World) {
   const { WarpGate } = await import('./render/warpGate.ts');
   if (world !== w || warp) return; // a new run started while it loaded
   const spot = warpSpot(w.level), txt = warpText(ruleset, hubOn());
-  warp = { gate: new WarpGate(view.scene, spot.x, spot.z, txt.colour, txt.plate), spot, going: false, trig: new WarpTrigger(w.player.x, w.player.z, spot), txt };
+  warp = { gate: new WarpGate(view.scene, spot.x, spot.z, txt.colour), spot, going: false, trig: new WarpTrigger(w.player.x, w.player.z, spot), txt };
   warp.gate.update(10, view.camera); stillFrame.invalidate();
 }
 async function startWarp() {
@@ -651,8 +653,41 @@ async function startWarp() {
   (w as unknown as { postRunWalk?: boolean }).postRunWalk = true; // src/seyrin/animPlan.ts: the stance after the victory clip walks again
   document.body.classList.add('warping'); runResultBtn.hidden = false;
   state = 'warp'; acc = 0; last = performance.now();
-  hud.showBanner(warp.txt.walkHint, 2.5); // short: the gate's name plate is under the banner's place
+  warpLabelShow(warp.txt); // team A 2026-12-08 §2: the gate's name is there from the moment the result card closes
+  warpHint.textContent = warp.txt.walkHint; warpHint.classList.add('on'); // ... and the walk prompt, bottom centre, for 2.5 s
+  clearTimeout(warpHintTimer); warpHintTimer = setTimeout(() => warpHint.classList.remove('on'), 2500);
 }
+// the gate's name plate (DOM: >= 14 px, 0 draw calls): 8 px above the frame, kept under the HUD (+8 px) and inside the safe area
+const warpLabel = $('#warp-label'), warpHint = $('#warp-hint');
+let warpHintTimer: ReturnType<typeof setTimeout> | undefined;
+const WARP_MARKS: Record<WarpCardText['mark'], string> = { // the destination's sign (team A: not colour alone), cream strokes
+  snow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none" stroke="#FFF4D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15zM5 19l8-8" fill="none" stroke="#FFF4D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  camp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4 4 20M12 4l8 16M12 13l-3 7M12 13l3 7" fill="none" stroke="#FFF4D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+function warpLabelShow(t: WarpCardText) {
+  warpLabel.innerHTML = WARP_MARKS[t.mark]; warpLabel.append(t.plate); warpLabel.style.borderBottom = `2px solid ${['#5CF2E6', '#A78BFA', '#FFC857'][['lumen', 'violet', 'gold'].indexOf(t.colour)]}`;
+  warpLabel.classList.add('on');
+}
+const labelAt = { x: 0, y: 0, vis: false };
+/** each drawn frame while walking: the label follows the gate's top on screen */
+function warpLabelPlace() {
+  const g = warp; if (!g || state !== 'warp' || !warpLabel.classList.contains('on')) return;
+  view.project(g.gate.x, g.gate.topY, g.gate.z, labelAt);
+  const r = warpLabel.getBoundingClientRect(), safe = safeBox();
+  let hudBottom = safe.top; for (const s of ['#top-left', '#top-right']) { const b = document.querySelector(s)?.getBoundingClientRect(); if (b && b.height) hudBottom = Math.max(hudBottom, b.bottom); }
+  const half = r.width / 2, x = Math.min(safe.right - 4 - half, Math.max(safe.left + 4 + half, labelAt.x));
+  const y = Math.min(safe.bottom - 4, Math.max(hudBottom + 8 + r.height, labelAt.y - 8)); // the label's bottom edge
+  warpLabel.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  warpLabel.style.visibility = labelAt.vis ? 'visible' : 'hidden';
+}
+/** the safe area in CSS px (env() insets are only known by laying something out with them) */
+let safeProbe: HTMLElement | null = null;
+function safeBox(): DOMRect {
+  if (!safeProbe) { safeProbe = document.createElement('div'); safeProbe.style.cssText = 'position:fixed;left:var(--sl);right:var(--sr);top:var(--st);bottom:var(--sb);visibility:hidden;pointer-events:none'; document.body.append(safeProbe); }
+  return safeProbe.getBoundingClientRect();
+}
+function warpLabelHide() { warpLabel.classList.remove('on'); warpHint.classList.remove('on'); clearTimeout(warpHintTimer); }
 const warpCard = $('#warpcard'), runResultBtn = $<HTMLButtonElement>('#btn-runresult');
 function warpTick() {
   const w = world!, g = warp!, open = warpCard.classList.contains('show');
@@ -664,7 +699,8 @@ function warpTick() {
   if (!g.going && g.trig.step(w.player.x, w.player.z, g.gate.ready, open)) openWarpCard(g.txt);
 }
 function openWarpCard(t: WarpCardText) {
-  installInkVars(); input.releaseAll(); sfx.tap();
+  installInkVars(); input.releaseAll(); // (no sound: walking in is not a tap, team A 2026-12-08 §2)
+  warpHint.classList.remove('on'); clearTimeout(warpHintTimer); // the walk prompt goes when the route card opens
   warpCard.querySelector('h2')!.textContent = t.title;
   const next = warpCard.querySelector('.next') as HTMLButtonElement, back = warpCard.querySelector('.back') as HTMLButtonElement;
   next.replaceChildren(t.nextShort, Object.assign(document.createElement('small'), { textContent: t.nextSub })); next.setAttribute('aria-label', t.nextOff ? `${t.next} (${t.nextOff})` : t.next);
@@ -677,7 +713,8 @@ async function warpGo(way: 'next' | 'back') {
   if (way === 'next' && !to) return;
   sfx.tap(); g.going = true;
   if (way === 'back' && !hubOn()) { toCamp(); return; } // no town yet: the camp (the result card's own "กลับแคมป์")
-  g.gate.enter(); $('#warp-flash').classList.add('on');
+  g.gate.enter(); $('#warp-flash').classList.add('on'); warpLabelHide();
+  playWarpWhoosh(sfx); // team A 2026-12-08 §5 row 8: the travel sound, once, only now (a confirmed trip)
   await Promise.all([finishCurrent().catch(() => null), new Promise((r) => setTimeout(r, 650))]); // the run is closed before anything goes
   if (hubOn()) { dispatchEvent(new CustomEvent('synes-travel', { detail: { to: to ?? 'hub' } })); warpClear(); return; } // DES-050: in-page
   location.assign(warpUrl(location.href, runClassId, to!));
@@ -685,11 +722,11 @@ async function warpGo(way: 'next' | 'back') {
 /** the pause button or "ผลรัน" while walking: back to the result card (the gate stays) */
 function warpBack() {
   if (state !== 'warp' || warp?.going) return;
-  state = 'done'; document.body.classList.remove('warping'); runResultBtn.hidden = true; input.releaseAll(); warpCard.classList.remove('show');
+  state = 'done'; document.body.classList.remove('warping'); runResultBtn.hidden = true; input.releaseAll(); warpCard.classList.remove('show'); warpLabelHide();
   $('#victory').classList.add('show'); stillFrame.invalidate();
 }
 runResultBtn.addEventListener('click', () => { sfx.tap(); warpBack(); });
-function warpClear() { warp?.gate.dispose(); warp = null; document.body.classList.remove('warping'); runResultBtn.hidden = true; $('#warp-flash').classList.remove('on'); warpCard.classList.remove('show'); }
+function warpClear() { warp?.gate.dispose(); warp = null; document.body.classList.remove('warping'); runResultBtn.hidden = true; $('#warp-flash').classList.remove('on'); warpCard.classList.remove('show'); warpLabelHide(); }
 /** DES-037 par.B: "จบการสำรวจ" in the pause menu: the server replays the run so far; items for the monsters that really died */
 async function endExploration() {
   if ((!ticket?.loot && !offRun) || !world || state !== 'paused') return;

@@ -458,10 +458,13 @@ body.hud3 .act.ult.pop { animation: ultpop 0.27s ease-out 1; }
 @keyframes ultpop { 0% { transform: scale(1); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { body.hud3 .act.ult.pop { animation: none; } }
 /* owner 2026-12-07 ("อันติหลอดเต็มแล้วกดใช้ไม่ได้"): a tap during a combo step / skill / Auto's attack is held until that move ends
-   (src/seyrin/ultHold.ts, at most 0.8 s): the ult button breathes in lumen meanwhile, both HUD looks */
-#btn-ult.ult-wait { animation: ultwait 0.24s ease-in-out infinite alternate; }
-@keyframes ultwait { from { filter: drop-shadow(0 0 1px rgba(92, 242, 230, 0.4)); } to { filter: drop-shadow(0 0 8px rgba(92, 242, 230, 0.95)) brightness(1.18); } }
-@media (prefers-reduced-motion: reduce) { #btn-ult.ult-wait { animation: none; filter: drop-shadow(0 0 6px rgba(92, 242, 230, 0.9)); } }
+   (src/seyrin/ultHold.ts, at most 0.8 s). Team A 2026-12-08 §4: meanwhile a lumen #5CF2E6 ring 2 px round the button breathes 35 % -> 65 %
+   -> 35 % once every 0.8 s (no flashing, the button keeps its size) and its label reads "รอ" (>= 14 px; src/seyrin/ninjaQa.ts swaps the
+   text and puts it back at once); reduced motion = a steady ring at 50 %. Both HUD looks. */
+#btn-ult.ult-wait { animation: ultwait 0.8s ease-in-out infinite; }
+@keyframes ultwait { 0%, 100% { box-shadow: 0 0 0 2px rgba(92, 242, 230, 0.35); } 50% { box-shadow: 0 0 0 2px rgba(92, 242, 230, 0.65); } }
+@media (prefers-reduced-motion: reduce) { #btn-ult.ult-wait { animation: none; box-shadow: 0 0 0 2px rgba(92, 242, 230, 0.5); } }
+#btn-ult.ult-wait :is(.ulab, .mnum) { font-size: max(14px, calc(14 * var(--u, 1px))); }
 /* the walk to the warp gate (owner 2026-12-07, src/stageWarp.ts): only the stick and the pause button (= back to the result card) stay */
 body.warping #hud .act, body.warping #auto-bar, body.warping #btn-bag, body.warping #objective { visibility: hidden; }
 #warp-flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.55s ease-in;
@@ -846,45 +849,55 @@ body.hud3 #victory .reward { grid-area: reward; position: relative; z-index: 2; 
 body.hud3 #victory .reward:empty { display: none; }
 body.hud3 #victory .next { display: none; }
 body.hud3 #victory .vbtns { grid-area: btns; position: relative; z-index: 3; display: flex; justify-content: center; align-items: center; gap: calc(26 * var(--u)); margin: calc(8 * var(--u)) 0 0; }
-/* the two buttons (owner 2026-12-07 "แก้ปุ่มไม่เข้ากัน"; mockup 12 zoomed 4x): cut-corner plates, not the bold-toon HUD buttons (no black ink
-   edge, no drop). "เริ่มใหม่" = a gold plate with a deeper gold foot; "กลับแคมป์" = a navy plate inside a thin silver line. The shapes are
-   drawn by ::before (rim) and ::after (face) with one clip-path, so the whole rectangle stays the tap area (>= 44 px tall). */
-body.hud3 :is(#victory, #warpcard) .vbtns button { --cut: calc(11 * var(--u)); position: relative; isolation: isolate; width: calc(236 * var(--u)); height: calc(46 * var(--u)); min-height: 44px; margin: 0; padding: 0; flex: none;
-  border: 0; border-radius: 0; background: none; box-shadow: none; font-size: max(16px, calc(19 * var(--u))); font-weight: 900; letter-spacing: 0.01em; }
-body.hud3 :is(#victory, #warpcard) .vbtns button::before, body.hud3 :is(#victory, #warpcard) .vbtns button::after { content: ''; position: absolute; z-index: -1; pointer-events: none;
+/* the result-card plates (owner 2026-12-07 "แก้ปุ่มไม่เข้ากัน"; mockup 12 zoomed 4x; team A review 2026-12-08 §1 = the exact values):
+   cut-corner plates, no black ink edge, no drop. Gold = the main action ("ไปที่วาป" / "ลองด่านนี้อีกครั้ง" / the route card's "ไปต่อ"):
+   #FFE45A -> #FBBE28 on a 3 px deeper foot, text #171717. Navy = the way back ("กลับแคมป์"): #2A3352 -> #141B32 inside a 2 px #C9CEDA line,
+   text #FFF4D6. The same plates on the result card, the defeat card and the route card. Kanit 600 (the font lane's --ui-font), >= 18 px.
+   The shapes are drawn by ::before (rim) and ::after (face) with one clip-path, so the whole rectangle stays the tap area (>= 44 px tall). */
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button { --cut: calc(11 * var(--u)); position: relative; isolation: isolate; width: calc(236 * var(--u)); height: calc(46 * var(--u)); min-height: 44px; margin: 0; padding: 0; flex: none;
+  border: 0; border-radius: 0; background: none; box-shadow: none; font-family: var(--ui-font, inherit); font-size: max(18px, calc(19 * var(--u))); font-weight: 600; letter-spacing: 0.01em; }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button::before, body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button::after { content: ''; position: absolute; z-index: -1; pointer-events: none;
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-body.hud3 :is(#victory, #warpcard) .vbtns button::before { inset: 0; }
-body.hud3 #victory .vbtns .replay { color: #1E1404; text-shadow: 0 1px 0 rgba(255, 244, 196, 0.55); }
-body.hud3 #victory .vbtns .replay::before { background: #C98612; }
-body.hud3 #victory .vbtns .replay::after { inset: 0 0 calc(3 * var(--u)); background: linear-gradient(180deg, #FFE45A 0%, #FFD034 45%, #FBBE28 100%); }
-body.hud3 :is(#victory, #warpcard) .vbtns .camp { color: #F4F1EA; }
-body.hud3 :is(#victory, #warpcard) .vbtns .camp::before { background: linear-gradient(180deg, #E6E8EE 0%, #A9AEBD 100%); }
-body.hud3 :is(#victory, #warpcard) .vbtns .camp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #2A3352 0%, #18203A 55%, #141B32 100%); }
-/* the route card's "ไปต่อ · <stage>" (owner 2026-12-07 warp, DES-050; team B's pick under ADR-016, team A reviews): the same cut-corner plate in the warp gate's own
-   colours, violet face inside a lumen line, so it reads as the door it opens. Off (end of the demo route): dimmed, its reason under it. */
-body.hud3 :is(#victory, #warpcard) .vbtns .warp { color: #FFFFFF; text-shadow: 0 1px 2px rgba(20, 8, 60, 0.6); }
-body.hud3 :is(#victory, #warpcard) .vbtns .warp::before { background: linear-gradient(180deg, #B8FFF8 0%, #5CF2E6 100%); }
-body.hud3 :is(#victory, #warpcard) .vbtns .warp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #8F72F2 0%, #6A4FD6 55%, #5A3FC2 100%); }
-/* the route card (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง", DES-050 §3 "เลือกเส้นทาง"): the result card's dry-brush paper,
-   the title on its ink stroke, two plates (back = navy, "ไปต่อ · <stage>" = violet), a ✕ to step back out; "ผลรัน" reopens the result */
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button::before { inset: 0; }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns :is(.replay, .next) { color: #171717; text-shadow: 0 1px 0 rgba(255, 244, 196, 0.55); }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns :is(.replay, .next)::before { background: #C98612; }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns :is(.replay, .next)::after { inset: 0 0 calc(3 * var(--u)); background: linear-gradient(180deg, #FFE45A 0%, #FFD034 45%, #FBBE28 100%); }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns .camp { color: #FFF4D6; }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns .camp::before { background: #C9CEDA; }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns .camp::after { --cut: calc(10 * var(--u)); inset: 2px; background: linear-gradient(180deg, #2A3352 0%, #18203A 55%, #141B32 100%); }
+body.hud3 #defeat .vbtns { display: flex; justify-content: center; gap: calc(14 * var(--u)); margin-top: calc(10 * var(--u)); }
+body.hud3 #defeat .vbtns button { width: auto; min-width: calc(170 * var(--u)); padding: 0 calc(16 * var(--u)); }
+#defeat .vbtns button[hidden] { display: none; }
+/* the route card (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง", DES-050 §3 "เลือกเส้นทาง", team A 2026-12-08 §2): the result card's
+   dry-brush paper, the title on its ink stroke, two plates (back = navy, "ไปต่อ" = gold with the stage's full name under it, >= 14 px; off at the
+   end of the demo route: dimmed, its reason under it), a ✕ 44x44 to step back out; "ผลรัน" 72x44 top right reopens the result */
 #warpcard .card { position: relative; width: calc(470 * var(--u, 1px)); max-width: 94vw; padding: calc(26 * var(--u, 1px)) calc(30 * var(--u, 1px)) calc(26 * var(--u, 1px)); text-align: center; }
 #warpcard h2 { margin: 0 0 calc(18 * var(--u, 1px)); }
 #warpcard .vbtns button:disabled { opacity: 0.55; filter: grayscale(0.6); }
-#btn-runresult { position: absolute; z-index: 3; right: calc(10px + var(--sr, 0px)); top: calc(var(--st, 0px) + 66px); min-width: 72px; min-height: 44px; padding: 0 14px; pointer-events: auto;
-  border-radius: 10px; border: 2px solid #D9D0BC; background: rgba(27, 35, 64, 0.88); color: #F4F1EA; font: 800 15px system-ui, "Noto Sans Thai", sans-serif; }
+#btn-runresult { position: absolute; z-index: 3; right: calc(12px + var(--sr, 0px)); top: calc(var(--st, 0px) + 66px); min-width: 72px; min-height: 44px; padding: 0 14px; pointer-events: auto;
+  border-radius: 10px; border: 2px solid #C9CEDA; background: rgba(27, 35, 64, 0.9); color: #FFF4D6; font: 600 15px var(--ui-font, system-ui), "Noto Sans Thai", sans-serif; }
 #btn-runresult[hidden] { display: none; }
 #warpcard .vbtns { display: flex; justify-content: center; gap: calc(18 * var(--u, 1px)); }
-#warpcard .vbtns button small { display: block; font-size: max(11px, calc(12 * var(--u, 1px))); font-weight: 700; opacity: 0.92; margin-top: 1px; }
+#warpcard .vbtns button small { display: block; font-size: max(14px, calc(14 * var(--u, 1px))); font-weight: 600; opacity: 0.92; margin-top: 1px; line-height: 1.15; }
 #warpcard .close { position: absolute; right: 2px; top: 2px; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font-size: 20px; line-height: 44px; }
 body.hud3 #warpcard { background: radial-gradient(ellipse at 50% 50%, rgba(8, 10, 22, 0.35), rgba(4, 6, 14, 0.7)); }
 body.hud3 #warpcard .card { background: var(--brush-paper) center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: none; color: #15110E;
-  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-weight: 600; font-size: calc(15 * var(--u)); }
+  font-family: var(--ui-font, system-ui), -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-weight: 600; font-size: calc(15 * var(--u)); }
 body.hud3 #warpcard h2 { display: inline-block; padding: calc(6 * var(--u)) calc(34 * var(--u)); background: var(--brush-ink-title) center / 100% 100% no-repeat; color: #FFE7A3; font-size: calc(26 * var(--u)); font-weight: 900; letter-spacing: 0.02em; }
-body.hud3 #warpcard .vbtns button { width: calc(196 * var(--u)); height: calc(54 * var(--u)); }
+body.hud3 #warpcard .vbtns button { width: calc(206 * var(--u)); height: auto; min-height: max(54px, calc(58 * var(--u))); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); }
 body.hud3 #warpcard .close { color: #15110E; }
-@media (orientation: portrait) { body.hud3 #warpcard .vbtns { flex-direction: column-reverse; align-items: stretch; gap: calc(12 * var(--u)); } body.hud3 #warpcard .vbtns button { width: 100%; flex: none; min-height: 52px; } } /* portrait: on top of each other, "ไปต่อ" first */
-body.hud3 :is(#victory, #warpcard) .vbtns button:active { transform: translateY(2px); }
-body.hud3 :is(#victory, #warpcard) .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
+@media (orientation: portrait) { body.hud3 #warpcard .vbtns { flex-direction: column-reverse; align-items: stretch; gap: calc(12 * var(--u)); } body.hud3 #warpcard .vbtns button { width: 100%; flex: none; min-height: 54px; } } /* portrait: on top of each other, "ไปต่อ" first */
+/* the walk to the gate (team A 2026-12-08 §2): the gate's name plate 8 px above its frame (>= 14 px, cream #FFF4D6 on navy at 90 %, a mark per
+   destination, kept under the HUD and inside the safe area), and the walk prompt bottom centre 16 px above the safe area, <= 60 % wide */
+#warp-label { position: fixed; left: 0; top: 0; z-index: 5; display: none; align-items: center; gap: 6px; padding: 3px 10px 4px; border-radius: 8px; pointer-events: none; white-space: nowrap;
+  background: rgba(27, 35, 64, 0.9); color: #FFF4D6; font: 600 15px var(--ui-font, system-ui), "Noto Sans Thai", sans-serif; transform: translate(-50%, -100%); will-change: transform; }
+#warp-label.on { display: flex; }
+#warp-label svg { width: 18px; height: 18px; flex: none; }
+#warp-hint { position: fixed; left: 50%; bottom: calc(var(--sb, 0px) + 16px); z-index: 5; max-width: 60vw; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px; pointer-events: none; text-align: center;
+  background: rgba(27, 35, 64, 0.9); color: #FFF4D6; font: 600 15px var(--ui-font, system-ui), "Noto Sans Thai", sans-serif; line-height: 1.35; opacity: 0; transition: opacity 0.2s; }
+#warp-hint.on { opacity: 1; }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:active { transform: translateY(2px); }
+body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {
   body.hud3 #victory { align-items: flex-start; overflow-y: auto; }
   body.hud3 #victory .card { width: calc(370 * var(--u)); max-width: 100%; margin: auto 0; font-size: calc(14 * var(--u));

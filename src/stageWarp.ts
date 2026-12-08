@@ -31,16 +31,20 @@ export function warpTo(r: Ruleset): StageKey | null { return WARP_TO[r] ?? null;
 /** this stage's boss leaves a warp (even at the end of the route: the card then offers only the way back) */
 export const hasWarp = (r: Ruleset) => r in WARP_TO;
 
-/** `next` = the whole words ("ไปต่อ · <stage>", the button's name for screen readers); the plate shows `nextShort` with `nextSub` under it */
-export interface WarpCardText { button: string; walkHint: string; title: string; next: string; nextShort: string; nextSub: string; nextOff: string | null; back: string; results: string; plate: string; colour: 'lumen' | 'violet' | 'gold' }
-/** the words (DES-050 §3; "กลับแคมป์" until the hub exists, as the result card's own button) */
+/** `next` = the whole words ("ไปต่อ · <stage>", the button's name for screen readers); the plate shows `nextShort` with `nextSub` under it.
+ *  `mark` = the destination's sign next to the gate's name (team A 2026-12-08 §2: not colour alone): snowflake = the frost lake, leaf =
+ *  the wind-leaf forest, camp = the end of the demo route (the way back) */
+export interface WarpCardText { button: string; walkHint: string; title: string; next: string; nextShort: string; nextSub: string; nextOff: string | null; back: string; results: string; plate: string; colour: 'lumen' | 'violet' | 'gold'; mark: 'snow' | 'leaf' | 'camp' }
+export const STAGE_MARK: Readonly<Record<StageKey, 'snow' | 'leaf' | 'camp'>> = { frost: 'snow', windleaf: 'leaf', meadow: 'camp' };
+/** the words (DES-050 §3 + team A review 2026-12-08 §2; "กลับแคมป์" until the hub exists, as the result card's own button) */
 export function warpText(r: Ruleset, hub: boolean): WarpCardText {
-  const k = warpTo(r);
+  const k = warpTo(r), back = hub ? 'กลับเมือง' : 'กลับแคมป์';
   return {
-    button: 'ไปที่วาป', walkHint: 'เดินเข้าวาปเพื่อเลือกเส้นทาง', title: 'เลือกเส้นทาง', results: 'ผลรัน',
+    button: 'ไปที่วาป', walkHint: `เดินเข้าประตูวาป แล้วเลือกไปต่อหรือ${back}`, title: 'เลือกเส้นทาง', results: 'ผลรัน',
     next: k ? `ไปต่อ · ${STAGE[k].nameTh}` : 'ไปต่อ', nextShort: 'ไปต่อ ›', nextSub: k ? STAGE[k].nameTh : 'ครบเส้นทางเดโมแล้ว', nextOff: k ? null : 'ครบเส้นทางเดโมแล้ว',
-    back: hub ? 'กลับเมือง' : 'กลับแคมป์',
-    plate: k ? `วาป · ${STAGE[k].nameTh}` : 'วาป', colour: k ? STAGE[k].colour : 'lumen', // the gate: the colour and name of where it leads
+    back,
+    // the gate: the colour, the sign and the name of where it leads; at the end of the route it is the way back
+    plate: `วาป · ${k ? STAGE[k].nameTh : back}`, colour: k ? STAGE[k].colour : 'lumen', mark: k ? STAGE_MARK[k] : 'camp',
   };
 }
 

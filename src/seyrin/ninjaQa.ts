@@ -18,7 +18,16 @@ export function attachNinjaQa(input: Input, ultBtn: HTMLElement, world?: () => u
   ultBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopImmediatePropagation(); input.press('ult'); }, { capture: true });
   addEventListener('keydown', (e) => { if (!e.repeat && e.code === 'Digit4') input.press('ult'); });
   if (world) { // owner 2026-12-07: a tap during a combo / skill / Auto's attack waits for the move to end (ultHold.ts); the button breathes meanwhile
-    const hold = new UltHold((on) => ultBtn.classList.toggle('ult-wait', on));
+    // team A 2026-12-08 §4: while waiting the label reads "รอ" (look A's "ULT" plate, look B's meter number); the real text comes back
+    // the moment the tap goes out or lets go (the HUD then writes the new meter as usual)
+    const saved = new Map<Element, string | null>();
+    const hold = new UltHold((on) => {
+      ultBtn.classList.toggle('ult-wait', on);
+      for (const el of ultBtn.querySelectorAll('.ulab, .mnum')) {
+        if (on) { if (!saved.has(el)) saved.set(el, el.textContent); el.textContent = 'รอ'; }
+        else if (saved.has(el)) { el.textContent = saved.get(el) ?? ''; saved.delete(el); }
+      }
+    });
     const cur = (): UltWorld | null => { const w = world() as UltWorld | null; return w && w.ns && typeof w.ns.meter === 'number' ? w : null; };
     input.ultHold = {
       press: () => { const w = cur(); if (w) hold.press(w); },

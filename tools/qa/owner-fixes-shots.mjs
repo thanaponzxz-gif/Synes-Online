@@ -1,14 +1,17 @@
-// owner-fixes-shots.mjs: the checks + shots for lane/owner-fixes-1207 (owner 2026-12-07), landscape 844x390 and portrait 390x844.
-//   node tools/qa/owner-fixes-shots.mjs <url> <outDir> [tag=after] [warp=1]
-// (1) result = the result card after a stage 1 win (stage 1 hunt = the /seyrin/ default, from the pre-boss checkpoint; Auto fights the
-//              boss a while, then the boss is set to 1 HP and hit), with the buttons' boxes (>= 44 px tall) and every card line on screen.
+// owner-fixes-shots.mjs: the checks + shots for lane/owner-fixes-1207 (owner 2026-12-07; team A review 2026-12-08), landscape 844x390
+// and portrait 390x844.   node tools/qa/owner-fixes-shots.mjs <url> <outDir> [tag=after] [warp=1]
+// Per orientation (every tag):
+//   result = the result card after a stage 1 win (the hunt = the /seyrin/ default, from the pre-boss checkpoint; Auto fights the boss a
+//            while, then the boss is set to 1 HP and hit): the buttons' boxes (>= 44 px) and every card line on screen;
+//   spring = the stage 1 spring checkpoint ("บ่อเติมยา"): the hero 3.5 m in front of it.
 // With warp=1 (the lane's build) also:
-// (2) gate   = "ไปที่วาป" (DES-050: in place of "เริ่มใหม่") tapped: the card closes; the gate already stands where the boss stood;
-// (3) walk   = the hero is walked toward the gate by the keyboard (the stick's twin) until it steps in: the warp card opens (shot,
-//              its buttons' boxes), "ไปต่อ · <stage>" is tapped: the flash, then the page (no hub on this branch);
-// (4) arrive = the stage 2 page the warp opened: its address (stage=2, the class, no warp left), the ruleset's stage name, the class.
-// (5) ultwait (landscape only) = the sim frozen mid-combo, a full meter, the ult key: the button shows "waiting" until the step ends.
-// (6) spring = the stage 1 spring checkpoint (owner: "Keep, new look"): the hero stands 3.5 m in front of it (every tag: before/after).
+//   gate     = "ไปที่วาป" tapped: the card closes, the gate stands where the boss stood, its name label is there at once (box, font size,
+//              8 px above the frame, under the HUD), the walk prompt is bottom centre (<= 60 % wide, 16 px above the safe area);
+//   walk / warpcard = the hero walked into the gate: the route card ("ไปต่อ" gold, the stage under it, ✕, the boxes), the prompt gone;
+//   flash / arrive  = "ไปต่อ" tapped: the flash, then stage 2's page (address, ruleset, class);
+//   defeat   = the player falls: the defeat card ("ลองด่านนี้อีกครั้ง" / "กลับแคมป์", the boxes);
+//   (landscape) ultwait = the sim frozen mid-combo, a full meter, the ult key: the ring + "รอ"; 20 ticks later one ult, "ULT" back;
+//   (landscape) frost / windleaf ends: the gate's label + sign there ("วาป · ป่าใบลมผลึก" leaf; "วาป · กลับแคมป์" camp, "ไปต่อ" off).
 import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
 const [url, out = 'owner-fixes-shots', tag = 'after', warpOn = '1'] = process.argv.slice(2);
@@ -28,81 +31,110 @@ async function open(vw, vh, q) {
   return { ctx, page, errors };
 }
 const until = async (page, js, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await page.evaluate(js)) return true; await sleep(150); } return false; };
-const buttons = (page) => page.evaluate(() => [...document.querySelectorAll('#victory .vbtns button')].filter((b) => !b.hidden).map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left), y: Math.round(r.top), onScreen: r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && r.left >= -0.5 && r.top >= -0.5 }; }));
+const boxes = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((b) => !b.hidden && b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), onScreen: r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && r.left >= -0.5 && r.top >= -0.5, disabled: !!b.disabled, font: getComputedStyle(b).fontSize }; }), sel);
+const HP = 'const w = window.__synes.world; w.player.hp = w.player.maxHp = 99999;';
+/** from the pre-boss checkpoint: into the arena, Auto a while (damage rows), then the boss at 1 HP is hit until it falls */
+async function win(page, fightMs) {
+  const r = {};
+  r.bossStart = await until(page, `(() => { ${HP} if (!w.bossStarted) { const b = w.boss; w.player.x = b.x; w.player.z = b.z + 7; } return w.bossStarted; })()`, 40000);
+  if (fightMs) { await page.evaluate(() => document.querySelector('#btn-auto')?.click()); await sleep(fightMs); await page.evaluate(() => document.querySelector('#btn-auto')?.click()); }
+  r.win = await until(page, `(() => { ${HP} if (w.victory) return true; w.boss.hp = Math.min(w.boss.hp, 1); const b = w.boss; w.player.x = b.x; w.player.z = b.z + b.r + 0.9; w.player.fx = 0; w.player.fz = -1; if (!window.__j || performance.now() - window.__j > 260) { window.__j = performance.now(); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ' })); } return false; })()`, 40000);
+  await page.waitForFunction(() => document.querySelector('#victory')?.classList.contains('show'), null, { timeout: 20000 }).catch(() => {});
+  await sleep(2000);
+  return r;
+}
+/** the label / prompt / HUD geometry while walking to the gate */
+const walkUi = (page) => page.evaluate(() => {
+  const L = document.querySelector('#warp-label'), H = document.querySelector('#warp-hint'), lr = L?.getBoundingClientRect(), hr = H?.getBoundingClientRect(), cs = L && getComputedStyle(L);
+  let hud = 0; for (const s of ['#top-left', '#top-right']) { const b = document.querySelector(s)?.getBoundingClientRect(); if (b && b.height) hud = Math.max(hud, b.bottom); }
+  const g = window.__synes.view.scene.getObjectByName('warp-gate'), at = { x: 0, y: 0, vis: false };
+  if (g) window.__synes.view.project(g.position.x, 2.2 * g.scale.y, g.position.z, at);
+  return {
+    label: L && L.classList.contains('on') ? { text: L.textContent, mark: !!L.querySelector('svg'), w: Math.round(lr.width), h: Math.round(lr.height), top: Math.round(lr.top), bottom: Math.round(lr.bottom), font: cs.fontSize, color: cs.color, bg: cs.backgroundColor, belowHud: Math.round(lr.top - hud), aboveFrame: g ? Math.round(at.y - lr.bottom) : null } : null,
+    hint: H && H.classList.contains('on') ? { text: H.textContent, w: Math.round(hr.width), widthPct: Math.round((100 * hr.width) / innerWidth), fromBottom: Math.round(innerHeight - hr.bottom), font: getComputedStyle(H).fontSize } : null,
+    runResult: (() => { const b = document.querySelector('#btn-runresult'); if (!b || b.hidden) return null; const q = b.getBoundingClientRect(); return { w: Math.round(q.width), h: Math.round(q.height) }; })(),
+    gate: g ? { x: +g.position.x.toFixed(2), z: +g.position.z.toFixed(2) } : null, state: window.__synes.state,
+  };
+});
+/** walk the hero into the gate with the keyboard ("forward" = away from the camera) from 4.2 m in front of it */
+async function walkIn(page) {
+  await page.evaluate(() => { const w = window.__synes.world, b = w.level.boss; w.player.x = b.x; w.player.z = b.z + 4.2; });
+  await page.keyboard.down('KeyW');
+  const t0 = Date.now(); let opened = false;
+  while (Date.now() - t0 < 12000) { if (await page.evaluate(() => document.querySelector('#warpcard')?.classList.contains('show')).catch(() => false)) { opened = true; break; } await sleep(100); }
+  await page.keyboard.up('KeyW').catch(() => {});
+  return opened;
+}
 
 for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]) {
   const r = res[orient] = {};
-  { // (1) - (4)
+  { // result -> gate -> walk -> route card -> flash -> stage 2
     const { ctx, page, errors } = await open(vw, vh, '&autostart&start=boss');
-    const hp = 'const w = window.__synes.world; w.player.hp = w.player.maxHp = 99999;';
-    r.bossStart = await until(page, `(() => { ${hp} if (!w.bossStarted) { const b = w.boss; w.player.x = b.x; w.player.z = b.z + 7; } return w.bossStarted; })()`, 40000);
-    await page.evaluate(() => document.querySelector('#btn-auto')?.click()); // Auto fights the boss (DES-042) for the damage rows
-    await sleep(+(process.env.SHOT_FIGHT_MS || 15000));
-    await page.evaluate(() => document.querySelector('#btn-auto')?.click());
-    r.win = await until(page, `(() => { ${hp} if (w.victory) return true; w.boss.hp = Math.min(w.boss.hp, 1); const b = w.boss; w.player.x = b.x; w.player.z = b.z + b.r + 0.9; w.player.fx = 0; w.player.fz = -1; if (!window.__j || performance.now() - window.__j > 260) { window.__j = performance.now(); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ' })); } return false; })()`, 40000);
-    await page.waitForFunction(() => document.querySelector('#victory')?.classList.contains('show'), null, { timeout: 20000 }).catch(() => {});
-    await sleep(2500);
-    r.buttons = await buttons(page);
+    Object.assign(r, await win(page, +(process.env.SHOT_FIGHT_MS || 15000)));
+    r.buttons = await boxes(page, '#victory .vbtns button');
     r.offScreen = await page.evaluate(() => [...document.querySelectorAll('#victory .card *')].filter((e) => e.children.length === 0 && e.textContent.trim() && e.offsetParent).filter((e) => { const q = e.getBoundingClientRect(); return q.right > innerWidth + 0.5 || q.bottom > innerHeight + 0.5 || q.left < -0.5 || q.top < -0.5; }).map((e) => e.className || e.tagName));
     await page.screenshot({ path: path.join(out, `${tag}-${orient}-result.png`) });
     if (warpOn === '1') {
-      const warpBtn = await page.$('#victory .vbtns .replay');
-      r.warpButton = warpBtn ? await warpBtn.textContent() : null; // DES-050: "เริ่มใหม่" becomes "ไปที่วาป"
-      r.gateBehindCard = await page.evaluate(() => !!window.__synes.view.scene.getObjectByName('warp-gate'));
-      if (warpBtn) {
-        await warpBtn.tap();
-        await sleep(1600); // the gate rises in 0.8 s
-        r.gate = await page.evaluate(() => { const g = window.__synes.view.scene.getObjectByName('warp-gate'); const w = window.__synes.world, rb = document.querySelector('#btn-runresult'), q = rb?.getBoundingClientRect(); return { state: window.__synes.state, gate: g ? { x: +g.position.x.toFixed(2), z: +g.position.z.toFixed(2), visible: g.visible } : null, boss: { x: w.level.boss.x, z: w.level.boss.z }, player: { x: +w.player.x.toFixed(2), z: +w.player.z.toFixed(2) }, warping: document.body.classList.contains('warping'), actHidden: getComputedStyle(document.querySelector('#btn-attack')).visibility, runResult: rb && !rb.hidden ? { w: Math.round(q.width), h: Math.round(q.height) } : null }; });
-        await page.screenshot({ path: path.join(out, `${tag}-${orient}-gate.png`) });
-        // walk: put the hero 4 m in front of the gate (toward the camera) and hold "forward" (W = away from the camera)
-        await page.evaluate(() => { const w = window.__synes.world, b = w.level.boss; w.player.x = b.x; w.player.z = b.z + 4.2; });
-        await page.keyboard.down('KeyW');
-        let shot = false; const t0 = Date.now(); r.walkFrames = 0;
-        while (Date.now() - t0 < 12000) {
-          const s = await page.evaluate(() => ({ st: window.__synes?.state, z: window.__synes?.world.player.z, card: document.querySelector('#warpcard')?.classList.contains('show') })).catch(() => null);
-          if (!s) break; r.walkFrames++;
-          if (!shot && s.st === 'warp' && Math.abs(s.z - (-80)) < 2.6) { shot = true; await page.screenshot({ path: path.join(out, `${tag}-${orient}-walk.png`) }); }
-          if (s.card) { r.cardOpened = true; break; }
-          await sleep(100);
-        }
-        await page.keyboard.up('KeyW').catch(() => {});
-        // the warp card: its buttons (>= 44 px), the shot, then "ไปด่านต่อไป ›"
-        await sleep(600);
-        r.warpCard = await page.evaluate(() => ({ title: document.querySelector('#warpcard h2')?.textContent, buttons: [...document.querySelectorAll('#warpcard button')].map((b) => { const q = b.getBoundingClientRect(); return { text: b.textContent, w: Math.round(q.width), h: Math.round(q.height), onScreen: q.right <= innerWidth + 0.5 && q.bottom <= innerHeight + 0.5 && q.left >= -0.5 && q.top >= -0.5 }; }) }));
-        await page.screenshot({ path: path.join(out, `${tag}-${orient}-warpcard.png`) });
-        const next = await page.$('#warpcard .next');
-        if (next) { await next.tap(); await sleep(250); r.flash = await page.evaluate(() => document.querySelector('#warp-flash')?.classList.contains('on')).catch(() => null); await page.screenshot({ path: path.join(out, `${tag}-${orient}-flash.png`) }).catch(() => {}); }
-        await page.waitForURL(/[?&]stage=2/, { timeout: 15000 }).catch(() => {});
-        r.navigatedTo = page.url().replace(/^.*\?/, '?').replace(/&nc=\d+/, '');
-        const arrived = await until(page, '(() => window.__synes?.state === "playing")()', 240000);
-        r.arrive = arrived ? await page.evaluate(() => { const w = window.__synes.world; return { url: location.search, stage: w.level.nameTh, ruleset: w.ruleset, cls: w.variant?.combatClass ?? null, tick: w.tick }; }) : null;
-        await sleep(1500);
-        await page.screenshot({ path: path.join(out, `${tag}-${orient}-arrive.png`) });
-      }
+      await (await page.$('#victory .vbtns .replay')).tap();
+      await sleep(400); r.gateEarly = await walkUi(page); // the label must be there from the start
+      await sleep(1200); r.gate = await walkUi(page);
+      await page.screenshot({ path: path.join(out, `${tag}-${orient}-gate.png`) });
+      await sleep(1500); r.hintAfter3s = (await walkUi(page)).hint; // gone after 2.5 s
+      r.cardOpened = await walkIn(page);
+      await sleep(500);
+      r.warpCard = { title: await page.evaluate(() => document.querySelector('#warpcard h2')?.textContent), buttons: await boxes(page, '#warpcard button'), ui: await walkUi(page) };
+      await page.screenshot({ path: path.join(out, `${tag}-${orient}-warpcard.png`) });
+      const next = await page.$('#warpcard .next');
+      if (next) { await next.tap(); await sleep(250); r.flash = await page.evaluate(() => document.querySelector('#warp-flash')?.classList.contains('on')).catch(() => null); await page.screenshot({ path: path.join(out, `${tag}-${orient}-flash.png`) }).catch(() => {}); }
+      await page.waitForURL(/[?&]stage=2/, { timeout: 15000 }).catch(() => {});
+      const arrived = await until(page, '(() => window.__synes?.state === "playing")()', 240000);
+      r.arrive = arrived ? await page.evaluate(() => { const w = window.__synes.world; return { url: location.search.replace(/&nc=\d+/, ''), stage: w.level.nameTh, ruleset: w.ruleset, cls: w.variant?.combatClass ?? null }; }) : null;
+      await sleep(1500);
+      await page.screenshot({ path: path.join(out, `${tag}-${orient}-arrive.png`) });
     }
     r.errors = errors; await ctx.close();
   }
-  if (orient === 'landscape' && warpOn === '1') { // (5) the ult waits for the combo step
+  if (warpOn === '1') { // the defeat card
+    const { ctx, page, errors } = await open(vw, vh, '&autostart&start=boss');
+    await until(page, `(() => { const w = window.__synes.world; if (!w.bossStarted) { const b = w.boss; w.player.x = b.x; w.player.z = b.z + 7; } return w.bossStarted; })()`, 40000);
+    r.defeatShown = await until(page, `(() => { const w = window.__synes.world; if (w.player.hp > 1) w.player.hp = 1; const b = w.boss; w.player.x = b.x; w.player.z = b.z + b.r + 0.5; return document.querySelector('#defeat')?.classList.contains('show'); })()`, 90000);
+    await sleep(800);
+    r.defeat = await boxes(page, '#defeat .vbtns button');
+    await page.screenshot({ path: path.join(out, `${tag}-${orient}-defeat.png`) });
+    r.errorsDefeat = errors; await ctx.close();
+  }
+  if (orient === 'landscape' && warpOn === '1') { // the ult waits for the combo step
     const { ctx, page, errors } = await open(vw, vh, '&autostart&qafreeze&start=boss');
     await sleep(1500);
     await page.evaluate(() => { const w = window.__synes.world; w.ns.meter = 100; });
     await page.keyboard.press('KeyJ'); await page.evaluate(() => window.__synesQA.stepTicks(3));
-    await page.keyboard.press('Digit4'); await page.evaluate(() => window.__synesQA.stepTicks(1)); await sleep(200);
-    r.ultWait = await page.evaluate(() => ({ cls: document.querySelector('#btn-ult').className, action: window.__synes.world.ns.action?.kind, meter: window.__synes.world.ns.meter }));
+    await page.keyboard.press('Digit4'); await page.evaluate(() => window.__synesQA.stepTicks(1)); await sleep(300);
+    r.ultWait = await page.evaluate(() => { const b = document.querySelector('#btn-ult'), cs = getComputedStyle(b); return { cls: b.className, labels: [...b.querySelectorAll('.ulab, .mnum')].map((e) => `${e.textContent}@${getComputedStyle(e).fontSize}`), anim: cs.animationName + ' ' + cs.animationDuration, action: window.__synes.world.ns.action?.kind }; });
     await page.screenshot({ path: path.join(out, `${tag}-${orient}-ultwait.png`) });
-    await page.evaluate(() => window.__synesQA.stepTicks(20)); await sleep(200);
-    r.ultAfter = await page.evaluate(() => ({ cls: document.querySelector('#btn-ult').className, ults: window.__synes.world.run.ults, action: window.__synes.world.ns.action?.kind ?? null }));
+    await page.evaluate(() => window.__synesQA.stepTicks(24)); await sleep(300);
+    r.ultAfter = await page.evaluate(() => ({ cls: document.querySelector('#btn-ult').className, labels: [...document.querySelectorAll('#btn-ult .ulab, #btn-ult .mnum')].map((e) => e.textContent), ults: window.__synes.world.run.ults, action: window.__synes.world.ns.action?.kind ?? null }));
     r.errors5 = errors; await ctx.close();
+    for (const [name, q] of [['frost', '&stage=2'], ['windleaf', '&stage=windleaf']]) { // the other ends of the route: the sign + name, the card
+      const o = await open(vw, vh, `&autostart&start=boss${q}`);
+      const e = r[`end-${name}`] = await win(o.page, 0);
+      await (await o.page.$('#victory .vbtns .replay'))?.tap(); await sleep(1600);
+      e.ui = await walkUi(o.page);
+      await o.page.screenshot({ path: path.join(out, `${tag}-${orient}-end-${name}-gate.png`) });
+      e.cardOpened = await walkIn(o.page); await sleep(500);
+      e.card = await boxes(o.page, '#warpcard button');
+      await o.page.screenshot({ path: path.join(out, `${tag}-${orient}-end-${name}-card.png`) });
+      e.errors = o.errors; await o.ctx.close();
+    }
   }
 }
-for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]) { // (6)
+for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]) { // the spring checkpoint
   const { ctx, page, errors } = await open(vw, vh, '&autostart');
   await sleep(1200);
   for (let i = 0; i < 12; i++) { await page.evaluate(() => { const w = window.__synes.world, s = w.level.spring; w.player.hp = w.player.maxHp = 99999; w.player.x = s.x + 0.6; w.player.z = s.z + 3.5; w.player.fx = 0; w.player.fz = -1; }); await sleep(150); }
   await sleep(800);
   res[orient].spring = await page.evaluate(() => ({ pool: !!window.__synes.view.scene.getObjectByName('healing-pool'), at: window.__synes.world.level.spring }));
   await page.screenshot({ path: path.join(out, `${tag}-${orient}-spring.png`) });
-  res[orient].errors6 = errors; await ctx.close();
+  res[orient].errorsSpring = errors; await ctx.close();
 }
 fs.writeFileSync(path.join(out, `${tag}.json`), JSON.stringify(res, null, 1));
 console.log(JSON.stringify(res));

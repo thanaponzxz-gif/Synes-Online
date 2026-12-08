@@ -10,6 +10,7 @@ import { createWorld } from '../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import { AXIS, NO_INPUT, type TickInput } from '../shared/sim/input.ts';
 import { HeroAnimator, heroTick, type AnimPlan } from '../src/seyrin/animPlan.ts';
+import { warpFrameGeometry, WARP_FRAME } from '../src/render/warpGate.ts';
 import { Bot } from './bot.ts';
 
 describe('the route (DES-050 §3: meadow -> frost -> wind-leaf -> end of the demo route)', () => {
@@ -36,6 +37,27 @@ describe('the route (DES-050 §3: meadow -> frost -> wind-leaf -> end of the dem
     expect(warpText(NINJA_HUNT_RULESET, true).back).toBe('กลับเมือง');
     expect(warpText(NINJA_STAGE2_FROST_RULESET, true)).toMatchObject({ next: 'ไปต่อ · ป่าใบลมผลึก', colour: 'gold' });
     expect(warpText(NINJA_WINDLEAF_RULESET, true)).toMatchObject({ next: 'ไปต่อ', nextOff: 'ครบเส้นทางเดโมแล้ว', back: 'กลับเมือง', colour: 'lumen' });
+  });
+  it("team A 2026-12-08 §2: the gate's name + sign per destination, and the walk prompt", () => {
+    expect(warpText(NINJA_HUNT_RULESET, false)).toMatchObject({ plate: 'วาป · ทะเลสาบผลึกเยือกแข็ง', mark: 'snow', walkHint: 'เดินเข้าประตูวาป แล้วเลือกไปต่อหรือกลับแคมป์' });
+    expect(warpText(NINJA_STAGE2_FROST_RULESET, false)).toMatchObject({ plate: 'วาป · ป่าใบลมผลึก', mark: 'leaf' });
+    expect(warpText(NINJA_WINDLEAF_RULESET, false)).toMatchObject({ plate: 'วาป · กลับแคมป์', mark: 'camp' });
+    expect(warpText(NINJA_WINDLEAF_RULESET, true)).toMatchObject({ plate: 'วาป · กลับเมือง', walkHint: 'เดินเข้าประตูวาป แล้วเลือกไปต่อหรือกลับเมือง' });
+  });
+});
+
+describe('the gate piece fits the hub budget (DES-050: every warp + label <= 2 draw calls / 2,000 tris)', () => {
+  it('one geometry (posts + top), under 700 tris: three doors instanced stay one call and under 2,000 tris; the label is DOM', () => {
+    const g = warpFrameGeometry(), tris = g.index!.count / 3;
+    expect(tris).toBeLessThan(700);
+    expect(tris * 3).toBeLessThan(2000);
+    const b = (g.computeBoundingBox(), g.boundingBox!);
+    expect(b.max.y).toBeCloseTo(WARP_FRAME.h + WARP_FRAME.tube, 2); // 2.2 m tall (+ the tube), its foot on the ground
+    expect(b.max.x - b.min.x).toBeCloseTo(WARP_FRAME.w + 2 * WARP_FRAME.tube, 2); // 1.4 m wide (+ the tubes)
+    expect(b.min.y).toBeCloseTo(0, 5);
+    const src = readFileSync('src/render/warpGate.ts', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(src.match(/new Mesh\(/g)?.length).toBe(1); // one mesh per gate; no sprite, points or plane
+    expect(src).not.toMatch(/Sprite|Points|PlaneGeometry|RingGeometry|CircleGeometry/);
   });
 });
 
