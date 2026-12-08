@@ -11,20 +11,21 @@ import type { FQuality, Rect } from '../src/ui/floatCore.ts';
 
 beforeAll(() => installFakeDom(844, 390));
 
-/** one wide target in the lower middle of an empty 844x390 screen: room above and on both sides */
+/** one wide target in the lower middle of an empty 844x390 screen: room above and on both sides; a second one on the left (DES-047 r3:
+ *  one small number per target, so two numbers alive at once need two targets) */
 function rig(q: FQuality = 'medium') {
-  const bodies = new Map<number, Rect>([[1, { l: 370, r: 470, t: 240, b: 330 }]]);
+  const bodies = new Map<number, Rect>([[1, { l: 370, r: 470, t: 240, b: 330 }], [2, { l: 100, r: 200, t: 240, b: 330 }]]);
   const f = new Floaters(new FakeElement() as unknown as HTMLElement);
   f.setHost({
     actorRect: (id, out) => { const a = bodies.get(id); if (!a) return 1; Object.assign(out, a); return 0; },
     project: (_x, _y, _z, out) => { out.x = 422; out.y = 200; out.vis = true; return out; },
   });
   f.setQuality(q);
-  const make = () => ({ tick: 0, tele: [], actors: [{ id: 1, x: 3, z: 0 }], player: { id: 0, x: 0, z: 0 } }) as unknown as World;
+  const make = () => ({ tick: 0, tele: [], actors: [{ id: 1, x: 3, z: 0 }, { id: 2, x: -3, z: 0 }], player: { id: 0, x: 0, z: 0 } }) as unknown as World;
   const r = {
     f, bodies, world: make(), newWorld: () => (r.world = make()),
     send(tick: number, evts: SimEvent[]) { r.world.tick = tick; f.take(r.world, evts, () => true); },
-    hit(tick: number, amount = 5, crit = false) { r.send(tick, [{ t: 'hit', byPlayer: true, crit, target: 1, amount } as SimEvent]); },
+    hit(tick: number, amount = 5, crit = false, target = 1) { r.send(tick, [{ t: 'hit', byPlayer: true, crit, target, amount } as SimEvent]); },
     stun(tick: number) { r.send(tick, [{ t: 'stun', id: 1, long: false } as unknown as SimEvent]); },
     /** one rendered frame: the sim is at `tick`, `alpha` between ticks; null = paused / frozen. dt = UI seconds of this frame (0 while
      *  paused / frozen); only a finished world's clock uses it */
@@ -64,7 +65,7 @@ describe('DES-008 v3 §14.3 through the host: batches waiting for one frame keep
     expect(b.f.book.stats).toMatchObject({ created: 1, deduped: 0, dropCap: 1 });
   });
   it('each label is as old as its own tick, not as old as the frame that flushed it', () => {
-    const r = rig(); r.hit(1, 5); r.hit(7, 6); r.draw(8, 0);
+    const r = rig(); r.hit(1, 5); r.hit(7, 6, false, 2); r.draw(8, 0);
     expect(r.ages()[0]).toBeCloseTo(200, 6); expect(r.ages()[1]).toBeCloseTo(0, 6);
   });
   it('an event whose life ran out before it could be drawn is not created: counted as expired, apart from "no room"', () => {
@@ -125,8 +126,8 @@ describe('DES-008 v3 §14.3 through the host: one clock per run', () => {
   });
   it('QA with a frozen sim: injected groups get the QA clock, so they are not all at the same time', () => {
     const r = rig(); r.draw(10, null);
-    const sample = (amount: number) => r.f.ingest(r.world, [{ kind: 'damage', actor: 1, amount, dist: 0, order: 0 }]);
-    sample(5); r.f.qaAdvance(200); sample(6); r.draw(10, null);
+    const sample = (amount: number, actor = 1) => r.f.ingest(r.world, [{ kind: 'damage', actor, amount, dist: 0, order: 0 }]);
+    sample(5); r.f.qaAdvance(200); sample(6, 2); r.draw(10, null);
     expect(r.totals()).toEqual([5, 6]); expect(r.f.book.stats.merged).toBe(0);
     expect(r.ages()[0]).toBeCloseTo(200, 6); expect(r.ages()[1]).toBeCloseTo(0, 6);
   });
@@ -146,9 +147,8 @@ describe('DES-008 §14.7 G1: after the winning hit the sim stops but the numbers
   });
   it('then the clock runs with the render dt (clamped to 0.25 s) while the tick stands still: it fades and expires', () => {
     const r = won(); r.draw(20, 1);
-    r.draw(20, 1, 0.1); expect(r.ages()[0]).toBeCloseTo(100, 9); expect(r.f.book.stats.painted).toBe(1);
-    r.draw(20, 1, 0.5); expect(r.ages()[0]).toBeCloseTo(350, 9);
-    r.draw(20, 1, 0.25); r.draw(20, 1, 0.25); // 850 ms: a Medium bonus lives 850
+    r.draw(20, 1, 0.5); expect(r.ages()[0]).toBeCloseTo(250, 9); expect(r.f.book.stats.painted).toBe(1); // 0.5 s clamped to 0.25
+    r.draw(20, 1, 0.1); // 350 ms: a bonus number lives 300 (DES-047 r3)
     expect(r.f.book.labels.length).toBe(0); expect(r.f.book.stats.retiredLife).toBe(1);
   });
   it('a pause, a hidden app or a QA freeze after the win (dt 0) adds no age', () => {

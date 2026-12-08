@@ -46,11 +46,11 @@ describe('the damage total (one per skill press)', () => {
     b.ingest([hit(1, 24, 20, 'lumen_loom')], geo);
     expect(totals(b).map((l) => l.total)).toEqual([24]);
     b.ingest([hit(2, 10, 30, 'attack', 2), hit(3, 12, 30, 'attack', 2)], geo);
-    play(b, geo, 300); // later than the 120 ms per-enemy merge of DES-008
-    b.ingest([hit(3, 32, 40, 'resonant_knot', 3)], geo, b.clock);
-    expect(totals(b)).toHaveLength(1);
-    expect(b.labels.find((l) => l.alive && l.src === 40)!.kind).toBe('damage');
     expect(b.labels.filter((l) => l.alive && l.src === 30).map((l) => l.kind)).toEqual(['damage', 'damage']);
+    play(b, geo, 400); // the small numbers have ended (DES-047 r3: 300 ms; one per target), later than any merge window
+    b.ingest([hit(3, 32, 40, 'resonant_knot', 3)], geo, b.clock);
+    expect(totals(b)).toHaveLength(1); // still only the ult's
+    expect(b.labels.find((l) => l.alive && l.src === 40)!.kind).toBe('damage');
   });
   it.skip('[DES-047 replaces this DES-008/040 damage-number rule] counts up in the same label, pops 1.15 -> 1 in 120 ms each time, holds 700 ms after the last number, then fades', () => {
     const b = new FloatBook(), { geo } = world();

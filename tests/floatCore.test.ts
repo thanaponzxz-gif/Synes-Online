@@ -442,7 +442,7 @@ describe('DES-008 §5 merge, caps and priority', () => {
     b.ingest([hit(1, 0), hit(1, -3, 1), hit(1, 1.5, 2), hit(1, NaN, 3), hit(1, Infinity, 4)], geo);
     expect(b.labels.length).toBe(0); expect(b.stats.invalid).toBe(4);
   });
-  it('caps: Medium ≤ 8 numbers, Low ≤ 6; never more than the per-target cap', () => {
+  it('caps: Medium ≤ 8 numbers, Low ≤ 6', () => {
     for (const q of ['medium', 'low'] as const) {
       const { geo, actors } = screen(); for (let i = 0; i < 10; i++) actors.set(i, body(i));
       const b = new FloatBook(); b.q = q;
@@ -450,6 +450,8 @@ describe('DES-008 §5 merge, caps and priority', () => {
       expect(b.labels.length).toBeLessThanOrEqual(CAPS[q].num);
       expect(b.labels.length + b.stats.dropCap + b.stats.dropPlace).toBe(10);
     }
+  });
+  it.skip('[DES-047 r3 §1 replaces this rule: one small number per target] never more than the per-target cap (2 numbers per target, Medium)', () => {
     const { geo, actors } = screen(); actors.set(1, wide(300));
     const b = new FloatBook();
     b.ingest([hit(1, 5)], geo); b.advance(200); b.ingest([hit(1, 6)], geo); b.advance(200); b.ingest([hit(1, 7)], geo);
@@ -469,7 +471,7 @@ describe('DES-008 §5 merge, caps and priority', () => {
     b.advance(80); b.ingest([hit(1, 30, 0, 'bonus')], geo);
     expect(b.labels.map((l) => l.kind)).toEqual(['bonus']); expect(b.stats.replaced).toBe(1);
   });
-  it('one tick is handled in importance order: hurt before bonus before damage', () => {
+  it.skip('[DES-047 r3 §1 replaces this rule: one small number per target; hits of one tick taken by actor id, then event index] one tick is handled in importance order: hurt before bonus before damage', () => {
     const { geo, actors } = screen(); actors.set(0, body(0)); actors.set(1, wide(400));
     const b = new FloatBook();
     b.ingest([hit(1, 5, 0), hit(1, 9, 1, 'bonus'), hit(0, 4, 2, 'hurt')], geo);
