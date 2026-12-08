@@ -60,7 +60,54 @@ describe('DES-045 ult row (fx45)', () => {
       if (s.tag === 'flash' && s.sub === 0) { expect(s.col).toBe(FIRE_ULT_COLOURS.core); expect(s.a).toBeLessThanOrEqual(FIRE45.glow.a + 1e-9); }
       if (s.tag === 'flash' && s.sub === 2) expect(s.y).toBeGreaterThanOrEqual(FIRE45.core.y);
     }
-    expect(all.some((s) => s.tag === 'flash' && s.col === FIRE_ULT_COLOURS.hot && (s.minPx ?? 0) > 0)).toBe(true);
+    // B15 / B18: the core is one piece, white-hot in its middle (C at its rim), with its px floor
+    expect(all.some((s) => s.tag === 'flash' && s.sub === 2 && s.col === FIRE_ULT_COLOURS.core && s.mid === FIRE_ULT_COLOURS.hot && (s.minPx ?? 0) > 0)).toBe(true);
+  });
+  it('B18: a meteor in the air is ONE quad (the projectile art), red at its tail to golden at its head; no tail streak, ball or flash copy', () => {
+    for (const low of [true, false]) for (const f of play(EV, low, true).frames) {
+      const air = f.s.filter((s) => s.tag === 'meteor');
+      for (const s of air) { expect(s.cell).toBe('proj'); expect(s.mode).toBe('beam'); expect(s.top).toBe(FIRE_ULT_COLOURS.core); expect(s.lk).toBe(0); }
+      expect(new Set(air.map((s) => s.n)).size).toBe(air.length); // one per meteor
+    }
+  });
+  it('B18: at most 2 silhouettes over one landing spot in any frame (fireball + burn, or column + burn); no golden tongue copies', () => {
+    for (const low of [true, false]) for (const f of play(EV, low, true).frames) {
+      const sil = f.s.filter((s) => s.lk === 0 && s.tag !== 'meteor'), spots = new Map<string, number>();
+      for (const s of sil) { const k = `${s.x.toFixed(3)},${s.z.toFixed(3)}`; spots.set(k, (spots.get(k) ?? 0) + 1); }
+      for (const [k, n] of spots) expect(n, `t ${f.t} spot ${k}`).toBeLessThanOrEqual(2);
+      expect(f.s.some((s) => (s.tag === 'burn' || s.tag === 'pillar' || s.tag === 'erupt') && s.col === FIRE_ULT_COLOURS.core)).toBe(false);
+      expect(f.s.some((s) => s.tag === 'erupt')).toBe(false); // the eruption and the ring of flames are the one burn now
+    }
+  });
+  it('B18: every quad carries its tier: silhouettes 0, the core 1, the crack 2, the glow 3, sparks / embers 4, smoke 5', () => {
+    const want: Record<string, number[]> = { meteor: [0], ball: [0], burn: [0], pillar: [0], crack: [2], spark: [4], ember: [4], smoke: [5], flash: [1, 3] };
+    for (const low of [true, false]) for (const f of play(EV, low, true).frames) for (const s of f.s) {
+      expect(want[s.tag], s.tag).toBeDefined();
+      expect(want[s.tag]).toContain(s.lk);
+      if (s.tag === 'flash') expect(s.lk).toBe(s.sub === 2 ? 1 : 3);
+    }
+  });
+  it('B18: the colours inside one piece (linear gradients) never come within 60 (RGB) of #FF7A1A / #FF3355 over any ground', () => {
+    const rgb = (h: number) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+    const toLin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const toS = (c: number) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+    const WARN = [0xff7a1a, 0xff3355].map(rgb), GROUNDS = [0x46783c, 0x284628, 0x6e6e76, 0xcdb98c, 0xebf2fa, 0x0f0f19].map(rgb);
+    const C = FIRE_ULT_COLOURS, pairs: [number, number][] = [];
+    for (const low of [true, false]) for (const f of play(EV, low, true).frames) for (const s of f.s) { if (s.top !== undefined) pairs.push([s.col, s.top]); if (s.mid !== undefined) pairs.push([s.col, s.mid]); }
+    expect(pairs.length).toBeGreaterThan(0);
+    let min = Infinity;
+    for (const [a, b] of [...new Set(pairs.map((p) => p.join(",")))].map((k) => k.split(",").map(Number) as [number, number])) {
+      const A = rgb(a).map(toLin), B = rgb(b).map(toLin);
+      for (let t = 0; t <= 1.0001; t += 0.02) {
+        const m = [0, 1, 2].map((i) => A[i] + (B[i] - A[i]) * t);
+        for (const g of GROUNDS) for (let al = 0.05; al <= 1.0001; al += 0.05) {
+          const gl = g.map(toLin), lin = [0, 1, 2].map((i) => toS(al * m[i] + (1 - al) * gl[i])), srgb = [0, 1, 2].map((i) => al * toS(m[i]) + (1 - al) * g[i]);
+          for (const c of [lin, srgb]) for (const w of WARN) min = Math.min(min, Math.hypot(c[0] - w[0], c[1] - w[1], c[2] - w[2]));
+        }
+      }
+    }
+    expect(min).toBeGreaterThanOrEqual(60);
+    expect(C.blood).toBeDefined();
   });
   it('every layer of the ult is gone by T+48', () => {
     for (const low of [true, false]) { const { frames, start } = play(EV, low, true); expect(frames.find((f) => f.t === start + 48)!.s.length).toBe(0); }

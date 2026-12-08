@@ -61,6 +61,11 @@ export interface FireSprite {
   dx?: number; dy?: number; dz?: number; f?: number; wave?: number; main?: boolean; n?: number; rot?: number;
   /** DES-045: the art's long side is at least this many CSS px on screen (x S); fireUltFx.ts grows the quad when it is smaller */
   minPx?: number;
+  /** DES-045 B18 (team A review 2026-12-09 §2): the colour inside the one piece: `top` at its top ('up', 'face') or head ('beam'), `col`
+   *  at its foot / tail; `mid` at its middle (a fan of 4 triangles: one layer, white-hot or golden inside, `col` at its rim) */
+  top?: number; mid?: number;
+  /** its tier in the frame's layer budget (src/render/fxBusy.ts TIER: 0 silhouette, 1 core, 2 field / crack, 3 glow, 4 trace, 5 smoke) */
+  lk?: number;
 }
 /** one meteor landing (for the sound lane: src/render/fireUltFx.ts onMeteorImpact): the sim tick it lands on (its blow's), where, its
  *  look (`wave` 0 / 1 / 2), `main` = the blow's own meteor (false = its second one, landing on the same tick), `big` = the last blow's,
@@ -147,6 +152,14 @@ export const FIRE45 = {
   glow: { s: [2.6, 3.2, 3.9], px: [32, 40, 48], life: 4, a: 0.16, y: 1.0 },
   sparks: { n: [4, 8], len: 0.55, w: 0.5, life: 6, a: 0.6, px: 12 },
   headPx: [16, 22, 28],
+  /** B18 (team A review 2026-12-09 §2, no exemption from <= 4 layers): one silhouette quad per piece, the colour inside it. A meteor in
+   *  the air = the projectile art only (its art `meteorT` x the head thick, `meteorL` x the trail long), red at its tail to the golden
+   *  core at its head (no dark tail streak, no golden copy, no separate ball / flash). A landing: the C / W core as one piece (2t); the
+   *  fireball as one piece, golden in its middle (01, 02 and the second meteors); on 02 and 03 ONE burning flame where the eruption and
+   *  the ring of flames stood (`burn`: its art's width x height in m, inside the old splash), red at its foot to dark red at its tips,
+   *  no golden tongue copies; on 03 the column (one tongue) instead of a fireball. So at most 2 silhouettes over one spot (fireball +
+   *  burn, or column + burn); then the core, the crack, and the glow / trace / smoke only where the budget has room (smoke first). */
+  sil: { meteorT: 1.0, meteorL: 0.6, burn: [null, { w: 2.6, h: 2.3 }, { w: 3.4, h: 3.2 }] as readonly ({ w: number; h: number } | null)[] },
 } as const;
 
 const HEAVY = NINJA.loom.hits.length - 1, TK_S = 1 / 30;
@@ -313,6 +326,7 @@ export class FireUltCore {
     if (!s) { s = { tag, cell, mode, x, y, z, w, h, col, a, sub }; this.pool[this.n] = s; }
     else { s.tag = tag; s.cell = cell; s.mode = mode; s.x = x; s.y = y; s.z = z; s.w = w; s.h = h; s.col = col; s.a = a; s.sub = sub; }
     s.dx = more?.dx; s.dy = more?.dy; s.dz = more?.dz; s.f = more?.f; s.wave = more?.wave; s.main = more?.main; s.n = more?.n; s.rot = more?.rot; s.minPx = more?.minPx;
+    s.top = more?.top; s.mid = more?.mid; s.lk = more?.lk;
     this.out[this.n++] = s;
   }
 
@@ -326,6 +340,7 @@ export class FireUltCore {
 
   /** the quads at render time `t` (ticks, may be fractional). The array and its objects are reused: copy what you keep. */
   frame(t: number, low: boolean): readonly FireSprite[] {
+    if (this.fx45) return this.frame45(t, low); // DES-045 B18: one silhouette per piece (below); the rest of this method is DES-041's picture
     this.n = 0;
     const C = FIRE_ULT_COLOURS, tier = low ? 0 : 1, M = FIRE_ULT.meteor, I = FIRE_ULT.impact, B = FIRE_ULT.burn;
     this.ults = this.ults.filter((u) => t <= this.endOf(u));
@@ -438,7 +453,101 @@ export class FireUltCore {
         }
       }
     }
-    // ---- the cap: drop the least important first (the renderer sorts by depth)
+    return this.capped(low);
+  }
+
+  /** DES-045 (team A, owner approved 2026-12-07) with team A's review 2026-12-09 §2 (B15 / B16 / B18): the same rain (5 meteors 2 / 2 / 1,
+   *  their spots, sizes, heights and falls, the blows' ticks, every layer gone by T+48), each piece ONE silhouette quad with its colour
+   *  inside it (FIRE45.sil). Every quad carries its tier (lk) for the frame's layer budget: silhouettes and the core always draw, the crack,
+   *  glow, sparks, embers and smoke only where the pixels have room (fireUltFx.ts). */
+  private frame45(t: number, low: boolean): readonly FireSprite[] {
+    this.n = 0;
+    const C = FIRE_ULT_COLOURS, tier = low ? 0 : 1, M = FIRE_ULT.meteor, I = FIRE_ULT.impact, B = FIRE_ULT.burn, X = FIRE45, Z = FIRE45.sil;
+    this.ults = this.ults.filter((u) => t <= this.endOf(u));
+    for (const u of this.ults) {
+      const lastRow = Math.max(u.start + NINJA.loom.hits[0], ...u.rows.values());
+      const life = (b0: number, salt: number) => { const b1 = lastRow + B.ticks + B.jit * fireHash(u.id, 30, salt), ub = (t - b0) / (b1 - b0); return ub < 0 || ub >= 1 ? null : { a: X.flameA * (ub < B.hold ? 1 : (1 - ub) / (1 - B.hold)), k: easeOut(sat((t - b0) / B.grow)) * (1 - B.shrink * ub) }; };
+      for (const m of u.mets) {
+        const spawn = m.land - m.fall, main = m.main, tag = { wave: m.wave, main, n: m.n }, big = main && m.blow === HEAVY, n = m.n, red = big ? C.crimson : C.body;
+        // ---- in the air: one silhouette (the projectile art), red at its tail to golden at its head
+        if (t >= spawn && t < m.land) {
+          const cf = t < u.cancel ? 1 : sat(1 - (t - u.cancel) / M.fade);
+          if (cf > 0) {
+            const k = Math.pow(sat((t - spawn) / m.fall), M.ease), hx = lerp(m.sx, m.x, k), hy = lerp(m.sy, 0, k), hz = lerp(m.sz, m.z, k);
+            const lx = m.x - m.sx, ly = -m.sy, lz = m.z - m.sz, ll = Math.hypot(lx, ly, lz), f = Math.floor(t * M.fps + 8 * fireHash(u.id, 600 + n)) % 8;
+            this.add('meteor', 'proj', 'beam', hx, Math.max(0.8, hy), hz, m.head * Z.meteorT, m.trail * Z.meteorL, red, 0.95 * cf, 1,
+              { dx: lx / ll, dy: ly / ll, dz: lz / ll, f, ...tag, top: C.core, minPx: X.headPx[m.wave] * m.k, lk: 0 });
+          }
+        }
+        // ---- the landing: only once the sim's blow came
+        const rt = u.rows.get(m.blow);
+        if (rt === undefined || t < rt) continue;
+        const age = t - rt, i = m.wave, mk = m.k, K = X.core, G = X.glow;
+        // the core: white-hot in its middle to golden at its rim, one piece, 2 ticks, high in the air (B15)
+        if (age < K.life) this.add('flash', 'flash', 'face', m.x, Math.max(K.y, I.ball.y), m.z, K.s[i] * mk, K.s[i] * mk, C.core, K.a * (1 - age / K.life), 2, { minPx: K.px[i] * mk, mid: C.hot, lk: 1 });
+        // the fireball (not on 03: the column stands there): one piece, golden in its middle
+        const bl = I.ball.life[i];
+        if (!big && age < bl) {
+          const kk = age / bl, s = I.ball.s[i] * mk * (1 + (I.ball.grow - 1) * easeOut(kk));
+          this.add('ball', 'ball', 'face', m.x, I.ball.y, m.z, s, s, red, Math.pow(1 - kk, 0.8), 1, { mid: C.core, lk: 0 });
+        }
+        // the burn (02, 03): one flame where the eruption and the ring of flames stood, red at its foot to dark red at its tips
+        const BN = Z.burn[i];
+        if (BN) {
+          const L = life(rt, n * 16);
+          if (L) {
+            const fl = 1 + 0.05 * Math.sin(t * 0.8 + 6.283 * fireHash(u.id, 1400 + n));
+            this.add('burn', 'erupt', 'up', m.x, 0, m.z, ((BN.w * mk) / ART.erupt.w) * L.k * fl, ((BN.h * mk) / (ART.erupt.top - ART.erupt.bottom)) * L.k * fl, red, L.a, 1, { top: C.blood, lk: 0 });
+          }
+        }
+        // 03: the column, one tongue (no side tongues, no golden copy, no dark glow behind it)
+        if (big) {
+          const P = FIRE_ULT.pillar;
+          if (age < P.grow + P.hold + P.out) {
+            const g = easeOut(sat(age / P.grow)), a = (age < P.grow + P.hold ? 1 : 1 - (age - P.grow - P.hold) / P.out) * X.flameA, fl = 1 + 0.05 * Math.sin(t * 0.9);
+            this.add('pillar', 'tongue', 'up', m.x, 0, m.z, P.w * fl, P.h * (0.3 + 0.7 * g), C.crimson, a, 1, { top: C.body, lk: 0 });
+          }
+        }
+        // the crack (02, 03): a line of the budget
+        if (I.crack[i] > 0) {
+          const out = lastRow + B.crackOut, a = X.crackA * sat(age / 3) * (t < out ? 1 : sat(1 - (t - out) / B.crackOut));
+          this.add('crack', 'crack', 'flat', m.x, 0.03, m.z, I.crack[i], I.crack[i], C.core, a, 0, { rot: fireHash(u.id, 1600 + n) * Math.PI * 2, lk: 2 });
+        }
+        // details, where the budget has room: the glow, the sparks (main meteors), on 03 the embers and the smoke (the first to go)
+        if (age < G.life) this.add('flash', 'flash', 'face', m.x, G.y, m.z, G.s[i] * mk, G.s[i] * mk, C.core, G.a * (1 - age / G.life), 0, { minPx: G.px[i] * mk, lk: 3 });
+        const SP = I.sparks, XS = X.sparks;
+        if (main) for (let q = 0; q < XS.n[tier]; q++) {
+          if (age >= XS.life) continue;
+          const an = fireHash(u.id, 800 + n, q) * Math.PI * 2, sp = lerp(SP.speed[0], SP.speed[1], fireHash(u.id, 900 + n, q));
+          const up = lerp(SP.up[0], SP.up[1], fireHash(u.id, 1000 + n, q)), ts = age * TK_S, y = 0.4 + up * ts - 0.5 * SP.g * ts * ts;
+          if (y < 0) continue;
+          const vx = Math.cos(an) * sp, vy = up - SP.g * ts, vz = Math.sin(an) * sp, vl = Math.hypot(vx, vy, vz) || 1;
+          this.add('spark', 'ember', 'beam', m.x + Math.cos(an) * sp * ts, y, m.z + Math.sin(an) * sp * ts, XS.w * mk, XS.len * mk, C.core, XS.a * (1 - age / XS.life), 2, { dx: vx / vl, dy: vy / vl, dz: vz / vl, minPx: XS.px, lk: 4 });
+        }
+        if (big) {
+          const EM = FIRE_ULT.ember;
+          for (let k = 0; k < EM.n[tier]; k++) {
+            const lf = lerp(EM.life[0], EM.life[1], fireHash(u.id, 90, k)), ea = age - 3 * fireHash(u.id, 91, k);
+            if (ea < 0 || ea >= lf) continue;
+            const an = fireHash(u.id, 92, k) * Math.PI * 2, r = EM.spread * Math.sqrt(fireHash(u.id, 93, k)), sway = 0.15 * Math.sin(ea * 0.15 + k);
+            this.add('ember', 'ember', 'up', m.x + Math.cos(an) * r + sway, 0.3 + EM.rise * ea, m.z + Math.sin(an) * r, EM.w, EM.h, C.core, EM.a * (1 - ea / lf), 2, { lk: 4 });
+          }
+          const S = FIRE_ULT.smoke;
+          for (let j = 0; j < S.n[tier]; j++) {
+            const lf = lerp(S.ticks[0], S.ticks[1], fireHash(u.id, 60, j)), as = age - S.delay - S.gap * j;
+            if (as < 0 || as >= lf) continue;
+            const k = as / lf, an = fireHash(u.id, 61, j) * Math.PI * 2, sz = lerp(S.s[0], S.s[1], k);
+            const dx = Math.cos(an) * S.r + (fireHash(u.id, 70, j) - 0.5) * S.drift * k, dz = Math.sin(an) * S.r + (fireHash(u.id, 80, j) - 0.5) * S.drift * k;
+            this.add('smoke', 'smoke', 'face', m.x + dx, S.y0 + S.rise * k, m.z + dz, sz, sz, C.smoke, X.smokeA * sat(as / S.fadeIn) * (1 - k), 0, { lk: 5 });
+          }
+        }
+      }
+    }
+    return this.capped(low);
+  }
+
+  /** the cap: drop the least important first (the renderer sorts by depth) */
+  private capped(low: boolean): readonly FireSprite[] {
     const cap = low ? FIRE_ULT.cap.low : FIRE_ULT.cap.medium;
     if (this.n > cap) {
       const kept = this.out.slice(0, this.n).map((s, i) => ({ s, i })).sort((a, b) => KEEP[b.s.tag] - KEEP[a.s.tag] || a.i - b.i).slice(0, cap).sort((a, b) => a.i - b.i);
