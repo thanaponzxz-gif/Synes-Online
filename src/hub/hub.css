@@ -1,0 +1,69 @@
+/* DES-050 hub "แคมป์ลูเมน" (team A, owner approved 2026-12-07): warp name tags, the confirm card, the supply-point button, the
+   load-failure panel; the combat HUD hidden while in the hub. Palette lumen / violet / gold on the game's navy panel; never the warning
+   orange / red. Buttons >= 44 CSS px, main text >= 14 px, everything inside the safe area. Own file (not style.css) to stay out of the
+   other lanes' blocks. */
+.hub-ui { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.hub-ui[hidden] { display: none; }
+.hub-safe-probe { position: absolute; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
+
+/* in the hub: walk only (DES-050 §7). No attack / skills / ult / potions / Auto / HP / boss bar / timer / objective. */
+body.hub-on #btn-attack, body.hub-on #btn-dodge, body.hub-on #btn-skill, body.hub-on #btn-skill2, body.hub-on #btn-skill3,
+body.hub-on #btn-ult, body.hub-on #btn-potion, body.hub-on #potions, body.hub-on #boss, body.hub-on #timer, body.hub-on #auto-bar,
+body.hub-on #objective, body.hub-on #floaters, body.hub-on #top-left .bar, body.hub-on #hint { display: none !important; }
+/* the stage plaque (HUD look A) names a stage; in town there is none (the warp tags name the destinations) */
+body.hub-on .ptitle { display: none !important; }
+
+/* a warp's name tag over its frame. Far: compact (sign + number, or the name where the stage has no number; ✓ when cleared), so the
+   three never cover each other. Near (the closest warp within 3.2 m): the full name and the "เปิดทดลอง" / "ผ่านแล้ว" badges. */
+.hub-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 10px 6px;
+  background: rgba(16, 22, 48, 0.82); border: 2px solid var(--hub-c); border-radius: 12px; color: #fff4d6; white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); will-change: transform, opacity; }
+.hub-tag.last { box-shadow: 0 0 0 3px rgba(255, 244, 214, 0.55), 0 2px 10px rgba(0, 0, 0, 0.45); }
+.hub-tag-short { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 800; }
+.hub-tag-short .hub-tag-sign { width: 18px; height: 18px; }
+.hub-tag-check { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--hub-c); color: #101c28; font-size: 12px; font-weight: 900; }
+.hub-tag-check[hidden] { display: none; }
+.hub-tag-full { display: none; flex-direction: column; align-items: center; gap: 4px; }
+.hub-tag.near .hub-tag-short { display: none; }
+.hub-tag.near .hub-tag-full { display: flex; }
+.hub-tag-name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; letter-spacing: 0.01em; }
+.hub-tag-badges { display: flex; gap: 5px; }
+.hub-badge { font-style: normal; font-size: 14px; line-height: 1; padding: 4px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
+.hub-badge.done { background: var(--hub-c); color: #101c28; font-weight: 800; }
+.hub-badge[hidden] { display: none; }
+body.hub-card-open .hub-tag { visibility: hidden !important; }
+/* the stage's sign (same shapes as on the frames): grass blades / snowflake / leaf, drawn as a mask in the stage colour */
+.hub-tag-sign { display: inline-block; width: 22px; height: 22px; background: var(--hub-c); -webkit-mask: var(--hub-m) center / contain no-repeat; mask: var(--hub-m) center / contain no-repeat; flex: none; }
+.g-grass { --hub-m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22c-1-6-1-12 0-19 1 7 1 13 0 19zM10.5 22C8 17 5.5 13 2.5 10c4 2 7 6 9 12zM13.5 22c2-6 5-10 9-12-3 3-5.5 7-8 12z'/%3E%3C/svg%3E"); }
+.g-snow { --hub-m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M12 6l-2.5-2.5M12 6l2.5-2.5M12 18l-2.5 2.5M12 18l2.5 2.5'/%3E%3C/svg%3E"); }
+.g-leaf { --hub-m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c5 5 6 10 0 18-6-8-5-13 0-18z'/%3E%3Crect x='11.3' y='18' width='1.4' height='5' rx='.7'/%3E%3C/svg%3E"); }
+
+/* the supply point: shown within 1.5 m of the old signpost; opens the vault page (bag, mail, trade, enhancement, level) */
+.hub-shop { position: absolute; pointer-events: auto; right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 26px); min-width: 132px; min-height: 52px;
+  padding: 8px 18px; font-size: 16px; font-weight: 800; color: #101c28; background: #ffc857; border: 3px solid #101c28; border-radius: 14px;
+  box-shadow: 0 4px 0 #101c28; }
+.hub-shop:active { transform: translateY(3px); box-shadow: 0 1px 0 #101c28; }
+.hub-shop[hidden] { display: none; }
+
+/* the confirm card: the middle of the safe area, scrolls when short (portrait 390 x 844 / landscape 844 x 390) */
+.hub-card { position: fixed; z-index: 70; pointer-events: auto; /* (#hud passes touches through; the card takes them) */ left: calc(var(--sl) + 50% - (var(--sl) + var(--sr)) / 2); top: calc(var(--st) + 50% - (var(--st) + var(--sb)) / 2);
+  transform: translate(-50%, -50%); width: min(420px, calc(100vw - var(--sl) - var(--sr) - 24px)); max-height: calc(100vh - var(--st) - var(--sb) - 24px);
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 16px 18px 14px; background: rgba(20, 26, 58, 0.95); color: #fff4d6;
+  border: 2px solid rgba(255, 244, 214, 0.35); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55); }
+.hub-card[hidden] { display: none; }
+.hub-card-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 19px; color: #fff; border-bottom: 2px solid var(--hub-c); padding-bottom: 7px; }
+.hub-card-title .hub-tag-sign { width: 26px; height: 26px; }
+.hub-card p { margin: 5px 0; font-size: 15px; line-height: 1.45; }
+.hub-card .hub-card-badges { font-size: 14px; opacity: 0.85; }
+.hub-card .hub-card-fine, .hub-fail .hub-card-fine { font-size: 14px; opacity: 0.78; }
+.hub-card-btns { display: flex; gap: 10px; margin-top: 12px; }
+.hub-card-btns button { flex: 1; min-height: 48px; font-size: 16px; font-weight: 800; border-radius: 12px; border: 2px solid rgba(255, 244, 214, 0.5);
+  background: rgba(255, 255, 255, 0.1); color: #fff4d6; }
+.hub-card-btns button.primary { background: #5cf2e6; color: #101c28; border-color: #101c28; }
+.hub-card-btns button:disabled { opacity: 0.55; cursor: default; }
+
+/* the loading screen's failure panel */
+.hub-fail { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--sb) + 18%); transform: translateX(-50%); width: min(420px, calc(100vw - 32px));
+  padding: 14px 16px; background: rgba(20, 26, 58, 0.94); color: #fff4d6; border: 2px solid rgba(255, 244, 214, 0.4); border-radius: 14px; text-align: center; }
+.hub-fail[hidden] { display: none; }
+.hub-fail-text { margin: 0 0 4px; font-size: 16px; font-weight: 700; }

@@ -132,5 +132,8 @@ export class OfflineVault {
   clear() {
     this.s = OfflineVault.fresh();
     try { this.store?.removeItem(OFFLINE_KEY); } catch { /* nothing kept anyway */ }
+    this.onClear?.();
   }
+  /** DES-050 §6: clearing the trial vault clears the trial hub record too (set by main.ts) */
+  onClear: (() => void) | null = null;
 }

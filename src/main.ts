@@ -34,7 +34,9 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET, type Ruleset } from '../shared/sim/ruleset.ts';
+import { destLabel, stage, stageKeyOf, parseDest, townOf, type Dest, type StageKey } from './hub/route.ts';
+import { HubProgress } from './hub/progress.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -62,11 +64,15 @@ let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-
 let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
 let hudPortrait: { update(w: World, stage?: View): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
-const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_WINDLEAF_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : Q.get('hunt') === '0' ? NINJA_RULESET : NINJA_HUNT_RULESET) : rulesetFromQuery(Q); // DES-038: stage 1 = ninja-roam-2 (forest groups, 30 kills open the way); ?hunt=0 = the old ninja-roam-1 // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
+// DES-050: `let`: in the hub flow a warp sets the stage of the next run (the page keeps its sound, full screen and loaded files)
+let ruleset: Ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_WINDLEAF_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : Q.get('hunt') === '0' ? NINJA_RULESET : NINJA_HUNT_RULESET) : rulesetFromQuery(Q); // DES-038: stage 1 = ninja-roam-2 (forest groups, 30 kills open the way); ?hunt=0 = the old ninja-roam-1 // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
 /** DES-043 pack leaders (team A, owner "Approve DES-043" 2026-12-07): ?leader=1 plays stage 1 / 2 / the wind-leaf forest on their leader
  *  rulesets (ninja-roam-3 / ninja-stage2-3 / ninja-windleaf-2). `ruleset` stays the stage's own: pictures, sounds and tone are the stage's;
  *  the sim, the server run and the trial vault use `simRuleset`. Not the default yet (lane/pack-leader handoff in docs/HANDOFF.md). */
-const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
+const LEADER = NINJA_OK && Q.get('leader') === '1';
+/** the sim's ruleset for a stage (DES-050: follows `ruleset` when a warp changes the stage) */
+const simFor = (rs: Ruleset): Ruleset => (LEADER && isNinja(rs) ? packRulesetOf(rs) : rs);
+let simRuleset = simFor(ruleset);
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
@@ -102,7 +108,10 @@ let runClassId: string | undefined; // BRUSH HERO: the picked KayKit class, for 
 const brushUi = new BrushUi(hud.floaters, Q); // BRUSH HERO (owner 2026-12-05): brush damage numbers by default, "แบบเดิม" in the pause menu
 // start screen v2 "Twilight Violet" + loading screen (owner mockup 2026-12-07; ?title=v1 = the old title card, no loading screen)
 const title2 = titleV2On(Q) ? new TitleV2(import.meta.env.BASE_URL) : null;
-const START_TEXT = title2 ? 'เริ่มผจญภัย' : 'แตะเพื่อเริ่มผจญภัย';
+// DES-050 (team A, owner approved 2026-12-07): start screen -> "เข้าเมือง" -> the hub "แคมป์ลูเมน" (src/hub) -> a warp -> the stage;
+// "กลับเมือง" comes back. Ninja builds with the v2 loading screen only; ?hub=0 = straight into the stage as before; QA starts skip it.
+const HUB_ON = NINJA_OK && isNinja(ruleset) && !!title2 && Q.get('hub') !== '0' && !Q.has('bot') && !Q.has('autostart') && !Q.has('study') && Q.get('seyrin') !== 'preview' && Q.get('vfxlab') !== '1';
+const START_TEXT = HUB_ON ? 'เข้าเมือง' : title2 ? 'เริ่มผจญภัย' : 'แตะเพื่อเริ่มผจญภัย';
 /** the picked class as the loading screen shows it (builds without the picker: the HUD's own name for the player) */
 let curPick: PickInfo = { id: 'knight', th: 'นักเดินทาง', weapon: '' };
 /** the boss / stage wrappers that finish after the start button is ready (1c): how far they are, for the loading % */
@@ -163,7 +172,8 @@ if (Q.has('qa') || Q.has('debug')) (window as any).__ringVisibility = () => {
 const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio, undefined, frameCap.fps || 60);
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
-view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : ruleset === NINJA_STAGE2_FROST_RULESET ? FROST_TONE : ruleset === NINJA_WINDLEAF_RULESET && view.forestOn ? WINDLEAF_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone; DES-023: stage 2 frost · windleaf forest asset pass (windleaf.ts): its cool forest tone
+const toneFor = (rs: string) => Q.get('tone') ? toneById(Q.get('tone')) : rs === NINJA_STAGE3_RULESET ? CANYON_TONE : rs === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : rs === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : rs === NINJA_STAGE2_FROST_RULESET ? FROST_TONE : rs === NINJA_WINDLEAF_RULESET && view.forestOn ? WINDLEAF_TONE : toneById(null);
+view.applyTone(toneFor(ruleset)); // DES-018: stage 3 has its own warm tone; DES-023: stage 2 frost · windleaf forest asset pass (windleaf.ts): its cool forest tone
 hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out) }, tierName); // DES-008
 
 let world: World | null = null;
@@ -190,7 +200,9 @@ function finishCurrent(): Promise<any> {
 lootUi.inRun = () => state === 'playing' || state === 'paused' || !runClosed;
 lootUi.onBlocked = (t) => hud.showBanner(t, 1.6);
 (window as any).__synesLoot = lootUi;
-let state: 'menu' | 'playing' | 'paused' | 'done' = 'menu';
+let state: 'menu' | 'playing' | 'paused' | 'done' | 'hub' = 'menu'; // 'hub': DES-050, walk only (no sim step)
+/** the state a pause returns to ('hub' when the menu was opened in the hub) */
+let pausedFrom: 'playing' | 'hub' = 'playing';
 let acc = 0, last = performance.now();
 let bot: Bot | null = null;
 let qaFloatLive = false; // QA: with the sim frozen, the damage-number clock runs on the real frame time (paint evidence)
@@ -241,10 +253,41 @@ function monlibLoad() {
 }
 /** T1 trial (owner 2026-12-07 "อนุมัติ", docs/ASSETS.md): ?s2mons=1 on the frost lake draws its common enemies with the owner's
  *  stage-2 models (golem = puffcap, yeti = thornling; render only, src/render/s2mons.ts). Off by default; other stages never load it. */
-const S2MONS = ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('s2mons') === '1';
+const s2monsOn = () => ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('s2mons') === '1'; // (DES-050: the stage of the current trip)
 let s2Ready: Promise<typeof import('./render/s2mons.ts') | null> | null = null;
 function s2Load() {
   return (s2Ready ??= import('./render/s2mons.ts').then(async (m) => ((await m.loadS2Mons()) ? m : ((s2Ready = null), null)), () => ((s2Ready = null), null)));
+}
+/** DES-050: the hero's wrapper chain before any boss / stage wrapper (the hub draws the hero with it), and with the crab picture
+ *  (shared by the three hub stages). Each stage's own chain (Hymar's ice on the frost lake, the rock shatter in the stage's theme) is
+ *  made once, on the first run of that stage, and kept: a trip never builds a second copy. */
+let heroChain: SeyrinHero | null = null, crabChain: SeyrinHero | null = null;
+const stageChains = new Map<string, Promise<SeyrinHero | null>>();
+type StagePre = { hymar: Promise<typeof import('./boss/hymarFx.ts')> | null; rock: Promise<typeof import('./render/rockBurstFx.ts')> | null } | null;
+function chainFor(rs: Ruleset, step: () => void = () => {}, pre: StagePre = null): Promise<SeyrinHero | null> {
+  let p = stageChains.get(rs);
+  if (!p) {
+    p = (async () => {
+      let s = crabChain;
+      if (rs === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') { s = (await (pre?.hymar ?? import('./boss/hymarFx.ts'))).withHymarFx(view, s); step(); } // DES-023 Hymar's ice effects (?hyfx=0 = off)
+      if (Q.get('rock') !== '0') { s = await (await (pre?.rock ?? import('./render/rockBurstFx.ts'))).withRockBurst(view, s, { ruleset: rs }); step(); } // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
+      return s;
+    })();
+    p.catch(() => stageChains.delete(rs)); // a failed load is asked again on the next trip
+    stageChains.set(rs, p);
+  }
+  return p;
+}
+/** the forest_v1 set as loaded (a stage adds its own pieces to it once, never removed); null = no forest picture */
+let forestSet: Awaited<ReturnType<typeof loadForest>> = null;
+let windleafPieces: Promise<boolean> | null = null, frostPieces: Promise<void> | null = null;
+/** the forest set a stage draws with: + its extra pieces (windleaf / frost lake, loaded once); windleaf without its pieces = the graybox
+ *  picture (view.forest null), as at boot before DES-050 */
+async function forestFor(rs: string) {
+  const f = forestSet; if (!f) return null;
+  if (rs === NINJA_WINDLEAF_RULESET && !(await (windleafPieces ??= addWindleafPieces(f)))) return null;
+  if (rs === NINJA_STAGE2_FROST_RULESET) await (frostPieces ??= addFrostPieces(f));
+  return f;
 }
 /** 1d: a load that failed or stalls ends on the start button of the same card (short text, no new screen): a tap reloads the page */
 let bootFailed = false, starting = false;
@@ -290,12 +333,13 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       // ?envlib=1: optional environment library (exp/env-sample-a hook; no-op when the GLB is missing)
       .then(async (ok) => { if (ok && Q.get('envlib') === '1' && Q.get('env') !== '0') await loadEnvLib('./assets/models/env_library_v01.glb'); return ok; }),
     // proof week (forest.ts): the forest_v1 set for stage 1's camp and first meadows; ?forest=0 = the old picture
-    view.forestOn && !Q.has('nokit') ? loadForest().then(async (f) => { if (f && ruleset === NINJA_WINDLEAF_RULESET && !(await addWindleafPieces(f))) f = null; if (f && ruleset === NINJA_STAGE2_FROST_RULESET) await addFrostPieces(f); view.forest = f; }) : null, // windleaf / frost lake: + their extra pieces
+    view.forestOn && !Q.has('nokit') ? loadForest().then(async (f) => { forestSet = f; view.forest = await forestFor(ruleset); }) : null, // windleaf / frost lake: + their extra pieces (forestFor)
   ]);
   bar.style.width = '100%';
   if (Q.get('bossfx') !== 'v1') { const m = await import('./exp/bossFxV2.ts'); if (m.bossFxOn(Q, bossPictureFor(ruleset, import.meta.env.DEV || __SEYRIN_PUBLIC__, Q))) bossFx = new m.BossFxV2(view); }
   $('#chip-net').textContent = mode === 'online' ? 'ออนไลน์: บันทึกผลได้' : net.offline ? 'ออฟไลน์ · กระเป๋าทดลองเก็บในเครื่องนี้' : 'ออฟไลน์: ผลไม่ถูกบันทึก'; // ADR-027
   if (net.loot) void lootUi.enable(); // DES-037: the server keeps a vault (memory = the private trial)
+  if (HUB_ON && net.offline) net.offline.onClear = () => { hubProgress().clear(); hub?.refreshMarks(); }; // DES-050 §6: clearing the trial vault clears the trial hub record
   const btn = $<HTMLButtonElement>('#btn-start');
   btn.disabled = false; btn.textContent = START_TEXT;
   perf.readyMs = performance.now();
@@ -394,20 +438,19 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     // 1c: the card is usable from here; the boss and stage wrappers below go on in the background and the tap waits for them
     clearTimeout(stall); bootFailed = false;
     btn.disabled = false; btn.textContent = START_TEXT;
+    heroChain = seyrin; // DES-050: the hub draws the hero with this part of the chain only (no boss / stage wrapper sees the hub)
     bootRest = (async () => {
       const steps = [crabBoss, ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0', Q.get('rock') !== '0'].filter(Boolean).length || 1;
       const step = () => { restFrac = Math.min(1, restFrac + 1 / steps); title2?.report('rest', restFrac); }; // the loading % (v2)
-      if (crabBoss) seyrin = await (await (pre?.crab ?? import('./boss/crabBoss.ts'))).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
+      crabChain = seyrin;
+      if (crabBoss) crabChain = seyrin = await (await (pre?.crab ?? import('./boss/crabBoss.ts'))).withCrabBoss(view, seyrin); // DES-010 crab (dev server, or the public Seyrin test build); ?boss=old = Prismback
       if (crabBoss) step();
-      if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') seyrin = (await (pre?.hymar ?? import('./boss/hymarFx.ts'))).withHymarFx(view, seyrin); // DES-023 Hymar's ice effects (?hyfx=0 = off)
-      if (ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('hyfx') !== '0') step();
-      if (Q.get('rock') !== '0') seyrin = await (await (pre?.rock ?? import('./render/rockBurstFx.ts'))).withRockBurst(view, seyrin, { ruleset }); // owner 2026-12-04: rock / ice shatter where skills and boss blows land (?rock=0 = off)
-      if (Q.get('rock') !== '0') step();
+      seyrin = await chainFor(ruleset, step, pre); // DES-050: the stage's own wrappers (Hymar's ice, the rock shatter's theme), same order as before
       restFrac = 1;
     })();
     bootRest.catch((err) => { if (!starting) showRetry(err); }); // (a tap already waiting reports it itself)
     if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
-    if (S2MONS && Q.get('monlib') !== '0') void s2Load(); // T1 trial models load with the library ones
+    if (s2monsOn() && Q.get('monlib') !== '0') void s2Load(); // T1 trial models load with the library ones
   }
   clearTimeout(stall);
   bootReady = true; (lane as import('./sound/lane.ts').SoundLane | null)?.prefetch(); // the start button is ready: now the real combat sounds may load (131 KB)
@@ -420,12 +463,15 @@ async function startGame() {
   if (starting) return; // 1d: one start: a second tap during the fullscreen switch started a second run
   starting = true;
   const btn = $<HTMLButtonElement>('#btn-start'); btn.disabled = true;
+  const trip = tripStart('hub'); // DES-050 §8.3: tap -> control (measured for the hub flow only; read by tools/qa/hub-flow.mjs)
   if (title2) { // v2: the loading screen in this same frame; its % follows what still loads (the parts already done count at once)
-    title2.showLoading(curPick, stageLabel(ruleset), TIPS[Math.floor(Math.random() * TIPS.length)]);
+    title2.showLoading(curPick, HUB_ON ? destLabel('hub') : stageLabel(ruleset), TIPS[Math.floor(Math.random() * TIPS.length)]);
+    trip.shownMs = performance.now() - trip.t0;
     const ninja = NINJA_OK && isNinja(ruleset);
     title2.report('rest', bootRest ? restFrac : 1);
     if (!ninja) title2.skip('rest', 'hero');
-    if (!ninja || Q.get('monlib') === '0') title2.skip('mon');
+    if (HUB_ON) title2.skip('rest', 'mon'); // DES-050: the hub needs no boss, stage wrapper or monster (they load on behind it for the first warp)
+    else if (!ninja || Q.get('monlib') === '0') title2.skip('mon');
     else void import('./render/monlib.ts').then((m) => m.onMonlibProgress((done, total) => title2.report('mon', total ? done / total : 0)));
   }
   try {
@@ -435,18 +481,146 @@ async function startGame() {
       try { await (el.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.resolve()); } catch { /* iOS Safari / in-app browsers */ }
       try { await (screen.orientation as any)?.lock?.(heldOrientation()); } catch { /* unsupported */ } // portrait play (2026-12-04): keep the way the phone is held
     }
-    if (bootRest) { btn.textContent = 'กำลังโหลด…'; await bootRest; bootRest = null; } // 1c
-    title2?.report('rest', 1);
-    // 1b: the monster pictures started on the card; a tap before they are in waits on the card too (not on an empty screen behind the HUD)
-    if (monlibReady) { btn.textContent = 'กำลังโหลด…'; await Promise.race([monlibReady.catch(() => null), new Promise((r) => setTimeout(r, 45000))]); }
-    title2?.report('mon', 1);
+    if (!HUB_ON) { // DES-050: the hub waits for none of these (a warp does, for its own stage)
+      if (bootRest) { btn.textContent = 'กำลังโหลด…'; await bootRest; bootRest = null; } // 1c
+      title2?.report('rest', 1);
+      // 1b: the monster pictures started on the card; a tap before they are in waits on the card too (not on an empty screen behind the HUD)
+      if (monlibReady) { btn.textContent = 'กำลังโหลด…'; await Promise.race([monlibReady.catch(() => null), new Promise((r) => setTimeout(r, 45000))]); }
+      title2?.report('mon', 1);
+    }
     if (heroReady) { btn.textContent = 'กำลังโหลดตัวละคร…'; await heroReady(); heroReady = null; }
     title2?.report('hero', 1);
     $('#start').classList.add('hidden');
     $('#hud').classList.remove('hidden');
     if (Q.has('debug')) $('#debug').style.display = 'block';
-    await newRun();
+    if (HUB_ON) { traveling = true; try { await enterHub(); } finally { traveling = false; } } else await newRun();
   } catch (err) { showRetry(err); } // 1d: back on the card with a reload instead of an empty screen
+}
+
+// ------------------------------------------------------------------ DES-050 hub "แคมป์ลูเมน" (src/hub)
+// The hub is a picture-only state of this page ('hub'): the stage 1 camp drawn from the stage 1 level with no monster or boss, the hero
+// walked by src/hub/walk.ts (no sim step, no input log). A trip shows the v2 loading screen, loads only the destination's own files
+// (boss / stage wrappers, forest pieces, monster pictures; kept once loaded, so a trip never makes a second copy), then starts a new run
+// with the class and gear picked, or builds the hub again. The page is never reloaded: sound, full screen and music carry on.
+let hub: import('./hub/hub.ts').Hub | null = null;
+let hubProg: HubProgress | null = null;
+/** DES-050 §6: offline = the trial record in this browser (`synes.offlineHub`); online = the server's (shown only, later) */
+const hubProgress = () => {
+  if (!hubProg) { let st: Storage | null = null; try { st = localStorage; } catch { /* blocked */ } hubProg = new HubProgress(net.mode === 'online' ? 'online' : 'offline', st); }
+  return hubProg;
+};
+/** a trip's timings (DES-050 §8.3): tap, loading screen shown, first frame of the destination drawn (ms from the tap) */
+const trips: { to: string; t0: number; shownMs: number; readyMs: number }[] = [];
+let tripOpen: (typeof trips)[number] | null = null;
+function tripStart(to: string) { const t = { to, t0: performance.now(), shownMs: -1, readyMs: -1 }; if (HUB_ON) { trips.push(t); if (trips.length > 50) trips.shift(); tripOpen = t; } return t; }
+/** the next drawn frame of the hub / a run ends the loading screen (and the trip's timing) */
+let firstFramePending = false;
+let traveling = false;
+async function hubModule() {
+  const m = await import('./hub/hub.ts');
+  const h = hub ??= new m.Hub({
+    scene: view.scene, camera: () => view.camera, project: (x, y, z, out) => view.project(x, y, z, out),
+    heroRect: (out) => !!world && view.actorRect(world.player.id, out) === 0,
+    banner: (t, s) => hud.showBanner(t, s), classTh: () => curPick.th,
+    closing: () => (!!ticket?.loot || !!offRun) && !runClosed,
+    busy: () => state !== 'hub' || !$('#vault').classList.contains('hidden'),
+    travel: (key) => void travel(key), tap: () => sfx.tap(),
+    openShop: () => { if (lootUi.inRun()) hud.showBanner('ดูคลังได้เมื่อปิดรันเดิมเสร็จ', 1.8); else if (!net.loot) hud.showBanner('คลังยังไม่เปิดในโหมดนี้', 1.8); else void lootUi.open(); },
+  }, hubProgress(), $('#hud'), townOf());
+  return { mod: m, hub: h };
+}
+/** into the town (TOWN_ID: today the stage 1 camp): a fresh world of its level for the picture only (its monsters / boss taken out
+ *  before the level build) */
+async function enterHub() {
+  const [{ mod, hub: h }, { createWorld }] = await Promise.all([hubModule(), import('../shared/sim/createWorld.ts')]);
+  const town = townOf();
+  title2?.report('world', 1);
+  state = 'menu'; h.leave(); h.setTown(town); lootUi.close(); dpsMeter?.reset(); objBox.hide(); input.releaseAll();
+  for (const s of ['#defeat', '#victory']) $(s).classList.remove('show');
+  view.applyTone(toneFor(town.ruleset));
+  view.forest = await forestFor(town.ruleset);
+  view.monlibPick = null;
+  const w = mod.Hub.prepare(createWorld(1, { ...variant, start: 'normal' }, town.ruleset, null), town);
+  if (title2?.loadingVisible) { title2.report('level', 0.15); await nextPaint(); }
+  world = w; log = new InputLog(); bot = null; input.bot = null; input.autoPending = null; autoSet.enabled = false;
+  view.buildLevel(w, 7);
+  title2?.report('level', 1);
+  heroChain?.onRun(w); lane?.onRun(w);
+  h.enter(w);
+  hud.netChip.textContent = `${net.mode === 'online' ? 'ออนไลน์' : 'ออฟไลน์'} · เมือง`;
+  state = 'hub'; acc = 0; last = performance.now(); firstFramePending = true;
+  (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };
+  if (document.hidden) pause('hidden');
+}
+/** a warp's stage: its own files (never the three stages at once), then a new run at the stage's own start with the current class / gear */
+async function startStage(key: StageKey) {
+  const s = stage(key)!;
+  title2?.report('hero', 1);
+  if (bootRest) { const b = bootRest; bootRest = null; await b; } // the crab picture (shared by the three stages; a failure is reported once, a retry goes on without it)
+  title2?.report('rest', 0.3);
+  if (s.ruleset !== ruleset) { ruleset = s.ruleset; simRuleset = simFor(ruleset); monlibReady = null; } // the next monster load asks for this stage's own species (?leader=1: the sim plays its DES-043 version)
+  view.applyTone(toneFor(ruleset));
+  view.forest = await forestFor(ruleset);
+  title2?.report('rest', 0.6);
+  seyrin = await chainFor(ruleset);
+  title2?.report('rest', 1);
+  if (Q.get('monlib') !== '0') {
+    void import('./render/monlib.ts').then((m) => m.onMonlibProgress((done, total) => title2?.report('mon', total ? done / total : 0)));
+    const got = await Promise.race([monlibLoad(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]);
+    if (!got?.ok) throw new Error('monster pictures did not load');
+  }
+  title2?.report('mon', 1);
+  hubProgress().setLast(key);
+  await newRun();
+  firstFramePending = true;
+}
+/** DES-050 §3: every trip: from the start screen's hub, a warp, "กลับเมือง" (result card, defeat card, pause menu) or the post-boss warp
+ *  (lane/owner-fixes-1207 dispatches `synes-travel`). One trip at a time; a run left early is closed first (the same request as before,
+ *  never a second one); a failed load offers a retry or the way back, and never starts a run twice. */
+async function travel(to: Dest) {
+  if (!HUB_ON || traveling || !hub) return; // (the hub exists from the first "เข้าเมือง" on)
+  traveling = true;
+  const trip = tripStart(to);
+  try {
+    input.releaseAll();
+    if (state === 'paused') sfx.resume(); // (left from the pause menu: the menu had stopped the sound)
+    for (const s of ['#defeat', '#victory', '#paused', '#resume-tap', '#auto-panel', '#howto', '#credits']) $(s).classList.remove('show');
+    lootUi.close(); hub?.ui.closeCard();
+    if (state !== 'hub' && (ticket?.loot || offRun) && !runClosed) void finishCurrent(); // the run so far is closed (DES-037 par.B, ADR-027)
+    title2?.showLoading(curPick, destLabel(to), TIPS[Math.floor(Math.random() * TIPS.length)]);
+    trip.shownMs = performance.now() - trip.t0;
+    if (title2?.loadingVisible) await nextPaint();
+    state = 'menu'; // nothing steps while the destination loads
+    if (to === 'hub') { title2?.skip('rest', 'mon', 'hero'); await enterHub(); }
+    else { hub?.leave(); title2?.report('world', 0); await startStage(to); }
+  } catch (err) {
+    console.error(err); tripOpen = null;
+    const h = hub ?? (await hubModule()).hub;
+    h.ui.showFail(to === 'hub' ? 'โหลดเมืองไม่สำเร็จ' : `โหลด${destLabel(to).name}ไม่สำเร็จ`, () => void travel(to), to === 'hub' ? { label: 'โหลดหน้าใหม่', go: () => location.reload() } : { label: 'กลับเมือง', go: () => void travel('hub') });
+  } finally { traveling = false; }
+}
+/** one 30 Hz hub step: the stick moves the hero picture (src/hub/walk.ts); the hero's animation and the ambience follow it */
+function hubStep() {
+  const w = world!;
+  view.beforeTick();
+  hub!.step(input.sample(), TICK);
+  heroChain?.afterStep(w, []);
+  lane?.afterStep(w, []);
+}
+if (HUB_ON) {
+  $('#victory .camp').textContent = 'กลับเมือง';
+  const back = $<HTMLButtonElement>('#defeat .tohub'); back.hidden = false;
+  back.addEventListener('click', () => { $('#defeat').classList.remove('show'); void travel('hub'); });
+  $('#btn-tohub').addEventListener('click', () => { void travel('hub'); });
+  // the post-boss warp's "ไปต่อ" / "กลับเมือง" (lane/owner-fixes-1207) and QA: a request names one of the four places, nothing else
+  addEventListener('synes-travel', (e) => { const to = parseDest((e as CustomEvent<{ to?: unknown }>).detail?.to); if (to) void travel(to); });
+  (window as any).__synesHub = {
+    qa: () => hub?.qa() ?? null, trips: () => trips.slice(),
+    place: (x: number, z: number, fx?: number, fz?: number) => hub?.qaPlace(x, z, fx, fz),
+    open: (key: StageKey) => hub?.open(key), travel: (to: Dest) => travel(to), adds: (on: boolean) => hub?.qaAdds(on),
+    /** QA only (tools/qa/hub-flow.mjs): the test bot plays the current run (a run started by a warp has no ?bot) */
+    qaBot: (on: boolean) => { bot = on && state === 'playing' ? new Bot(1, { useSkills: true }) : null; input.bot = bot ? () => bot!.think(world!) : null; },
+  };
 }
 
 async function newRun() {
@@ -483,7 +657,7 @@ async function newRun() {
       const only = lib && ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
       const libPick = lib && ok ? (id: number, r: number, group?: string, kind?: string) => lib.makeMonlib(id, r, group, kind, only) : null;
       // T1 trial: the owner's stage-2 models for the kinds they draw (a missing file keeps the library picture of that kind)
-      const s2 = S2MONS ? await Promise.race([s2Load(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]) : null;
+      const s2 = s2monsOn() ? await Promise.race([s2Load(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]) : null;
       view.monlibPick = s2 ? (id, r, group, kind, a) => (a && s2.makeS2Puppet(kind ?? '', r, a)) || (libPick?.(id, r, group, kind) ?? null) : libPick;
     }
   } // EXPERIMENT REQ-015: offline only, off by default
@@ -522,8 +696,8 @@ function simStep() {
   handleEvents(evts);
 }
 function renderFrame(alpha: number, dt: number) {
-  const w = world!;
-  try { seyrin?.beforeRender(w, alpha, dt); view.render(w, alpha, dt); }
+  const w = world!, hero = hub?.inside ? heroChain : seyrin; // DES-050: in the hub only the hero's own wrappers draw
+  try { hero?.beforeRender(w, alpha, dt); view.render(w, alpha, dt); }
   catch (err) { if (qaLog.length < 400) qaLog.push({ t: +(w.tick / 30).toFixed(1), e: 'render-error ' + String((err as Error)?.message || err) }); console.error(err); }
 }
 /** canvas size of the last drawn frame: a resize clears the canvas, so a frame the 30 fps cap would skip is drawn when it changed */
@@ -534,9 +708,11 @@ function frame(now: number) {
   if (!frameCap.allow(now) && !(world && `${canvas.width}x${canvas.height}` !== drawnSize)) return;
   const dt =Math.max(0, Math.min(0.25, (now - last) / 1000)); last = now;
   if (!world) return;
+  if (state === 'menu' && (traveling || title2?.loadingVisible)) return; // DES-050: a trip is loading or failed (the loading screen covers the canvas): the old scene is not drawn
+  const walking = state === 'playing' || state === 'hub';
   // 1a: the auto resolution step resizes the canvas (= clears it), so it comes BEFORE this frame's draw; after the draw, the cleared
   // canvas was what the screen showed until the next frame: one blank 3D frame per step (start-flow audit 2026-12-05)
-  if (pref === 'auto' && state === 'playing' && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
+  if (pref === 'auto' && walking && !qaFrozen) { const r = adaptive.sample(dt); if (r) view.setPixelRatio(r); }
   if (state === 'playing' && !qaFrozen) {
     acc += dt;
     let steps = 0;
@@ -546,21 +722,31 @@ function frame(now: number) {
       if (world.finished) break;
     }
     if (steps === 8) acc = 0; // spiral-of-death guard on very slow frames
+  } else if (state === 'hub' && !qaFrozen && hub?.inside) { // DES-050: the hub's walk at the sim's clock (picture only, nothing logged)
+    acc += dt;
+    let steps = 0;
+    for (; acc >= TICK && steps < 8; steps++) { hubStep(); acc -= TICK; }
+    if (steps === 8) acc = 0;
   }
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
   // DES-040 §4: the ult's heavy blow stops the picture's clock 70 ms (bodies, mixers and particles get dt 0; the sim above keeps stepping).
   // Every frame of play is still drawn: skipping the draw let the browser show an empty WebGL buffer (a blank flash) on the post-processed tiers.
   // 1e: the result card (state 'done': the sim has stopped) is drawn once like the pause menu, not 30-60 times a second
   if (stillFrame.shouldDraw((state === 'paused' || state === 'done') && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`)) {
-    renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
+    renderFrame(walking && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
     drawnSize = `${canvas.width}x${canvas.height}`;
+  }
+  if (state === 'hub') hub?.frame(dt); // frame fades, warp tags, the supply-point button
+  if (firstFramePending && walking) { // DES-050: a trip's first drawn frame ends its loading screen
+    firstFramePending = false; title2?.firstFrame();
+    if (tripOpen) { tripOpen.readyMs = performance.now() - tripOpen.t0; tripOpen = null; }
   }
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoShown(world), autoNote(world)); // DES-042: shown in the boss fight too where Auto fights the boss
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),
-    numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
+    numberClockInput({ state: state === 'hub' ? 'done' : state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
   hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
@@ -614,8 +800,12 @@ async function onVictory() {
   sfx.victory();
   const w = world!;
   objBox.hide();
+  // DES-050 §6: an offline win marks the stage "ผ่านแล้ว" in the trial hub record (display only; an online win waits for the server)
+  const key = HUB_ON && !ticket ? stageKeyOf(ruleset) : null; if (key) hubProgress().markCleared(key);
+  if (HUB_ON) $('#victory .replay').textContent = 'เริ่มใหม่'; // (the quit card below renames it; a win's own label is set by the card code after this)
   // DES-036 par.C: the result card at once (no wait for a fall clip); "กลับแคมป์" = back to the title card, where the character is picked
-  hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, offline: !ticket });
+  // DES-050 §3: in the hub flow it is "กลับเมือง": straight back to the hub (the card shows over the finished boss arena until then)
+  hud.showVictory(w, () => newRun(), { onCamp: HUB_ON ? () => void travel('hub') : toCamp, classTh: runClassTh, classId: runClassId, names: runNames, offline: !ticket });
   if (!ticket && !offRun) return;
   const loot = !!ticket?.loot || !!offRun, res = await finishCurrent();
   setTimeout(() => showResultOf(res), loot ? 200 : 1500);
@@ -626,21 +816,27 @@ function toCamp() { void finishCurrent().finally(() => location.reload()); }
 async function endExploration() {
   if ((!ticket?.loot && !offRun) || !world || state !== 'paused') return;
   resume(); state = 'done'; input.releaseAll(); objBox.hide();
-  hud.showVictory(world, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, quit: true });
+  hud.showVictory(world, () => newRun(), { onCamp: HUB_ON ? () => void travel('hub') : toCamp, classTh: runClassTh, classId: runClassId, names: runNames, quit: true });
+  if (HUB_ON) $('#victory .replay').textContent = 'ลองด่านนี้อีกครั้ง'; // DES-050 §3: leaving a run: try this stage again / back to town
   showResultOf(await finishCurrent());
 }
 
 // ------------------------------------------------------------------ menus & lifecycle
 function pause(reason: 'menu' | 'hidden' | 'auto') {
   if (perfSession && perfBlock) { perfSession.idle(); perfBlock.textContent = formatPerf(perfSession.summary(performance.now(), tierName, frameCap.fps)); }
-  if (state !== 'playing') return;
+  if (state !== 'playing' && state !== 'hub') return;
+  pausedFrom = state; // DES-050: the menu also opens in the hub (no restart / end-run there; "กลับเมือง" only in a run)
+  ($('#btn-restart') as HTMLButtonElement).hidden = state === 'hub';
+  ($('#btn-tohub') as HTMLButtonElement).hidden = !HUB_ON || state === 'hub';
+  if (state === 'hub') ($('#btn-endrun') as HTMLButtonElement).hidden = true;
+  else ($('#btn-endrun') as HTMLButtonElement).hidden = !ticket?.loot && !offRun;
   state = 'paused'; input.releaseAll(); sfx.suspend(); dispatchEvent(new Event('synes-pause'));
-  if (world) $('#pause-objective').textContent = objBox.current(world) ? `เป้าหมาย: ${objBox.current(world)}` : ''; // DES-036 par.C: readable in the menu too
+  if (world) $('#pause-objective').textContent = pausedFrom !== 'hub' && objBox.current(world) ? `เป้าหมาย: ${objBox.current(world)}` : ''; // DES-036 par.C: readable in the menu too (DES-050: none in the hub)
   $(reason === 'menu' ? '#paused' : reason === 'auto' ? '#auto-panel' : '#resume-tap').classList.add('show');
 }
 function resume() {
   for (const s of ['#paused', '#resume-tap', '#howto', '#credits', '#auto-panel']) $(s).classList.remove('show');
-  if (state === 'paused') { state = 'playing'; last = performance.now(); acc = 0; sfx.resume(); }
+  if (state === 'paused') { state = pausedFrom; last = performance.now(); acc = 0; sfx.resume(); }
 }
 $('#btn-pause').addEventListener('click', () => { sfx.tap(); pause('menu'); });
 $('#btn-resume').addEventListener('click', resume);
