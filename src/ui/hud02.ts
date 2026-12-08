@@ -147,7 +147,13 @@ export class Hud02 {
     const r = on ? q!.getBoundingClientRect() : null, qk = r ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}` : '';
     if (qk !== this.lastQuest) {
       this.lastQuest = qk; this.questHit.hidden = !r;
-      if (r) { const h = Math.max(44, r.height); Object.assign(this.questHit.style, { left: `${r.left}px`, top: `${r.top + (r.height - h) / 2}px`, width: `${Math.max(44, r.width)}px`, height: `${h}px` }); }
+      if (r) {
+        const h = Math.max(44, r.height); let top = r.top + (r.height - h) / 2;
+        // the 44 px hit of the pill just under the hero frame grew up into the frame's button: there it starts at the frame's bottom and grows down
+        const f = this.face.offsetParent !== null ? this.face.getBoundingClientRect() : null;
+        if (f && r.left < f.right && top < f.bottom && r.top >= f.bottom - 1) top = Math.min(r.top, f.bottom);
+        Object.assign(this.questHit.style, { left: `${r.left}px`, top: `${top}px`, width: `${Math.max(44, r.width)}px`, height: `${h}px` });
+      }
     }
     // the rail frame and the ring step aside (picture only, never the hit box) over the hero, an enemy or a warning
     const g = this.hooks.guard;

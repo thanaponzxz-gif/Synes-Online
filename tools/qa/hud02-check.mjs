@@ -52,7 +52,7 @@ const layout = (page) => page.evaluate(() => {
   const inRail = new Set(['btn-attack', 'btn-skill', 'btn-skill2', 'btn-skill3']), header = new Set(['top-left', 'btn-h2-face']);
   const controls = ids.filter((id) => !['top-left', 'boss', 'objective', 'h2-rail'].includes(id) && box[id]);
   const overlaps = [];
-  for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) { const a = controls[i], b = controls[j]; if ((a === 'btn-h2-quest' && b === 'objective') || (b === 'btn-h2-quest')) continue; if (touch(box[a], box[b], round.has(a), round.has(b))) overlaps.push(`${a}×${b}`); }
+  for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) { const a = controls[i], b = controls[j]; if (touch(box[a], box[b], round.has(a), round.has(b))) overlaps.push(`${a}×${b}`); }
   for (const c of controls) for (const top of ['boss', 'objective']) if (box[top] && box[c] && c !== 'btn-h2-quest' && touch(box[c], box[top])) overlaps.push(`${c}×${top}`);
   if (box['h2-rail']) for (const c of controls) if (!inRail.has(c) && !header.has(c) && touch(box[c], box['h2-rail'])) overlaps.push(`${c}×h2-rail`);
   if (box['h2-rail']) for (const top of ['top-left', 'boss', 'objective']) if (box[top] && touch(box['h2-rail'], box[top])) overlaps.push(`h2-rail×${top}`);
@@ -73,6 +73,8 @@ const layout = (page) => page.evaluate(() => {
 async function shoot(opt, file) {
   if (!want(file)) return;
   const { ctx, page, errors } = await open(opt);
+  // safe = an iPhone notch + home bar (47 / 34 px) forced into the game's safe-area variables (Edge on the PC has no insets)
+  if (opt.safe) await page.addStyleTag({ content: 'html, body { --st: 47px !important; --sb: 34px !important; --sl: 0px !important; --sr: 0px !important; }' });
   await scene(page, opt.scene ?? 'field', opt.hud02 !== false);
   if (opt.hide) { const b = await page.locator('#btn-h2-face').boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); }
   await settle(page);
@@ -85,6 +87,7 @@ async function shoot(opt, file) {
 
 // ---- shots: the two states at the reference phone width, three more phone sizes, the boss fight, the default HUD for before/after
 for (const [w, h] of [[390, 844], [360, 780], [430, 932], [375, 667]]) for (const hide of [false, true]) await shoot({ w, h, hide }, `hud02-${w}x${h}-${hide ? 'hidden' : 'shown'}.png`);
+for (const [w, h] of [[390, 844], [375, 667]]) for (const hide of [false, true]) await shoot({ w, h, hide, safe: true }, `hud02-${w}x${h}-safe-${hide ? 'hidden' : 'shown'}.png`);
 await shoot({ w: 390, h: 844, scene: 'boss' }, 'hud02-390x844-boss-shown.png');
 await shoot({ w: 390, h: 844, scene: 'boss', hide: true }, 'hud02-390x844-boss-hidden.png');
 await shoot({ w: 390, h: 844, q: 'medium' }, 'hud02-390x844-medium-shown.png');
@@ -120,18 +123,22 @@ if (want('interact')) {
   }
   // the portrait hides the rail; the ring opens it again
   I.faceTap = { tapped: await tap('#btn-h2-face') }; Object.assign(I.faceTap, await st());
+  // skill 3 by keyboard (PC) while the strip is hidden: the key is global, the hidden button is not needed
+  { const n = await logLen(); await page.keyboard.press('Digit3'); await page.evaluate(() => window.__synesQA.stepTicks(2)); I.key3Hidden = { bitSeen: !!((await bits(Math.max(0, n))).b & 64) }; }
   I.hiddenHit = await page.evaluate(() => { const ids = ['btn-skill3', 'btn-skill2', 'btn-skill', 'btn-attack']; return ids.map((id) => { const el = document.getElementById(id); return getComputedStyle(el).display === 'none'; }); });
   I.ringMatchesSim = await page.evaluate(() => { const s = window.__synes.world.auto.s; return { text: document.querySelector('.h2-ring-auto').textContent, enabled: s.enabled, skills: s.skills }; });
   I.ringTap = { tapped: await tap('#btn-h2-ring') }; Object.assign(I.ringTap, await st());
   // Auto off / on from the pause menu (interim place of the bottom bar's switch), then the ring follows the sim
-  await tap('#btn-pause'); I.pauseRow = await page.evaluate(() => ({ menu: document.querySelector('#paused').classList.contains('show'), row: getComputedStyle(document.querySelector('#h2-row-auto')).display, checked: document.querySelector('#h2-chk-auto').checked, disabled: document.querySelector('#h2-chk-auto').disabled }));
+  // the pause button acts on click: wait out the game's 350 ms double-tap guard first, then let the click land
+  await page.waitForTimeout(450); await tap('#btn-pause'); await page.waitForTimeout(200); I.pauseRow = await page.evaluate(() => ({ menu: document.querySelector('#paused').classList.contains('show'), row: getComputedStyle(document.querySelector('#h2-row-auto')).display, checked: document.querySelector('#h2-chk-auto').checked, disabled: document.querySelector('#h2-chk-auto').disabled }));
   await page.evaluate(() => document.querySelector('#h2-chk-auto').click());
   await page.evaluate(() => document.querySelector('#btn-resume').click());
   await page.evaluate(() => window.__synesQA.stepTicks(3));
   await tap('#btn-h2-face'); await page.evaluate(() => window.__synesQA.stepTicks(1));
   I.autoAfterSwitch = await st();
   await tap('#btn-h2-ring');
-  await tap('#btn-pause'); await page.evaluate(() => document.querySelector('#h2-btn-autoset').click());
+  await page.waitForTimeout(450); await tap('#btn-pause'); await page.waitForTimeout(200); I.pauseTap2 = await page.evaluate(() => ({ menu: document.querySelector('#paused').classList.contains('show'), state: window.__synes.state }));
+  await page.evaluate(() => document.querySelector('#h2-btn-autoset').click());
   I.autoPanel = await page.evaluate(() => ({ panel: document.querySelector('#auto-panel').classList.contains('show'), menu: document.querySelector('#paused').classList.contains('show'), state: window.__synes.state }));
   await page.evaluate(() => document.querySelector('#btn-auto-close').click());
   // opened from the pause menu, the panel's "เสร็จ" goes back to the menu (still paused); "เล่นต่อ" then resumes

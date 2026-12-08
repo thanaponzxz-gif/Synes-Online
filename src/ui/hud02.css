@@ -32,7 +32,8 @@
   body.hud3.skinP.hud02 #hud #top-right { right: calc(var(--sr) + 8 * var(--q)); top: calc(var(--st) + 30 * var(--q)); gap: calc(4 * var(--q)); }
   body.hud3.skinP.hud02 #hud #btn-pause, body.hud3.skinP.hud02 #hud #btn-fullscreen { --gh: max(44px, calc(44 * var(--q))); margin: 0; }
   /* the bag (DES-037, farming runs) is not in the golden image: kept reachable under the two round buttons (its landscape place) */
-  body.hud3.skinP.hud02 #btn-bag { left: auto; right: calc(var(--sr) + 8 * var(--q)); top: calc(var(--st) + 80 * var(--q)); bottom: auto; }
+  /* its top follows the real height of the buttons above (44 px at least): on a short phone with a notch (--q < 0.88) a fixed 80q put it on the fullscreen button */
+  body.hud3.skinP.hud02 #btn-bag { left: auto; right: calc(var(--sr) + 8 * var(--q)); top: calc(var(--st) + 36 * var(--q) + max(44px, calc(44 * var(--q)))); bottom: auto; }
 
   /* ---- quest pill at the left edge under the portrait; it folds to its "!" (tap target laid over it by hud02.ts) ---- */
   body.hud3.skinP.hud02 #hud #objective, body.hud3.skinP.hud02 #hud #objective.aside { left: calc(var(--sl) + 4 * var(--q)); top: calc(var(--st) + 126 * var(--q)); transform: none;
