@@ -99,6 +99,9 @@ export interface BurstSpec {
   stretch?: number;
   /** up-speed multiplier; default 1 */
   power?: number;
+  /** false: the pieces only, no smoke / crack / dirt / flare sprite (DES-045 B18, team A 2026-12-09: on the fire ult's blows the fire
+   *  draws the ground crack and the smoke goes first, so the rock adds no sprite layer there) */
+  sprites?: boolean;
 }
 
 export interface Piece {
@@ -209,6 +212,7 @@ export class RockBurstCore {
   burst(s: BurstSpec, tick: number): void {
     const id = (tick * 37 + this.bursts++) | 0, R = ROCK_BURST, T = this.theme, r = Math.max(0.3, s.r);
     const n = this.counts(r, s.amount ?? 1), cryst = clamp(s.crystal ?? 0, 0, 1), power = s.power ?? 1;
+    if (s.sprites === false) n.puff = n.crack = n.rubble = n.flare = n.glow = 0;
     const sizeK = clamp(0.75 + 0.18 * r, 0.8, 1.45);
     const dirA = s.dir ? Math.atan2(s.dir[0], s.dir[1]) : 0, half = s.dir ? (s.half ?? Math.PI) : Math.PI;
     let j = 0;

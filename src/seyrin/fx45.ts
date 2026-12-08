@@ -4,11 +4,17 @@
 // A picture of the sim only (ADR-002): sizes are CSS px on screen at 844 x 390 (x the screen factor S), turned into metres where the
 // piece is drawn; ground areas keep the sim's edge and grow inward only (§2). Every layer is normal blend; #FF7A1A / #FF3355 never.
 import { uvOf, cropOf, FX_ART, type FxCell } from '../render/fxAtlasCells.ts';
+import { TIER } from '../render/fxBusy.ts';
+export { TIER };
 
 export type V3 = [number, number, number];
 export type C4 = [number, number, number, number];
 /** a triangle sink that also takes UVs (FxBuf with an atlas); a triangle with no UV samples the white cell */
-export interface UvSink { tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4, ua?: readonly [number, number], ub?: readonly [number, number], uc?: readonly [number, number]): void; }
+export interface UvSink {
+  tri(a: V3, b: V3, c: V3, ca: C4, cb: C4, cc: C4, ua?: readonly [number, number], ub?: readonly [number, number], uc?: readonly [number, number]): void;
+  /** B9 / B18: the triangles that follow are one layer of this tier (TIER, src/render/fxBusy.ts); -1 = the layer ended */
+  piece?(tier: number): void;
+}
 
 /** sRGB hex -> linear rgb (what three.js Color gives for a hex under its default colour management) */
 export function lin(hex: number): V3 {
@@ -42,6 +48,26 @@ export const R45 = {
   dim: { ring: 0.15, windup: 0.3, layers: 3, windupM: 1.2 },
   /** Medium / High extras (§2) */
   rich: { sparks: 2, smoke: 1 },
+  /** B1 (team A review 2026-12-09 §1, option ข): the class silhouettes, normal blend, cells of the same atlas, V / L / H only; each one
+   *  replaces a recipe layer (it is not drawn over the recipe) */
+  cls: {
+    /** the mage's basic hit: star_09 H Ø10 .80 2t at the hit (instead of the flare core and the mark) + 2 trace_04 V 2 x 8 4t .50 */
+    star: { cell: 'star', c: 'H', px: 10, ticks: 2, a: 0.8 } as Layer, starSparks: { c: 'V', n: 2, w: 2, len: 8, ticks: 4, a: 0.5 } as Streaks,
+    /** the mage's skill 1: the two blades as rune petal arcs (magic_02 unwrapped) V 6 px, tail 5t, .85; the same sides, radius, pulses */
+    rune: { c: 'V' as Code, w: 6, tail: 5, a: 0.85 },
+    /** the mage's skill 2 instead of the slash: a standing rune petal (magic_02) V 24 x 36 px .65 8t from the hit tick; its hits get a
+     *  star_09 H Ø12 .90 2t core (instead of the flare) and 2 trace_04 L 2 x 12 6t .55 (instead of 4) */
+    petal: { cell: 'magic' as FxCell, c: 'V' as Code, w: 24, h: 36, ticks: 8, a: 0.65 },
+    petalCore: { cell: 'star', c: 'H', px: 12, ticks: 2, a: 0.9 } as Layer, petalSparks: { c: 'L', n: 2, w: 2, len: 12, ticks: 6, a: 0.55 } as Streaks,
+    /** the knight's skill 1: a wide curved blade H 8 px .85, tail 3t, thin at its tail (its ring and core as the recipe, no disc) */
+    blade: { c: 'H' as Code, w: 8, tail: 3, a: 0.85 },
+    /** the knight's skill 2: instead of the glow, a hexagonal shield outline H (top) to L (bottom) 18 x 22 px, line 3 px, .65 4t, standing
+     *  in the air at the first hit (its slash H 8 px .9 8t and core Ø12 2t as the recipe) */
+    shield: { c: 'H' as Code, c2: 'L' as Code, w: 18, h: 22, line: 3, ticks: 4, a: 0.65 },
+    /** the ranger's skill 2: instead of the crescent, an arrow along the attack H (head) to L (tail) 8 px wide at its head, 32 px long,
+     *  .9 8t, its tip on the sim's range; it flies the last `fly` of the way in 3 ticks (not with reduced motion) */
+    arrow: { c: 'H' as Code, c2: 'L' as Code, w: 8, len: 32, ticks: 8, a: 0.9, fly: 0.35, flyTicks: 3 },
+  },
 } as const;
 /** the per-layer alpha cap that keeps `layers` stacked layers within a total of `total` */
 export const perLayer = (total: number, layers: number) => 1 - (1 - total) ** (1 / layers);
@@ -68,6 +94,8 @@ export interface Draw45 {
   sink: UvSink; r: V3; u: V3; f: V3; S: number;
   ppm(x: number, y: number, z: number, dir?: V3): number;
   cap(x: number, z: number): number;
+  /** B9 / B18: the tier of the layers drawn next (TIER: shape, core, line, glow, trace, smoke); the layer budget lets the lower ones go */
+  k: number;
   /** this frame's hit core at c covers a square of half size rPx (CSS px): later dust leaves it out (§7, src/render/fxBusy.ts) */
   busy?(c: V3, rPx: number): void;
   /** QA counters of this frame */
@@ -75,23 +103,26 @@ export interface Draw45 {
 }
 
 /** a camera-facing (or, with `flat`, ground-lying) sprite whose art's long side is `px` CSS px (x S), centred on its art at `c`; `rot`
- *  turns it in its plane. Only the art's box (+ its soft edge) is drawn, not the clear cell around it (§7 fill). Returns false when the
- *  point is not on screen. */
-export function sprite(d: Draw45, cell: FxCell, c: V3, px: number, rgb: V3, a: number, rot = 0, flat = false): boolean {
+ *  turns it in its plane. With `pxH`, the art is `px` wide and `pxH` tall instead. Only the art's box (+ its soft edge) is drawn, not
+ *  the clear cell around it (§7 fill). One layer of tier `d.k`. Returns false when the point is not on screen. */
+export function sprite(d: Draw45, cell: FxCell, c: V3, px: number, rgb: V3, a: number, rot = 0, flat = false, pxH?: number): boolean {
   if (a <= 0.004) return false;
   const ppm = d.ppm(c[0], c[1], c[2]);
   if (!(ppm > 0)) return false;
   a = Math.min(a, d.cap(c[0], c[2]));
   if (a <= 0.004) return false;
-  const K = cropOf(cell), k = (px * d.S) / ppm / K.long, hw = ((K.box[2] - K.box[0]) * k) / 2, hh = ((K.box[3] - K.box[1]) * k) / 2;
+  const K = cropOf(cell), A = FX_ART[cell], kx = pxH === undefined ? (px * d.S) / ppm / K.long : (px * d.S) / ppm / Math.max(1e-3, A[2] - A[0]);
+  const ky = pxH === undefined ? kx : (pxH * d.S) / ppm / Math.max(1e-3, A[3] - A[1]), hw = ((K.box[2] - K.box[0]) * kx) / 2, hh = ((K.box[3] - K.box[1]) * ky) / 2;
   const cs = Math.cos(rot), sn = Math.sin(rot);
   const X: V3 = flat ? [cs, 0, sn] : add([d.r[0] * cs, d.r[1] * cs, d.r[2] * cs], d.u, sn);
   const Y: V3 = flat ? [-sn, 0, cs] : add([d.u[0] * cs, d.u[1] * cs, d.u[2] * cs], d.r, -sn);
   const [u0, v0, u1, v1] = K.uv, C = col(rgb, a);
   const p00 = add(add(c, X, -hw), Y, -hh), p10 = add(add(c, X, hw), Y, -hh), p11 = add(add(c, X, hw), Y, hh), p01 = add(add(c, X, -hw), Y, hh);
   // the art's top (image row 0) is v1 with a flipped texture: Y up on screen = top of the image
+  d.sink.piece?.(d.k);
   d.sink.tri(p00, p10, p11, C, C, C, [u0, v0], [u1, v0], [u1, v1]);
   d.sink.tri(p00, p11, p01, C, C, C, [u0, v0], [u1, v1], [u0, v1]);
+  d.sink.piece?.(-1);
   d.n.sprites++;
   return true;
 }
@@ -101,13 +132,15 @@ export function streaks(d: Draw45, s: Streaks, c: V3, age: number, seed: number,
   if (age < 0 || age >= s.ticks) return;
   const q = age / s.ticks, a = s.a * (1 - q), ppm = d.ppm(c[0], c[1], c[2]);
   if (!(ppm > 0)) return;
-  const base = hash01(seed, 7) * Math.PI * 2;
+  const base = hash01(seed, 7) * Math.PI * 2, k0 = d.k;
+  d.k = Math.max(k0, TIER.trace); // streaks are the trace tier (they go before the glow, after the smoke)
   for (let i = 0; i < n; i++) {
     const ang = base + (i / n) * Math.PI * 2 + (hash01(seed, i) - 0.5) * (Math.PI / n) * 0.8, dirS: V3 = add([d.r[0] * Math.cos(ang), d.r[1] * Math.cos(ang), d.r[2] * Math.cos(ang)], d.u, Math.sin(ang));
     const out = ((s.len * 0.9 + s.len * 1.2 * q) * d.S) / ppm; // they fly out from the core's edge over their life
     // the trace art is vertical: turn it so its long side lies along the way it flies
     sprite(d, 'trace', add(c, dirS, out), s.len, rgb, a, ang - Math.PI / 2);
   }
+  d.k = k0;
 }
 
 /** the stroke cell for a line `px` wide: its edge ramp is ~1.5 px per side (§3) */
@@ -117,9 +150,10 @@ export const strokeCell = (px: number): FxCell => (px >= 9.5 ? 'stroke10' : px >
  *  (x S) on screen but never under `minM` metres. `inward` (one per point or null): the point is the OUTER edge and the stroke grows
  *  toward `inward[i]` (ground areas keep the sim's edge, §2). `alpha[i]` per point (taper and fade are the caller's). With `under`,
  *  a teal line (§3) goes under it first, inside the same width. `cell` defaults to the stroke cell of that width; `uSpan` = how many
- *  times the cell's u range repeats over the length (1: stretched once). */
+ *  times the cell's u range repeats over the length (1: stretched once). `wk[i]` scales the width at point i (a blade's taper, an arrow's
+ *  head); `rgbs[i]` colours point i instead of `rgb` (a gradient inside the one layer). Each line is one layer of tier `d.k`. */
 export function stroke(d: Draw45, pts: readonly V3[], side: readonly V3[], px: number, rgb: V3, alpha: readonly number[],
-  opt: { inward?: readonly V3[] | null; under?: boolean; cell?: FxCell; minM?: number; uRepeat?: number; uShift?: number } = {}): void {
+  opt: { inward?: readonly V3[] | null; under?: boolean; cell?: FxCell; minM?: number; uRepeat?: number; uShift?: number; wk?: readonly number[]; rgbs?: readonly V3[] } = {}): void {
   const n = pts.length;
   if (n < 2) return;
   const cell = opt.cell ?? strokeCell(px), [u0, v0, u1, v1] = uvOf(cell);
@@ -127,7 +161,7 @@ export function stroke(d: Draw45, pts: readonly V3[], side: readonly V3[], px: n
   const L: V3[] = [], Rr: V3[] = [], A: number[] = [], len: number[] = [0];
   for (let i = 0; i < n; i++) {
     const p = pts[i], sd = opt.inward?.[i] ?? side[i], ppm = d.ppm(p[0], p[1], p[2], sd);
-    const w = Math.max(opt.minM ?? 0, ppm > 0 ? (px * d.S) / ppm : opt.minM ?? 0.05);
+    const w = Math.max(opt.minM ?? 0, ppm > 0 ? (px * d.S) / ppm : opt.minM ?? 0.05) * (opt.wk?.[i] ?? 1);
     if (opt.inward) { const inw = opt.inward[i]; L.push(p); Rr.push(add(p, inw, w)); }
     else { L.push(add(p, side[i], -w / 2)); Rr.push(add(p, side[i], w / 2)); }
     A.push(Math.min(alpha[i], d.cap(p[0], p[2])));
@@ -136,18 +170,20 @@ export function stroke(d: Draw45, pts: readonly V3[], side: readonly V3[], px: n
   const total = len[n - 1] || 1, rep = opt.uRepeat ?? 1, shift = opt.uShift ?? 0;
   // the unwrapped cells keep the smaller radius at the top of the image: an inward stroke puts its outer edge on the image's bottom
   const vL = opt.inward ? v0 : v1, vR = opt.inward ? v1 : v0;
-  const layer = (c: V3, k: number) => {
+  const layer = (c: V3 | null, k: number) => {
+    d.sink.piece?.(d.k);
     for (let i = 0; i + 1 < n; i++) {
       if (A[i] <= 0.004 && A[i + 1] <= 0.004) continue;
       let s0 = (len[i] / total) * rep + shift, s1 = (len[i + 1] / total) * rep + shift;
       if (rep !== 1 || shift) { const f = Math.floor((s0 + s1) / 2); s0 = Math.max(0, s0 - f); s1 = Math.min(1, s1 - f); } // the piece this quad is in
-      const ua = u0 + (u1 - u0) * s0, ub = u0 + (u1 - u0) * s1, ca = col(c, A[i] * k), cb = col(c, A[i + 1] * k);
+      const ua = u0 + (u1 - u0) * s0, ub = u0 + (u1 - u0) * s1, ca = col(c ?? opt.rgbs?.[i] ?? rgb, A[i] * k), cb = col(c ?? opt.rgbs?.[i + 1] ?? rgb, A[i + 1] * k);
       d.sink.tri(L[i], Rr[i], Rr[i + 1], ca, ca, cb, [ua, vL], [ua, vR], [ub, vR]);
       d.sink.tri(L[i], Rr[i + 1], L[i + 1], ca, cb, cb, [ua, vL], [ub, vR], [ub, vL]);
     }
   };
   if (opt.under) layer(RGB[R45.under.c], R45.under.a);
-  layer(rgb, 1);
+  layer(opt.rgbs ? null : rgb, 1);
+  d.sink.piece?.(-1);
   d.n.strokes++;
 }
 

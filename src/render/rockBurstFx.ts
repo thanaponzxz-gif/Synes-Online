@@ -23,6 +23,7 @@ import { Facing } from './vfxskill.ts';
 import { flattenProp, kitHas } from './models.ts';
 import { fxAtlas } from './fxAtlas.ts';
 import { fxBusy } from './fxBusy.ts';
+import { fireUltLook } from '../exp/kaykitFx.ts';
 import { cropOf, quadFor, type FxCell } from './fxAtlasCells.ts';
 import { liveScreenS } from '../seyrin/screenFactor.ts';
 import {
@@ -209,14 +210,18 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   const fire = (list: BurstSpec[], tick: number, source: string) => {
     for (const b of list) {
       core.burst(b, tick);
-      if (fx45 && b.chunks !== false) fxBusy.addGround(b.x, b.z, b.r, tick + ROCK45.smoke.life + 2); // DES-045 §7: this dust wins over another layer's smoke here
+      if (fx45 && b.chunks !== false && b.sprites !== false) fxBusy.addGround(b.x, b.z, b.r, tick + ROCK45.smoke.life + 2); // DES-045 §7: this dust wins over another layer's smoke here
       if (followers.size) { const ev: RockBurstEvent = { tick, x: b.x, z: b.z, r: b.r, material: materialOf(themeId, b), heavy: b.chunks !== false, source }; for (const f of followers) f(ev); }
     }
   };
   function observe(w: World, events: readonly SimEvent[]) {
     const now = w.tick - 1, boss = w.boss;
     for (const e of events) {
-      if (e.t === 'attack-pulse') fire(playerBursts(look(), e, true, ultRing), now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
+      if (e.t === 'attack-pulse') {
+        // DES-045 B18 (team A 2026-12-09): under the fire ult the rock keeps its pieces but adds no sprite layer (the fire's crack, no duplicate)
+        const specs = playerBursts(look(), e, true, ultRing), quiet = fx45 && e.kind === 'lumen_loom' && fireUltLook(look());
+        fire(quiet ? specs.map((s) => ({ ...s, sprites: false })) : specs, now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
+      }
       else if (e.t === 'field-spawn') fire(fieldBursts(look(), e.x, e.z), now, `field:${look() ?? 'knight'}`);
       else if (e.t === 'pillar-break') {
         const p = w.pillars[e.i]; if (!p) continue;
