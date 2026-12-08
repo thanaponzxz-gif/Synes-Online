@@ -66,6 +66,7 @@ describe('the gate: the town warps language (team A 2026-12-09 A7), inside the h
     for (const hex of [0x5cf2e6, 0xa78bfa, 0xffc857]) { const h = { h: 0, s: 0, l: 0 }; postShade(new Color(hex)).getHSL(h, SRGBColorSpace); const deg = h.h * 360; expect(deg < 9 || deg > 39).toBe(true); }
     const src = readFileSync('src/render/warpGate.ts', 'utf8').replace(/\/\/.*$/gm, '');
     expect(src.match(/new Mesh\(/g)?.length).toBe(2);
+    expect(src.match(/forceSinglePass: true/g)?.length).toBe(2); // transparent + DoubleSide would draw each mesh twice (4 calls)
     expect(src).not.toMatch(/Sprite|Points|RingGeometry|CircleGeometry|PointLight|SpotLight/);
   });
 });

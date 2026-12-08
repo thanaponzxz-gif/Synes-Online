@@ -88,9 +88,11 @@ export class WarpGate {
   constructor(parent: Object3D, x: number, z: number, colour: WarpColour, sign: WarpSign) {
     this.x = x; this.z = z;
     const g = warpGateGeometry(colour, sign);
-    // unlit palette colours, not tone-mapped (the exact palette on screen), as the town's frames
-    this.frame = new Mesh(g.frame, new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: true, toneMapped: false }));
-    this.veil = new Mesh(g.veil, new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending, toneMapped: false }));
+    // unlit palette colours, not tone-mapped (the exact palette on screen), as the town's frames. forceSinglePass: three.js draws a
+    // transparent double-sided material twice (back faces, then front) = 2 calls per mesh; the arch is thin and the veil flat, so one
+    // pass looks the same and the gate stays at 2 calls (measured: 4 without it, tools/qa/owner-fixes-shots.mjs callsAdded)
+    this.frame = new Mesh(g.frame, new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, forceSinglePass: true, depthWrite: true, toneMapped: false }));
+    this.veil = new Mesh(g.veil, new MeshBasicMaterial({ vertexColors: true, transparent: true, side: DoubleSide, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }));
     this.frame.name = 'warp-gate-frame'; this.veil.name = 'warp-gate-veil'; this.veil.renderOrder = 5;
     for (const m of [this.frame, this.veil]) m.frustumCulled = false;
     this.root.name = 'warp-gate'; this.root.position.set(x, 0, z); this.root.scale.set(1, 1e-3, 1);

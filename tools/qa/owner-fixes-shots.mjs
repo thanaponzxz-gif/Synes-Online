@@ -73,12 +73,15 @@ async function reservedIn(file, box, dpr = 2) {
 /** the gate's NEW reserved-colour pixels: the same frozen frame with and without the gate + its tag (the hero / scene may hold some) */
 async function reservedNew(page, file, box) {
   const withGate = await reservedIn(file, box);
-  if (withGate === null) return null;
-  await page.evaluate(() => { window.__synesQA?.freeze?.(); const g = window.__synes.view.scene.getObjectByName('warp-gate'); if (g) g.visible = false; const l = document.querySelector('#warp-label'); if (l) l.style.visibility = 'hidden'; });
-  await sleep(250); const f2 = file.replace(/\.png$/, '-nogate.png'); await page.screenshot({ path: f2 });
-  await page.evaluate(() => { const g = window.__synes.view.scene.getObjectByName('warp-gate'); if (g) g.visible = true; });
+  // draw calls / triangles of the same frame with and without the gate (2 frames apart, the hero standing): what the gate adds
+  const frameInfo = () => page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__synes.view.renderer.info.render; res({ calls: i.calls, tris: i.triangles }); }))));
+  const on = await frameInfo();
+  await page.evaluate(() => { const g = window.__synes.view.scene.getObjectByName('warp-gate'); if (g) g.visible = false; const l = document.querySelector('#warp-label'); if (l) l.style.display = 'none'; });
+  const off = await frameInfo();
+  await sleep(150); const f2 = file.replace(/\.png$/, '-nogate.png'); await page.screenshot({ path: f2 });
+  await page.evaluate(() => { const g = window.__synes.view.scene.getObjectByName('warp-gate'); if (g) g.visible = true; const l = document.querySelector('#warp-label'); if (l) l.style.display = ''; });
   const without = await reservedIn(f2, box);
-  return { withGate, without, added: withGate - without };
+  return { withGate, without, added: withGate === null || without === null ? null : withGate - without, callsAdded: on.calls - off.calls, trisAdded: on.tris - off.tris };
 }
 /** walk the hero into the gate with the keyboard ("forward" = away from the camera) from 4.2 m in front of it */
 async function walkIn(page) {
