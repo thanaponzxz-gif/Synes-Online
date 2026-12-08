@@ -226,7 +226,7 @@ export class Floaters {
       counts: { ringCut: this.book.stats.ringCut, replaced: this.book.stats.replaced, totWaitSum: this.book.stats.tot.waitSum, totReshown: this.book.stats.tot.reshown },
       labels: this.book.labels.map((l) => {
         const el = this.byUid.get(l.uid), shown = !!el && el.root.style.display !== 'none';
-        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) }, masked: l.mask.length > 0, maskK: l.maskK ?? [], col: l.col, x: round(l.ax), dx: l.dx, lift: l.lift, crowd: !!l.crowd, hide: l.hide, rise: l.col >= 0 && l.kind !== 'total' ? round(colRise(this.book.age(l), this.book.reduced)) : 0,
+        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) }, masked: l.mask.length > 0, maskK: l.maskK ?? [], col: l.col, x: round(l.ax), dx: l.dx, lift: l.lift, crowd: !!l.crowd, hide: l.hide, gapHid: !!l.gapHid, aUp: l.aUp ?? 0, alive: l.alive, rise: l.col >= 0 && l.kind !== 'total' ? round(colRise(this.book.age(l), this.book.reduced)) : 0,
           shared: this.prot.reduce((n, p) => n + overlapArea(l.screen, p), 0) };
       }),
     };

@@ -13,6 +13,10 @@
 // replaced number, a total that waited or came back. The r3 acceptance per set: readable ≥ 95 % (attack, hurt apart), drops ≤ 20 % /
 // no room ≤ 15 % of N, shown ≥ 95 % of the groups that had room and quota, uncrowded A ≥ 80 % (crowded reported), bounds, 0 over warnings,
 // no number over a number, caps 3 / 5, the totals' counters and waits.
+// r4 (team A 2026-12-09): A rises over the reserved HP-bar box (its rise reported apart), drawn numbers keep ≥ 8 px every frame
+// (a lower-priority label is hidden for that frame): per set also the gap hides (pairs, time, back, under-read), the longest unbroken
+// read runs, own vs other HP bar on A, caps counted with hidden labels, the 8 px gap on every frame, and stills at the same ticks in
+// every run (t58, t75, t91, t121, t151 and 181, 301, 391).
 // clip=<keys>: every frame of those runs is also saved and played back at 30 fps into a real-size WebM (MediaRecorder in the browser:
 // this PC has no ffmpeg), <tag>-<key>.webm.
 import fs from 'node:fs'; import path from 'node:path';
@@ -24,6 +28,7 @@ const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const base = url.replace(/\/?$/, '/');
 const NUM = new Set(['damage', 'bonus', 'part', 'hurt', 'total']);
+const SHOT_TICKS = new Set([58, 75, 91, 121, 151, 181, 301, 391]); // r4: the same ticks in every run and build
 const TICK = 1000 / 30;
 const result = {};
 
@@ -81,18 +86,22 @@ try {
     const seen = new Set(), firstX = new Map(), overSamples = [], perSec = [], shots = [], clipFrames = [], cases = {}, maskSrc = {}, wasHidden = new Set();
     let warnOverlapFrames = 0, frames = 0, visSum = 0, visMax = 0, atkMax = 0, maskedLabelFrames = 0, numOverlapFrames = 0, minGap = Infinity;
     let maxDx = 0, maxLift = 0, maxRise = 0, prev = null;
+    const capMax = { attack: 0, hurt: 0, total: 0, all: 0 }, wasGapHid = new Set(); // r4: caps counted with hidden labels
     const caseShot = async (name, tick) => { const list = (cases[name] ??= []); if (list.length >= 2) return; const f = path.join(out, `${tag}-${key}-case-${name}-t${String(tick).padStart(4, '0')}.png`); await page.screenshot({ path: f }); list.push(path.basename(f)); };
     for (let t = 0; t < +secs * 30; t++) {
       const s = await page.evaluate(() => {
         window.__synesQA.stepTicks(1);
         const ps = window.__synesQA.floatPaintState(), rep = window.__synesQA.floaters();
-        return { tick: window.__synes.world.tick, state: window.__synes.state, labels: ps.labels, counts: ps.counts, warn: rep.protected.filter((p) => p.k === 'warn') };
+        return { tick: window.__synes.world.tick, state: window.__synes.state, labels: ps?.labels ?? [], counts: ps?.counts, warn: (rep?.protected ?? []).filter((p) => p.k === 'warn') }; // (an older build may lack some fields)
       });
       if (s.state !== 'playing') break;
       const vis = s.labels.filter((l) => NUM.has(l.kind) && l.op > 0);
       frames++; visSum += vis.length; visMax = Math.max(visMax, vis.length);
       atkMax = Math.max(atkMax, vis.filter((l) => l.kind !== 'hurt' && l.kind !== 'total').length);
       maskedLabelFrames += vis.filter((l) => l.masked).length;
+      const live = s.labels.filter((l) => NUM.has(l.kind) && l.alive !== false); // drawn or not (hidden for the gap / owner off screen)
+      const nA = live.filter((l) => l.kind !== 'hurt' && l.kind !== 'total').length, nH = live.filter((l) => l.kind === 'hurt').length, nT = live.filter((l) => l.kind === 'total').length;
+      capMax.attack = Math.max(capMax.attack, nA); capMax.hurt = Math.max(capMax.hurt, nH); capMax.total = Math.max(capMax.total, nT); capMax.all = Math.max(capMax.all, live.length);
       const sec = Math.floor(t / 30);
       const row = (perSec[sec] ??= { sec, made: 0, visMax: 0, visSum: 0, n: 0 });
       for (const l of vis) if (!seen.has(l.uid)) { seen.add(l.uid); row.made++; }
@@ -120,7 +129,12 @@ try {
       if (small.some((l) => l.kind === 'bonus')) await caseShot('crit', s.tick);
       if (small.some((l) => l.text.replace(/\D/g, '').length >= 4)) await caseShot('long', s.tick);
       if (vis.some((l) => (l.maskK ?? []).length)) await caseShot('masked', s.tick);
-      const hidden = s.labels.filter((l) => NUM.has(l.kind) && l.hide && l.kind !== 'total');
+      const gapHid = s.labels.filter((l) => NUM.has(l.kind) && l.gapHid);
+      if (gapHid.length) await caseShot('gap-hidden', s.tick);
+      for (const l of gapHid) wasGapHid.add(l.uid);
+      if (vis.some((l) => wasGapHid.has(l.uid))) await caseShot('gap-back', s.tick);
+      if (small.some((l) => (l.aUp ?? 0) > 0)) await caseShot('a-over-bar', s.tick);
+      const hidden = s.labels.filter((l) => NUM.has(l.kind) && l.hide && !l.gapHid && l.kind !== 'total');
       if (hidden.length) await caseShot('owner-offscreen', s.tick);
       for (const l of hidden) wasHidden.add(l.uid);
       if (vis.some((l) => wasHidden.has(l.uid))) await caseShot('owner-back', s.tick);
@@ -132,12 +146,12 @@ try {
       }
       prev = s.counts;
       if (clip) { const f = path.join(clipDir, `f${String(t).padStart(5, '0')}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); clipFrames.push(f); }
-      if (t % 30 === 0 && vis.length && shots.length < 8) {
+      if (SHOT_TICKS.has(s.tick)) {
         const f = path.join(out, `${tag}-${key}-t${String(s.tick).padStart(4, '0')}.png`);
         await page.screenshot({ path: f }); shots.push(path.basename(f));
       }
     }
-    const { hits, ...stats } = await page.evaluate(() => { const rep = window.__synesQA.floaters(); return { r2: rep.r2, tot: rep.tot, maskBy: rep.maskBy, replaced: rep.replaced, lift: rep.lift, created: rep.created, dropCap: rep.dropCap, dropPlace: rep.dropPlace, merged: rep.merged, ringCut: rep.ringCut, maskedFrames: rep.maskedFrames, heldFrames: rep.heldFrames, why: rep.why, hits: window.__synesQA.floatHits?.() ?? [] }; });
+    const { hits, ...stats } = await page.evaluate(() => { const rep = window.__synesQA.floaters(); return { r2: rep.r2, tot: rep.tot, maskBy: rep.maskBy, replaced: rep.replaced, lift: rep.lift, created: rep.created, dropCap: rep.dropCap, dropPlace: rep.dropPlace, merged: rep.merged, ringCut: rep.ringCut, maskedFrames: rep.maskedFrames, heldFrames: rep.heldFrames, why: rep.why, aUp: rep.aUp, gap: rep.gap, runs: rep.runs, hits: window.__synesQA.floatHits?.() ?? [] }; });
     const acc = {};
     // r3 §4: quota reasons (cap / own: its target's number not read yet / unseen) are drops but not "no room"; every other final reason is
     const QUOTA = ['cap', 'own', 'rows', 'unseen'];
@@ -163,6 +177,15 @@ try {
     acc.bounds = { maxAbsDx: maxDx, maxLift, maxRise };
     acc.tot = stats.tot ? { ...stats.tot, waitAvgMs: stats.tot.waitN ? +(stats.tot.waitSum / stats.tot.waitN).toFixed(1) : 0 } : null;
     acc.maskBy = { book: stats.maskBy ?? {}, painted: maskSrc };
+    // r4: A over the HP bar (its rise apart from the 0/24 lift), own vs other bar on A, gap hides, unbroken read runs, caps with hidden labels
+    const u = stats.aUp ?? { n: 0, raised: 0, sum: 0, max: 0 };
+    acc.aUp = { n: u.n, raised: u.raised, avgPx: u.raised ? +(u.sum / u.raised).toFixed(2) : 0, maxPx: +u.max.toFixed(2) };
+    const offA = {}; for (const k of sides) for (const c of ['clear', 'crowd']) for (const [r, v] of Object.entries(acc[k][c].offA ?? {})) offA[`${c}:${r}`] = (offA[`${c}:${r}`] ?? 0) + v;
+    acc.offA = offA;
+    acc.gap = stats.gap ?? null;
+    acc.runs = Object.fromEntries(Object.entries(stats.runs ?? {}).map(([k, v]) => [k, { ...v, min: v.n ? v.min : null, avgMs: v.n ? +(v.sum / v.n).toFixed(1) : null }]));
+    acc.caps = capMax;
+    acc.finalDropReasons = Object.fromEntries(sides.map((k) => [k, acc[k].reasons]));
     acc.pass = {
       readable95: sides.every((k) => acc[k].readablePct === null || acc[k].readablePct >= 95),
       drops20: sides.every((k) => acc[k].drops <= acc[k].allowedDrops),
@@ -170,7 +193,8 @@ try {
       shownRoomy95: sides.every((k) => acc[k].shownOfRoomy === null || acc[k].shownOfRoomy >= 95),
       uncrowdedA80: (acc.atA.uncrowdedPct ?? 0) >= 80,
       bounds: maxDx <= 80 && maxLift <= 24 && maxRise <= 8 + 1e-6,
-      ring0: warnOverlapFrames === 0, noNumOverNum: numOverlapFrames === 0, attack3: atkMax <= 3, all5: visMax <= 5,
+      ring0: warnOverlapFrames === 0, noNumOverNum: numOverlapFrames === 0, gap8: !Number.isFinite(minGap) || minGap >= 8 - 0.02, // R is rounded to 0.01 px
+      caps: capMax.attack <= 3 && capMax.hurt <= 1 && capMax.total <= 1 && capMax.all <= 5, // counted with hidden labels (r4)
     };
     acc.passAll = Object.values(acc.pass).every(Boolean);
     let clipInfo = null;
@@ -181,4 +205,4 @@ try {
     fs.writeFileSync(path.join(out, `${tag}-metrics.json`), JSON.stringify(result, null, 1)); // after each set, so a stopped run keeps what it has
   }
 } finally { await browser.close(); }
-for (const [k, v] of Object.entries(result)) console.log(tag, k, JSON.stringify({ frames: v.frames, visAvg: v.visAvg, visMax: v.visMax, attackMax: v.attackMax, warnOverlapFrames: v.warnOverlapFrames, numOverlapFrames: v.numOverlapFrames, minGapPx: v.minGapPx, atA: v.acceptance.atA, bounds: v.acceptance.bounds, attack: v.acceptance.attack, hurt: v.acceptance.hurt, tot: v.acceptance.tot, pass: v.acceptance.pass, passAll: v.acceptance.passAll, cases: Object.keys(v.cases), merge: { hits: v.merge.hits, withSrc: v.merge.withSrc, pairs: v.merge.pairsInside3Ticks, merged: v.merge.mergedHits }, clip: v.clip, errors: v.errors.length }));
+for (const [k, v] of Object.entries(result)) console.log(tag, k, JSON.stringify({ frames: v.frames, visAvg: v.visAvg, visMax: v.visMax, attackMax: v.attackMax, warnOverlapFrames: v.warnOverlapFrames, numOverlapFrames: v.numOverlapFrames, minGapPx: v.minGapPx, atA: v.acceptance.atA, bounds: v.acceptance.bounds, attack: v.acceptance.attack, hurt: v.acceptance.hurt, tot: v.acceptance.tot, aUp: v.acceptance.aUp, offA: v.acceptance.offA, gap: v.acceptance.gap, runs: v.acceptance.runs, caps: v.acceptance.caps, pass: v.acceptance.pass, passAll: v.acceptance.passAll, cases: Object.keys(v.cases), merge: { hits: v.merge.hits, withSrc: v.merge.withSrc, pairs: v.merge.pairsInside3Ticks, merged: v.merge.mergedHits }, clip: v.clip, errors: v.errors.length }));

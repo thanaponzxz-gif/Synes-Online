@@ -4,7 +4,7 @@
 // merge [T, T + 3 ticks), caps attack 3 / hurt 1 / total 1, labels 8 px apart, total centre 80 px above the default row's centre).
 import { describe, it, expect } from 'vitest';
 import {
-  FloatBook, COL, STYLE, colRise, colOpacity, paintOpacity, mergeKey, inMergeWindow, mergeMasks, oldestRead, finalReason, dropReason,
+  FloatBook, COL, STYLE, colRise, colOpacity, paintOpacity, mergeKey, inMergeWindow, mergeMasks, oldestRead, finalReason, dropReason, gapOf,
   type FIn, type FKind, type Geo, type GlyphBox, type Rect, type Label,
 } from '../src/ui/floatCore.ts';
 
@@ -530,5 +530,25 @@ describe('DES-047 r4 §2 8 px between drawn numbers on every frame', () => {
     b.reduced = true;
     s.anchors.set(2, { x: 320, y: 200 }); play(b, s.geo, 20);
     expect(l2.gapHid).toBe(true);
+  });
+});
+
+describe('DES-047 r4 §2 case: 3 monsters walking together', () => {
+  it('hit together every 6 / 9 ticks while they close in: drawn numbers never under 8 px apart, offsets stay locked, caps hold', () => {
+    const s = screen(), b = new FloatBook(), xs = [300, 420, 540], dxOf = new Map<number, number>();
+    let minGap = Infinity;
+    for (let f = 0; f < 60; f++) { // 2 s at 30 fps; they end 24 px apart
+      const k = f / 59;
+      for (let i = 0; i < 3; i++) s.anchors.set(i + 1, { x: xs[i] + (420 - xs[i]) * 0.8 * k, y: 200 });
+      if (f % 6 === 0 || f % 9 === 0) b.ingest([1, 2, 3].map((id, j) => hit(id, 12 + f, { order: j })), s.geo);
+      b.advance(TICK); b.frame(s.geo);
+      for (const l of b.labels) b.notePaint(l, l.hide ? 0 : paintOpacity(l, b.age(l), b.reduced), cover(l));
+      const drawn = b.labels.filter((l) => l.alive && !l.hide);
+      for (let i = 0; i < drawn.length; i++) for (let j = i + 1; j < drawn.length; j++) minGap = Math.min(minGap, gapOf(drawn[i].screen, drawn[j].screen));
+      for (const l of b.labels) { if (!dxOf.has(l.uid)) dxOf.set(l.uid, l.dx); expect(l.dx).toBe(dxOf.get(l.uid)); }
+      expect(b.labels.filter((l) => l.alive && l.kind !== 'hurt' && l.kind !== 'total').length).toBeLessThanOrEqual(3);
+    }
+    expect(minGap).toBeGreaterThanOrEqual(8 - 1e-3);
+    expect(b.stats.gap.labels).toBeGreaterThan(0); // they did meet
   });
 });
