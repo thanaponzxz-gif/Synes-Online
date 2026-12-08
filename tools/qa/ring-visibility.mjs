@@ -1,5 +1,6 @@
-// Run under heavylock. Usage: node tools/qa/ring-visibility.mjs BASE OUTPUT [--seconds 120] [--step 6] [--query evening=1]
-// (copied from lane/codex-qa-1; --query adds URL flags to every run: DES-046 checks the evening trial with it)
+// Run under heavylock. Usage: node tools/qa/ring-visibility.mjs BASE OUTPUT [--seconds 120] [--step 6] [--stages 1,2,windleaf] [--starts field,boss] [--qs 's2mons=1&x=2']
+// (--stages / --starts / --qs added by lane s2-mons-t1 2026-12-07: one stage with a trial switch; defaults = the full 24-case matrix)
+// (lane/evening-mood: `--query` = the same as --qs, e.g. --query evening=1; the flags are written into summary.json)
 // Scene/fade + actual warning-footprint/HUD oracle. Frozen sim stepping makes this repeatable under load.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -9,13 +10,15 @@ const base = process.argv[2] || 'http://localhost:8131';
 const out = path.resolve(process.argv[3] || 'qa-output/ring-visibility');
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : Number(process.argv[i + 1]); };
 const seconds = arg('--seconds', 120), step = arg('--step', 6);
-const qi = process.argv.indexOf('--query'), extra = qi < 0 ? {} : Object.fromEntries(new URLSearchParams(process.argv[qi + 1]));
+const list = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1].split(','); };
+const STAGES = list('--stages', ['1', '2', 'windleaf']), STARTS = list('--starts', ['field', 'boss']);
+const EXTRA = (() => { const i = Math.max(process.argv.indexOf('--qs'), process.argv.indexOf('--query')); return i < 0 ? {} : Object.fromEntries(new URLSearchParams(process.argv[i + 1])); })();
 if (!(seconds > 0 && step >= 1 && Number.isInteger(step))) throw new Error('Invalid seconds/step');
 await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: 'msedge', args: LAUNCH_ARGS });
 const results = [], shots = [];
 try {
-  for (const stage of ['1', '2', 'windleaf']) for (const start of ['field', 'boss']) for (const tier of ['low', 'medium']) for (const portrait of [false, true]) {
+  for (const stage of STAGES) for (const start of STARTS) for (const tier of ['low', 'medium']) for (const portrait of [false, true]) {
     const name = `${stage}-${start}-${tier}-${portrait ? 'portrait' : 'landscape'}`;
     const viewport = portrait ? { width: 390, height: 844 } : { width: 844, height: 390 };
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -23,7 +26,7 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     const r = { stage, start, tier, orientation: portrait ? 'portrait' : 'landscape', framesChecked: 0, warningFrames: 0, coveredRingFrames: 0, coveredPlayerFrames: 0, unmeasurableFrames: 0, offenders: {}, errors, status: 'PASS', warningSamples: 0, playerSamples: 0 };
     try {
-      const url = new URL(base); url.search = new URLSearchParams({ offline: '', autostart: '', bot: '1', qa: '', qafreeze: '', q: tier, seed: '4', ...(stage === '1' ? {} : { stage }), ...(start === 'boss' ? { start: 'boss' } : {}), ...extra }).toString();
+      const url = new URL(base); url.search = new URLSearchParams({ offline: '', autostart: '', bot: '1', qa: '', qafreeze: '', q: tier, seed: '4', ...(stage === '1' ? {} : { stage }), ...(start === 'boss' ? { start: 'boss' } : {}), ...EXTRA }).toString();
       await page.goto(url.href);
       await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__ringVisibility, null, { timeout: 90000 });
       r.actualRuleset = await page.evaluate(() => window.__synes.world.ruleset);
@@ -51,7 +54,7 @@ try {
     finally { await ctx.close(); }
     r.worstOffenders = Object.entries(r.offenders).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([object, frames]) => ({ object, frames }));
     results.push(r); console.log(`${r.status} ${name}: ${r.framesChecked} warning frames, ring=${r.coveredRingFrames}, player=${r.coveredPlayerFrames}, errors=${errors.length}`);
-    await fs.writeFile(path.join(out, 'summary.json'), JSON.stringify({ method: 'scene-graph/fade + sampled triangles + HUD rectangles', seconds, stepTicks: step, query: extra, results, shots }, null, 2));
+    await fs.writeFile(path.join(out, 'summary.json'), JSON.stringify({ method: 'scene-graph/fade + sampled triangles + HUD rectangles', seconds, stepTicks: step, query: EXTRA, results, shots }, null, 2));
   }
   const sheet = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   await sheet.setContent('<html><body style="margin:0;background:#18212b;color:white;font:14px sans-serif"><h1>Ring/player visibility — failure contact sheet</h1><main style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></main></body></html>');
@@ -64,4 +67,4 @@ try {
   await sheet.evaluate(() => Promise.all([...document.images].map(i => i.decode())));
   await sheet.screenshot({ path: path.join(out, 'contact-sheet.png'), fullPage: true });
 } finally { await browser.close(); }
-process.exitCode = results.length !== 24 || results.some(r => r.status !== 'PASS') ? 1 : 0;
+process.exitCode = results.length !== STAGES.length * STARTS.length * 4 || results.some(r => r.status !== 'PASS') ? 1 : 0;

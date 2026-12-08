@@ -1,0 +1,158 @@
+{
+  "build": "build-seyrin",
+  "qs": "&s2mons=1",
+  "viewport": "844x390",
+  "note": "Edge + SwiftShader, touch, DPR 1; diff = pixels with any channel off by more than 8",
+  "tiers": {
+    "low": {
+      "build": {
+        "level": "frostglass-lake-graybox",
+        "buildMs": 227,
+        "dressItems": 523,
+        "geometries": 55,
+        "textures": 24
+      },
+      "spots": {
+        "camp": {
+          "calls": 58,
+          "tris": 97018,
+          "px": 0,
+          "pz": 1.5,
+          "boss": false
+        },
+        "creekA": {
+          "calls": 47,
+          "tris": 134774,
+          "px": 3,
+          "pz": -12,
+          "boss": false
+        },
+        "creekB": {
+          "calls": 77,
+          "tris": 252102,
+          "px": 1.27,
+          "pz": -22,
+          "boss": false
+        },
+        "creekC": {
+          "calls": 72,
+          "tris": 228706,
+          "px": 0,
+          "pz": -31,
+          "boss": false
+        },
+        "lake": {
+          "calls": 71,
+          "tris": 210890,
+          "px": 2,
+          "pz": -40,
+          "boss": false
+        },
+        "groveW": {
+          "calls": 68,
+          "tris": 180470,
+          "px": -8,
+          "pz": -48,
+          "boss": false
+        },
+        "groveE": {
+          "calls": 65,
+          "tris": 156288,
+          "px": 11,
+          "pz": -50,
+          "boss": false
+        },
+        "groveN": {
+          "calls": 70,
+          "tris": 160054,
+          "px": 2,
+          "pz": -52,
+          "boss": false
+        },
+        "cave": {
+          "calls": 76,
+          "tris": 218804,
+          "px": -21,
+          "pz": -37.27,
+          "boss": false
+        }
+      },
+      "errors": []
+    },
+    "medium": {
+      "build": {
+        "level": "frostglass-lake-graybox",
+        "buildMs": 1748,
+        "dressItems": 827,
+        "geometries": 66,
+        "textures": 47
+      },
+      "spots": {
+        "camp": {
+          "calls": 120,
+          "tris": 328315,
+          "px": 0,
+          "pz": 1.5,
+          "boss": false
+        },
+        "creekA": {
+          "calls": 108,
+          "tris": 462827,
+          "px": 3,
+          "pz": -12,
+          "boss": false
+        },
+        "creekB": {
+          "calls": 139,
+          "tris": 701693,
+          "px": 1.27,
+          "pz": -22,
+          "boss": false
+        },
+        "creekC": {
+          "calls": 130,
+          "tris": 649907,
+          "px": 0,
+          "pz": -31,
+          "boss": false
+        },
+        "lake": {
+          "calls": 129,
+          "tris": 550503,
+          "px": 2,
+          "pz": -40,
+          "boss": false
+        },
+        "groveW": {
+          "calls": 127,
+          "tris": 489297,
+          "px": -8,
+          "pz": -48,
+          "boss": false
+        },
+        "groveE": {
+          "calls": 122,
+          "tris": 401241,
+          "px": 11,
+          "pz": -50,
+          "boss": false
+        },
+        "groveN": {
+          "calls": 127,
+          "tris": 414357,
+          "px": 2,
+          "pz": -52,
+          "boss": false
+        },
+        "cave": {
+          "calls": 135,
+          "tris": 564169,
+          "px": -21,
+          "pz": -37.27,
+          "boss": false
+        }
+      },
+      "errors": []
+    }
+  }
+}

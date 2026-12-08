@@ -39,7 +39,7 @@ export type Theme = 'meadow' | 'frost' | 'windleaf';
 /** the stage of a ruleset id (shared/sim/ruleset.ts). Same reading as the rock VFX lane's themeFor (lane/rock-vfx), except that the
  *  graybox canyon / bell town stages get the wind bed of the windleaf / meadow (they have no ambience of their own yet) */
 export function themeFor(ruleset: string): Theme {
-  if (ruleset === 'ninja-stage2-2') return 'frost';
+  if (ruleset === 'ninja-stage2-2' || ruleset === 'ninja-stage2-3') return 'frost'; // (ninja-stage2-3: the same lake with DES-043 pack leaders)
   if (ruleset === 'ninja-stage2-1' || ruleset === 'ninja-stage3-1' || ruleset === 'ninja-stage5-1') return 'windleaf';
   return 'meadow';
 }

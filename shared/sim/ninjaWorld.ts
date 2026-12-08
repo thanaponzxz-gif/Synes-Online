@@ -9,11 +9,11 @@
 // enemy damage on the player (by source actor id; a source killed this tick does nothing) -> meter, triggers.
 //
 // The fields the renderer / HUD / Auto / test bot already read (`ps`) are mirrored from `ns` at the end of every tick.
-import { NINJA, NINJA_SKILL_AIM, NINJA_DES042, TICK, type AttackDef } from '../data/tuning.ts';
+import { NINJA, NINJA_SKILL_AIM, NINJA_DES042, NINJA_LEADER, TICK, type AttackDef, type LeaderType } from '../data/tuning.ts';
 import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph } from './world.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
-import { len, norm, dist, dist2 } from './math.ts';
+import { len, norm, dist, dist2, turnToward } from './math.ts';
 import { NINJA_RULESET, skillAimFor, autoBossFor, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
@@ -43,6 +43,14 @@ export interface NinjaAction {
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
 export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
 export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; /** DES-031 mage bolt: its combo step (undefined = the old needle) */ step?: number; }
+/** DES-043: a pack (shared/data/packs.ts): members in spawn order, its anchor (the leader's spot), `mode` (idle at home / fighting /
+ *  walking home), the last tick of fighting (a member woke, started or landed a round, or was hit), and (stage 1 hunt) the tick the
+ *  whole pack may stand up again (-1 = not waiting) */
+export interface Pack { id: number; members: Actor[]; ax: number; az: number; mode: 'idle' | 'fight' | 'return'; fightAt: number; reviveAt: number; }
+/** DES-043: a leader's attack round: basic or skill, tick 0, hit and end ticks (from tick 0), the shape locked on tick 0, its ring */
+export interface LeadRound { skill: boolean; t0: number; hit: number; end: number; ox: number; oz: number; fx: number; fz: number; r: number; cone: boolean; cos: number; tele: Telegraph | null; atk: AttackDef; }
+/** DES-043: one monster asking to start an attack round this tick (the shared queue grants at most one per tick) */
+interface AtkCand { a: Actor; d: number; kind?: 'puffcap' | 'thornling'; skill?: boolean; }
 /** `pierce` (DES-023 ult only): the dodge's i-frames do not stop this hit */
 export interface Hurt { src: number; dmg: number; enemyTh: string; atk: AttackDef; token: number | null; pierce?: boolean; }
 
@@ -97,6 +105,7 @@ export class NinjaWorld extends World {
     this.auto.bossFight = d41;
     const p = this.player;
     p.r = N.radius; p.maxHp = d41 ? NINJA_DES042.maxHp : N.maxHp; p.hp = p.maxHp;
+    if (this.level.spawns.some((sp) => sp.pack !== undefined)) this.setupPacks(); // DES-043: only the PACK_RULESETS levels have packs
     this.mirror(-1);
   }
 
@@ -119,16 +128,20 @@ export class NinjaWorld extends World {
     }
     this.accept(inp, edges, now);
     this.movePlayer(inp, now);
+    if (this.packs) this.packPre(now);
     for (const a of this.actors) {
       if (a.kind === 'player') continue;
       if (!a.alive) { a.deadT += TICK; continue; }
       if (a.flinch > 0) a.flinch -= TICK;
       this.src = a.id;
-      if (a.kind === 'puffcap') this.common(a, 'puffcap', now);
+      if (this.packs && a.state === 'return') this.walkHome(a, now); // DES-043: a pack going home (pack levels only)
+      else if (a.lead) this.leader(a, now); // DES-043: a pack leader (pack levels only)
+      else if (a.kind === 'puffcap') this.common(a, 'puffcap', now);
       else if (a.kind === 'thornling') this.common(a, 'thornling', now);
       else this.prismback(a);
     }
     this.src = 0;
+    if (this.packs) this.grantAttack(now); // DES-043: the queue starts at most one round, before the knight's pull (as before)
     this.pullStep(now);
     this.updateTelegraphs();
     this.resolveCollisions();
@@ -364,7 +377,7 @@ export class NinjaWorld extends World {
    *  are up), else the ring-less basic attack. The skill itself (tell, hop / rush, rest) is World's own code. */
   protected common(a: Actor, kind: 'puffcap' | 'thornling', now: number) {
     const D = this.E[kind], M = N.mob[kind], B = M.basic, p = this.player;
-    if (a.state === 'idle') { this.aggroCheck(a, D.aggro); return; }
+    if (a.state === 'idle') { if (!this.packs) this.aggroCheck(a, D.aggro); return; } // DES-043: a pack wakes as a whole (packPre)
     if (a.state !== 'recover') this.mobStun.delete(a.id); // a new round may be hit-stunned again
     if (a.atk === 'basic' && (a.state === 'windup' || a.state === 'recover')) {
       const t0 = this.mobT0.get(a.id);
@@ -386,9 +399,20 @@ export class NinjaWorld extends World {
     if (a.state !== 'approach') { if (kind === 'puffcap') this.puffcap(a); else this.thornling(a); return; }
     a.st -= TICK;
     const d = this.chase(a, D.speed, M.startR - 0.2);
+    if (this.packs) { // DES-043: ask the shared queue (grantAttack); the gap and the ring cap are checked there
+      this.request(a, d <= M.startR && a.flinch <= 0 && !this.bossStarted && !this.lineBlocked(a.x, a.z, p.x, p.z, 0), { a, d, kind });
+      return;
+    }
     if (d > M.startR || a.flinch > 0 || now < this.mobNext || this.bossStarted || this.lineBlocked(a.x, a.z, p.x, p.z, 0)) return;
     this.mobNext = now + N.mob.gapTicks;
-    const rings = this.actors.reduce((n, e) => n + (e.alive && e.kind !== 'prismback' && (e.atk === 'hop' || e.atk === 'rush') && (e.state === 'windup' || e.state === 'hop' || e.state === 'rush') ? 1 : 0), 0);
+    this.commonStart(a, kind, d, now);
+  }
+
+  /** DES-034: one attack round of a common monster: the ringed skill by chance (while fewer than `ringCap` rings are up), else the
+   *  ring-less basic attack */
+  protected commonStart(a: Actor, kind: 'puffcap' | 'thornling', d: number, now: number) {
+    const D = this.E[kind], M = N.mob[kind], B = M.basic, p = this.player;
+    const rings = this.ringsUp();
     const skill = this.rng.int(100) < M.skillPct && rings < N.mob.ringCap; // one roll per round; a roll lost to the cap is not kept
     if (!skill) {
       const [fx, fz] = d > 1e-6 ? norm(p.x - a.x, p.z - a.z) : [a.fx, a.fz];
@@ -410,6 +434,7 @@ export class NinjaWorld extends World {
   protected override updateTelegraphs() {
     const p = this.player, keep: Telegraph[] = [];
     for (const t of this.tele) {
+      if (t.tk !== undefined) { keep.push(t); continue; } // DES-043: a leader's ring, resolved by its owner (leader())
       t.t -= TICK;
       if (t.t > 0) { keep.push(t); continue; }
       if (t.area && this.insideTele(t, p.x, p.z, p.r * 0.5)) this.hurtQ.push({ src: t.owner, dmg: t.atk.dmg, enemyTh: t.enemyTh, atk: t.atk, token: t.id });
@@ -431,6 +456,7 @@ export class NinjaWorld extends World {
   /** DES-038: a revived common monster starts with no attack round in flight */
   protected override revive(e: Actor) {
     this.mobT0.delete(e.id); this.mobStun.delete(e.id); this.basicTok.delete(e.id);
+    this.leadRound.delete(e.id); this.leadReady.delete(e.id); this.atkReq.delete(e.id); this.homeProg.delete(e.id); // DES-043 (pack levels)
     super.revive(e);
   }
 
@@ -438,6 +464,197 @@ export class NinjaWorld extends World {
     super.kill(e);
     if (this.victory && this.run.end < 0) this.run.end = this.tick;
     if (this.ns.mark?.target === e.id) this.dropMark('target-death', this.tick);
+    const pk = this.packOf.get(e.id);
+    if (pk) { // DES-043 §2: no single monster comes back; on the hunt stage the whole pack does, once its last member fell
+      this.reviveAt.delete(e.id); this.atkReq.delete(e.id); this.leadRound.delete(e.id); this.homeProg.delete(e.id);
+      const H = this.level.hunt;
+      if (H && !this.gates[H.gate] && pk.members.every((m) => !m.alive)) pk.reviveAt = this.tick + H.respawnTicks;
+    }
+  }
+
+  /** DES-043 §2 (hunt stage with packs): a fallen pack stands up again as a whole once `respawnTicks` passed since its last member fell
+   *  and the player is at least `respawnMinDist` from every one of its spots; the way opening (30 kills) drops every waiting pack */
+  protected override triggers() {
+    super.triggers();
+    const H = this.level.hunt;
+    if (!this.packs || !H) return;
+    const p = this.player, open = this.gates[H.gate];
+    for (const pk of this.packs) {
+      if (pk.reviveAt < 0) continue;
+      if (open) { pk.reviveAt = -1; continue; }
+      if (this.tick < pk.reviveAt || pk.members.some((m) => dist(p.x, p.z, m.sx, m.sz) < H.respawnMinDist)) continue;
+      pk.reviveAt = -1; pk.mode = 'idle'; pk.fightAt = -1e9;
+      for (const m of pk.members) this.revive(m);
+    }
+  }
+
+  // ---------------------------------------------------------------- DES-043 packs and their leaders (pack levels only)
+  /** the packs of this level (null = a level without packs: none of the code below runs) */
+  protected packs: Pack[] | null = null;
+  protected packOf = new Map<number, Pack>();
+  protected leadRound = new Map<number, LeadRound>();
+  /** a leader's skill is ready again on this tick (absent = ready: the first aggro) */
+  protected leadReady = new Map<number, number>();
+  /** the attack queue: actor id -> the tick it first asked (kept while it keeps asking every tick) */
+  protected atkReq = new Map<number, number>();
+  protected cands: AtkCand[] = [];
+  /** a member walking home: its best distance so far and the tick of it (no headway for 30 ticks = it stops where it is) */
+  protected homeProg = new Map<number, { best: number; at: number }>();
+  private leadAtks = new Map<string, AttackDef>();
+
+  /** READ ONLY: the packs (tests and the QA tools) */
+  packList(): readonly Pack[] { return this.packs ?? []; }
+  /** READ ONLY: a leader's attack round in flight (tests) */
+  leaderRound(id: number): LeadRound | undefined { return this.leadRound.get(id); }
+
+  protected setupPacks() {
+    const by = new Map<number, Pack>();
+    this.level.spawns.forEach((sp, i) => {
+      const a = this.actors[1 + i]; // World made the level's spawns right after the player, in order
+      if (sp.pack === undefined) return;
+      a.pack = sp.pack;
+      let pk = by.get(sp.pack);
+      if (!pk) by.set(sp.pack, (pk = { id: sp.pack, members: [], ax: a.sx, az: a.sz, mode: 'idle', fightAt: -1e9, reviveAt: -1 }));
+      pk.members.push(a); this.packOf.set(a.id, pk);
+      if (sp.lead) { const T = NINJA_LEADER.types[sp.lead]; a.lead = sp.lead; a.r = T.radius; a.maxHp = T.maxHp; a.hp = T.maxHp; pk.ax = a.sx; pk.az = a.sz; }
+    });
+    this.packs = [...by.values()].sort((x, y) => x.id - y.id);
+  }
+
+  /** the rings up now: minion hop / rush rings (DES-034) and leader rings (DES-043, from tick 0 to the hit) */
+  protected ringsUp(): number {
+    return this.actors.reduce((n, e) => n + (e.alive && e.kind !== 'prismback' && (((e.atk === 'hop' || e.atk === 'rush') && (e.state === 'windup' || e.state === 'hop' || e.state === 'rush')) || (e.lead !== undefined && e.state === 'windup')) ? 1 : 0), 0);
+  }
+
+  /** before the monsters think: packs wake as a whole, leash home as a whole, and heal when home and out of the fight */
+  protected packPre(now: number) {
+    const L = NINJA_LEADER, p = this.player;
+    for (const pk of this.packs!) {
+      const live = pk.members.filter((m) => m.alive);
+      if (!live.length) continue;
+      if (pk.mode === 'idle') {
+        if (live.some((m) => m.active || (dist(m.x, m.z, p.x, p.z) < L.wakeM && (m.group !== 'clearing' || this.clearingTriggered)))) {
+          for (const m of live) { m.active = true; if (m.state === 'idle') { m.state = 'approach'; m.st = 0; } }
+          pk.mode = 'fight'; pk.fightAt = now; this.hint('attack');
+        } else if (now - pk.fightAt >= L.resetTicks) {
+          for (const m of live) { if (m.hp < m.maxHp) m.hp = m.maxHp; this.leadReady.delete(m.id); } // reset: no reward, nothing else
+        }
+      } else if (pk.mode === 'fight') {
+        if (live.some((m) => m.state === 'approach' && dist(m.x, m.z, pk.ax, pk.az) > L.leashM)) { pk.mode = 'return'; for (const m of live) if (m.state === 'approach') this.goHome(m, now); }
+      } else {
+        for (const m of live) if (m.state === 'approach') this.goHome(m, now); // its round is over: home too
+        if (live.every((m) => m.state === 'idle')) pk.mode = 'idle';
+      }
+    }
+  }
+  protected goHome(m: Actor, now: number) {
+    m.state = 'return'; m.atk = ''; m.st = 0; this.atkReq.delete(m.id); this.leadRound.delete(m.id);
+    this.homeProg.set(m.id, { best: dist(m.x, m.z, m.sx, m.sz), at: now });
+  }
+  /** a member walks straight back to its own spot (it can be hit on the way and does not fight); home = idle and not active */
+  protected walkHome(a: Actor, now: number) {
+    const sp = (a.lead ? NINJA_LEADER.types[a.lead].speed : this.E[a.kind as 'puffcap' | 'thornling'].speed) * TICK;
+    const dx = a.sx - a.x, dz = a.sz - a.z, d = Math.sqrt(dx * dx + dz * dz), h = this.homeProg.get(a.id);
+    const home = () => { a.state = 'idle'; a.active = false; a.st = 0; this.homeProg.delete(a.id); };
+    if (d <= Math.max(NINJA_LEADER.arriveM, sp)) { a.x = a.sx; a.z = a.sz; home(); return; }
+    if (h) { if (d < h.best - 0.02) { h.best = d; h.at = now; } else if (now - h.at >= 30) { home(); return; } } // scenery in the way: it stays there
+    [a.fx, a.fz] = turnToward(a.fx, a.fz, dx / d, dz / d, 0.25);
+    a.x += (dx / d) * sp; a.z += (dz / d) * sp;
+  }
+
+  /** one monster asks to start a round this tick (ok) or stops asking (!ok); asking keeps its place in the queue */
+  protected request(a: Actor, ok: boolean, c: AtkCand) {
+    if (!ok) { this.atkReq.delete(a.id); return; }
+    if (!this.atkReq.has(a.id)) this.atkReq.set(a.id, this.tick);
+    this.cands.push(c);
+  }
+  /** DES-043 §4: after every monster thought: at most one round starts, NINJA.mob.gapTicks after the last one, to the earliest asker
+   *  (then the lowest actor id). A leader always needs a ring: while `ringCap` rings are up it keeps its place and waits (it never
+   *  attacks without one); a minion behind it may start (its skill roll then loses to the cap: the ring-less basic, DES-034). */
+  protected grantAttack(now: number) {
+    const cs = this.cands;
+    this.cands = [];
+    if (!cs.length || now < this.mobNext) return;
+    cs.sort((x, y) => this.atkReq.get(x.a.id)! - this.atkReq.get(y.a.id)! || x.a.id - y.a.id);
+    const full = this.ringsUp() >= N.mob.ringCap;
+    const c = cs.find((x) => !x.a.lead || !full);
+    if (!c) return;
+    this.mobNext = now + N.mob.gapTicks;
+    this.atkReq.delete(c.a.id);
+    const pk = this.packOf.get(c.a.id);
+    if (pk) pk.fightAt = now;
+    if (c.a.lead) this.leadStart(c.a, !!c.skill, c.d, now);
+    else this.commonStart(c.a, c.kind!, c.d, now);
+  }
+
+  /** a leader's move as an AttackDef (telegraph, defeat cause): the basic sweep with this type's damage, or its skill */
+  protected leadAtk(type: LeaderType, skill: boolean): AttackDef {
+    const key = type + (skill ? ':skill' : ':basic');
+    let atk = this.leadAtks.get(key);
+    if (!atk) {
+      const L = NINJA_LEADER, T = L.types[type], S = T.skill, B = L.basic;
+      atk = skill ? { id: S.id, nameTh: S.nameTh, shape: S.shape, windup: S.hit * TICK, dmg: S.dmg, r: S.r, ...(S.shape === 'cone' ? { w: S.cosHalf } : {}), tipTh: S.tipTh }
+        : { id: B.id, nameTh: B.nameTh, shape: 'cone', windup: B.hit * TICK, dmg: T.basicDmg, r: B.r, w: B.cosHalf, tipTh: B.tipTh };
+      this.leadAtks.set(key, atk);
+    }
+    return atk;
+  }
+
+  /** tick 0 of a leader's round: the skill if it is ready and the player is within skillStartR, else the basic sweep. Root, centre and
+   *  facing are fixed now; the ring goes up at once and holds a ring slot until the hit */
+  protected leadStart(a: Actor, skill: boolean, d: number, now: number) {
+    const L = NINJA_LEADER, T = L.types[a.lead!], S = T.skill, p = this.player;
+    const [fx, fz] = d > 1e-6 ? norm(p.x - a.x, p.z - a.z) : [a.fx, a.fz];
+    a.fx = fx; a.fz = fz;
+    const atk = this.leadAtk(a.lead!, skill);
+    let ox = a.x, oz = a.z;
+    if (skill) { this.leadReady.set(a.id, now + L.skillCdTicks); if (S.at === 'player') [ox, oz] = this.clampWalk(p.x, p.z, 0); }
+    const cone = skill ? S.shape === 'cone' : true, hit = skill ? S.hit : L.basic.hit;
+    a.state = 'windup'; a.atk = atk.id; a.st = hit * TICK;
+    const t = this.addTele(a, T.nameTh, atk, ox, oz, cone ? fx : 0, cone ? fz : 1, hit * TICK, true);
+    t.tk = now + hit; t.red = L.redTicks; if (cone) t.ci = 0;
+    this.leadRound.set(a.id, { skill, t0: now, hit, end: skill ? S.end : L.basic.end, ox, oz, fx, fz, r: atk.r, cone, cos: cone ? atk.w! : 0, tele: t, atk });
+  }
+
+  /** the player's centre inside the round's shape (edge included, no player radius), with nothing solid between its centre and her */
+  protected leadHits(R: LeadRound, x: number, z: number): boolean {
+    const dx = x - R.ox, dz = z - R.oz, d = Math.sqrt(dx * dx + dz * dz);
+    if (d > R.r) return false;
+    if (R.cone && d > 1e-6 && (dx * R.fx + dz * R.fz) / d < R.cos) return false;
+    return !this.lineBlocked(R.ox, R.oz, x, z, 0);
+  }
+
+  /** DES-043 §3-4: a pack leader. Walks in; asks the queue for a round (skill first when ready and within skillStartR, else the sweep
+   *  within startR); ring [0, hit) with no walking or turning, one hit on tick `hit` (only while its ring is still up: a fall or its
+   *  death took both away), then it rests (the punish window, ✦) until `end` (+ one hit-stun of NINJA.mob.hitStunTicks per round) */
+  protected leader(a: Actor, now: number) {
+    const L = NINJA_LEADER, T = L.types[a.lead!], p = this.player;
+    if (a.state === 'idle') return; // the pack wakes it (packPre)
+    if (a.state !== 'recover') this.mobStun.delete(a.id); // a new round may be hit-stunned again
+    const R = this.leadRound.get(a.id);
+    if (R && (a.state === 'windup' || a.state === 'recover')) {
+      const k = now - R.t0;
+      if (a.state === 'windup') {
+        if (k < R.hit) { a.st = (R.hit - k) * TICK; if (R.tele) R.tele.t = a.st; return; }
+        const t = R.tele, up = t !== null && this.tele.includes(t);
+        if (t) this.tele = this.tele.filter((x) => x !== t);
+        R.tele = null;
+        if (up && this.leadHits(R, p.x, p.z)) this.hurtPlayer(R.atk.dmg, T.nameTh, R.atk, t!.id);
+        this.events.push({ t: 'mob-strike', id: a.id });
+        a.state = 'recover'; a.st = (R.end - k) * TICK; this.hint('counter');
+        const pk = this.packOf.get(a.id); if (pk) pk.fightAt = now;
+        return;
+      }
+      a.st -= TICK;
+      if (k < R.end + (this.mobStun.get(a.id) ?? 0)) return;
+      a.state = 'approach'; a.atk = ''; this.leadRound.delete(a.id); // the rest is over: a new round may start on this very tick
+    }
+    if (a.state === 'recover' && !R) { a.st -= TICK; if (a.st > 0) return; } // a rest it did not start itself (an interrupt): as World's monsters
+    if (a.state !== 'approach') { a.state = 'approach'; a.atk = ''; this.leadRound.delete(a.id); }
+    // it stops short of the player, unless a tree or rock stands between them: then it keeps walking in (round it; World pushes it off)
+    const d = this.chase(a, T.speed, this.lineBlocked(a.x, a.z, p.x, p.z, 0) ? 0 : L.basic.startR - 0.2);
+    const skill = now >= (this.leadReady.get(a.id) ?? 0) && d <= L.skillStartR;
+    this.request(a, (skill || d <= L.basic.startR) && a.flinch <= 0 && !this.bossStarted && !this.lineBlocked(a.x, a.z, p.x, p.z, 0), { a, d, skill });
   }
 
   // ---------------------------------------------------------------- 5. player pulses and needles
@@ -575,6 +792,7 @@ export class NinjaWorld extends World {
       const e = h.e;
       if (h.amount > 0 && e.hp > 0) this.run.dmg[kind] = (this.run.dmg[kind] ?? 0) + Math.min(h.amount, e.hp); // DES-036 par.C: effective damage
       e.hp = weapon ? Math.round((e.hp - h.amount) * 100) / 100 : e.hp - h.amount; e.flinch = 0.15; // weapon hits are whole hundredths: keep HP exact so 0 is 0
+      const pk = this.packOf.get(e.id); if (pk) pk.fightAt = now; // DES-043: a hit keeps its pack in the fight (no heal-reset yet)
       this.stats.hitsLanded++;
       if (stunner && e.hp > 0 && e.kind !== 'prismback' && e.state === 'recover' && !this.mobStun.has(e.id)) {
         this.mobStun.set(e.id, N.mob.hitStunTicks); e.st += N.mob.hitStunTicks * TICK; // DES-036 par.B: rest only, never a tell
@@ -698,6 +916,10 @@ export class NinjaWorld extends World {
     this.lastHit.id = 0; this.lastHit.at = -1e9;
     super.respawn();
     this.mobNext = 0; this.mobT0.clear(); this.mobStun.clear(); this.basicTok.clear(); for (const e of this.actors) if (e.kind !== 'player' && e.kind !== 'prismback') e.atk = '';
+    if (this.packs) { // DES-043: every pack is home again (World put the living ones back on their spots); dead ones keep their revive time
+      this.leadRound.clear(); this.leadReady.clear(); this.atkReq.clear(); this.homeProg.clear(); this.cands = [];
+      for (const pk of this.packs) { pk.mode = 'idle'; pk.fightAt = -1e9; }
+    }
     Object.assign(this.ns, { action: null, potions: N.potion.charges, down: false, mark: null, counterUntil: 0, dodgeReadyAt: 0, readyAt: [0, 0, 0], needleAt: freshNeedles(), lastStep: -1, chainUntil: 0, bufAttack: -1e9 });
     this.setMeter(0);
   }
