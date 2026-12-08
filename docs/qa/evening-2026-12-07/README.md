@@ -52,3 +52,43 @@ Offline render `src/sound/eveningRender.ts` (`tools/qa/eveningRender.mjs`), 4 s 
 - tsc pass · vitest 93 files **1491/1491** (golden files `ninjaGolden` + `rulesetGolden` 66/66) · **lifecycle 20/20** on a plain build (`npm run build` settings; the public Seyrin build times out lifecycle check 2, which waits 120 s for a bot to finish a run: not a pass / fail of this lane)
 - ring oracle without the flag (baseline): 24/24 FAIL as with `?evening=1`; ring-covered frames **identical** in 23 configs, frost boss Low landscape 22 → 21 with the flag; player-covered frames differ by ±1–3 (HUD button fades are real-time CSS, not stepped) → the evening adds no occlusion; the failures are the oracle's existing offenders (player marker after the ring, HUD buttons, grass / crystals)
 - audio again with the wind trim: the table in §4
+
+## 6. Team A review fixes + merge of `origin/main` (run 2026-12-08/09, heavylock `evening-review`)
+Review: `docs/design/REVIEW-teamA-2026-12-08-evening.md`. Fixes: sky colour per stage (`EVENING_SKY`), meadow arena exposure 1.00 → 1.05 by the arena weight, camp glass .35 → .15. Same PC set-up as above. **Android / iPhone: ยังไม่ได้ทดสอบ.**
+- tsc pass · vitest 97 files **1624/1624** (golden included) · **lifecycle 20/20** (plain build) · Seyrin build with `real-v03-cc0-amb` builds
+- shots `C:/SYNES_ASSETS/review/evening-2026-12-08/` (same seed 3, same spots as §1, plus the arena edge = the boss frame with the arena weight held at 0.5 by `View.qaAtmosW`):
+  - `shots/`: 3 stages × Low / Medium × land / port × before / evening (168 PNG) · `shots-wide/`: `?cam=wide`, Low, both orientations (84 PNG) · `shots-high/`: High, landscape (42 PNG)
+  - contact sheets (before | after, camp / field / boss / arena edge per stage): `shots/contact-sheet-low-land-default.png`, `shots-wide/contact-sheet-low-land-wide.png`, `shots-high/contact-sheet-high-land-default.png`
+  - 0 page errors in all 42 pages
+
+### 6.1 Cost (§7.4)
+- **Low, default and wide camera, every stage / orientation / frame: 0 draw calls, 0 triangles, 0 lights (2), 0 post passes (none), shadow map off: identical before / after**
+- Medium / High: lights 3 = 3, post pass on = on; calls −3 to +3 and triangles −12 % to +1 % on some frames (the shadow pass follows the DES-046 sun and the nearer meadow fog); no mesh, light or pass added
+
+### 6.2 Warning rings vs the baseline (no flag)
+`evening-shots.mjs` counts ring pixels per frame (changed ≥ 40 when the warnings are hidden, within 70 of #FF7A1A / #FF3355). That count moves when the ground behind a ring changes: when the ground gets darker, more of the ring's soft glow passes the "changed ≥ 40" test, and those glow pixels have a low contrast, so p05 drops although no ring pixel got weaker. `tools/qa/ring-same-pixels.mjs` compares only the pixels that are ring pixels in both frames (`same-pixels.json` + `same-pixels-*.txt` in the shots folder).
+
+Luminance contrast p05, before → evening (per-frame count | same pixels):
+
+| frame | ring | meadow Low land | meadow Low port | meadow Medium land | meadow Medium port |
+|---|---|---|---|---|---|
+| boss (arena weight 1) | orange | 4.36 → 4.01 \| **4.36 → 4.36** | 4.83 → 4.83 | 3.57 → 3.61 \| 3.61 → 3.61 | 3.86 → 3.86 |
+| boss | red | 1.15 → 1.15 | 1.19 → 1.19 | 1.32 → 1.29 \| 1.32 → 1.28 | 1.40 → 1.40 |
+| arena edge (0.5) | orange | 3.73 → 3.25 \| **3.73 → 3.96** | 3.76 → 3.26 \| **3.79 → 3.96** | 2.78 → 3.01 \| 2.92 → 3.05 | 2.78 → 2.99 \| 3.00 → 3.15 |
+| arena edge | red | 1.21 → 1.18 \| **1.211 → 1.184** | 1.29 → 1.27 \| **1.294 → 1.268** | 1.30 → 1.31 \| 1.30 → 1.32 | 1.41 → 1.43 \| 1.42 → 1.44 |
+
+- **boss frame: the ground behind every ring is identical before / after on all 21 pairs** (same-pixel ground luminance equal) → the exposure fix works; the round-1 drop (meadow orange 4.83 → 3.61) is gone. Meadow Low land 4.36 → 4.01 in the per-frame count = 6 extra glow pixels; on the same pixels 4.36 = 4.36
+- meadow Medium land boss red 1.32 → 1.28: the ground behind is identical, the ring pixels themselves differ (ring luminance .2057 → .2079): not the evening's light; most likely the ring's animation at screenshot time (not proven)
+- **arena edge, orange: up on the same pixels everywhere** (meadow Low 3.73 → 3.96, Medium / High 2.92 → 3.05, wide 3.73 → 3.96 and 3.79 → 3.99; frost 1.07 → 1.10, 1.08 → 1.12, 1.00 → 1.02)
+- **arena edge, red, meadow Low only: p05 down 0.017–0.027** (land 1.211 → 1.184, port 1.294 → 1.268, wide land 1.210 → 1.186, wide port 1.321 → 1.304); median up 0.12 (2.03 → 2.15) and dRGB p05 up (112.1 → 116.5); Medium / High up. Windleaf arena edge orange p05 −0.001 to −0.006 (1.057 → 1.056, 1.041 → 1.039, wide port 1.082 → 1.076, Medium port 1.324 → 1.321), median up
+  - why: at weight 0.5 the exposure is 1.025 (field 1.00 → arena 1.05, the position blend from the review) instead of 1.05, and the ground behind the ring is about 8 % darker (luminance .0966 → .0884); the few red-ring pixels whose ground is brighter than the ring get closer to it
+  - by "nothing below the baseline" these are **not a pass: team A to judge** (team B keeps the review's values)
+- frost and windleaf boss frames: identical before / after (arenas keep their own blend)
+- luminance ≥ 3:1 still fails before and after for the red rings and the frost / windleaf orange rings (§3, the baseline's own)
+
+### 6.3 Sound
+- not re-rendered: the only sound change is the camp glass gain (.15), which the offline render does not play (it fires when walking back into the camp from ≥ 8 m). §4 numbers stand. **Nobody has listened:** if it sounds like breaking glass, set `CAMP_CHIME.gain = 0` in `src/sound/lane.ts`
+
+### 6.4 §7 gaps before default-on
+- done this round: wide camera (Low), arena edge, High smoke (landscape)
+- **not done:** crops of ring / hero (only full frames), a warning over the ult, wide camera on Medium, High portrait, and every phone check (§7.4 on iPhone / Android)
