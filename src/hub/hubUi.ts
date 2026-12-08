@@ -55,6 +55,7 @@ export class HubUi {
     this.avoid = [...document.querySelectorAll<HTMLElement>('#top-left, #top-right')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
   }
   private avoid: DOMRect[] = [];
+  private frames = 0;
   /** the town's warps: one tag each, over its frame (a town swap rebuilds them) */
   setTown(town: TownDef) {
     for (const t of this.tags.values()) t.box.remove();
@@ -83,6 +84,7 @@ export class HubUi {
   /** each frame: the tags over their frames (the closest warp within NEAR_M shows its full tag; a tag fades while it covers the hero;
    *  tags stay inside the safe area), the shop button near the signpost. `hx` / `hz` = the hero (m), `safe` = the safe-area insets (px). */
   update(project: Project, hero: Rect | null, nearShop: boolean, dt: number, hx: number, hz: number) {
+    if (++this.frames % 30 === 0) this.measureSafe(); // the HUD corners can change size (a chip's text): looked at again about once a second
     const safe = this.safe;
     let nearKey: StageKey | null = null, best = HubUi.NEAR_M;
     for (const [k, t] of this.tags) { const d = Math.hypot(hx - t.x, hz - t.z); if (d < best) { best = d; nearKey = k; } }

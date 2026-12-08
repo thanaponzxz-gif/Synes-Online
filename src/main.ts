@@ -546,8 +546,8 @@ async function enterHub() {
   view.buildLevel(w, 7);
   title2?.report('level', 1);
   heroChain?.onRun(w); lane?.onRun(w);
+  hud.netChip.textContent = `${net.mode === 'online' ? 'ออนไลน์' : 'ออฟไลน์'} · เมือง`; // (before enter(): the warp tags measure the HUD corner it sits in)
   h.enter(w);
-  hud.netChip.textContent = `${net.mode === 'online' ? 'ออนไลน์' : 'ออฟไลน์'} · เมือง`;
   state = 'hub'; acc = 0; last = performance.now(); firstFramePending = true;
   (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };
   if (document.hidden) pause('hidden');
