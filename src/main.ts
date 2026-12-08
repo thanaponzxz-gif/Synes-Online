@@ -1,5 +1,8 @@
 // Synes Online client bootstrap: start screen → run loop → results. Lifecycle: app switch, offline, context loss.
 import './style.css';
+import { Box3, Raycaster, Vector2, type Mesh, type Object3D } from 'three';
+import { warningPoint } from './qa/visibility.ts';
+import { BTN } from '../shared/sim/input.ts';
 import { loadShakeStrength, saveShakeStrength, type ShakeStrength } from './seyrin/screenShake.ts';
 import { withUltFeel, holding } from './seyrin/ultFeel.ts';
 import { World, type SimEvent } from '../shared/sim/world.ts';
@@ -221,6 +224,8 @@ let acc = 0, last = performance.now();
 let bot: Bot | null = null;
 let qaFloatLive = false; // QA: with the sim frozen, the damage-number clock runs on the real frame time (paint evidence)
 let qaPend = 0; // QA: ticks stepped since the last drawn frame (effect/camera smoothing gets exactly that much time, so stepping is deterministic)
+/** QA (lootStress): press the ult on the next tick even while the bot plays (its input replaces the touch input) */
+let qaUlt = false;
 let qaFrozen = Q.has('qafreeze'); // ?qafreeze: start with the sim frozen (QA only; deterministic stepping via __synesQA.stepTicks)
 const qaLog: { t: number; e: string }[] = [];
 (window as any).__synesQA = {
@@ -259,6 +264,69 @@ const qaLog: { t: number; e: string }[] = [];
     if (!o.pending) showResultOf(res);
   },
   lootCardSlots() { return lootCard.qaSlots(); },
+  lootCardState() { return lootCard.qaState(); },
+  /** QA: open slot i's detail panel as a tap would */
+  lootPick(i: number) { lootCard.qaPick(i); },
+  /** QA (team A review 2026-12-08 §3): this frame's drawn pouches, every drawn warning's whole screen box (its mesh's 3D box projected:
+   *  the shape, its edge and its gaps all inside), the live damage labels and whether the ult runs (tools/qa/loot-pouch-rings.mjs) */
+  lootRingFrame() {
+    if (!world) return null;
+    const box = new Box3(), pt = { x: 0, y: 0, vis: false };
+    const rings = [...((view as unknown as { teles: Map<number, { t: { id: number; shape: string; atk: { id: string } }; m: Object3D }> }).teles).values()]
+      .filter((v) => v.m.visible && v.m.parent?.visible !== false).map((v) => {
+        box.setFromObject(v.m); const r = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity }; let all = true;
+        for (let i = 0; i < 8; i++) {
+          view.project(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z, pt);
+          if (!pt.vis) all = false;
+          r.l = Math.min(r.l, pt.x); r.r = Math.max(r.r, pt.x); r.t = Math.min(r.t, pt.y); r.b = Math.max(r.b, pt.y);
+        }
+        return { id: v.t.id, shape: v.t.shape, atk: v.t.atk.id, rect: r, projected: all, m: v.m as Mesh };
+      });
+    const pouches = lootDrops.qaBoxes();
+    // the exact test: points of each drawn pouch (every 2 px) cast onto each warning mesh; a point counts only where the warning's own
+    // shader draws (warningPoint: its shape, gaps and safe islands), so this is "pouch pixels over warning pixels", independent of the
+    // pouch's own hiding rule
+    const ray = new Raycaster(), ndc = new Vector2(), W = innerWidth, H = innerHeight;
+    let footprint = 0, boxOverlap = 0, minBoxGap = Infinity;
+    for (const p of pouches) for (const g of rings) {
+      const ix = Math.min(p.r, g.rect.r) - Math.max(p.l, g.rect.l), iy = Math.min(p.b, g.rect.b) - Math.max(p.t, g.rect.t);
+      if (ix > 0 && iy > 0) boxOverlap += ix * iy;
+      minBoxGap = Math.min(minBoxGap, Math.max(g.rect.l - p.r, p.l - g.rect.r, g.rect.t - p.b, p.t - g.rect.b));
+      if (!(ix > 0 && iy > 0)) continue;
+      for (let y = p.t; y <= p.b; y += 2) for (let x = p.l; x <= p.r; x += 2) {
+        ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2); ray.setFromCamera(ndc, view.camera);
+        const hit = ray.intersectObject(g.m, false)[0];
+        if (hit?.uv && warningPoint((g.m.material as unknown as { uniforms?: unknown }).uniforms, hit.uv.x, hit.uv.y)) footprint++;
+      }
+    }
+    const labels = hud.floaters.keepClear([]).filter((r) => (r as { k?: string }).k === 'number').length;
+    const act = (world as unknown as { ns?: { action?: { kind?: string } | null } }).ns?.action?.kind;
+    return { tick: world.tick, pouches, rings: rings.map(({ m: _m, ...g }) => g), footprintPoints: footprint, boxOverlapPx: Math.round(boxOverlap), minBoxGapPx: Number.isFinite(minBoxGap) ? Math.round(minBoxGap * 10) / 10 : null,
+      labels, ult: act === 'lumen_loom', qa: { ...lootDrops.qa, why: { ...lootDrops.qa.why }, minGap: { ...lootDrops.qa.minGap } } };
+  },
+  /** QA stress (team A review §3, "4 pouches + 5 damage labels + ult"): pouches placed round the player now (a QA fixture of falls on
+   *  the picture layer only: no item, no roll, the vault untouched), damage labels on the nearest foes, the ult pressed (runs without
+   *  the bot only: the bot's input replaces the touch input) */
+  lootStress(o: { pouches?: number; labels?: number; ult?: boolean; r?: number } = {}) {
+    if (!world) return 0;
+    const w = world, p = w.player, n = Math.min(4, o.pouches ?? 4), r = (o.r ?? 2.4) * 0.7071;
+    const at = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+    lootDrops.book.falls = 0;
+    for (let i = 0; i < n; i++) lootDrops.book.fall(p.x + at[i][0] * r, p.z + at[i][1] * r, w.tick, `qa${i}#${w.tick}`);
+    if (o.labels) {
+      const foes = w.actors.filter((a) => a.alive && a.id !== p.id).sort((a, b) => (a.x - p.x) ** 2 + (a.z - p.z) ** 2 - (b.x - p.x) ** 2 - (b.z - p.z) ** 2);
+      hud.floaters.ingest(w, Array.from({ length: o.labels }, (_, i) => ({ kind: 'damage' as FKind, amount: 12 + i * 7, actor: foes[i % Math.max(1, foes.length)]?.id ?? p.id, dist: 0, order: i })));
+    }
+    if (o.ult) { if (bot) qaUlt = true; else input.press('ult'); }
+    return lootDrops.book.list.length;
+  },
+  /** QA (team A review §4.5): time the pouch layer's update every frame (on = start fresh); returns the counters so far */
+  lootCost(on?: boolean) {
+    const c = lootDrops.cost;
+    if (on !== undefined) { c.on = on; c.frames = 0; c.ms = 0; c.max = 0; c.drawnFrames = 0; c.drawnMs = 0; c.samples.length = 0; }
+    const s = c.samples.slice().sort((a, b) => a - b), pct = (p: number) => (s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0);
+    return { frames: c.frames, msTotal: c.ms, msMean: c.frames ? c.ms / c.frames : 0, p95: pct(0.95), p99: pct(0.99), max: c.max, drawnFrames: c.drawnFrames, drawnMsMean: c.drawnFrames ? c.drawnMs / c.drawnFrames : 0, running: lootDrops.running, nodes: document.querySelectorAll('#loot-drops *').length };
+  },
   lootDrops() { return { live: lootDrops.book.list.length, falls: lootDrops.book.falls, ...lootDrops.qa, shown: [...document.querySelectorAll<HTMLElement>('#loot-drops .ldrop')].filter((e) => !e.hidden).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), e.style.opacity || '1']; }) }; },
 };
 
@@ -552,14 +620,14 @@ async function newRun() {
   view.buildLevel(world, 7);
   title2?.report('level', 1);
   seyrin?.onRun(world); lane?.onRun(world);
-  lootDrops.run(!!ticket?.loot || !!offRun); // DES-048 §5
+  lootDrops.run((!!ticket?.loot || !!offRun) && Q.get('pouch') !== '0'); // DES-048 §5 (?pouch=0: QA cost measurement with the layer off)
   hud.netChip.textContent = ticket ? (ticket.loot && ticket.pct ? `ออนไลน์ · อาวุธ +${ticket.pct}%` : 'ออนไลน์') : 'ออฟไลน์';
   hud.netChip.title = ticket ? (ticket.loot ? 'รันฟาร์ม: ของจากมอนที่กำจัดจะเข้าคลังหลังจบรัน' : 'ผลและรางวัลจะถูกบันทึก') : offRun ? `โหมดออฟไลน์: ของทดลองเก็บในเครื่องนี้ ไม่บันทึกที่ server${offRun.pct ? ` · อาวุธ +${offRun.pct}%` : ''}` : 'โหมดออฟไลน์: ผลไม่ถูกบันทึก';
   if (net.closedStale || (offRun && net.offline?.closedStale)) setTimeout(() => hud.showBanner('ปิดรันค้างเดิมแล้ว · ไม่ได้ของจากรันนั้น', 2.6), 400);
   else if (prev?.loot && prev.verified) { const n = prev.items?.length ?? 0; setTimeout(() => hud.showBanner(n ? `รันก่อนได้ของ ${n} รายการ · ดูในคลังหลังจบรัน` : 'รันก่อนไม่ได้ของ', 2.4), 400); }
   for (const s of ['#defeat', '#victory']) $(s).classList.remove('show');
   bot = Q.has('bot') ? new Bot(+(Q.get('bot') || 1) || 1, { useSkills: Q.has('botskills') }) : null; // ?botskills=1: bot also fires slots 2-3 (demo clips)
-  input.bot = bot ? () => bot!.think(world!) : null;
+  input.bot = bot ? () => { const i = bot!.think(world!); if (!qaUlt) return i; qaUlt = false; return { ...i, b: (i.b | BTN.ULT) & 255 }; } : null;
   handleEvents(world.events.splice(0));
   state = 'playing'; acc = 0; last = performance.now();
   (window as any).__synes = { world, view, perf, log, get state() { return state; }, adaptive };

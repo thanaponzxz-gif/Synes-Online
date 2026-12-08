@@ -947,12 +947,16 @@ body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:focus-visible { outlin
 #victory .vmode.offline { color: #F6EFE0; background: #15110E; border-radius: 3px; padding: 3px 10px; }
 #victory .vstatbtn { min-height: 44px; padding: 0 6px; white-space: nowrap; border: 2px solid #15110E; border-radius: 6px; background: #F6EFE0; color: #15110E; font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
 #victory .vstatbtn[aria-pressed="true"] { background: #15110E; color: #F6EFE0; }
-#victory .vloot { position: relative; z-index: 2; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; color: #15110E; }
-#victory .lgrid { display: grid; grid-template-columns: repeat(6, max(64px, calc(64 * var(--u, 1px)))); grid-auto-rows: max(64px, calc(64 * var(--u, 1px))); gap: 8px; }
+/* the item area never scrolls as a whole (12 slots fit; the full list, the detail panel and the state have their own scroll), so the
+   selected mark drawn 4 px outside a slot is never cut: the grid keeps 4 px round it for that mark */
+#victory .vloot { position: relative; z-index: 2; min-width: 0; min-height: 0; overflow: visible; color: #15110E; }
+#victory .lgrid { display: grid; grid-template-columns: repeat(6, max(64px, calc(64 * var(--u, 1px)))); grid-auto-rows: max(64px, calc(64 * var(--u, 1px))); gap: 8px; padding: 4px; }
 #victory .lslot { position: relative; box-sizing: border-box; width: 100%; height: 100%; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 2px solid #15110E; border-radius: 5px;
   background: #FBF7EE; color: #15110E; font: inherit; cursor: pointer; outline: 3px solid var(--rc); outline-offset: -5px; -webkit-tap-highlight-color: transparent; }
 #victory .lslot.lj { outline-style: dashed; background: #EEF1F4; }
-#victory .lslot.on { box-shadow: 0 0 0 2px #F6EFE0, 0 0 0 4px #15110E; }
+/* team A review 2026-12-08: the selected slot = a 2 px ink line outside the frame with a 2 px clear gap (the tier colour untouched;
+   the slot stays 64 px, its picture 48 px). The ::after box is 6 px out from the padding box = 4 px out from the 2 px ink edge. */
+#victory .lslot.on::after { content: ''; position: absolute; inset: -6px; border: 2px solid #15110E; border-radius: 8px; pointer-events: none; }
 #victory .lart { position: absolute; left: 50%; top: 50%; width: max(48px, calc(48 * var(--u, 1px))); height: max(48px, calc(48 * var(--u, 1px))); transform: translate(-50%, -50%); pointer-events: none; }
 #victory .lart > svg, #victory .lart > .lw { display: block; width: 100%; height: 100%; }
 #victory .lw { background-image: var(--loot-wpn); background-size: 300% 200%; background-repeat: no-repeat; }
@@ -966,9 +970,12 @@ body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:focus-visible { outlin
 #victory .lmail { display: block; width: 11px; height: 11px; }
 #victory .lmore { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; outline-color: #15110E; outline-style: dotted; font-size: 12px; font-weight: 800; line-height: 1.15; }
 #victory .lmore b { font-size: 18px; }
-#victory .lstate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100%; font-size: 15px; font-weight: 900; text-align: center; }
+#victory .lstate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; box-sizing: border-box; padding: 4px; overflow-y: auto; overscroll-behavior: contain; font-size: 15px; font-weight: 900; text-align: center; }
 #victory .lstate p { margin: 0; }
-#victory .lretry, #victory .lclose { min-height: 44px; padding: 0 16px; border: 2px solid #15110E; border-radius: 6px; background: #F6EFE0; color: #15110E; font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; }
+#victory .lline { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }
+#victory .lwhyt { max-width: 100%; font-size: 13px; font-weight: 700; line-height: 18px; }
+#victory .lno { font-size: 14px; }
+#victory .lretry, #victory .lclose, #victory .lwhy, #victory .lpclose { min-height: 44px; padding: 0 16px; border: 2px solid #15110E; border-radius: 6px; background: #F6EFE0; color: #15110E; font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; }
 #victory .lall { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 #victory .lallh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; font-size: 14px; font-weight: 900; }
 #victory .lrows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -978,24 +985,33 @@ body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:focus-visible { outlin
 #victory .lrow .ltier { left: 30px; top: 2px; }
 #victory .lrn { display: flex; flex-direction: column; min-width: 0; font-size: 14px; line-height: 1.25; }
 #victory .lrn small { font-size: 12px; font-weight: 700; color: rgba(21, 17, 14, 0.8); }
-#victory .vlootd { position: relative; z-index: 2; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; color: #15110E; font-size: 14px; line-height: 1.35; }
+/* team A review 2026-12-08 item 11: the totals pinned under the grid (2 lines, >= 14 px on an 18 px line: rank / gold / EXP, then the
+   pieces to the bag and to the mailbox); the caps, level, weapon and store lines scroll under them */
+#victory .vlootd { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; color: #15110E; }
 #victory .vlootd p { margin: 0; }
-#victory .ldet { padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1.5px dotted rgba(21, 17, 14, 0.3); }
-#victory .ldt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
-#victory .ldt .ltier { position: static; flex: none; }
-#victory .ldt b { font-weight: 900; }
+#victory .lpin { flex: none; font-size: max(14px, calc(14 * var(--u, 1px))); line-height: max(18px, calc(18 * var(--u, 1px))); font-weight: 800; }
+#victory .lpin b { font-weight: 900; }
+#victory .lext { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: 12.5px; font-weight: 700; line-height: max(18px, calc(18 * var(--u, 1px))); color: rgba(21, 17, 14, 0.88); }
+#victory .lext small { font-size: 12px; }
+/* the picked slot's detail IN PLACE of the grid: its slot (with the selected mark), the full name, a 44 px close, lines that scroll inside */
+#victory .lpanel { display: grid; grid-template-columns: max(72px, calc(72 * var(--u, 1px))) minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); gap: 4px 8px; height: 100%; box-sizing: border-box; padding: 4px; }
+#victory .lpanel > .lslot { grid-row: 1 / 3; grid-column: 1; align-self: start; display: block; width: max(64px, calc(64 * var(--u, 1px))); height: max(64px, calc(64 * var(--u, 1px))); margin: 4px 0 0 4px; cursor: default; }
+#victory .lpn { grid-row: 1; grid-column: 2; align-self: center; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; margin: 0; font-size: max(15px, calc(15 * var(--u, 1px))); line-height: 1.2; overflow-wrap: anywhere; }
+#victory .lpn .ltier { position: static; flex: none; }
+#victory .lpn b { font-weight: 900; }
+#victory .lpclose { grid-row: 1; grid-column: 3; align-self: start; min-width: 64px; }
+#victory .lpb { grid-row: 2; grid-column: 2 / 4; min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: max(14px, calc(14 * var(--u, 1px))); line-height: max(18px, calc(18 * var(--u, 1px))); font-weight: 700; }
+#victory .lpb p { margin: 0; }
 #victory .lnewt { font-weight: 800; }
-#victory .lhint { font-size: 12px; font-weight: 700; color: rgba(21, 17, 14, 0.7); }
-#victory .lsum { font-size: 12.5px; font-weight: 700; line-height: 1.35; color: rgba(21, 17, 14, 0.88); }
-#victory .lsum small { font-size: 11.5px; }
 /* the card's own text reward stays for runs without a vault; with a vault its totals are in .vlootd (the items are the grid) */
 #victory .card.loot .reward { display: none; }
 
-/* landscape (844 x 390 at --u 1): card 800 x ~358. Hero left (196) · short stats (116) · the grid (464: 6 x 2 slots of 64, gaps 8) at
-   card x 312 y 108; header + rank y 0-62, the mode label + the 44 px long-stats button y 62-108, the picked slot's detail / the
-   totals y 244-300, the buttons y 300 (DES-048 §3: card (22,16,800,358), items (334,116,464,136), buttons y 310) */
+/* landscape (844 x 390 at --u 1): card 800 x ~358. Hero left (196) · short stats (116) · the grid (464: 6 x 2 slots of 64, gaps 8,
+   4 px round it for the selected mark) at card x 312 y 106; header + rank y 0-62, the mode label + the 44 px long-stats button
+   y 62-106, the pinned totals + one scrolling line y 250-308, the buttons y 310 (DES-048 §3: card (22,16,800,358), items
+   (334,116,464,136), buttons y 310; team A review 2026-12-08 item 11: the totals never scroll away) */
 body.hud3 #victory .card.loot { grid-template-columns: calc(196 * var(--u)) calc(116 * var(--u)) calc(464 * var(--u)) minmax(0, 1fr);
-  grid-template-rows: calc(62 * var(--u)) calc(46 * var(--u)) calc(136 * var(--u)) calc(56 * var(--u)) calc(56 * var(--u));
+  grid-template-rows: calc(62 * var(--u)) calc(44 * var(--u)) calc(144 * var(--u)) calc(58 * var(--u)) calc(48 * var(--u));
   grid-template-areas: "fig head head head" "fig meta mode mode" "fig stats loot ." "fig stats detail ." "fig btns btns btns"; }
 body.hud3 #victory .card.loot .vpaper { grid-row: 1 / 5; grid-column: 1 / 5; }
 body.hud3 #victory .card.loot .vhead { grid-area: head; margin: 0 calc(150 * var(--u)) 0 calc(24 * var(--u)); }
@@ -1017,14 +1033,15 @@ body.hud3 #victory .card.loot .stats div span { min-width: 0; overflow: hidden; 
 body.hud3 #victory .card.loot .stats .bi { width: calc(18 * var(--u)); height: calc(18 * var(--u)); margin: 0; }
 body.hud3 #victory .card.loot .stats b { margin-left: auto; font-size: calc(17 * var(--u)); }
 body.hud3 #victory .card.loot .vloot { grid-area: loot; }
-body.hud3 #victory .card.loot .vlootd { grid-area: detail; margin: calc(6 * var(--u)) 0 0; padding: 0 calc(4 * var(--u)); }
-body.hud3 #victory .card.loot.lootall .vloot { grid-row: 3 / 5; grid-column: 3; }
-body.hud3 #victory .card.loot.lootall .vlootd { display: none; }
-/* the long damage stats + the next-rank hint, opened from the 44 px button over the item area (the grid waits under it) */
+body.hud3 #victory .card.loot .vlootd { grid-area: detail; margin: calc(2 * var(--u)) 0 0; padding: 0 calc(8 * var(--u)); }
+body.hud3 #victory .card.loot .vbtns { margin-top: calc(2 * var(--u)); } /* the button row is 48: the buttons stay at y 310 */
+/* the full list and the picked slot's detail scroll inside the item area; the pinned totals stay under them */
+/* the long damage stats + the next-rank hint, opened from the 44 px button over the item area only (the grid waits under it; the
+   pinned totals stay in view: team A review 2026-12-08 item 11). The stats scroll inside; the hint sits at the area's foot. */
 body.hud3 #victory .card.loot .slots, body.hud3 #victory .card.loot .rankinfo { display: none; }
-body.hud3 #victory .card.loot.statsopen .slots { display: grid; grid-area: loot; z-index: 4; margin: 0; padding: calc(4 * var(--u)) calc(8 * var(--u)); background: #F6EFE0; }
-body.hud3 #victory .card.loot.statsopen .rankinfo { display: block; grid-area: detail; z-index: 4; margin: 0; padding: calc(4 * var(--u)) calc(8 * var(--u)); background: #F6EFE0; align-self: stretch; }
-body.hud3 #victory .card.loot.statsopen :is(.vloot, .vlootd) { visibility: hidden; }
+body.hud3 #victory .card.loot.statsopen .slots { display: grid; grid-area: loot; z-index: 4; margin: 0; padding: calc(4 * var(--u)) calc(8 * var(--u)) calc(34 * var(--u)); background: #F6EFE0; overflow-y: auto; overscroll-behavior: contain; }
+body.hud3 #victory .card.loot.statsopen .rankinfo { display: block; grid-area: loot; z-index: 5; margin: 0; padding: calc(2 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); background: #F6EFE0; align-self: end; }
+body.hud3 #victory .card.loot.statsopen .vloot { visibility: hidden; }
 
 @media (orientation: portrait) {
   /* portrait (390 x 844 at --u 1): card 366 wide; header + rank, the mode label + button, a short hero strip with the stats, the 4 x 3
@@ -1048,12 +1065,12 @@ body.hud3 #victory .card.loot.statsopen :is(.vloot, .vlootd) { visibility: hidde
   body.hud3 #victory .card.loot .stats div:nth-child(odd) { border-left: 0; padding-left: 0; }
   body.hud3 #victory .card.loot .stats div:nth-child(n + 3) { border-top: 1.5px solid rgba(21, 17, 14, 0.2); }
   body.hud3 #victory .card.loot .stats div span { white-space: normal; line-height: 1.05; font-size: calc(11.5 * var(--u)); }
-  body.hud3 #victory .card.loot .vloot { justify-self: center; align-self: start; width: max(280px, calc(280 * var(--u))); max-width: 100%; margin-top: calc(8 * var(--u)); }
+  body.hud3 #victory .card.loot .vloot { justify-self: center; align-self: start; width: max(288px, calc(288 * var(--u))); max-width: 100%; margin-top: calc(4 * var(--u)); }
   body.hud3 #victory .card.loot .lgrid { grid-template-columns: repeat(4, max(64px, calc(64 * var(--u)))); }
   body.hud3 #victory .card.loot .vlootd { margin: calc(8 * var(--u)) calc(16 * var(--u)) 0; padding: 0; }
-  body.hud3 #victory .card.loot.lootall .vloot { grid-row: 5 / 7; grid-column: 1 / 3; width: auto; justify-self: stretch; align-self: stretch; margin: calc(8 * var(--u)) calc(16 * var(--u)) 0; }
+  body.hud3 #victory .card.loot:is(.lootall, .lpick) .vloot { width: auto; justify-self: stretch; align-self: stretch; margin: calc(4 * var(--u)) calc(16 * var(--u)) 0; }
   body.hud3 #victory .card.loot.statsopen .slots { grid-area: loot; margin: 0 calc(12 * var(--u)); }
-  body.hud3 #victory .card.loot.statsopen .rankinfo { grid-area: detail; margin: 0 calc(12 * var(--u)); }
+  body.hud3 #victory .card.loot.statsopen .rankinfo { grid-area: loot; margin: 0 calc(12 * var(--u)); }
 }
 
 /* ---------- Portrait play (owner 2026-12-04 "ทำรองรับจอแนวตั้ง"; his portrait mockup = team A's design. Team B measured it at 390x844

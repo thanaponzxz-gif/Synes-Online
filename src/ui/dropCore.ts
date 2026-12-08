@@ -47,8 +47,9 @@ export function pouchOpacity(ageMs: number): number {
 export function pouchRect(x: number, y: number, px: number = POUCH_LOOK.px): Rect { return { l: x - px / 2, r: x + px / 2, t: y - px, b: y }; }
 export const grow = (r: Rect, d: number): Rect => ({ l: r.l - d, t: r.t - d, r: r.r + d, b: r.b + d });
 export const overlaps = (a: Rect, b: Rect): boolean => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
-/** DES-048 §5: hidden for the whole frame when its box + 8 px touches anything that must stay clear (warnings with their edge, bodies,
- *  HP bars, the stagger mark, damage numbers, the HUD); it never slides away to make room */
+/** DES-048 §5 + team A review 2026-12-08 item 7: hidden for the whole frame when its box + 8 px touches anything that must stay clear
+ *  (each warning's whole box with its edge, living bodies, the player, HP bars, damage numbers, the HUD): the same 8 px for every kind,
+ *  measured from the areas themselves; it never slides away to make room */
 export const PAD = 8;
 export function blocked(box: Rect, clear: readonly Rect[]): boolean { return blocker(box, clear) !== null; }
 /** the first area the box + 8 px touches (null = none) */
@@ -57,3 +58,5 @@ export function blocker<T extends Rect>(box: Rect, clear: readonly T[]): T | nul
   for (const c of clear) if (overlaps(g, c)) return c;
   return null;
 }
+/** the clear space between two boxes (px: the larger of the horizontal / vertical gaps; < 0 = they overlap). A drawn pouch keeps >= PAD. */
+export function gap(a: Rect, b: Rect): number { return Math.max(b.l - a.r, a.l - b.r, b.t - a.b, a.t - b.b); }

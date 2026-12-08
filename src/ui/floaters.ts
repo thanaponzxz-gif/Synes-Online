@@ -77,6 +77,8 @@ export class Floaters {
   private screenDirty = true;
   private S = 1;
   private prot: Rect[] = [];
+  /** the same areas without this layer's own margins (DES-048 §5: another layer applies its own 8 px to every kind) */
+  private raw: Rect[] = [];
   private teleSeen = new Map<number, { t: Telegraph; until: number }>();
   private world: World | null = null;
   private pt = { x: 0, y: 0, vis: false };
@@ -368,12 +370,13 @@ export class Floaters {
     return out;
   }
 
-  /** DES-048 §5: what a marker of another screen layer (the loot pouches, lootDrops.ts) must keep clear of in this frame: the areas the
-   *  last frame gathered (warnings + edge + 8 px, bodies + 6, enemy HP bars + 4, the visible HUD + 8) and the live numbers' boxes.
-   *  Read only: it reuses this frame's gather (no extra layout read). */
+  /** DES-048 §5 (team A review 2026-12-08 item 7): what a marker of another screen layer (the loot pouches, lootDrops.ts) must keep
+   *  clear of in this frame, WITHOUT this layer's own margins, so that layer applies one margin to every kind: each warning's whole box
+   *  (shape + edge, and the flash after it), every drawn body (tagged 'player' / 'body'), the enemy HP bars, the visible HUD, and the
+   *  live numbers' boxes. Read only: it reuses this frame's gather (no extra layout read). */
   keepClear(out: Rect[]): Rect[] {
     out.length = 0;
-    for (const p of this.prot) out.push(p);
+    for (const p of this.raw) out.push(p);
     for (const l of this.book.labels) if (l.alive) out.push({ l: l.screen.l, t: l.screen.t, r: l.screen.r, b: l.screen.b, k: 'number' });
     return out;
   }
@@ -388,7 +391,7 @@ export class Floaters {
     if (Math.abs(S - this.S) > 1e-3) { this.S = S; this.measures.clear(); }
   }
   private gather(w: World, bars: readonly Rect[]) {
-    const S = this.S, prot = this.prot; prot.length = 0;
+    const S = this.S, prot = this.prot, raw = this.raw; prot.length = 0; raw.length = 0;
     const q0 = performance.now();
     // 1. every warning being drawn, plus the flash right after it ends
     const now = this.book.clock, live = new Set<number>();
@@ -397,14 +400,14 @@ export class Floaters {
       if (!live.has(id) && v.until === Infinity) v.until = now + AFTER_MS;
       if (v.until <= now) { this.teleSeen.delete(id); continue; }
       const r = this.teleRect(v.t, v.until !== Infinity);
-      if (!r) { prot.push(tag({ l: -1e6, t: -1e6, r: 1e6, b: 1e6 }, 'warn-near')); break; } // too close to project: the whole view is protected this frame
-      prot.push(tag(grow(r, 8 * S), 'warn'));
+      if (!r) { prot.push(tag({ l: -1e6, t: -1e6, r: 1e6, b: 1e6 }, 'warn-near')); raw.push(tag({ l: -1e6, t: -1e6, r: 1e6, b: 1e6 }, 'warn-near')); break; } // too close to project: the whole view is protected this frame
+      prot.push(tag(grow(r, 8 * S), 'warn')); raw.push(tag({ l: r.l, t: r.t, r: r.r, b: r.b }, 'warn'));
     }
     // 2. bodies of everything still drawn (+6), and the enemy HP bars (+4)
     const q1 = performance.now();
     const a: Rect = { l: 0, t: 0, r: 0, b: 0 };
-    for (const x of w.actors) if (this.host!.actorRect(x.id, a) === 0) prot.push(tag(grow(a, 6 * S), x.id === w.player.id ? 'player' : 'body'));
-    for (const b of bars) prot.push(tag(grow(b, 4 * S), 'bar'));
+    for (const x of w.actors) if (this.host!.actorRect(x.id, a) === 0) { const k = x.id === w.player.id ? 'player' : 'body'; prot.push(tag(grow(a, 6 * S), k)); raw.push(tag({ l: a.l, t: a.t, r: a.r, b: a.b }, k)); }
+    for (const b of bars) { prot.push(tag(grow(b, 4 * S), 'bar')); raw.push(tag({ l: b.l, t: b.t, r: b.r, b: b.b }, 'bar')); }
     // 3. visible HUD (+8); touch zones without a picture are not reserved
     // QA deep mode only: flush any pending style/layout of the whole page first, so the HUD reads below are timed without it
     const f0 = performance.now(); if (this.qa.deep) { void document.body.offsetHeight; this.cur.flush += performance.now() - f0; }
@@ -422,11 +425,12 @@ export class Floaters {
         const r = h.el.getBoundingClientRect();
         h.r = r.width > 0 && r.height > 0 ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : { l: 0, t: 0, r: 0, b: 0 };
       }
-      if (h.r.r > h.r.l) prot.push(tag(grow({ ...h.r }, 8 * S), h.tag));
+      if (h.r.r > h.r.l) { prot.push(tag(grow({ ...h.r }, 8 * S), h.tag)); raw.push(tag({ l: h.r.l, t: h.r.t, r: h.r.r, b: h.r.b }, h.tag)); }
     }
     for (const b of this.blockers) {
       const k = b.move ? Math.min(1, Math.max(0, (this.book.clock - b.move.from) / b.move.ms)) * b.move.px : 0;
-      prot.push(tag({ l: b.l, r: b.r, t: b.move?.edge === 't' ? b.t - k : b.t, b: b.move?.edge === 'b' ? b.b + k : b.b }, 'qa'));
+      const q = { l: b.l, r: b.r, t: b.move?.edge === 't' ? b.t - k : b.t, b: b.move?.edge === 'b' ? b.b + k : b.b };
+      prot.push(tag(q, 'qa')); raw.push(tag({ ...q }, 'qa'));
     }
     const p = this.cur; p.warn += q1 - q0; p.body += f0 - q1; p.hud += performance.now() - q2;
   }

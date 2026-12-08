@@ -5,11 +5,14 @@ import { describe, it, expect } from 'vitest';
 import { RARITY_IDS, RARITY, JUNK_IDS, LOOT_CAPS, type ClassId, type RarityId } from '../shared/rules/loot.ts';
 import { FIELD_GLOW, JUNK_LOOK, POUCH_LOOK, RESERVED, RESERVED_MIN_DIST, junkBadge, lootColours, rarityMark as lookMark, rgbDist, tierBadge } from '../src/ui/rarityLook.ts';
 import { rarityMark as vaultMark, junkMark } from '../src/ui/vault.ts';
-import { GRID_MAX, gridView, haulSlots, slotLabel, tierWords, topTier, whereWords, type ResItem } from '../src/ui/lootGrid.ts';
-import { DropBook, PAD, blocked, blocker, pouchOpacity, pouchRect } from '../src/ui/dropCore.ts';
+import { GRID_MAX, gridView, haulSlots, haulTotals, reasonWords, slotLabel, tierWords, topTier, verdictState, whereWords, type ResItem } from '../src/ui/lootGrid.ts';
+import { DropBook, PAD, blocked, blocker, gap, pouchOpacity, pouchRect } from '../src/ui/dropCore.ts';
 import { CHIME_GAP_MS, LootChime, chimePlan, planLength } from '../src/sound/lootChime.ts';
 import { FALLBACK_ICON, JUNK_ICON, MAT_ICON, POUCH_ICON, WEAPON_ATLAS, weaponCell } from '../src/ui/lootIcons.ts';
-import { lootHtml } from '../src/rewardText.ts';
+import { lootExtras, lootHtml } from '../src/rewardText.ts';
+import { BAG_SLOTS, applyGrant, emptyVault } from '../shared/rules/vault.ts';
+import { LootService, MemoryJournal } from '../server/loot/service.ts';
+import { NINJA_RULESET, tuningHash } from '../shared/sim/ruleset.ts';
 
 describe('DES-048 §2 rarity look (one shared module)', () => {
   it('six tiers keep colour + shape + number from RARITY; the upgrade level is not part of the look', () => {
@@ -97,12 +100,63 @@ describe('DES-048 §3 the result grid (from the authoritative result only)', () 
     expect(topTier(haulSlots([{ k: 'junk', id: 'faint_spore', n: 1 }]))).toBe(1);
     expect(topTier([])).toBe(0);
   });
-  it('the card text drops its own item list and offline tag when the grid shows them, and keeps the totals', () => {
-    const res = { verified: true, loot: true, offline: true, reward: { rank: 'A', gold: 20, exp: 9 }, items: items as never, bag: bag as never, mailed: mailed as never };
-    const full = lootHtml(res, 'offline'), grid = lootHtml(res, 'offline', { grid: true });
-    expect(full).toContain('ได้รับ:'); expect(grid).not.toContain('ได้รับ:');
-    expect(full).toContain('offline-tag'); expect(grid).not.toContain('offline-tag');
-    expect(grid).toContain('20 ทอง'); expect(grid).toContain('ส่งจดหมาย 4 รายการ');
+  it('the card text without the grid is unchanged; the scrolling lines under the pinned totals carry no item list, no totals, no offline tag', () => {
+    const res = { verified: true, loot: true, offline: true, reward: { rank: 'A', gold: 20, exp: 9 }, items: items as never, bag: bag as never, mailed: mailed as never, level: { from: 1, to: 2 }, loadout: { weapon: { classId: 'knight' as ClassId, rarity: 'rare' as RarityId, plus: 2 } } };
+    const full = lootHtml(res, 'offline'), ext = lootExtras(res, 'offline');
+    expect(full).toContain('ได้รับ:'); expect(full).toContain('offline-tag'); expect(full).toContain('20 ทอง'); expect(full).toContain('ส่งจดหมาย 4 รายการ');
+    expect(ext).not.toContain('ได้รับ:'); expect(ext).not.toContain('offline-tag'); expect(ext).not.toContain('ทอง');
+    expect(ext).toContain('Lv 1 → Lv 2'); expect(ext).toContain('รันนี้ใช้'); expect(ext).toContain('เบราว์เซอร์นี้เท่านั้น');
+    expect(lootExtras({ verified: false, reason: 'expired' })).toBe('');
+  });
+});
+
+describe('team A review 2026-12-08: honest result states (item 10) and pinned totals (item 11)', () => {
+  it('only a run the server / trial vault CLOSED with nothing is final ("ไม่ได้รับของ", no re-check); an HTTP error is a reject, the network unknown', () => {
+    const closed = { t: 'close', verified: false, reason: 'expired', reward: { rank: 'C', gold: 0, exp: 0 }, items: [], loot: true, bag: [], mailed: [], error: 'expired' };
+    expect(verdictState({ verified: true, loot: true, items: [] })).toBe('ok');
+    expect(verdictState(closed)).toBe('final');
+    expect(verdictState({ ...closed, repeat: true })).toBe('final');
+    expect(verdictState({ error: 'network' })).toBe('unknown');
+    expect(verdictState(null)).toBe('unknown');
+    expect(verdictState({})).toBe('unknown');
+    for (const e of ['storage-broken', 'storage-low', 'rate-limited', 'unknown-run', 'no-token', 503, 500]) expect(verdictState({ error: e }), String(e)).toBe('reject');
+    // a refusal that is not the loot service's closed result (no `loot`, or items present) is not proof of no payout
+    expect(verdictState({ verified: false, reason: 'bad-log-shape', error: 'bad-log-shape' })).toBe('reject');
+    expect(verdictState({ ...closed, items: [{ k: 'mat', id: 'dewlight_shard', n: 1 }] })).toBe('reject');
+  });
+  it('against the real loot service: a failed replay closes the run with nothing = final (also when sent again); an unknown run = reject', () => {
+    const svc = new LootService(new MemoryJournal(), { now: () => 1_700_000_000_000, seed: () => 1, minFreeBytes: 0 });
+    try {
+      const t = svc.startRun('p_test', { variant: { dodgeCdTicks: 17, start: 'normal', combatClass: 'knight' } as never, ruleset: NINJA_RULESET, tuning: tuningHash(NINJA_RULESET) });
+      const r = svc.finishRun('p_test', t.runId, 'not-a-log') as unknown as Record<string, unknown>;
+      expect(r.verified).toBe(false);
+      const http = { ...r, error: r.reason }; // server/index.ts answers it with 422 and error = reason; net.ts keeps the body
+      expect(verdictState(http)).toBe('final');
+      expect(verdictState({ ...(svc.finishRun('p_test', t.runId, []) as unknown as Record<string, unknown>), error: r.reason })).toBe('final');
+      let code = '';
+      try { svc.finishRun('p_test', 'no-such-run', []); } catch (e) { code = (e as { code?: string; message: string }).code ?? (e as Error).message; }
+      expect(verdictState({ error: code || 'unknown-run' })).toBe('reject');
+    } finally { svc.close(); }
+  });
+  it('the reason is in words with the server code', () => {
+    expect(reasonWords({ reason: 'expired' })).toBe('รันเปิดค้างนานเกินกำหนด server จึงปิดรันโดยไม่มีของ (expired)');
+    expect(reasonWords({ error: 503 })).toBe('server ตอบรหัส 503 (503)');
+    expect(reasonWords({ error: 'odd-thing' })).toBe('server ไม่ยอมรับผลนี้ (odd-thing)');
+  });
+  it('the pinned totals: every piece went to the bag or the mailbox (n = bag + mail), checked against the real grant with a nearly full bag', () => {
+    const v = emptyVault();
+    applyGrant(v, Array.from({ length: BAG_SLOTS - 2 }, () => ({ k: 'wpn' as const, classId: 'knight' as const, rarity: 'common' as const })), 0, 0, 'r0');
+    const got: ResItem[] = [{ k: 'mat', id: 'dewlight_shard', n: 140 }, { k: 'junk', id: 'faint_spore', n: 150 }, { k: 'wpn', classId: 'mage', rarity: 'epic' }, { k: 'wpn', classId: 'ranger', rarity: 'rare' }, { k: 'wpn', classId: 'rogue', rarity: 'legendary' }];
+    const g = applyGrant(v, got as never, 0, 0, 'r1');
+    const s = haulSlots(got, g.bag as ResItem[], g.mailed as ResItem[]), t = haulTotals(s);
+    expect(t.known).toBe(true);
+    expect(t.n).toBe(140 + 150 + 3);
+    expect(t.bag + t.mail).toBe(t.n);
+    expect(t.mail).toBeGreaterThan(0);
+    for (const x of s) expect(x.where!.bag + x.where!.mail, x.key).toBe(x.n);
+    // the same result shown again (a re-check, a reconnect, a reopened card) gives the same slots: nothing is added twice
+    expect(haulSlots(got, g.bag as ResItem[], g.mailed as ResItem[])).toEqual(s);
+    expect(haulTotals(haulSlots(got)).known).toBe(false);
   });
 });
 
@@ -133,6 +187,19 @@ describe('DES-048 §5 the honest "?" pouch', () => {
     expect(blocked(box, [{ l: 121, r: 200, t: 0, b: 400 }])).toBe(false);
     expect(blocked(box, [])).toBe(false);
     expect(blocker(box, [{ l: 0, r: 10, t: 0, b: 10, k: 'hud' }, { l: 100, r: 130, t: 150, b: 180, k: 'warn' }])?.k).toBe('warn'); // tells the report what hid it
+  });
+  it('team A review item 7: the same 8 px for every kind, measured from the area itself: a drawn pouch keeps >= 8 px to all of them', () => {
+    const box = pouchRect(100, 200);
+    for (const k of ['warn', 'body', 'player', 'bar', 'hud', 'number']) {
+      for (const d of [0, 4, 7.9, 8, 8.1, 30]) {
+        const areas = [{ l: box.r + d, r: box.r + d + 40, t: 150, b: 260, k }, { l: 60, r: 140, t: box.b + d, b: box.b + d + 20, k }];
+        for (const a of areas) {
+          expect(blocked(box, [a]), `${k} ${d}`).toBe(d < PAD);
+          if (!blocked(box, [a])) expect(gap(box, a)).toBeGreaterThanOrEqual(PAD);
+        }
+      }
+    }
+    expect(gap(box, { l: 0, r: 200, t: 0, b: 400 })).toBeLessThan(0); // overlap
   });
 });
 

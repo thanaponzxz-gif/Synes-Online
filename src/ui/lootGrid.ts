@@ -74,3 +74,42 @@ export function whereWords(s: HaulSlot): string {
 export function slotLabel(s: HaulSlot): string {
   return `${s.name}${s.plus ? ` +${s.plus}` : ''} · ${tierWords(s)} · ×${s.n} · ${whereWords(s)} · ใหม่ (ได้ในรันนี้)`;
 }
+
+/** the run's totals in pieces: every piece went to the bag or the mailbox, so n = bag + mail when the result says where (known) */
+export function haulTotals(slots: readonly HaulSlot[]): { n: number; bag: number; mail: number; known: boolean } {
+  let n = 0, bag = 0, mail = 0, known = true;
+  for (const s of slots) { n += s.n; if (s.where) { bag += s.where.bag; mail += s.where.mail; } else known = false; }
+  return { n, bag, mail, known };
+}
+
+/** Team A review 2026-12-08 item 10: what the result card may say about a finish answer.
+ *  - 'ok': a verified result;
+ *  - 'final': the server / the trial vault CLOSED the run with nothing (its own result: verified false, a reason, no items; the replay
+ *    failed or the run expired). Only this says "ไม่ได้รับของ", and only this has no "ตรวจอีกครั้ง";
+ *  - 'reject': the server refused the request without a closed result (an HTTP error: storage, rate limit, unknown run, no token…):
+ *    "ตรวจผลไม่ผ่าน · ดูเหตุผล", but that is not "no reward": the re-check stays and nothing says the items are lost;
+ *  - 'unknown': no answer, the network, anything unclear: "ยังไม่ทราบผล · ตรวจอีกครั้ง" (the same run id). */
+export type VerdictState = 'ok' | 'final' | 'reject' | 'unknown';
+export function verdictState(res: unknown): VerdictState {
+  if (!res || typeof res !== 'object') return 'unknown';
+  const r = res as { verified?: unknown; loot?: unknown; reason?: unknown; items?: unknown; error?: unknown };
+  if (r.verified === true) return 'ok';
+  if (r.verified === false && r.loot === true && typeof r.reason === 'string' && Array.isArray(r.items) && r.items.length === 0) return 'final';
+  if (r.error == null || r.error === 'network' || r.error === 'offline') return 'unknown';
+  return 'reject';
+}
+const REASON_TH: Record<string, string> = {
+  expired: 'รันเปิดค้างนานเกินกำหนด server จึงปิดรันโดยไม่มีของ',
+  'faster-than-real-time': 'บันทึกการเล่นเร็วกว่าเวลาจริง',
+  'too-long': 'บันทึกการเล่นยาวเกินกำหนด',
+  'bad-log-shape': 'บันทึกการเล่นไม่ถูกต้อง', 'non-integer': 'บันทึกการเล่นไม่ถูกต้อง', 'out-of-range': 'บันทึกการเล่นไม่ถูกต้อง', 'bad-auto-cmd': 'บันทึกการเล่นไม่ถูกต้อง',
+  'storage-broken': 'ที่เก็บของของ server มีปัญหา', 'storage-error': 'ที่เก็บของของ server มีปัญหา', 'storage-low': 'ที่เก็บของของ server พื้นที่ไม่พอ',
+  'rate-limited': 'ส่งถี่เกินไป รอสักครู่แล้วตรวจอีกครั้ง', 'unknown-run': 'ไม่พบรันนี้', 'no-token': 'ไม่พบตัวตนผู้เล่นในเครื่องนี้',
+};
+/** the reason in words, with the server's own code */
+export function reasonWords(res: unknown): string {
+  const r = (res ?? {}) as { reason?: unknown; error?: unknown };
+  const code = String(r.reason ?? r.error ?? 'unknown');
+  const th = REASON_TH[code] ?? (/^\d+$/.test(code) ? `server ตอบรหัส ${code}` : 'server ไม่ยอมรับผลนี้');
+  return `${th} (${code})`;
+}

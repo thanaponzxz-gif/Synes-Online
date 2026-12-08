@@ -24,23 +24,39 @@ const count = (l?: Out[]) => (l ?? []).length;
 /** DES-037 par.H: the result card's items (the scroll area of the card): what was given, what went to the mailbox, the run's weapon */
 /** ADR-027: the words every offline trial item is shown with */
 export const OFFLINE_TEXT = OFFLINE_LABEL;
-/** `grid` (DES-048 §3): the result card shows the items as its picture grid and the offline label above it, so this text drops its own
- *  item list and offline tag and keeps the totals (rank, gold, EXP, caps, level, bag / mailbox counts, the run's weapon, the store) */
-export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null, o: { grid?: boolean } = {}): string {
+export function lootHtml(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null): string {
   const off = res.offline || store === 'offline';
   if (!res.verified) return `⚠ ตรวจผลไม่ผ่าน จึงไม่ได้รับของ <small>(${String(res.reason ?? res.error ?? 'no-reward')})</small>`;
-  const r = res.reward!, items = res.items ?? [], w = res.loadout?.weapon;
-  const pct = w ? weaponBonusPct(w.rarity, w.plus) : 0;
+  const r = res.reward!, items = res.items ?? [];
   return [
-    off && !o.grid ? `<b class="offline-tag">🧪 ${OFFLINE_TEXT}</b>` : '',
+    off ? `<b class="offline-tag">🧪 ${OFFLINE_TEXT}</b>` : '',
     `${off ? '🧪 ผลทดลอง' : '✅ บันทึกผลแล้ว'}${res.repeat ? ' (ผลเดิม)' : ''}: อันดับ <b>${r.rank}</b> · 💰 ${r.gold} ทอง · ✨ ${r.exp} EXP`,
-    o.grid ? '' : items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
+    items.length ? `ได้รับ: ${items.map(itemText).join(' · ')}` : 'รันนี้ไม่ได้ของ (ไม่มีมอนที่กำจัด)',
     capText(res.cut),
     levelText(res.level),
     items.length ? `เข้ากระเป๋า ${count(res.bag)} รายการ${count(res.mailed) ? ` · <b>กระเป๋าเต็ม ส่งจดหมาย ${count(res.mailed)} รายการ</b>` : ''} · เปิดดูที่ปุ่มกระเป๋ามุมขวาบน` : '',
-    w ? `<small>รันนี้ใช้ ${WEAPON_TH[w.classId].nameTh} ${RARITY[w.rarity].nameTh}${w.plus ? ` +${w.plus}` : ''} · ดาเมจ +${pct}%${pct > 0 ? ' · รันอาวุธอัปเกรด (แยกจากหลักฐาน baseline)' : ''}</small>` : '',
-    off ? '<small>ของทดลองนี้อยู่ในเบราว์เซอร์นี้เท่านั้น · ย้ายเข้าคลังจริงของ server ไม่ได้</small>' : store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : store === 'file' ? '<small>บันทึกในเครื่องนี้แล้ว (ปิดเครื่องของยังอยู่) · ใช้เบราว์เซอร์เดิมจึงเจอกระเป๋าเดิม</small>' : '',
+    weaponLine(res),
+    storeLine(off, store),
   ].filter(Boolean).join('<br>');
+}
+
+/** the run's weapon line (the snapshot the run was played with) */
+function weaponLine(res: FinishVerdict): string {
+  const w = res.loadout?.weapon; if (!w) return '';
+  const pct = weaponBonusPct(w.rarity, w.plus);
+  return `<small>รันนี้ใช้ ${WEAPON_TH[w.classId].nameTh} ${RARITY[w.rarity].nameTh}${w.plus ? ` +${w.plus}` : ''} · ดาเมจ +${pct}%${pct > 0 ? ' · รันอาวุธอัปเกรด (แยกจากหลักฐาน baseline)' : ''}</small>`;
+}
+/** where this result is kept */
+function storeLine(off: boolean | undefined, store: 'memory' | 'file' | 'offline' | null): string {
+  return off ? '<small>ของทดลองนี้อยู่ในเบราว์เซอร์นี้เท่านั้น · ย้ายเข้าคลังจริงของ server ไม่ได้</small>' : store === 'memory' ? '<small>คลังทดลอง: ของอยู่ในเซิร์ฟเวอร์เครื่องนี้ ปิดเซิร์ฟเวอร์แล้วหาย</small>' : store === 'file' ? '<small>บันทึกในเครื่องนี้แล้ว (ปิดเครื่องของยังอยู่) · ใช้เบราว์เซอร์เดิมจึงเจอกระเป๋าเดิม</small>' : '';
+}
+/** DES-048 §3 + team A review 2026-12-08 item 11: the result card's lines that may scroll under its pinned totals (lootCard.ts pins the
+ *  rank / gold / EXP and the bag / mailbox counts; the items are its picture grid): the per-run caps, a level-up, the run's weapon,
+ *  where to look, and where it is kept */
+export function lootExtras(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null): string {
+  if (!res.verified) return '';
+  const off = res.offline || store === 'offline';
+  return [capText(res.cut), levelText(res.level), weaponLine(res), (res.items ?? []).length ? '<small>ดูของได้ที่ปุ่มกระเป๋ามุมขวาบน</small>' : '', storeLine(off, store)].filter(Boolean).join('<br>');
 }
 
 /** DES-039 step C: one line on a level-up (nothing otherwise) */
