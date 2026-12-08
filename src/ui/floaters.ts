@@ -17,7 +17,8 @@ export interface FloatHost {
   actorRect(id: number, out: Rect): 0 | 1 | 2;
   project(x: number, y: number, z: number, out: { x: number; y: number; vis: boolean }): unknown;
   /** DES-047 §2: the top centre of the actor's cached body envelope (no ✦ / VFX / hit pop); without it the body rect's top centre */
-  actorAnchor?(id: number, out: { x: number; y: number }): 0 | 1 | 2;
+  /** DES-047 r4 §1: also fills `bar` (the top of the reserved HP-bar box) for an actor with an HP bar */
+  actorAnchor?(id: number, out: { x: number; y: number; bar?: number }): 0 | 1 | 2;
   /** DES-047 r2 §1: the screen rect of the actor's ✦ stars when they show (0), else 1 / 2; the body rect then leaves them out */
   actorStars?(id: number, out: Rect): 0 | 1 | 2;
 }
@@ -138,7 +139,7 @@ export class Floaters {
     for (const h of this.hudEls) {
       ro?.observe(h.el);
       if (h.on === 'on') mo?.observe(h.el, { attributes: true, attributeFilter: ['style'] }); // the floating stick moves by style.left/top
-      if (h.tag === 'hud#objective') mo?.observe(h.el, { attributes: true, attributeFilter: ['class'] }); // r3: its .aside class moves it
+      if (h.tag === 'hud#objective') mo?.observe(h.el, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true }); // r3: its .aside class moves it; r4 §3: .open / its words change its size
       // only changes that can move the element's own box count (opacity/filter fades and pseudo-element layers do not)
       const moves = (e: Event) => e.target === h.el && !(e as TransitionEvent).pseudoElement && (!(e instanceof TransitionEvent) || !STILL.has(e.propertyName));
       const start = (e: Event) => { if (moves(e)) h.busy++; };
@@ -500,7 +501,7 @@ export class Floaters {
       else { pathPoints(l.kind, l.s, S, q, R, this.path); bezier(this.path, u, this.bz); }
       const sc = col && l.kind !== 'total' ? 1 : scaleOf(l, book.clock, q, R); // a total pops again on every number (DES-040 §4)
       let op = paintOpacity(l, age, R);
-      if (l.hide) { op = 0; book.stats.heldFrames++; } // DES-047 §5: a warning too close to project: not painted this frame
+      if (l.hide) { op = 0; if (!l.gapHid) book.stats.heldFrames++; } // DES-047 §5: a warning too close to project / r4 §2: under 8 px from a kept number: not painted this frame
       const x = l.ax + this.bz.x, y = l.ay + this.bz.y;
       if (el.text !== l.text) { el.text = l.text; this.fill(el, l); }
       el.root.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${sc.toFixed(3)})`;

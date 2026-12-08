@@ -28,6 +28,9 @@ export const HINTS: Record<string, { icon: string; text: string; when?: (w: Worl
   /** DES-006 Q32: first time an action button fades over a warning (queued by Hud, shown while a button is still faded) */
   fadedButtons: { icon: '👆', text: 'ปุ่มจางลงเพื่อให้เห็นวงเตือนข้างใต้ แต่ยังกดได้ตามปกติ', when: () => !!document.querySelector('.act.seethru'), low: true },
 };
+/** the world height an enemy's small HP bar is drawn at, or null for an actor without one (the hero; the boss has the top bar).
+ *  DES-047 r4 §1 reserves the bar's box from this height for every such actor, before its first hit (main.ts anchor host). */
+export const hpBarHeight = (kind: string): number | null => (kind === 'player' || kind === 'prismback' ? null : kind === 'puffcap' ? 1.35 : 1.25);
 const HINT_SECS = 4.5, HINT_GAP = 0.5;
 /** DES-006 Q29: one "หลบเร็วไป" per dodge, and at most one per 30 sim ticks */
 const EARLY_GAP_TICKS = 30;
@@ -119,7 +122,7 @@ export class Hud {
       const show = e.alive && e.active && e.hp < e.maxHp;
       if (!show) { if (bar) bar.style.display = 'none'; continue; }
       if (!bar) { bar = document.createElement('div'); bar.className = 'ebar'; bar.innerHTML = '<i></i>'; this.layer.appendChild(bar); this.bars.set(e.id, bar); }
-      project(e.id, e.kind === 'puffcap' ? 1.35 : 1.25, this.tmp);
+      project(e.id, hpBarHeight(e.kind) ?? 1.25, this.tmp);
       bar.style.display = this.tmp.vis ? 'block' : 'none';
       bar.style.transform = `translate(${this.tmp.x - 22}px, ${this.tmp.y}px)`;
       if (this.tmp.vis) this.barRects.push({ l: this.tmp.x - 22, t: this.tmp.y, r: this.tmp.x + 24, b: this.tmp.y + 8, id: e.id }); // 44x6 + 1 px border; id: whose bar (QA counters only)

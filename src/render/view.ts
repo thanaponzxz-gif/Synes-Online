@@ -1493,8 +1493,17 @@ export class View {
     const v = this.actors.get(id); if (!v) { out.vis = false; return out; }
     return this.project(v.root.position.x, h + v.model.position.y, v.root.position.z, out);
   }
+  /** DES-047 r4 §1: the screen point of the top of the box an enemy HP bar may take: hud.ts draws the bar at actorScreenPos(id, h), which
+   *  adds the model's bob; this uses the root and camera at the bar's fixed height plus the idle bob's peak (BAR_BOB), never the pose,
+   *  the HP or whether the bar shows, so A does not move when the bar appears */
+  actorBarTop(id: number, h: number, out: { x: number; y: number; vis: boolean }) {
+    const v = this.actors.get(id); if (!v || !v.root.visible) { out.vis = false; return out; }
+    return this.project(v.root.position.x, h + BAR_BOB, v.root.position.z, out);
+  }
 }
 const TMP = new Vector3();
+/** the highest idle / walk bob of an enemy model (puffcap 0.08, thornling 0.06 world units): the HP bar rides on it */
+const BAR_BOB = 0.08;
 const ENV_PT = { x: 0, y: 0, vis: false };
 const ENV_V = new Vector3();
 const ENV_BOX = new Box3();

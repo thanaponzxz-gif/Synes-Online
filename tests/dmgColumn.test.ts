@@ -11,12 +11,12 @@ import {
 const TICK = 1000 / 30;
 /** 844 × 390, S = 1; actor bodies as rects; anchors separate (the cached envelope top, which ✦ stars never move) */
 function screen() {
-  const actors = new Map<number, Rect | 1 | 2>(), anchors = new Map<number, { x: number; y: number } | 1 | 2>();
+  const actors = new Map<number, Rect | 1 | 2>(), anchors = new Map<number, { x: number; y: number; bar?: number } | 1 | 2>();
   const prot: Rect[] = [];
   const geo: Geo = {
     S: 1, safe: { l: 0, t: 0, r: 844, b: 390 }, prot,
     actor(id, out) { const a = actors.get(id); if (a === undefined) return 1; if (a === 1 || a === 2) return a; Object.assign(out, a); return 0; },
-    anchor(id, out) { const a = anchors.get(id); if (a === undefined) return 1; if (a === 1 || a === 2) return a; out.x = a.x; out.y = a.y; return 0; },
+    anchor(id, out) { const a = anchors.get(id); if (a === undefined) return 1; if (a === 1 || a === 2) return a; out.x = a.x; out.y = a.y; if (a.bar !== undefined) out.bar = a.bar; return 0; }, // r4: + the reserved HP-bar top
     box(kind: FKind, text: string, count: number): GlyphBox | null { const size = STYLE[kind].size; return { w: 12 * text.length + 4, h: size + 6, badgeW: count > 1 ? 30 : 0, badgeH: count > 1 ? 16 : 0, size }; },
   };
   return { geo, actors, anchors, prot };
@@ -408,5 +408,127 @@ describe('DES-047 r2/r3 §3 acceptance counters', () => {
     s.prot.length = 0;
     b.ingest([hit(1, 6, { src: 2 })], s.geo); play(b, s.geo, 400);
     expect([r.N, r.done, r.readable]).toEqual([2, 2, 1]); expect(b.stats.lift).toEqual({ 0: 1 });
+  });
+});
+
+describe('DES-047 r4 §1 A above the reserved HP-bar box', () => {
+  /** the drawn bar box (46 × 8 from the reserved top) grown by its +4 no-go margin, tagged with its owner */
+  const barAt = (id: number, x: number, top: number): Rect => ({ l: x - 22 - 4, r: x + 24 + 4, t: top - 4, b: top + 8 + 4, k: 'bar', id });
+  it('A.y = min(envelope top − 10, reserved bar top − 8); x stays the centre; the rise is reported apart from the 0/24 lift', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 420, y: 200, bar: 190 }); // env − 10 = 190, bar − 8 = 182
+    s.prot.push(barAt(1, 420, 190)); // its own bar showing at the reserved spot: 8 px under the number box, not over it
+    b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+    const l = nums(b)[0];
+    expect([l.dx, l.lift, l.ax, l.aUp]).toEqual([0, 0, 420, 8]); expect(bottom(l)).toBeCloseTo(182, 6);
+    expect(b.stats.aUp).toEqual({ n: 1, raised: 1, sum: 8, max: 8 });
+    expect(b.stats.r2.attack.byCrowd.clear.offA).toEqual({});
+  });
+  it('the bar hidden before the first hit and shown after it: A does not jump (the box is reserved either way)', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 420, y: 200, bar: 190 });
+    b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+    const first = bottom(nums(b)[0]);
+    play(b, s.geo, 400);
+    s.prot.push(barAt(1, 420, 190)); // damaged now: the bar shows
+    b.ingest([hit(1, 6)], s.geo); b.frame(s.geo);
+    const l = nums(b)[0];
+    expect(first).toBeCloseTo(182, 6); expect(bottom(l)).toBeCloseTo(182, 6); expect(l.dx).toBe(0);
+  });
+  it('no bar, or a bar under envelope − 10: A stays at envelope − 10 (no rise)', () => {
+    for (const bar of [undefined, 240]) {
+      const s = screen(), b = new FloatBook();
+      s.anchors.set(1, { x: 420, y: 200, bar });
+      b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+      expect(bottom(nums(b)[0])).toBeCloseTo(190, 6); expect(nums(b)[0].aUp).toBe(0);
+      expect(b.stats.aUp).toEqual({ n: 1, raised: 0, sum: 0, max: 0 });
+    }
+  });
+  it('the gold total stands on the new A: centre 80 px above its default row, nothing more', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 420, y: 200, bar: 190 });
+    b.ingest([press(1, 10, 5, 'lumen_loom')], s.geo, 0); b.frame(s.geo);
+    const t = b.labels.find((l) => l.kind === 'total')!;
+    expect(t.ay).toBeCloseTo(182 - 15 - 80, 6);
+  });
+});
+
+describe('DES-047 r4 §2 8 px between drawn numbers on every frame', () => {
+  /** two targets 200 px apart, a number on each (target 2 one tick later); A at y 190 */
+  function pair() {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 300, y: 200 }); s.anchors.set(2, { x: 500, y: 200 });
+    b.ingest([hit(1, 5)], s.geo, 0); b.frame(s.geo);
+    b.advance(TICK); b.ingest([hit(2, 6)], s.geo); b.frame(s.geo);
+    const [l1, l2] = nums(b);
+    return { s, b, l1, l2 };
+  }
+  it('owners walking together: the newer number is not drawn (α 0) under 8 px from a kept one, not moved, and comes back in place', () => {
+    const { s, b, l1, l2 } = pair();
+    play(b, s.geo, 50);
+    s.anchors.set(2, { x: 320, y: 200 }); // its number 312..328 vs 292..308: 4 px apart
+    play(b, s.geo, 100);
+    expect([l1.hide, l2.hide, l2.gapHid, l2.alive]).toEqual([false, true, true, true]);
+    expect([l2.dx, l2.ax]).toEqual([0, 320]); // its own locked dx from its own A
+    s.anchors.set(2, { x: 500, y: 200 });
+    play(b, s.geo, 50);
+    expect([l2.hide, l2.ax]).toEqual([false, 500]);
+    play(b, s.geo, 200);
+    expect(l2.alive).toBe(false); // its own life: no fresh one, no second label
+    expect(b.stats.created).toBe(2);
+    const g = b.stats.gap;
+    expect([g.labels, g.back, g.underRead, g.pairs]).toEqual([1, 1, 1, 1]); expect(g.byPair).toEqual({ 'damage>damage': 1 });
+    expect(g.frames).toBe(6); expect(g.ms).toBeCloseTo(100, 6);
+  });
+  it('hidden time is not readable and breaks the run: under 180 ms, hidden, back for 130 ms → never readable (still in the denominator)', () => {
+    const { s, b, l1, l2 } = pair();
+    play(b, s.geo, 50); s.anchors.set(2, { x: 320, y: 200 }); play(b, s.geo, 100); s.anchors.set(2, { x: 500, y: 200 }); play(b, s.geo, 250);
+    expect([l1.readable, l2.readable]).toEqual([true, false]);
+    expect(l2.runMax!).toBeLessThan(180); expect(l1.runMax!).toBeGreaterThanOrEqual(180);
+    const r = b.stats.r2.attack, runs = b.stats.runs.attack;
+    expect([r.done, r.readable]).toEqual([2, 1]);
+    expect([runs.n, runs.lt180]).toEqual([2, 1]); expect(runs.max).toBeCloseTo(l1.runMax!, 6);
+  });
+  it('order: the player\'s hurt number is kept over an older attack number', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 300, y: 200 }); s.anchors.set(PLAYER, { x: 600, y: 200 });
+    b.ingest([hit(1, 5)], s.geo, 0); b.frame(s.geo);
+    b.advance(TICK); b.ingest([{ kind: 'hurt', actor: PLAYER, amount: 4, dist: 0, order: 0 }], s.geo); b.frame(s.geo);
+    s.anchors.set(PLAYER, { x: 318, y: 200 }); play(b, s.geo, 20);
+    const atk = b.labels.find((l) => l.kind === 'damage')!, hurt = b.labels.find((l) => l.kind === 'hurt')!;
+    expect([hurt.hide, atk.hide, atk.gapHid]).toEqual([false, true, true]);
+    expect(b.stats.gap.byPair).toEqual({ 'hurt>damage': 1 });
+  });
+  it('order: the gold total is kept over a small number that walks into it', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 420, y: 200 }); s.anchors.set(2, { x: 650, y: 160 }); // target 2's A at y 150: its number reaches y 120
+    b.ingest([press(1, 10, 5, 'lumen_loom')], s.geo, 0); b.frame(s.geo); // a small number + the total (centre y 95) over target 1
+    b.advance(TICK); b.ingest([hit(2, 7)], s.geo); b.frame(s.geo);
+    s.anchors.set(2, { x: 420, y: 160 }); play(b, s.geo, 20);
+    const t = b.labels.find((l) => l.kind === 'total')!, n2 = b.labels.find((l) => l.actor === 2)!;
+    expect([t.hide, n2.hide, n2.gapHid]).toEqual([false, true, true]);
+    expect(b.stats.gap.byPair).toEqual({ 'total>damage': 1 });
+  });
+  it('the warning cut is checked first: a hidden number touched by a warning ends now', () => {
+    const { s, b, l2 } = pair();
+    play(b, s.geo, 50); s.anchors.set(2, { x: 320, y: 200 }); play(b, s.geo, 20);
+    expect(l2.gapHid).toBe(true);
+    s.prot.push({ l: 310, r: 330, t: 150, b: 200, k: 'warn' }); play(b, s.geo, 20);
+    expect(l2.alive).toBe(false); expect(b.stats.ringCut).toBe(1);
+  });
+  it('a hidden number still counts on the caps (no room is opened for a 4th attack number)', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 200, y: 200 }); s.anchors.set(2, { x: 400, y: 200 }); s.anchors.set(3, { x: 600, y: 200 }); s.anchors.set(4, { x: 760, y: 200 });
+    b.ingest([hit(1, 5), hit(2, 5), hit(3, 5)], s.geo, 0); play(b, s.geo, 20);
+    s.anchors.set(3, { x: 410, y: 200 }); play(b, s.geo, 20);
+    expect(b.labels.filter((l) => l.gapHid).map((l) => l.actor)).toEqual([3]);
+    b.ingest([hit(4, 5)], s.geo); b.frame(s.geo);
+    expect(nums(b).length).toBe(3); expect(b.stats.r2.attack.drop).toEqual({ cap: 1 });
+  });
+  it('with reduced motion (no rise) the same rule holds', () => {
+    const { s, b, l2 } = pair();
+    b.reduced = true;
+    s.anchors.set(2, { x: 320, y: 200 }); play(b, s.geo, 20);
+    expect(l2.gapHid).toBe(true);
   });
 });

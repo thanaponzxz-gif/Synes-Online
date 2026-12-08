@@ -8,6 +8,8 @@ import { decoratePlaque, setPlaqueText } from './brushCard.ts';
 
 const SLOTS: [sel: string, key: string][] = [['#btn-attack', 'atk'], ['#btn-skill', 's1'], ['#btn-skill2', 's2'], ['#btn-skill3', 's3'], ['#btn-ult', 'ult'], ['#btn-dodge', 'dodge'], ['#btn-potion', 'potion']];
 const CLASSES = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded'] as const;
+/** DES-047 r4 §3: the top-centre stage plaque during play (off: the stage name lives in the expanded objective box) */
+const STAGE_PLAQUE = false;
 const METER_MAX = 100; // NINJA.meter.max (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 /** which art version each class uses, for all its slots or per slot (atk, s1, s2, s3, ult): v01 = team B composites (CC0 sprites +
  *  KayKit weapons, stand-ins), v02+ = Codex painted to the design and reviewed by Team A slot by slot */
@@ -46,8 +48,10 @@ export class HudPrismatic {
     if (stick) { const g = el('span', 'pgems'); for (const d of ['n', 'e', 's', 'w']) g.append(el('i', d)); stick.prepend(g); }
     document.querySelector('#top-left')?.append(el('span', 'pgem'), el('span', 'pgem b'));
     const hud = document.querySelector('#hud');
-    // the stage name (top centre): BRUSH HERO plaque (owner mockup 13, 2026-12-05) = pale-gold brush lettering on a black ink stroke
-    if (hud) { this.title = el('div', 'ptitle'); hud.append(this.title); decoratePlaque(this.title); }
+    // the stage name (top centre): BRUSH HERO plaque (owner mockup 13, 2026-12-05) = pale-gold brush lettering on a black ink stroke.
+    // DES-047 r4 §3 (team A 2026-12-09): off during play in both orientations; the name is the first line of the expanded #objective box
+    // (objective.ts). Not made at all, so no hidden box is left for the number layout to avoid or mask.
+    if (hud && STAGE_PLAQUE) { this.title = el('div', 'ptitle'); hud.append(this.title); decoratePlaque(this.title); }
     this.setClass('knight');
   }
   /** the picked class's art on the attack / skill / ult buttons (dodge and potion are the same for everyone) */

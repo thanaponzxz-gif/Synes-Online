@@ -169,6 +169,8 @@ export const placeOrder = (n: number) => (n % 2 === 1 ? ODD : EVEN);
 export const LAYOUT = { gap: 10, edge: 8, eps: 0.5, near: 128, inset: 7.5 } as const;
 /** float tolerance: boxes that only touch do not overlap */
 const TOL = 1e-6;
+/** px: rects that only touch within this are not overlapping (float noise in A − 8 + 4 vs bar − 4) */
+const EPS = 1e-3;
 
 /** middle of the part of the body inside the safe view: the y a side lane prefers at spawn and follows afterwards */
 export const bodyMidY = (a: Rect, safe: Rect) => (Math.max(a.t, safe.t) + Math.min(a.b, safe.b)) / 2;
@@ -256,6 +258,8 @@ export const COL = {
   pad: 4, edge: 8, totalOffset: 80, caps: { attack: 3, hurt: 1, total: 1 }, minRead: 180, badge: 12, badgeGap: 4,
   /** total size: landscape / portrait, and the smallest a landscape total may shrink to when it does not fit */
   totalSize: [48, 44] as const, totalMin: 44,
+  /** DES-047 r4 §1: A sits at least this far above the top of an actor's reserved HP-bar box; §2: drawn numbers keep this gap every frame */
+  barGap: 8, gapMin: 8,
 } as const;
 const easeOut = (v: number) => 1 - (1 - v) ** 3;
 /** px risen at this age: r3 §1 8 px over 300 ms ease-out (0 with reduced motion, same life) */
@@ -267,6 +271,10 @@ export function paintOpacity(l: { kind: FKind; life: number }, age: number, redu
   return COLUMN[l.kind] && l.kind !== 'total' ? colOpacity(age) : opacityAt(l.kind, age, l.life, reduced);
 }
 /** r3 §2: protected areas that neither refuse nor mask a column label: every body (the player too) and its own target's ✦ */
+/** r4 §2: the gap between two rects (negative = they overlap) and the order numbers keep their place in */
+export const gapOf = (a: Rect, b: Rect) => Math.max(a.l - b.r, b.l - a.r, a.t - b.b, b.t - a.b);
+const keepRank = (k: FKind) => (k === 'hurt' ? 0 : k === 'total' ? 1 : 2);
+export const keepOrder = (a: Label, b: Label) => keepRank(a.kind) - keepRank(b.kind) || a.born - b.born || a.actor - b.actor || a.uid - b.uid;
 export const passes = (p: Rect, actor: number) => p.k === 'body' || p.k === 'player' || (p.k === 'star' && p.id === actor);
 /** the name of a protected area as the r3 counters give it (drop reason / mask source) */
 export function areaName(k: string | undefined): string {
@@ -342,6 +350,9 @@ export interface Label {
   dx: number; crowd?: boolean; offSeen?: boolean;
   /** r3 counters: the names of the areas masking it this frame (hud / bar / mark / qa) */
   maskK?: string[];
+  /** r4: how far A rose above envelope − 10 for its target's HP bar (px, at spawn); hidden this frame for the 8 px gap (§2), hidden in some
+   *  frame of its life, hidden since its last drawn frame; its longest unbroken readable run (ms) */
+  aUp?: number; gapHid?: boolean; hidEver?: boolean; hidOpen?: boolean; runMax?: number;
 }
 export type R2Side = 'attack' | 'hurt';
 /** DES-047 r3 §3: one crowd class of hit groups: N, accepted, drops by final reason, shown (first drawn pixel) and where it started */
@@ -372,6 +383,9 @@ interface Total {
   due: number;
 }
 /** what the DOM layer supplies for one placement / frame */
+/** DES-047 §2 + r4 §1: an anchor from the host: the envelope's top centre (x, y) and, for an actor with an HP bar, `bar` = the top of
+ *  that bar's reserved box (root + camera + its fixed height, whether the bar shows or not); the core sets `up` = how far A rose for it */
+export interface Anchor { x: number; y: number; bar?: number; up?: number }
 export interface Geo {
   S: number;
   /** safe viewport (CSS px) */
@@ -384,7 +398,7 @@ export interface Geo {
   box(kind: FKind, text: string, count: number): GlyphBox | null;
   /** DES-047 §2: the top centre of an actor's cached body envelope (no ✦, VFX, swinging cloth or hit pop) on screen, same states as
    *  actor(); without it the top centre of the body rect is used */
-  anchor?(id: number, out: { x: number; y: number }): 0 | 1 | 2;
+  anchor?(id: number, out: Anchor): 0 | 1 | 2;
 }
 
 /** counters kept per kind and in total. A "group" asking for a new label ends as created, dropCap or dropPlace; a created label ends
@@ -415,8 +429,19 @@ export interface FStats extends KindStats {
   r2: Record<R2Side, R2Count>;
   /** DES-047 r3 §4: the gold totals' counters, and the painted column label frames by mask source (one count per source per frame) */
   tot: TotCount; maskBy: Record<string, number>;
+  /** DES-047 r4: A raised for HP bars (accepted column numbers), the 8 px gap hiding (§2) and the longest unbroken read run of ended labels */
+  aUp: AUpCount; gap: GapCount; runs: Record<'attack' | 'hurt' | 'total', RunCount>;
 }
-export const zeroStats = (): FStats => ({ ...zeroKind(), invalid: 0, why: {}, retireWhy: {}, clearWhy: {}, byKind: {}, lift: {}, ringCut: 0, maskedFrames: 0, heldFrames: 0, r2: { attack: zeroR2(), hurt: zeroR2() }, tot: zeroTot(), maskBy: {} });
+/** r4 §1: accepted column numbers, how many had A raised for an HP bar, the sum and the most it rose (px) */
+export interface AUpCount { n: number; raised: number; sum: number; max: number }
+/** r4 §2: painted frames a label was hidden for the gap and their picture time, labels ever hidden, hide spells that ended with the
+ *  label drawn again, labels hidden before they were readable, unique (kept, hidden) pairs and those by kind ('hurt>damage', …) */
+export interface GapCount { frames: number; ms: number; labels: number; back: number; underRead: number; pairs: number; byPair: Record<string, number> }
+/** r4: ended labels by their longest unbroken readable run: count, under 180 ms, sum / min / max (ms; never-readable runs count as 0) */
+export interface RunCount { n: number; lt180: number; sum: number; min: number; max: number }
+const zeroRun = (): RunCount => ({ n: 0, lt180: 0, sum: 0, min: Infinity, max: 0 });
+export const zeroStats = (): FStats => ({ ...zeroKind(), invalid: 0, why: {}, retireWhy: {}, clearWhy: {}, byKind: {}, lift: {}, ringCut: 0, maskedFrames: 0, heldFrames: 0, r2: { attack: zeroR2(), hurt: zeroR2() }, tot: zeroTot(), maskBy: {},
+  aUp: { n: 0, raised: 0, sum: 0, max: 0 }, gap: { frames: 0, ms: 0, labels: 0, back: 0, underRead: 0, pairs: 0, byPair: {} }, runs: { attack: zeroRun(), hurt: zeroRun(), total: zeroRun() } });
 /** DES-047 r2 §3: one final drop reason per group, from a refusal string ('-40,24:prot:hud#boss' / '48:prot:hud#boss' → 'hud') */
 export function dropReason(why: string): string {
   const w = why.replace(/^-?\d+(,-?\d+)?:/, '');
@@ -481,7 +506,8 @@ export class FloatBook {
   private groups = new Map<string, { born: number; label: Label | null }>();
   /** DES-047 §6: the last anchor seen on screen per actor (a target that dies keeps its spot) */
   private lastA = new Map<number, { x: number; y: number }>();
-  private tmpP = { x: 0, y: 0 };
+  private tmpP: Anchor = { x: 0, y: 0 };
+  private gapPairs = new Set<string>();
 
   /** move the clock forward to `ms` (an earlier or equal time leaves it where it is) */
   setClock(ms: number) { if (ms > this.clock) { this.prevClock = this.clock; this.clock = ms; } }
@@ -492,7 +518,7 @@ export class FloatBook {
   age(l: Label) { return Math.max(0, this.clock - l.born); }
   clear(why = 'clear') {
     for (const l of this.labels) { if (l.alive) this.stats.clearWhy[why] = (this.stats.clearWhy[why] ?? 0) + 1; this.retire(l, 'clear', why); }
-    this.labels = []; this.seq.clear(); this.lastSpark.clear(); this.totals.clear(); this.cols.clear(); this.groups.clear(); this.lastA.clear();
+    this.labels = []; this.seq.clear(); this.lastSpark.clear(); this.totals.clear(); this.cols.clear(); this.groups.clear(); this.lastA.clear(); this.gapPairs.clear();
   }
   sparksLive(at = this.clock) { let n = 0; for (const l of this.labels) if (l.alive && l.spark && at - l.born < SPARK.life) n++; return n; }
 
@@ -520,6 +546,10 @@ export class FloatBook {
       if (cause === 'safety' && why === 'warn') s.ringCut++;
       else if (l.readable) s.readable++;
     }
+    if (l.col >= 0 && cause !== 'clear') { // r4: the longest unbroken readable run of every ended column label (0 = never one frame)
+      const R = this.stats.runs[l.kind === 'total' ? 'total' : l.kind === 'hurt' ? 'hurt' : 'attack'], v = l.runMax ?? 0;
+      R.n++; if (v < MIN_READ - TOL) R.lt180++; R.sum += v; R.min = Math.min(R.min, v); R.max = Math.max(R.max, v);
+    }
     if (l.kind === 'total' && cause !== 'clear') { // r3 §4 the totals' own counters
       const t = this.stats.tot; t.done++;
       if (cause === 'safety' && why === 'warn') t.ringCut++; else if (l.readable) t.readable++;
@@ -540,6 +570,14 @@ export class FloatBook {
    *  cover (DES-047 r2 §3): 0 = no mask on it, 1 = part of it masked, 2 = all of it masked (no pixel drawn). Readable needs every glyph
    *  unmasked; a fully masked frame is not a drawn frame. */
   notePaint(l: Label, opacity: number, cover: 0 | 1 | 2 = 0) {
+    if (l.alive && l.col >= 0) { // r4 §2 counters, once per painted frame
+      const g = this.stats.gap;
+      if (l.gapHid) {
+        g.frames++; g.ms += Math.max(0, this.clock - this.prevClock);
+        if (!l.hidEver) { l.hidEver = true; g.labels++; if (!l.readable) g.underRead++; }
+        l.hidOpen = true;
+      } else if (l.hidOpen && opacity > 0) { l.hidOpen = false; g.back++; }
+    }
     if (!l.alive || !(opacity > 0) || cover === 2) { l.since = -1; return; }
     if (l.shownAt < 0) {
       l.shownAt = this.clock;
@@ -558,6 +596,7 @@ export class FloatBook {
     if (cover > 0 && l.maskK) for (const k of l.maskK) this.stats.maskBy[k] = (this.stats.maskBy[k] ?? 0) + 1; // r3: mask source per painted frame
     if (opacity < READ_OPACITY - TOL || cover > 0) { l.since = -1; return; }
     if (l.since < 0 || gap) l.since = this.clock;
+    l.runMax = Math.max(l.runMax ?? 0, this.clock - l.since); // r4: the longest unbroken readable run so far
     if (!l.readable && this.clock - l.since >= MIN_READ - TOL) { l.readable = true; this.count('readable', l.kind); }
   }
 
@@ -607,19 +646,24 @@ export class FloatBook {
 
   // ---------------------------------------------------------------- DES-047 column
   /** the anchor A of an actor this frame: 0 = on screen (out filled, the last spot remembered), else its state */
-  private anchorOf(geo: Geo, id: number, out: { x: number; y: number }): 0 | 1 | 2 {
+  private anchorOf(geo: Geo, id: number, out: Anchor): 0 | 1 | 2 {
     let st: 0 | 1 | 2;
+    out.bar = undefined; out.up = 0;
     if (geo.anchor) st = geo.anchor(id, out);
     else { st = geo.actor(id, this.tmpA); if (st === 0) { out.x = (this.tmpA.l + this.tmpA.r) / 2; out.y = this.tmpA.t; } }
-    if (st === 0) { out.y -= COL.gap; this.lastA.set(id, { x: out.x, y: out.y }); }
+    if (st === 0) { // r4 §1: A.y = min(envelope top − 10, reserved HP-bar top − 8); x stays the centre; no bar = envelope − 10
+      const env = out.y - COL.gap, bar = out.bar !== undefined && Number.isFinite(out.bar) ? out.bar - COL.barGap : Infinity;
+      out.y = Math.min(env, bar); out.up = env - out.y;
+      this.lastA.set(id, { x: out.x, y: out.y });
+    }
     else if (st === 2) this.lastA.delete(id); // off screen: a later death there gives no last spot
     return st;
   }
   /** why a rect (already padded) may not start here: the safe view edge, a protected area, another label, or null.
    *  DES-047 r3 §2: bodies (every actor, the player too) and the target's own ✦ never refuse (nor mask) a number; another actor's ✦,
    *  HP bars (+4), HUD (+8), warnings (+8) and the safe edge (+8) still refuse. */
-  private colRefusal(r: Rect, geo: Geo, others: readonly Rect[], actor = -1): string | null {
-    const m = COL.edge;
+  private colRefusal(r0: Rect, geo: Geo, others: readonly Rect[], actor = -1): string | null {
+    const m = COL.edge, r = grow(r0, -EPS); // r4: an edge exactly on another (A 8 px over a reserved bar) touches, it does not overlap
     if (r.l < geo.safe.l + m - TOL || r.r > geo.safe.r - m + TOL || r.t < geo.safe.t + m - TOL || r.b > geo.safe.b - m + TOL) return 'edge';
     for (const p of geo.prot) if (hits(r, p) && !passes(p, actor)) return 'prot:' + (p.k ?? '?');
     for (const o of others) if (hits(r, o)) return 'label';
@@ -681,6 +725,22 @@ export class FloatBook {
     for (const m of mine) this.crowdNow.set(m.key, mine.some((o) => o.actor !== m.actor && hits(m.r, o.r)) || live.some((o) => o.actor !== m.actor && hits(m.r, o.r)));
   }
 
+  /** DES-047 r4 §2: ≥ 8 px between drawn numbers on every frame (their real glyph + stroke + shadow boxes, a total at its pop scale),
+   *  after the warning cut: kept in the order player hurt → gold total → attack numbers, each type oldest first (born → actor → event);
+   *  one within 8 px of a kept one is not drawn this frame (α 0 like a held frame: nothing moved, merged or dropped; its life and fade run
+   *  on and it comes back in place when the gap is there). It still counts on the caps and keeps its path reserved for new numbers. */
+  private gapStep() {
+    for (const l of this.labels) l.gapHid = false;
+    const kept: Label[] = [];
+    for (const l of this.labels.filter((x) => x.alive && x.col >= 0 && !x.hide).sort(keepOrder)) {
+      const k = kept.find((o) => gapOf(l.screen, o.screen) < COL.gapMin - EPS);
+      if (!k) { kept.push(l); continue; }
+      l.gapHid = true; l.hide = true;
+      const key = `${k.uid}>${l.uid}`;
+      if (!this.gapPairs.has(key)) { this.gapPairs.add(key); const g = this.stats.gap, kk = `${k.kind}>${l.kind}`; g.pairs++; g.byPair[kk] = (g.byPair[kk] ?? 0) + 1; }
+    }
+  }
+
   /** r3 §1: a new small number over its target (one per target) at the first free (dx, lift) of the fixed order, locked; or nothing (no
    *  queue). Bodies and its target's own ✦ never refuse it; HUD / bars / other marks / warnings / the safe edge / other labels do. */
   private colSpawn(e: FIn, geo: Geo, at: number): Label | null {
@@ -688,7 +748,7 @@ export class FloatBook {
     // r2 §3: N counts this hit group when its target is on screen with A inside the safe area, before any room / quota check
     const side: R2Side = isAttack(e.kind) ? 'attack' : 'hurt', r2 = this.stats.r2[side];
     const st = this.anchorOf(geo, e.actor, this.tmpP);
-    const A = { x: this.tmpP.x, y: this.tmpP.y };
+    const A = { x: this.tmpP.x, y: this.tmpP.y }, up = this.tmpP.up ?? 0;
     const inN = st === 0 && A.x >= geo.safe.l && A.x <= geo.safe.r && A.y >= geo.safe.t && A.y <= geo.safe.b;
     const crowd = this.crowdNow.get(mergeKey(e)) ?? false, cls = r2.byCrowd[crowd ? 'crowd' : 'clear'];
     if (inN) { r2.N++; cls.N++; }
@@ -749,10 +809,13 @@ export class FloatBook {
     const made: Label = { uid: ++this.uid, kind: e.kind, actor: e.actor, total: e.amount, count: 1, text, born: at, life: COL.life, seq: 0, s: 1, place: 'above', spark: false,
       box, local: { l: 0, t: 0, r: 0, b: 0 }, screen: r, ax: A.x + dx, ay: (r.t + r.b) / 2, lastActor: null, alive: true, fw: 0, fh: 0, ox: 0, oy: 0, dy: 0,
       painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: e.src, popAt: at,
-      col: e.actor, lift, mask: [], hide: false, inN: inN ? side : undefined, dx, crowd };
+      col: e.actor, lift, mask: [], hide: false, inN: inN ? side : undefined, dx, crowd, aUp: up };
     this.labels.push(made);
     this.count('created', e.kind);
-    if (inN) { r2.accepted++; cls.accepted++; if (dx !== 0 || lift !== 0) cls.offA[offA] = (cls.offA[offA] ?? 0) + 1; }
+    if (inN) {
+      r2.accepted++; cls.accepted++; if (dx !== 0 || lift !== 0) cls.offA[offA] = (cls.offA[offA] ?? 0) + 1;
+      const u = this.stats.aUp; u.n++; if (up > TOL) { u.raised++; u.sum += up; u.max = Math.max(u.max, up); } // r4 §1, apart from the 0/24 lift
+    }
     for (const w of why) this.stats.why['moved ' + w] = (this.stats.why['moved ' + w] ?? 0) + 1; // QA: what kept a shown number off A
     report('col', { R: { ...got.r }, uid: made.uid, lift, w: box.w, h: box.h, why: [...why] });
     return made;
@@ -926,6 +989,7 @@ export class FloatBook {
       l.screen = r; // the painted rect this frame (keepOut() gives the rest of the path to other labels)
       accepted.push(grow(r, 6 * geo.S));
     }
+    this.gapStep();
     this.compact();
     // DES-040 §4: a total still waiting for room tries again (older presses first); an old one is forgotten
     for (const [src, T] of [...this.totals].sort((a, b) => a[0] - b[0])) {

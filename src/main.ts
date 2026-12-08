@@ -21,7 +21,7 @@ import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLE
 import { Input } from './input.ts';
 import { attachCamGestures } from './ui/camGesture.ts';
 import { WIDE_CAM, WIDE } from './render/look.ts'; // wide camera plan set A (`?cam=wide`): its pinch range
-import { Hud } from './ui/hud.ts';
+import { Hud, hpBarHeight } from './ui/hud.ts';
 import { DpsMeter, loadDps, saveDps } from './ui/dpsMeter.ts';
 import type { FKind } from './ui/floatCore.ts';
 import { ButtonFade } from './ui/buttonFade.ts';
@@ -164,7 +164,16 @@ const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio,
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
 view.applyTone(Q.get('tone') ? toneById(Q.get('tone')) : ruleset === NINJA_STAGE3_RULESET ? CANYON_TONE : ruleset === NINJA_STAGE4_RULESET ? GOLDBELL_TONE : ruleset === NINJA_STAGE5_RULESET ? SUNBLOOM_TONE : ruleset === NINJA_STAGE2_FROST_RULESET ? FROST_TONE : ruleset === NINJA_WINDLEAF_RULESET && view.forestOn ? WINDLEAF_TONE : toneById(null)); // DES-018: stage 3 has its own warm tone; DES-023: stage 2 frost · windleaf forest asset pass (windleaf.ts): its cool forest tone
-hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out), actorAnchor: (id, out) => view.actorAnchor(id, out), actorStars: (id, out) => view.actorStars(id, out) }, tierName); // DES-008 + DES-047 anchor + r2 ✦ rect
+// DES-047 r4 §1: the number anchor plus the top of the actor's reserved HP-bar box (fixed height per kind, from before its first hit)
+const barPt = { x: 0, y: 0, vis: false };
+const anchorWithBar = (id: number, out: { x: number; y: number; bar?: number }) => {
+  const st = view.actorAnchor(id, out);
+  if (st !== 0) return st;
+  const a = world?.actors.find((x) => x.id === id), h = a ? hpBarHeight(a.kind) : null;
+  if (h !== null && view.actorBarTop(id, h, barPt).vis) out.bar = barPt.y;
+  return st;
+};
+hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out), actorAnchor: (id, out) => anchorWithBar(id, out), actorStars: (id, out) => view.actorStars(id, out) }, tierName); // DES-008 + DES-047 anchor + r2 ✦ rect
 
 let world: World | null = null;
 let log = new InputLog();

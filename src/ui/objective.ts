@@ -1,6 +1,6 @@
 // DES-036 par.C: the stage objective. The text comes from World.objective() (sim state only); the box sits at (242, 96, 360, 40)
-// design px (844x390), takes no touch, and hides for a frame whenever the screen box of the player, an enemy or a warning (+8 px)
-// would fall under it. The same text is shown in the pause menu.
+// design px (844x390), and hides for a frame whenever the screen box of the player, an enemy or a warning (+8 px) would fall under it.
+// The same text is shown in the pause menu. DES-047 r4 §3: while shown, a tap expands it (the stage name as the first line) or folds it.
 import type { World, Telegraph } from '../../shared/sim/world.ts';
 
 type Out = { x: number; y: number; vis: boolean };
@@ -56,16 +56,31 @@ export class ObjectiveBox {
   private text = ''; private shown = false;
   private guard: SceneGuard;
   private el: HTMLElement; private busy: () => boolean; private hint: HTMLElement | null; private aside = false;
+  /** DES-047 r4 §3 (team A 2026-12-09): collapsed = the progress line only; expanded = the stage name as its first line (wrapping inside
+   *  the box), then the progress. The centre stage plaque is off during play. Team B detail: a tap on the shown box toggles it. */
+  private open = false;
   /** `hint` = the teaching panel at the top left: while it shows and would touch the box, the box moves to its right (team B detail) */
-  constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false, hint: HTMLElement | null = null) { this.el = el; this.guard = new SceneGuard(project); this.busy = busy; this.hint = hint; }
+  constructor(el: HTMLElement, project: Project, busy: () => boolean = () => false, hint: HTMLElement | null = null) {
+    this.el = el; this.guard = new SceneGuard(project); this.busy = busy; this.hint = hint;
+    el.addEventListener('pointerdown', (e) => { if (!this.shown) return; e.preventDefault(); e.stopPropagation(); this.setOpen(!this.open); });
+  }
   current(w: World) { return objectiveText(w.objective()); }
+  get expanded() { return this.open; }
+  setOpen(on: boolean) { if (on === this.open) return; this.open = on; this.el.classList.toggle('open', on); this.el.setAttribute('aria-expanded', String(on)); this.text = '\u0000'; }
+  /** the box's words: the progress line, and with it expanded the stage name above it */
+  private render(goal: string, stage: string) {
+    if (!this.open || !stage) { this.el.textContent = goal; return; }
+    const a = document.createElement('span'), b = document.createElement('span');
+    a.className = 'obj-stage'; a.textContent = stage; b.className = 'obj-goal'; b.textContent = goal;
+    this.el.replaceChildren(a, b);
+  }
 
   /** portrait play (2026-12-04, HUD looks): the box is part of the header band under the boss bar (owner mockup), like the boss bar
    *  itself: the banner and far-off things drawn behind the header no longer hide it (the portrait camera keeps the fight below it) */
   private header = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait)') : null;
   update(w: World) {
-    const text = this.current(w);
-    if (text !== this.text) { this.text = text; this.el.textContent = text; }
+    const text = this.current(w), stage = w.level?.nameTh ?? '', key = this.open ? `${stage}\n${text}` : text;
+    if (key !== this.text) { this.text = key; this.render(text, stage); }
     const header = !!this.header?.matches && document.body.classList.contains('hud3');
     let show = text !== '' && (header || !this.busy());
     let aside = false;
