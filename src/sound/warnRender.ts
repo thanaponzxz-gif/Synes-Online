@@ -9,7 +9,7 @@
 // 200-700 Hz, by a band filter run over the whole signal first (4th-order Butterworth high + low pass, not reset at the onset) and by
 // the earlier FFT window method (sfxV2Analyze.warnClarity, as in docs/qa/evening-2026-12-07/audio.json), and full band.
 import { Sfx, masterLimiterCurve } from '../audio.ts';
-import { levels, warnClarity } from '../exp/sfxV2Analyze.ts';
+import { encodeWav, levels, warnClarity } from '../exp/sfxV2Analyze.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { NINJA_STAGE2_FROST_LEVEL } from '../../shared/data/ninjaStage2.ts';
 import { NINJA_WINDLEAF_LEVEL } from '../../shared/data/ninjaWindleaf.ts';
@@ -19,15 +19,18 @@ import { SoundLane } from './lane.ts';
 import { themeFor } from './lanePlan.ts';
 import { RealSfx } from './realSfx.ts';
 
-const SR = 44100, LEAD = 4, SECONDS = LEAD + 16, r2 = (x: number) => +x.toFixed(2);
+const SR = 44100, LEAD = 4, SECONDS = LEAD + 18, r2 = (x: number) => +x.toFixed(2);
 type Ev = Record<string, unknown> & { t: string };
 /** the warnings (s after the lead): over skill 1, over the storm, over the ult, alone, a hit on the onset, a crit on the onset, two
- *  overlapping (the second while the first holds), a pile-up */
+ *  overlapping (the second while the first holds), the cap test (what one player can stack on one step: the ult's last blow + being
+ *  hit + a boss blow landing in the arena) and a stress row beyond play (four skills on one step) */
 export const CUES: readonly { name: string; s: number }[] = [
   { name: 'over skill 1', s: 2.0 }, { name: 'over the skill-3 storm', s: 4.4 }, { name: 'over the ult', s: 6.55 }, { name: 'alone over bed + music', s: 8.6 },
   { name: 'hit on the onset', s: 10.0 }, { name: 'crit on the onset', s: 11.4 }, { name: 'overlap: first', s: 12.8 }, { name: 'overlap: second', s: 13.0 },
-  { name: 'pile-up (cap full)', s: 14.6 },
+  { name: 'cap: ult last blow + hurt + boss blow', s: 14.6 }, { name: 'stress: 4 skills on one step', s: 16.4 },
 ];
+/** the stress row is reported apart: no player can make it (one action at a time) */
+export const STRESS = 'stress: 4 skills on one step';
 export interface Place { id: string; ruleset: string; level: LevelDef; at: 'camp' | 'field' | 'boss'; p: { x: number; z: number } }
 const toward = (l: LevelDef, k: number) => ({ x: l.start.x + (l.boss.trigger.x - l.start.x) * k, z: l.start.z + (l.boss.trigger.z - l.start.z) * k });
 /** the stage-1 camp / field spots of the evening render; elsewhere the field is 30 % of the way from the start to the arena */
@@ -55,10 +58,15 @@ function script(pl: Place, bossId: number): Map<number, Ev[]> {
   st(6.3, 13, 'lumen_loom'); [0, 1, 2].forEach((i) => { pulse(6.5 + i * 0.2, 13, 'lumen_loom', i); hit(6.5 + i * 0.2, 13, { pulseIndex: i }); });
   st(9.8, 20, 'attack', 0); hit(10.0, 20); // a normal hit right on a warning's onset
   st(11.2, 21, 'attack', 2); hit(11.4, 21, { crit: true }); // a crit on the onset
-  st(14.4, 30, 'resonant_knot'); st(14.4, 31, 'spin_slash'); st(14.4, 32, 'lumen_loom'); st(14.4, 33, 'chime_storm');
-  at(14.6, { t: 'field-spawn', id: 2, actionId: 33, tick: 0, x, z: z - 1, r: 4.5 }, { t: 'hit', target: 1, amount: 9, x: pl.p.x, z: pl.p.z, crit: false, byPlayer: false }, { t: 'stun', id: bossId, long: false });
-  pulse(14.6, 30, 'resonant_knot', 0); pulse(14.6, 31, 'spin_slash', 0); pulse(14.6, 32, 'lumen_loom', 2); pulse(14.6, 33, 'chime_storm', 0);
-  for (const [i, src] of [30, 31, 32, 33].entries()) hit(14.6, src, { crit: i === 1, pulseIndex: src === 32 ? 2 : 0 });
+  // the cap test: the ult's last blow lands with the player being hit and (in the arena) a boss slam landing, on a new warning's onset
+  st(14.0, 26, 'lumen_loom'); [0, 1, 2].forEach((i) => { pulse(14.2 + i * 0.2, 26, 'lumen_loom', i); hit(14.2 + i * 0.2, 26, { pulseIndex: i }); });
+  at(14.6, { t: 'hit', target: 1, amount: 9, x: pl.p.x, z: pl.p.z, crit: false, byPlayer: false });
+  if (pl.at === 'boss') { at(13.4, { t: '_tele_add', id: 950, left: 1.2 }); at(14.6, { t: '_tele_remove', id: 950 }); }
+  // the stress row: four skills on one step (beyond play)
+  st(16.2, 30, 'resonant_knot'); st(16.2, 31, 'spin_slash'); st(16.2, 32, 'lumen_loom'); st(16.2, 33, 'chime_storm');
+  at(16.4, { t: 'field-spawn', id: 2, actionId: 33, tick: 0, x, z: z - 1, r: 4.5 }, { t: 'hit', target: 1, amount: 9, x: pl.p.x, z: pl.p.z, crit: false, byPlayer: false }, { t: 'stun', id: bossId, long: false });
+  pulse(16.4, 30, 'resonant_knot', 0); pulse(16.4, 31, 'spin_slash', 0); pulse(16.4, 32, 'lumen_loom', 2); pulse(16.4, 33, 'chime_storm', 0);
+  for (const [i, src] of [30, 31, 32, 33].entries()) hit(16.4, src, { crit: i === 1, pulseIndex: src === 32 ? 2 : 0 });
   CUES.forEach((c, i) => at(c.s, { t: 'telegraph', id: 900 + i }));
   return m;
 }
@@ -69,13 +77,18 @@ async function realFor(ctx: BaseAudioContext) {
   if (!cache) { cache = new RealSfx(); if (!(await cache.fetchAll('/sfx/'))) throw new Error('no /sfx/ (start the dev server with SYNES_SFX_DIR)'); }
   const r = new RealSfx(); (r as any).raw = new Map((cache as any).raw); (r as any).gain = (cache as any).gain; r.state = 'fetched'; r.music = cache.music; r.base = '/sfx/'; await r.decode(ctx); return r;
 }
-type Stem = 'warn' | 'rest' | 'all' | 'combat' | 'amb' | 'music';
+/** combat = every combat event, no warning (nothing ducked); hits / skills = only the player's hits / only the skills' own events */
+type Stem = 'warn' | 'rest' | 'all' | 'combat' | 'hits' | 'skills' | 'amb' | 'music';
 interface Run { y: Float32Array; stereo: Float32Array[]; voices: { oneShotMax: number; bedMax: number; dropped: number } }
 async function render(pl: Place, stem: Stem, music: boolean, heavy: boolean): Promise<Run> {
   const ctx = new OfflineAudioContext(2, SECONDS * SR, SR), m = master(ctx), host = { ctx: ctx as unknown as AudioContext, master: m, muted: false, realCombat: false };
   const legacy = new Sfx(); legacy.ctx = ctx as unknown as AudioContext; legacy.master = m;
-  const withWarn = stem === 'warn' || stem === 'all', lanes = stem !== 'warn', combat = stem === 'rest' || stem === 'all' || stem === 'combat';
-  const amb = stem === 'rest' || stem === 'all' || stem === 'amb', musicOn = music && (stem === 'rest' || stem === 'all' || stem === 'music'), tele = stem !== 'combat';
+  const withWarn = stem === 'warn' || stem === 'all', lanes = stem !== 'warn', combat = stem === 'rest' || stem === 'all' || stem === 'combat' || stem === 'hits' || stem === 'skills';
+  const amb = stem === 'rest' || stem === 'all' || stem === 'amb', musicOn = music && (stem === 'rest' || stem === 'all' || stem === 'music');
+  const tele = stem === 'rest' || stem === 'all' || stem === 'amb' || stem === 'music';
+  const SKILLS = new Set(['spin_slash', 'resonant_knot', 'chime_storm', 'lumen_loom']);
+  /** which combat events this stem passes on */
+  const keep = (e: Ev) => stem === 'hits' ? e.t === 'hit' && !!e.byPlayer : stem === 'skills' ? (e.t === 'action-start' || e.t === 'attack-pulse') ? SKILLS.has(e.kind as string) : e.t === 'field-spawn' : true;
   const lane = lanes ? new SoundLane(host, { look: () => 'knight', camYaw: () => 0, offline: true, rock: combat, amb, real: true }) : null;
   const theme = themeFor(pl.ruleset), boss = pl.at === 'boss', track = boss ? 'boss' : theme;
   let ids: ReadonlySet<string> | undefined;
@@ -91,10 +104,15 @@ async function render(pl: Place, stem: Stem, music: boolean, heavy: boolean): Pr
   const ev = script(pl, bossW.id), v = { oneShotMax: 0, bedMax: 0, dropped: 0 };
   for (let k = 1; k < SECONDS * 30; k++) {
     void ctx.suspend(k / 30).then(() => {
-      w.tick = k; const evts = ev.get(k) ?? [], t = evts.find((e) => e.t === 'telegraph');
+      w.tick = k; const all = ev.get(k) ?? [], t = all.find((e) => e.t === 'telegraph');
+      for (const e of all) { // a boss blow that lands: listed with its timer, then gone with the timer used up (the lane's rule)
+        if (e.t === '_tele_add') w.tele = [...w.tele, { id: e.id, owner: 99, atk: { id: 'slam' }, shape: 'circle', x: pl.p.x, z: pl.p.z - 2, dx: 0, dz: 1, r: 4.6, w: 0, cos: 1, t: 1 / 30, total: e.left, area: true }];
+        if (e.t === '_tele_remove') w.tele = w.tele.filter((x: any) => x.id !== e.id);
+      }
+      const evts = all.filter((e) => !e.t.startsWith('_'));
       if (t) w.tele = [...w.tele.filter((x: any) => x.id !== t.id), { id: t.id, owner: 99, atk: { id: heavy ? 'slam' : 'shard', heavy }, shape: 'circle', x: pl.p.x, z: pl.p.z - 3, dx: 0, dz: 1, r: 4.6, w: 0, cos: 1, t: 1.25, total: 1.25, area: true }];
       if (lane) {
-        const pass = evts.filter((e) => (e.t === 'telegraph' ? tele : combat));
+        const pass = evts.filter((e) => (e.t === 'telegraph' ? tele : combat && keep(e)));
         lane.afterStep(w, pass as any);
         if (combat) playTones(host, ninjaTones(pass as any, realReplaces(ids)));
         const bus = (lane as any).bus?.(), now = ctx.currentTime;
@@ -127,8 +145,9 @@ const rmsDb = (x: Float32Array, a: number, n: number) => levels(x.subarray(a, a 
 export function truePeakDb(chs: Float32Array[]): number {
   const O = 4, T = 16, taps: number[][] = [];
   for (let ph = 0; ph < O; ph++) { const row: number[] = []; for (let k = -T + 1; k <= T; k++) { const t = k - ph / O, s = t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t), wv = 0.5 + 0.5 * Math.cos((Math.PI * t) / T); row.push(s * wv); } taps.push(row); }
-  let pk = 0;
-  for (const x of chs) for (let i = T; i < x.length - T; i++) { if (Math.abs(x[i]) < 0.1 && Math.abs(x[i + 1]) < 0.1) continue; for (let ph = 0; ph < O; ph++) { let acc = 0; const row = taps[ph]; for (let j = 0; j < row.length; j++) acc += row[j] * x[i + j - T + 1]; pk = Math.max(pk, Math.abs(acc)); } }
+  let pk = 0, sp = 0; for (const x of chs) for (let i = 0; i < x.length; i++) sp = Math.max(sp, Math.abs(x[i]));
+  pk = sp; // inter-sample peaks only matter next to the biggest samples
+  for (const x of chs) for (let i = T; i < x.length - T; i++) { if (Math.abs(x[i]) < 0.5 * sp && Math.abs(x[i + 1]) < 0.5 * sp) continue; for (let ph = 0; ph < O; ph++) { let acc = 0; const row = taps[ph]; for (let j = 0; j < row.length; j++) acc += row[j] * x[i + j - T + 1]; pk = Math.max(pk, Math.abs(acc)); } }
   return 20 * Math.log10(Math.max(pk, 1e-9));
 }
 const N100 = Math.round(0.1 * SR);
@@ -141,30 +160,37 @@ function cueRow(W: Float32Array, R: Float32Array, Wb: Record<string, Float32Arra
   return { cue: c.name, at: r2(a / SR), band2to5k: iir('hi'), band200to700: iir('lo'), fft2to5k: fft(2000, 5000), fft200to700: fft(200, 700),
     fullWarnOverRest: r2(rmsDb(W, a, N100) - rmsDb(R, a, N100)), warnRmsDb: r2(rmsDb(W, a, N100)), restRmsDb: r2(rmsDb(R, a, N100)), warnOnsetLateMs: r2(((on - a) / SR) * 1000) };
 }
-export async function renderWarnAudibility(only?: string[]) {
-  const out: Record<string, any> = {};
+/** wav (base64, mono 16-bit) of a render, for the evidence folder */
+const wav64 = (x: Float32Array) => { const u = encodeWav(x, SR); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(t); };
+/** places whose mix / warn / rest (music on) are kept as wav evidence */
+const WAV_PLACES = ['meadow-camp', 'meadow-boss', 'frost-boss'];
+export async function renderWarnAudibility(only?: string[], wantWav = false) {
+  const out: Record<string, any> = {}, wavs: Record<string, string> = {};
   for (const pl of PLACES) {
     if (only && !only.includes(pl.id)) continue;
     const row: Record<string, any> = {};
     for (const music of [false, true]) for (const heavy of [true, false]) {
       const Wr = await render(pl, 'warn', music, heavy), Rr = await render(pl, 'rest', music, heavy), Ar = await render(pl, 'all', music, heavy);
       const W = Wr.y, R = Rr.y, Wb = { hi: band(W, 2000, 5000), lo: band(W, 200, 700) }, Rb = { hi: band(R, 2000, 5000), lo: band(R, 200, 700) };
-      const cues = CUES.map((c) => cueRow(W, R, Wb, Rb, c));
+      const rows = CUES.map((c) => cueRow(W, R, Wb, Rb, c)), cues = rows.filter((c) => c.cue !== STRESS), stress = rows.find((c) => c.cue === STRESS);
       const worst = (k: 'band2to5k' | 'band200to700' | 'fft2to5k' | 'fft200to700') => cues.reduce((b, c) => (c[k] < b[k] ? c : b));
-      row[`${music ? 'music' : 'nomusic'}_${heavy ? 'heavy' : 'light'}`] = {
-        cues, min: { band2to5k: worst('band2to5k'), band200to700: worst('band200to700'), fft2to5k: worst('fft2to5k').fft2to5k, fft200to700: worst('fft200to700').fft200to700 },
-        mixTruePeakDbTP: r2(truePeakDb(Ar.stereo)), mixPeakDbFS: r2(levels(Ar.y).peakDb), voices: Rr.voices, warnLateMsMax: Math.max(...cues.map((c) => c.warnOnsetLateMs)),
+      const key = `${music ? 'music' : 'nomusic'}_${heavy ? 'heavy' : 'light'}`;
+      row[key] = {
+        cues, min: { band2to5k: worst('band2to5k'), band200to700: worst('band200to700'), fft2to5k: worst('fft2to5k').fft2to5k, fft200to700: worst('fft200to700').fft200to700 }, stress,
+        mixTruePeakDbTP: r2(truePeakDb(Ar.stereo)), mixPeakDbFS: r2(levels(Ar.y).peakDb), voices: Rr.voices, warnLateMsMax: Math.max(...rows.map((c) => c.warnOnsetLateMs)),
       };
+      if (wantWav && music && WAV_PLACES.includes(pl.id)) { wavs[`${pl.id}_${key}_mix`] = wav64(Ar.y); wavs[`${pl.id}_${key}_warn`] = wav64(W); wavs[`${pl.id}_${key}_rest`] = wav64(R); }
     }
-    // §3 order, music on: each layer alone and un-ducked (no telegraph reaches the lane), 100 ms full-band RMS
-    const lw = (await render(pl, 'warn', true, false)).y, hw = (await render(pl, 'warn', true, true)).y, C = (await render(pl, 'combat', true, true)).y;
-    const A = (await render(pl, 'amb', true, true)).y, M = (await render(pl, 'music', true, true)).y;
-    const loud = (x: Float32Array, s: number, len: number) => { let b = -200; for (let a = Math.round((s + LEAD) * SR), e = a + Math.round(len * SR); a + N100 <= e; a += N100 >> 1) b = Math.max(b, rmsDb(x, a, N100)); return r2(b); };
+    // §3 order, music on: each layer alone and un-ducked (no warning reaches the lane), 100 ms full-band RMS, the loudest window
+    const lw = (await render(pl, 'warn', true, false)).y, hw = (await render(pl, 'warn', true, true)).y;
+    const H = (await render(pl, 'hits', true, true)).y, K = (await render(pl, 'skills', true, true)).y, A = (await render(pl, 'amb', true, true)).y, M = (await render(pl, 'music', true, true)).y;
+    const loud = (x: Float32Array, s: number, len: number) => { let b = -200; for (let a = Math.round((s + LEAD) * SR), e = a + Math.round(len * SR); a + N100 <= e; a += N100 >> 2) b = Math.max(b, rmsDb(x, a, N100)); return r2(b); };
     const steady = (x: Float32Array) => { const v: number[] = []; for (let a = Math.round((LEAD - 1.6) * SR), e = Math.round((LEAD - 0.1) * SR); a + N100 <= e; a += N100 >> 1) v.push(rmsDb(x, a, N100)); v.sort((p, q) => p - q); return r2(v[v.length >> 1]); };
-    const warnRef = Math.min(loud(lw, CUES[3].s, 0.1), loud(hw, CUES[3].s, 0.1));
-    const o = { warnLight: loud(lw, CUES[3].s, 0.1), warnHeavy: loud(hw, CUES[3].s, 0.1), hit: loud(C, 0.45, 0.2), crit: loud(C, 11.35, 0.2), skill: loud(C, 4.3, 0.6), amb: steady(A), music: steady(M) };
+    const wl = loud(lw, CUES[3].s, 0.1), wh = loud(hw, CUES[3].s, 0.1), warnRef = Math.min(wl, wh);
+    const skills = { spin: loud(K, 1.9, 0.6), storm: loud(K, 4.0, 1.5), ult: loud(K, 6.3, 0.9) };
+    const o = { warnLight: wl, warnHeavy: wh, hit: loud(H, 0.45, 0.2), crit: loud(H, 11.35, 0.2), skill: Math.max(skills.spin, skills.storm, skills.ult), skills, amb: steady(A), music: steady(M) };
     row.order = { ...o, rel: { hit: r2(o.hit - warnRef), crit: r2(o.crit - warnRef), skill: r2(o.skill - warnRef), amb: r2(o.amb - warnRef), music: r2(o.music - warnRef) } };
     out[pl.id] = row;
   }
-  return out;
+  return { res: out, wavs };
 }
