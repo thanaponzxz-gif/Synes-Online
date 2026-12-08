@@ -101,6 +101,7 @@ const layout = (page) => page.evaluate(() => {
 async function composite(page, tag) {
   await page.evaluate(() => {
     const v = document.getElementById('victory'), src = [...document.querySelectorAll('#victory .lgrid .lslot')].slice(0, 6), pouch = document.querySelector('#loot-drops .ldrop')?.innerHTML ?? '';
+    document.getElementById('btn-bag')?.style.setProperty('visibility', 'hidden'); // the fixed bag button would sit on the black cell
     const box = document.createElement('div'); box.id = 'qa-comp';
     box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;';
     box.style.setProperty('--loot-wpn', document.querySelector('#victory .card')?.style.getPropertyValue('--loot-wpn') ?? ''); // the weapon atlas (set on the card)
@@ -126,7 +127,7 @@ async function composite(page, tag) {
     }
     return out;
   }, buf.toString('base64'));
-  await page.evaluate(() => document.getElementById('qa-comp')?.remove());
+  await page.evaluate(() => { document.getElementById('qa-comp')?.remove(); document.getElementById('btn-bag')?.style.removeProperty('visibility'); });
   report.composite[tag] = counts;
 }
 
