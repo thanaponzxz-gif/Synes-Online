@@ -15,6 +15,7 @@ import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
 import { FrameCap, PHONE_FPS, capOn, loadCapSaved, saveCap } from './render/frameCap.ts';
+import { PerfSession, formatPerf } from './qa/perfSummary.ts';
 import { fullscreenState, toggleFullscreen, isStandalone, heldOrientation, type FsDoc, type FsOrientation } from './ui/fullscreen.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
@@ -33,7 +34,7 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, skillAimFor, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, skillAimFor, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -62,6 +63,10 @@ let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }):
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
 let hudPortrait: { update(w: World, stage?: View): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_WINDLEAF_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : Q.get('hunt') === '0' ? NINJA_RULESET : NINJA_HUNT_RULESET) : rulesetFromQuery(Q); // DES-038: stage 1 = ninja-roam-2 (forest groups, 30 kills open the way); ?hunt=0 = the old ninja-roam-1 // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
+/** DES-043 pack leaders (team A, owner "Approve DES-043" 2026-12-07): ?leader=1 plays stage 1 / 2 / the wind-leaf forest on their leader
+ *  rulesets (ninja-roam-3 / ninja-stage2-3 / ninja-windleaf-2). `ruleset` stays the stage's own: pictures, sounds and tone are the stage's;
+ *  the sim, the server run and the trial vault use `simRuleset`. Not the default yet (lane/pack-leader handoff in docs/HANDOFF.md). */
+const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
@@ -143,6 +148,18 @@ let tierName = pref === 'auto' ? guessTier() : pref;
 // owner 2026-12-04 "Low + 30fps on phones": phones draw at most 30 frames a second (pause-menu switch; ?fps=60 / ?fps=30 for QA)
 const phoneLike = matchMedia('(pointer: coarse)').matches;
 const frameCap = new FrameCap(capOn({ mobile: phoneLike, q: Q.get('fps'), saved: loadCapSaved() }) ? PHONE_FPS : 0);
+const perfSession = Q.has('debug') ? new PerfSession() : null;
+let perfBlock: HTMLPreElement | null = null;
+if (perfSession) {
+  Object.defineProperty(window, '__perfSummary', { configurable: true, get: () => perfSession.summary(performance.now(), tierName, frameCap.fps) });
+  perfBlock = document.createElement('pre'); perfBlock.id = 'perf-summary';
+  perfBlock.style.cssText = 'white-space:pre-wrap;font:11px/1.4 monospace;text-align:left;margin:8px 0';
+  document.querySelector('#paused .card')!.append(perfBlock);
+}
+if (Q.has('qa') || Q.has('debug')) (window as any).__ringVisibility = () => {
+  if (!world) throw new Error('Run not started');
+  return view.qaVisibility(world);
+};
 const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio, undefined, frameCap.fps || 60);
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
@@ -221,6 +238,13 @@ function monlibLoad() {
     if (!ok) monlibReady = null; // nothing came (offline?): the next run asks again
     return { lib, ok };
   }, (err) => { monlibReady = null; throw err; }));
+}
+/** T1 trial (owner 2026-12-07 "อนุมัติ", docs/ASSETS.md): ?s2mons=1 on the frost lake draws its common enemies with the owner's
+ *  stage-2 models (golem = puffcap, yeti = thornling; render only, src/render/s2mons.ts). Off by default; other stages never load it. */
+const S2MONS = ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('s2mons') === '1';
+let s2Ready: Promise<typeof import('./render/s2mons.ts') | null> | null = null;
+function s2Load() {
+  return (s2Ready ??= import('./render/s2mons.ts').then(async (m) => ((await m.loadS2Mons()) ? m : ((s2Ready = null), null)), () => ((s2Ready = null), null)));
 }
 /** 1d: a load that failed or stalls ends on the start button of the same card (short text, no new screen): a tap reloads the page */
 let bootFailed = false, starting = false;
@@ -383,6 +407,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     })();
     bootRest.catch((err) => { if (!starting) showRetry(err); }); // (a tap already waiting reports it itself)
     if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
+    if (S2MONS && Q.get('monlib') !== '0') void s2Load(); // T1 trial models load with the library ones
   }
   clearTimeout(stall);
   bootReady = true; (lane as import('./sound/lane.ts').SoundLane | null)?.prefetch(); // the start button is ready: now the real combat sounds may load (131 KB)
@@ -434,11 +459,11 @@ async function newRun() {
   // recorded in the run's variant so the server replays it (`?ultrain=0` = the three blows, for comparing)
   if (skillAimFor(ruleset) && Q.get('ultrain') !== '0') variant.ult = 'rain'; else delete variant.ult;
   finishing = null;
-  ticket = await net.start(variant, ruleset);
+  ticket = await net.start(variant, simRuleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   const dense = Q.has('dense') ? +Q.get('dense')! : 0; // DES-036 par.A: the 6 base enemies are the stage; ?dense=N stays a test mode
   // ADR-027: no server -> a stage 1 run with a class is a trial farming run kept in this browser (the same rules; never sent anywhere)
-  const off = !ticket && net.offline && offlineFarm(ruleset, variant, dense) ? net.offline.startRun(variant, ruleset, seed) : null;
+  const off = !ticket && net.offline && offlineFarm(simRuleset, variant, dense) ? net.offline.startRun(variant, simRuleset, seed) : null;
   offRun = off ? { runId: off.runId, pct: off.pct } : null;
   runClosed = !ticket?.loot && !offRun;
   ($('#btn-endrun') as HTMLButtonElement).hidden = !ticket?.loot && !offRun;
@@ -446,7 +471,7 @@ async function newRun() {
   // the new world stays local until its level is built: the frame loop must never draw or step a world whose level is not there yet
   // (the awaits below load the monster pictures: first run = 'reading update' every frame while they load; restart = the new world
   // stepped on the old level, its inputs pushed into the old log)
-  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset, ticket?.loadout ?? off?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run (ADR-027: the trial vault's)
+  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, simRuleset, ticket?.loadout ?? off?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run (ADR-027: the trial vault's)
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
   // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures
@@ -459,7 +484,10 @@ async function newRun() {
       const lib = got?.lib, ok = got?.ok ?? 0;
       // DES-023 §2: on the frost lake only the library monsters that suit it (white / blue / violet; no red)
       const only = lib && ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
-      view.monlibPick = lib && ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
+      const libPick = lib && ok ? (id: number, r: number, group?: string, kind?: string) => lib.makeMonlib(id, r, group, kind, only) : null;
+      // T1 trial: the owner's stage-2 models for the kinds they draw (a missing file keeps the library picture of that kind)
+      const s2 = S2MONS ? await Promise.race([s2Load(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]) : null;
+      view.monlibPick = s2 ? (id, r, group, kind, a) => (a && s2.makeS2Puppet(kind ?? '', r, a)) || (libPick?.(id, r, group, kind) ?? null) : libPick;
     }
   } // EXPERIMENT REQ-015: offline only, off by default
   if (title2?.loadingVisible) { title2.report('world', 1); title2.report('level', 0.15); await nextPaint(); } // v2: the % on screen before the level build
@@ -542,6 +570,8 @@ function frame(now: number) {
   if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
+    if (state === 'playing' && !qaFrozen && !document.hidden) perfSession!.sample(now, info.render.calls, info.render.triangles, mem?.usedJSHeapSize ?? null);
+    else perfSession!.idle();
     $('#debug').textContent = `fps ${adaptive.fps.toFixed(0)}${frameCap.fps ? ' (cap ' + frameCap.fps + ')' : ''}  tier ${tierName}  px ${view.pixelRatio.toFixed(2)}\ncalls ${info.render.calls}  tris ${info.render.triangles}\nkit ${perf.kit ? 'glb' : 'procedural'}  heap ${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`;
   }
 }
@@ -605,6 +635,7 @@ async function endExploration() {
 
 // ------------------------------------------------------------------ menus & lifecycle
 function pause(reason: 'menu' | 'hidden' | 'auto') {
+  if (perfSession && perfBlock) { perfSession.idle(); perfBlock.textContent = formatPerf(perfSession.summary(performance.now(), tierName, frameCap.fps)); }
   if (state !== 'playing') return;
   state = 'paused'; input.releaseAll(); sfx.suspend(); dispatchEvent(new Event('synes-pause'));
   if (world) $('#pause-objective').textContent = objBox.current(world) ? `เป้าหมาย: ${objBox.current(world)}` : ''; // DES-036 par.C: readable in the menu too

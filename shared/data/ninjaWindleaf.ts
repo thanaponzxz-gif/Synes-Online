@@ -11,6 +11,7 @@
 // Shape ids camp / clearing / approach / arenaEntry / arena / hollow and the group name `clearing` are the ones the sim, Auto and
 // the renderer look up. Every number is a team B placeholder.
 import type { LevelDef } from './level.ts';
+import { packLevel } from './packs.ts';
 
 export const NINJA_WINDLEAF_LEVEL: LevelDef = {
   id: 'windleaf-forest-1',
@@ -100,3 +101,17 @@ export const NINJA_WINDLEAF_LEVEL: LevelDef = {
 /** the scripted test player's route through this stage (tests/bot.ts): ford, glade, the east lane, round the stump, the approach */
 export const WINDLEAF_ROUTE: [number, number][] = [[0, -3], [-4, -9], [-8.5, -13.5], [-11, -19.5], [-9.6, -23.6], [-6.3, -26.4], [-2.5, -32.3], [-0.2, -38.6],
   [0.2, -44.5], [-0.6, -50.2], [-3.6, -55.4], [-6.9, -59.6], [-9.6, -65.5], [-11.6, -72.5], [-12.6, -79]];
+
+/** DES-043 §2 (team A, owner "Approve DES-043" 2026-12-07; ruleset `ninja-windleaf-2`): the wind-leaf forest in seven packs of 1
+ *  หนามเขี้ยว leader + 2: the trail's eight + 1 new thornling in three, the clearing's eight + 1 in three, the hollow's two + 1 in one.
+ *  21 monsters, 7 leaders; groups and the clearing gate unchanged. Some spots of this layout fail the DES-043 placement check
+ *  (tests/packLeader.test.ts lists them): they are used as designed, sent back to team A, and this ruleset is not a default. */
+export const NINJA_WINDLEAF_PACK_LEVEL: LevelDef = packLevel(NINJA_WINDLEAF_LEVEL, [
+  { lead: 'fangleaf', members: [{ g: 'trail', i: 0 }, { g: 'trail', i: 1 }, { g: 'trail', i: 2 }] },
+  { lead: 'fangleaf', members: [{ g: 'trail', i: 3 }, { g: 'trail', i: 4 }, { g: 'trail', i: 5 }] },
+  { lead: 'fangleaf', members: [{ g: 'trail', i: 6 }, { g: 'trail', i: 7 }, { fill: 'trail' }] },
+  { lead: 'fangleaf', members: [{ g: 'clearing', i: 0 }, { g: 'clearing', i: 1 }, { g: 'clearing', i: 2 }] },
+  { lead: 'fangleaf', members: [{ g: 'clearing', i: 3 }, { g: 'clearing', i: 4 }, { g: 'clearing', i: 5 }] },
+  { lead: 'fangleaf', members: [{ g: 'clearing', i: 6 }, { g: 'clearing', i: 7 }, { fill: 'clearing' }] },
+  { lead: 'fangleaf', members: [{ g: 'hollow', i: 0 }, { g: 'hollow', i: 1 }, { fill: 'hollow' }] },
+], 'thornling');

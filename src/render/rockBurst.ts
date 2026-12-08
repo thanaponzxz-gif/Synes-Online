@@ -288,7 +288,7 @@ export function materialOf(theme: ThemeId, s: BurstSpec): RockMaterial { return 
 
 /** the stage theme of a ruleset id (shared/sim/ruleset.ts names); everything unknown is the meadow */
 export function themeFor(ruleset: string): ThemeId {
-  if (ruleset === 'ninja-stage2-2') return 'frost';
+  if (ruleset === 'ninja-stage2-2' || ruleset === 'ninja-stage2-3') return 'frost'; // (ninja-stage2-3: the same lake with DES-043 pack leaders)
   if (ruleset === 'ninja-stage2-1' || ruleset === 'ninja-stage5-1') return 'windleaf';
   if (ruleset === 'ninja-stage3-1' || ruleset === 'ninja-stage4-1') return 'canyon';
   return 'meadow';

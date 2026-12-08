@@ -1,5 +1,5 @@
 // Vertical slice: "Dewlight Glade" (ทุ่งน้ำค้างแสง). Path runs toward −Z (away from the camera) so the way ahead is visible.
-import type { EnemyKind } from './tuning';
+import type { EnemyKind, LeaderType } from './tuning';
 
 export type Shape =
   | { id: string; type: 'circle'; x: number; z: number; r: number; gate?: string }
@@ -22,7 +22,9 @@ export interface LevelDef {
   /** true = free roam (open field + obstacles); false = the original path-only slice */
   roam: boolean;
   gates: Gate[];
-  spawns: { kind: EnemyKind; x: number; z: number; group: string }[];
+  /** `pack` / `lead` (DES-043, the PACK_RULESETS levels only): the spawn's pack (an encounter of 1 leader + 2 minions, apart from the
+   *  `group` the gates and triggers use) and, on the pack's leader, its leader type. Absent on every other level. */
+  spawns: { kind: EnemyKind; x: number; z: number; group: string; pack?: number; lead?: LeaderType }[];
   clearingTrigger: { x: number; z: number; r: number };
   spring: { x: number; z: number; r: number };
   boss: { kind: EnemyKind; x: number; z: number; trigger: { x: number; z: number; r: number } };

@@ -1,5 +1,6 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { SceneFire } from './sceneFire.ts';
+import { checkVisibility } from '../qa/visibility.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { TargetRing, ringFor } from './targetRing.ts';
 import { NINJA_WINDLEAF_LEVEL } from '../../shared/data/ninjaWindleaf.ts';
@@ -18,7 +19,8 @@ import {
 import type { World, Actor, Telegraph, SimEvent } from '../../shared/sim/world.ts';
 import { LEVEL, type LevelDef, type Shape } from '../../shared/data/level.ts';
 import { makeRoamWater, roamScatter, frostScatter, type RoamWater } from './roam.ts';
-import { PLAYER, CONE_INNER_R, HYMAR } from '../../shared/data/tuning.ts';
+import { PLAYER, CONE_INNER_R, HYMAR, TICK } from '../../shared/data/tuning.ts';
+import { leaderScale } from './leaderLook.ts';
 import { makeHero, makePuffcap, makeThornling, makePrismback, makeProp, flattenPropMerged, PAL } from './models.ts';
 import { disposeSkeletons } from './disposeSkins.ts';
 import { Particles, Rings, telegraphMaterial, blobShadow } from './fx.ts';
@@ -75,7 +77,7 @@ function starGeo() {
 interface ActorView { a: Actor; root: Group; model: Group; parts: Record<string, Object3D>; px: number; pz: number; cx: number; cz: number; shadow: Mesh; stars: Group; flash: number; deathT: number; hopH: number;
   /** DES-008: every drawn mesh of the body (model + ✦ stars, not the ground shadow): its screen rect is the union of their
    *  posed boxes, so it follows swings, hops, the hit pop and the stars exactly */
-  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').MonlibPuppet; }
+  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').LibPuppet; }
 
 export class View {
   renderer: WebGLRenderer; scene = new Scene(); camera: PerspectiveCamera;
@@ -763,6 +765,9 @@ export class View {
     // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
     for (const v of this.actors.values()) { this.scene.remove(v.root); disposeSkeletons(v.root); v.shadow.geometry.dispose(); (v.shadow.material as Material).dispose(); }
     this.actors.clear();
+    // DES-043: a pack leader is drawn as its minion's model, scaled from a minion of the same kind (leaderLook.ts)
+    this.minionR.clear();
+    for (const a of world.actors) if ((a.kind === 'puffcap' || a.kind === 'thornling') && !a.lead && !this.minionR.has(a.kind)) this.minionR.set(a.kind, a.r);
     for (const a of world.actors) this.addActor(a);
     // always-visible player marker (drawn over everything, so the player is findable behind any prop)
     if (!this.playerMark) {
@@ -788,13 +793,15 @@ export class View {
   }
 
   /** EXPERIMENT ?dense (monlib.ts): a library picture for a small enemy, or null = the current model. Set by main.ts; null by default. */
-  monlibPick: ((id: number, r: number, group?: string, kind?: string) => import('./monlib.ts').MonlibPuppet | null) | null = null;
+  monlibPick: ((id: number, r: number, group?: string, kind?: string, a?: Actor) => import('./monlib.ts').LibPuppet | null) | null = null; // `a`: the live actor (read only; ?s2mons stage-2 trial times its clips from it)
 
+  /** DES-043: the hit radius of a minion of each small kind on this level (for the leader's picture scale) */
+  private minionR = new Map<string, number>();
   private addActor(a: Actor) {
-    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r, a.group, a.kind) ?? undefined : undefined; // one look per group + kind
+    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r, a.group, a.kind, a) ?? undefined : undefined; // one look per group + kind
     const model = lib ? lib.model : a.kind === 'player' ? makeHero() : a.kind === 'puffcap' ? makePuffcap() : a.kind === 'thornling' ? makeThornling() : makePrismback();
     const root = new Group(); root.add(model);
-    root.scale.setScalar(lib ? 1 : a.kind === 'prismback' ? 1.05 : 1.22); // render-only: chibi read on small screens (hitbox unchanged)
+    root.scale.setScalar((lib ? 1 : a.kind === 'prismback' ? 1.05 : 1.22) * leaderScale(a, this.minionR.get(a.kind), !!lib)); // render-only: chibi read on small screens (hitbox unchanged); DES-043 leaders 1.5x their minion
     const parts: Record<string, Object3D> = {};
     model.traverse((o) => { if (o.name) parts[o.name] = o; });
     if (a.kind === 'prismback') { // private materials so stun glow doesn't leak to scenery
@@ -828,6 +835,30 @@ export class View {
 
   /** DES-009 P1 pose viewer: the player's model group (it can show its own mesh there). null before buildLevel. */
   playerModel(world: World): Object3D | null { return this.actors.get(world.player.id)?.model ?? null; }
+
+  /** On-demand QA oracle; never called by the render loop or exposed without ?qa / ?debug. */
+  qaVisibility(world: World) {
+    if (!this.flags.has('qa') && !this.flags.has('debug')) throw new Error('QA flag required');
+    const pv = this.actors.get(world.player.id), player = pv?.root;
+    if (!player || !pv) throw new Error('Player model unavailable');
+    this.occluders.forEach((o, i) => { if (!o.obj.name) o.obj.name = o.actor ? `${o.actor.kind}-${o.actor.id}` : `pillar-gate-${i}`; });
+    if (this.playerMark) this.playerMark.name = 'player-marker';
+    const rings = [...this.teles.values()].map(v => { v.m.name = `warning-${v.t.id}-${v.t.atk.id}`; return v.m; });
+    return checkVisibility(this.scene, this.camera, player, rings, innerWidth, innerHeight, (mesh, point, instance) => {
+      // Read the actual near-fade shader's current inputs; per-instance aSolid can spare screen-side props.
+      const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material);
+      if (!mat.customProgramCacheKey().includes('nearfade')) return false;
+      const p = point.clone().applyMatrix4(this.camera.matrixWorldInverse), d = p.length();
+      const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      let solid = smooth(this.nearFadeU.value, this.nearFadeU.value + 3, d);
+      if (mat.customProgramCacheKey().includes('nearfadeEnv')) {
+        const a = mesh.geometry.getAttribute('aSolid');
+        const keep = instance === undefined || !a ? 0 : a.getX(instance);
+        solid = Math.max(solid, smooth(.74, .92, Math.abs(p.x) / Math.max(-p.z, .05) / this.nearEdgeU.value) * (d >= 2.5 ? 1 : 0) * keep);
+      }
+      return solid <= .4;
+    }, [pv.shadow, pv.stars]);
+  }
 
   /** DES-007 §3.4 (ninja-roam-1 player VFX that sit on an actor): the model group of an actor that is drawn now, else null. Read-only. */
   /** an actor's model node whatever its state (its parent is the actor's root); null = no such actor in this level */
@@ -922,13 +953,14 @@ export class View {
       let tv = this.teles.get(t.id);
       if (!tv) tv = this.makeTele(t);
       tv.mat.uniforms.uProg.value = 1 - Math.max(0, t.t) / t.total;
+      if (t.red !== undefined) tv.mat.uniforms.uColor.value.setHex(t.t <= t.red * TICK + 1e-6 ? TELE_HEAVY : TELE_NORMAL); // DES-043: #FF3355 for its last ticks
       tv.mat.uniforms.uTime.value = this.time;
       if (boss?.a.alive) tv.mat.uniforms.uBoss.value.set(boss.root.position.x, boss.root.position.z, boss.a.r); else tv.mat.uniforms.uBoss.value.set(0, 0, 0);
     }
     for (const [id, tv] of this.teles) {
       if (alive.has(id)) continue;
       if (tv.t.area && !world.ps.down && !this.starsAt.has(tv.t.owner) && !this.frost) { // (frost / Hymar: its own ice impact VFX, no warning colour left behind) // (crab profile: its own after-warning effects, no warning colour left behind, DES-010 §10.3 F-3)
-        const col = HEAVY.has(tv.t.atk.id) ? TELE_HEAVY : TELE_NORMAL;
+        const col = HEAVY.has(tv.t.atk.id) || tv.t.red !== undefined ? TELE_HEAVY : TELE_NORMAL; // (a DES-043 leader ring ends red)
         if (tv.t.shape === 'circle') this.rings.ring(tv.t.x, tv.t.z, tv.t.r * 0.5, tv.t.r * 1.05, col, 0.25, 0.9);
         this.particles.burst(tv.t.x, 0.3, tv.t.z, col, tv.t.r > 3 ? 18 : 8, tv.t.r * 1.5, 2, 0.4);
       }
@@ -1057,7 +1089,7 @@ export class View {
     let geo: PlaneGeometry, shape = 0;
     if (t.shape === 'line') { geo = new PlaneGeometry(t.w, t.r); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -t.r / 2); shape = 2; }
     else { geo = new PlaneGeometry(t.r * 2, t.r * 2); geo.rotateX(-Math.PI / 2); shape = t.shape === 'cone' ? 1 : t.shape === 'ring' ? 3 : t.shape === 'arena' ? 4 : 0; }
-    const mat = telegraphMaterial(color, shape, t.shape === 'ring' ? (t.gap ? t.gap.cos : 2) : t.cos, t.shape === 'ring' ? (t.ri ?? 0) / t.r : CONE_INNER_R / t.r);
+    const mat = telegraphMaterial(color, shape, t.shape === 'ring' ? (t.gap ? t.gap.cos : 2) : t.cos, t.shape === 'ring' ? (t.ri ?? 0) / t.r : (t.ci ?? CONE_INNER_R) / t.r); // DES-043: a leader's cone has no all-round disc (ci 0)
     // DES-023: the plane's uv space is world x right, world -z up (rotateX(-90)), scaled by r
     if (t.gap) mat.uniforms.uGap.value.set(t.gap.dx, -t.gap.dz);
     if (t.safe) { t.safe.slice(0, 4).forEach((sp, i) => mat.uniforms.uSafe.value[i].set((sp.x - t.x) / t.r, -(sp.z - t.z) / t.r, sp.r / t.r)); mat.uniforms.uSafeN.value = Math.min(4, t.safe.length); }

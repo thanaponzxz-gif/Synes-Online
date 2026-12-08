@@ -1,0 +1,765 @@
+{
+ "base": "http://127.0.0.1:5197",
+ "seed": 1,
+ "generatedAt": "2026-12-07T15:21:50.083Z",
+ "note": "Chromium headless + SwiftShader on a PC, not a real device",
+ "shots": [
+  {
+   "name": "s1-crowncap-844x390-low",
+   "calls": 104,
+   "tris": 241434,
+   "tick": 20,
+   "tele": [
+    "spore_slam:circle:0.53"
+   ],
+   "lead": "crowncap",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s2-frostcrown-844x390-low",
+   "calls": 40,
+   "tris": 62450,
+   "tick": 23,
+   "tele": [
+    "flake_slam:circle:0.52"
+   ],
+   "lead": "frostcrown",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s3-fangleaf-844x390-low",
+   "calls": 62,
+   "tris": 85599,
+   "tick": 20,
+   "tele": [
+    "blade_sweep:cone:0.53"
+   ],
+   "lead": "fangleaf",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s1-crowncap-844x390-medium",
+   "calls": 196,
+   "tris": 883626,
+   "tick": 20,
+   "tele": [
+    "spore_slam:circle:0.53"
+   ],
+   "lead": "crowncap",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s2-frostcrown-844x390-medium",
+   "calls": 79,
+   "tris": 131357,
+   "tick": 23,
+   "tele": [
+    "flake_slam:circle:0.52"
+   ],
+   "lead": "frostcrown",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s3-fangleaf-844x390-medium",
+   "calls": 120,
+   "tris": 347431,
+   "tick": 20,
+   "tele": [
+    "blade_sweep:cone:0.53"
+   ],
+   "lead": "fangleaf",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s1-crowncap-390x844-low",
+   "calls": 131,
+   "tris": 200706,
+   "tick": 20,
+   "tele": [
+    "spore_slam:circle:0.53"
+   ],
+   "lead": "crowncap",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s2-frostcrown-390x844-low",
+   "calls": 67,
+   "tris": 98694,
+   "tick": 23,
+   "tele": [
+    "flake_slam:circle:0.52"
+   ],
+   "lead": "frostcrown",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s3-fangleaf-390x844-low",
+   "calls": 94,
+   "tris": 115667,
+   "tick": 20,
+   "tele": [
+    "blade_sweep:cone:0.53"
+   ],
+   "lead": "fangleaf",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s1-crowncap-390x844-medium",
+   "calls": 226,
+   "tris": 817546,
+   "tick": 20,
+   "tele": [
+    "spore_slam:circle:0.53"
+   ],
+   "lead": "crowncap",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s2-frostcrown-390x844-medium",
+   "calls": 114,
+   "tris": 199957,
+   "tick": 23,
+   "tele": [
+    "flake_slam:circle:0.52"
+   ],
+   "lead": "frostcrown",
+   "skillRingHalf": true
+  },
+  {
+   "name": "s3-fangleaf-390x844-medium",
+   "calls": 170,
+   "tris": 404301,
+   "tick": 20,
+   "tele": [
+    "blade_sweep:cone:0.53"
+   ],
+   "lead": "fangleaf",
+   "skillRingHalf": true
+  }
+ ],
+ "size": [
+  {
+   "name": "size-crowncap-844x390-low",
+   "leader": {
+    "worldH": 1.103,
+    "px": 31.2,
+    "x": [
+     356,
+     417
+    ],
+    "y": [
+     137,
+     169
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 0.735,
+    "px": 20,
+    "x": [
+     436,
+     477
+    ],
+    "y": [
+     154,
+     174
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "crowncap",
+   "ratio": 1.56
+  },
+  {
+   "name": "size-frostcrown-844x390-low",
+   "leader": {
+    "worldH": 1.86,
+    "px": 61.4,
+    "x": [
+     360,
+     422
+    ],
+    "y": [
+     130,
+     192
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 1.24,
+    "px": 40.1,
+    "x": [
+     431,
+     472
+    ],
+    "y": [
+     149,
+     190
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "frostcrown",
+   "ratio": 1.531
+  },
+  {
+   "name": "size-fangleaf-844x390-low",
+   "leader": {
+    "worldH": 1.696,
+    "px": 66.6,
+    "x": [
+     353,
+     418
+    ],
+    "y": [
+     124,
+     191
+    ],
+    "lib": true,
+    "rootScale": 1.0714
+   },
+   "minion": {
+    "worldH": 1.131,
+    "px": 51.5,
+    "x": [
+     430,
+     473
+    ],
+    "y": [
+     143,
+     194
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "thornling",
+   "lead": "fangleaf",
+   "ratio": 1.293
+  },
+  {
+   "name": "size-crowncap-844x390-medium",
+   "leader": {
+    "worldH": 1.103,
+    "px": 31.2,
+    "x": [
+     356,
+     417
+    ],
+    "y": [
+     137,
+     169
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 0.735,
+    "px": 20,
+    "x": [
+     436,
+     477
+    ],
+    "y": [
+     154,
+     174
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "crowncap",
+   "ratio": 1.56
+  },
+  {
+   "name": "size-frostcrown-844x390-medium",
+   "leader": {
+    "worldH": 1.86,
+    "px": 61.4,
+    "x": [
+     360,
+     422
+    ],
+    "y": [
+     130,
+     192
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 1.24,
+    "px": 40.1,
+    "x": [
+     431,
+     472
+    ],
+    "y": [
+     149,
+     190
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "frostcrown",
+   "ratio": 1.531
+  },
+  {
+   "name": "size-fangleaf-844x390-medium",
+   "leader": {
+    "worldH": 1.696,
+    "px": 66.6,
+    "x": [
+     353,
+     418
+    ],
+    "y": [
+     124,
+     191
+    ],
+    "lib": true,
+    "rootScale": 1.0714
+   },
+   "minion": {
+    "worldH": 1.131,
+    "px": 51.5,
+    "x": [
+     430,
+     473
+    ],
+    "y": [
+     143,
+     194
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "thornling",
+   "lead": "fangleaf",
+   "ratio": 1.293
+  },
+  {
+   "name": "size-crowncap-390x844-low",
+   "leader": {
+    "worldH": 1.103,
+    "px": 31,
+    "x": [
+     128,
+     190
+    ],
+    "y": [
+     364,
+     395
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 0.735,
+    "px": 20.1,
+    "x": [
+     210,
+     251
+    ],
+    "y": [
+     380,
+     401
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "crowncap",
+   "ratio": 1.542
+  },
+  {
+   "name": "size-frostcrown-390x844-low",
+   "leader": {
+    "worldH": 1.86,
+    "px": 74.3,
+    "x": [
+     120,
+     196
+    ],
+    "y": [
+     344,
+     418
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 1.24,
+    "px": 48.7,
+    "x": [
+     206,
+     255
+    ],
+    "y": [
+     367,
+     415
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "frostcrown",
+   "ratio": 1.526
+  },
+  {
+   "name": "size-fangleaf-390x844-low",
+   "leader": {
+    "worldH": 1.696,
+    "px": 67.5,
+    "x": [
+     125,
+     191
+    ],
+    "y": [
+     350,
+     418
+    ],
+    "lib": true,
+    "rootScale": 1.0714
+   },
+   "minion": {
+    "worldH": 1.131,
+    "px": 52.1,
+    "x": [
+     203,
+     247
+    ],
+    "y": [
+     369,
+     421
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "thornling",
+   "lead": "fangleaf",
+   "ratio": 1.296
+  },
+  {
+   "name": "size-crowncap-390x844-medium",
+   "leader": {
+    "worldH": 1.103,
+    "px": 31,
+    "x": [
+     128,
+     190
+    ],
+    "y": [
+     364,
+     395
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 0.735,
+    "px": 20.1,
+    "x": [
+     210,
+     251
+    ],
+    "y": [
+     380,
+     401
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "crowncap",
+   "ratio": 1.542
+  },
+  {
+   "name": "size-frostcrown-390x844-medium",
+   "leader": {
+    "worldH": 1.86,
+    "px": 74.3,
+    "x": [
+     120,
+     196
+    ],
+    "y": [
+     344,
+     418
+    ],
+    "lib": true,
+    "rootScale": 1.1
+   },
+   "minion": {
+    "worldH": 1.24,
+    "px": 48.7,
+    "x": [
+     206,
+     255
+    ],
+    "y": [
+     367,
+     415
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "puffcap",
+   "lead": "frostcrown",
+   "ratio": 1.526
+  },
+  {
+   "name": "size-fangleaf-390x844-medium",
+   "leader": {
+    "worldH": 1.696,
+    "px": 67.5,
+    "x": [
+     125,
+     191
+    ],
+    "y": [
+     350,
+     418
+    ],
+    "lib": true,
+    "rootScale": 1.0714
+   },
+   "minion": {
+    "worldH": 1.131,
+    "px": 52.1,
+    "x": [
+     203,
+     247
+    ],
+    "y": [
+     369,
+     421
+    ],
+    "lib": true,
+    "rootScale": 1
+   },
+   "kind": "thornling",
+   "lead": "fangleaf",
+   "ratio": 1.296
+  }
+ ],
+ "budget": [
+  {
+   "name": "budget-s1-844x390-low",
+   "leaders": 6,
+   "models": [
+    {
+     "id": 2,
+     "lead": "crowncap",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3696
+    },
+    {
+     "id": 5,
+     "lead": "crowncap",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 1248
+    },
+    {
+     "id": 8,
+     "lead": "crowncap",
+     "meshes": 3,
+     "materials": 1,
+     "tris": 3072
+    },
+    {
+     "id": 11,
+     "lead": "fangleaf",
+     "meshes": 2,
+     "materials": 1,
+     "tris": 2616
+    },
+    {
+     "id": 14,
+     "lead": "crowncap",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 2280
+    },
+    {
+     "id": 17,
+     "lead": "crowncap",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3200
+    }
+   ],
+   "withLeaders": {
+    "calls": 101,
+    "tris": 247638
+   },
+   "leadersAway": {
+    "calls": 86,
+    "tris": 231430
+   },
+   "leaderCost": {
+    "calls": 15,
+    "tris": 16208
+   },
+   "with2Rings": {
+    "calls": 103,
+    "tris": 247642
+   },
+   "ringCost": {
+    "calls": 2,
+    "tris": 4
+   }
+  },
+  {
+   "name": "budget-s2-844x390-low",
+   "leaders": 6,
+   "models": [
+    {
+     "id": 2,
+     "lead": "frostcrown",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3296
+    },
+    {
+     "id": 5,
+     "lead": "frostcrown",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3296
+    },
+    {
+     "id": 8,
+     "lead": "frostcrown",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3192
+    },
+    {
+     "id": 11,
+     "lead": "frostcrown",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3192
+    },
+    {
+     "id": 14,
+     "lead": "frostcrown",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3192
+    },
+    {
+     "id": 16,
+     "lead": "frostcrown",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 2136
+    }
+   ],
+   "withLeaders": {
+    "calls": 42,
+    "tris": 61699
+   },
+   "leadersAway": {
+    "calls": 30,
+    "tris": 43299
+   },
+   "leaderCost": {
+    "calls": 12,
+    "tris": 18400
+   },
+   "with2Rings": {
+    "calls": 44,
+    "tris": 61703
+   },
+   "ringCost": {
+    "calls": 2,
+    "tris": 4
+   }
+  },
+  {
+   "name": "budget-s3-844x390-low",
+   "leaders": 7,
+   "models": [
+    {
+     "id": 2,
+     "lead": "fangleaf",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3296
+    },
+    {
+     "id": 5,
+     "lead": "fangleaf",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3296
+    },
+    {
+     "id": 8,
+     "lead": "fangleaf",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 3296
+    },
+    {
+     "id": 10,
+     "lead": "fangleaf",
+     "meshes": 2,
+     "materials": 1,
+     "tris": 6044
+    },
+    {
+     "id": 13,
+     "lead": "fangleaf",
+     "meshes": 2,
+     "materials": 1,
+     "tris": 6044
+    },
+    {
+     "id": 16,
+     "lead": "fangleaf",
+     "meshes": 2,
+     "materials": 1,
+     "tris": 6044
+    },
+    {
+     "id": 18,
+     "lead": "fangleaf",
+     "meshes": 1,
+     "materials": 1,
+     "tris": 7676
+    }
+   ],
+   "withLeaders": {
+    "calls": 77,
+    "tris": 99915
+   },
+   "leadersAway": {
+    "calls": 60,
+    "tris": 64107
+   },
+   "leaderCost": {
+    "calls": 17,
+    "tris": 35808
+   },
+   "with2Rings": {
+    "calls": 79,
+    "tris": 99919
+   },
+   "ringCost": {
+    "calls": 2,
+    "tris": 4
+   }
+  }
+ ],
+ "errors": [],
+ "sizeAt": "2026-12-07T15:45:32.574Z"
+}

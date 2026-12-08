@@ -1,15 +1,15 @@
 // Ruleset versions (DES-006 §1). Separate from the input-log format version (v1/v2, shared/sim/input.ts): the log says HOW inputs
 // are encoded, the ruleset says WHICH combat numbers the sim uses. It travels in the run envelope (start request / run record), never
 // in the 8-bit input tuple. No engine/DOM imports.
-import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, NINJA_SKILL_AIM, NINJA_DES042, NINJA_ULT_RAIN, type EnemyTable } from '../data/tuning.ts';
+import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, NINJA_SKILL_AIM, NINJA_DES042, NINJA_LEADER, NINJA_ULT_RAIN, type EnemyTable } from '../data/tuning.ts';
 import { LEVEL, type LevelDef } from '../data/level.ts';
 import { ROAM_LEVEL } from '../data/roam.ts';
-import { NINJA_LEVEL, NINJA_HUNT_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
-import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL } from '../data/ninjaStage2.ts';
+import { NINJA_LEVEL, NINJA_HUNT_LEVEL, NINJA_HUNT_PACK_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
+import { NINJA_STAGE2_LEVEL, NINJA_STAGE2_FROST_LEVEL, NINJA_STAGE2_FROST_PACK_LEVEL } from '../data/ninjaStage2.ts';
 import { NINJA_STAGE3_LEVEL } from '../data/ninjaStage3.ts';
 import { NINJA_STAGE4_LEVEL } from '../data/ninjaStage4.ts';
 import { NINJA_STAGE5_LEVEL } from '../data/ninjaStage5.ts';
-import { NINJA_WINDLEAF_LEVEL } from '../data/ninjaWindleaf.ts';
+import { NINJA_WINDLEAF_LEVEL, NINJA_WINDLEAF_PACK_LEVEL } from '../data/ninjaWindleaf.ts';
 
 /** The Wayfarer rulesets. `roam-1` (owner 2026-11-27): free roam in the open meadow (shared/data/roam.ts) with the combat-2
  *  (= combo A) numbers. */
@@ -34,19 +34,39 @@ export const NINJA_WINDLEAF_RULESET = 'ninja-windleaf-1' as const;
 /** `ninja-roam-2` (DES-038, owner 2026-12-04 "เคลียมอนที่เกิดเรื่อยๆ เช่น 30ตัว เพื่อไปตีบอสได้"): stage 1 with forest groups, fallen enemies
  *  coming back and 30 kills to open the way to the boss. A new version, so `ninja-roam-1` and its logs replay exactly as before. */
 export const NINJA_HUNT_RULESET = 'ninja-roam-2' as const;
-export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, NINJA_HUNT_RULESET] as const;
+/** DES-043 pack leaders (team A, owner "Approve DES-043" 2026-12-07): the same three stages with every monster in a pack of 1 leader +
+ *  2 (shared/data/packs.ts, NINJA_LEADER). New versions, so `ninja-roam-2`, `ninja-stage2-2` and `ninja-windleaf-1` and their logs replay
+ *  exactly as before (tests/packBaseGolden.test.ts). Stage 1 hunt / stage 2 frost lake (Hymar) / the wind-leaf forest. */
+export const NINJA_HUNT_PACK_RULESET = 'ninja-roam-3' as const;
+export const NINJA_FROST_PACK_RULESET = 'ninja-stage2-3' as const;
+export const NINJA_WINDLEAF_PACK_RULESET = 'ninja-windleaf-2' as const;
+export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, NINJA_HUNT_RULESET,
+  NINJA_HUNT_PACK_RULESET, NINJA_FROST_PACK_RULESET, NINJA_WINDLEAF_PACK_RULESET] as const;
 export type NinjaRuleset = (typeof NINJA_RULESETS)[number];
 export const ALL_RULESETS = [...RULESETS, ...NINJA_RULESETS] as const;
 export type Ruleset = (typeof ALL_RULESETS)[number];
 export const isNinja = (r: Ruleset): r is NinjaRuleset => (NINJA_RULESETS as readonly string[]).includes(r);
 /** DES-040 §3 (owner 2026-12-04): the rulesets whose skills 1-3 and ult go to the locked enemy (NINJA_SKILL_AIM). The rulesets made
  *  before (the golden five: tests/ninjaGolden.test.ts) keep the old rule: skills go where the stick / the facing points. */
-export const SKILL_AIM_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET];
+export const SKILL_AIM_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, NINJA_HUNT_PACK_RULESET, NINJA_FROST_PACK_RULESET, NINJA_WINDLEAF_PACK_RULESET];
 export const skillAimFor = (r: Ruleset): boolean => (SKILL_AIM_RULESETS as readonly string[]).includes(r);
 /** DES-042 (owner 2026-12-05): the rulesets where Auto also fights the boss and the player has NINJA_DES042.maxHp HP. The golden five
  *  (tests/ninjaGolden.test.ts) keep NINJA.maxHp and Auto switching itself off in the boss area. */
-export const AUTO_BOSS_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET];
+export const AUTO_BOSS_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, NINJA_HUNT_PACK_RULESET, NINJA_FROST_PACK_RULESET, NINJA_WINDLEAF_PACK_RULESET];
 export const autoBossFor = (r: Ruleset): boolean => (AUTO_BOSS_RULESETS as readonly string[]).includes(r);
+/** DES-043: the pack leader rulesets, each the leader version of one stage ruleset (pictures, sounds, tone and route are that stage's) */
+export const PACK_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_PACK_RULESET, NINJA_FROST_PACK_RULESET, NINJA_WINDLEAF_PACK_RULESET];
+export const packFor = (r: Ruleset): boolean => (PACK_RULESETS as readonly string[]).includes(r);
+const PACK_OF: Record<string, NinjaRuleset> = { [NINJA_HUNT_RULESET]: NINJA_HUNT_PACK_RULESET, [NINJA_STAGE2_FROST_RULESET]: NINJA_FROST_PACK_RULESET, [NINJA_WINDLEAF_RULESET]: NINJA_WINDLEAF_PACK_RULESET };
+/** the leader version of a stage ruleset (the same ruleset when it has none) */
+export const packRulesetOf = (r: Ruleset): Ruleset => PACK_OF[r] ?? r;
+/** the stage ruleset a leader ruleset is the DES-043 version of (any other ruleset: itself). The client draws, sounds and tones a stage by this. */
+export const stageRulesetOf = (r: Ruleset): Ruleset => (Object.keys(PACK_OF) as Ruleset[]).find((k) => PACK_OF[k] === r) ?? r;
+/** DES-038 / DES-039: the hunt stages (30 kills open the way; the server's drop rights are per fall) */
+export const HUNT_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_HUNT_PACK_RULESET];
+/** DES-037 par.B: the farming rulesets (a vault run with drops; class picked, normal start) */
+export const FARM_RULESETS: readonly NinjaRuleset[] = [NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_HUNT_PACK_RULESET];
+export const farmFor = (r: Ruleset): boolean => (FARM_RULESETS as readonly string[]).includes(r);
 export const DEFAULT_RULESET: Ruleset = 'combat-1';
 /** Logs / run records without the field are `combat-1` with all old combo values. */
 /** Owner picked combo A (2026-11-21): its permanent name is `combat-2` (same numbers as combo-A, DES-006 §1). New clients use it
@@ -67,7 +87,7 @@ export function rulesetFromQuery(q: URLSearchParams): Ruleset {
   return q.get('roam') === '0' ? CLIENT_DEFAULT_RULESET : CLIENT_DEFAULT_ROAM;
 }
 /** The level a ruleset plays on. */
-export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : r === NINJA_STAGE2_RULESET ? NINJA_STAGE2_LEVEL : r === NINJA_STAGE2_FROST_RULESET ? NINJA_STAGE2_FROST_LEVEL : r === NINJA_WINDLEAF_RULESET ? NINJA_WINDLEAF_LEVEL : r === NINJA_STAGE3_RULESET ? NINJA_STAGE3_LEVEL : r === NINJA_STAGE4_RULESET ? NINJA_STAGE4_LEVEL : r === NINJA_STAGE5_RULESET ? NINJA_STAGE5_LEVEL : r === NINJA_HUNT_RULESET ? NINJA_HUNT_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
+export const levelFor = (r: Ruleset): LevelDef => (r === 'roam-1' ? ROAM_LEVEL : r === NINJA_HUNT_PACK_RULESET ? NINJA_HUNT_PACK_LEVEL : r === NINJA_FROST_PACK_RULESET ? NINJA_STAGE2_FROST_PACK_LEVEL : r === NINJA_WINDLEAF_PACK_RULESET ? NINJA_WINDLEAF_PACK_LEVEL : r === NINJA_STAGE2_RULESET ? NINJA_STAGE2_LEVEL : r === NINJA_STAGE2_FROST_RULESET ? NINJA_STAGE2_FROST_LEVEL : r === NINJA_WINDLEAF_RULESET ? NINJA_WINDLEAF_LEVEL : r === NINJA_STAGE3_RULESET ? NINJA_STAGE3_LEVEL : r === NINJA_STAGE4_RULESET ? NINJA_STAGE4_LEVEL : r === NINJA_STAGE5_RULESET ? NINJA_STAGE5_LEVEL : r === NINJA_HUNT_RULESET ? NINJA_HUNT_LEVEL : isNinja(r) ? NINJA_LEVEL : LEVEL);
 /** The enemy numbers a ruleset plays with. */
 export const enemiesFor = (r: Ruleset): EnemyTable => (isNinja(r) ? NINJA_ENEMIES : ENEMIES);
 
@@ -100,10 +120,11 @@ function hashOf(r: Ruleset, variant?: { ult?: string }): string {
     ? { r, TICK, CONE_INNER_R, NINJA, level: levelFor(r), enemies: NINJA_ENEMIES }
     : { r, TICK, PLAYER, ENEMIES, SKILLS, ULT, CONE_INNER_R, combo: comboFor(r) };
   if (r === 'roam-1') o.level = ROAM_LEVEL; // the field layout decides outcomes too; older rulesets keep their old hash
-  if (r === NINJA_STAGE2_FROST_RULESET) o.boss = HYMAR; // DES-023: this ruleset's boss runs Hymar's numbers
+  if (r === NINJA_STAGE2_FROST_RULESET || r === NINJA_FROST_PACK_RULESET) o.boss = HYMAR; // DES-023: this ruleset's boss runs Hymar's numbers
   if (skillAimFor(r)) o.skillAim = NINJA_SKILL_AIM; // DES-040 §3: skills go to the locked enemy (a new rule: these hashes change)
   if (variant?.ult === 'rain') o.ultRain = NINJA_ULT_RAIN; // DES-045: only a run with the long rain covers its numbers (every other hash is what it was)
   if (autoBossFor(r)) o.des042 = NINJA_DES042; // DES-042: player HP and Auto in the boss fight (a new rule: these hashes change)
+  if (packFor(r)) o.leader = NINJA_LEADER; // DES-043: the pack leaders (new rulesets only; the packs and the hunt are in the level)
   const s = canon(o);
   return fnv(s, 0x811c9dc5).toString(16).padStart(8, '0') + fnv(s, 0x9e3779b1).toString(16).padStart(8, '0');
 }

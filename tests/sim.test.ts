@@ -3,7 +3,7 @@ import { World } from '../shared/sim/world.ts';
 import { InputLog, quantize, BTN } from '../shared/sim/input.ts';
 import { replayRun } from '../shared/rules/validate.ts';
 import { rewardFor, rankFor } from '../shared/rules/reward.ts';
-import { ENEMIES, PLAYER } from '../shared/data/tuning.ts';
+import { ENEMIES, PLAYER, NINJA_LEADER, TICK } from '../shared/data/tuning.ts';
 import { Bot } from './bot.ts';
 
 function play(seed: number, skill = 1, maxTicks = 30 * 60 * 8) {
@@ -81,6 +81,12 @@ describe('fairness constraints (mobile reaction budget)', () => {
       const mul = Object.values(ENEMIES.prismback.attacks).includes(a as any) ? ENEMIES.prismback.windupMulP2 : 1;
       expect(a.windup * mul, a.id).toBeGreaterThanOrEqual(0.65);
     }
+  });
+  it('DES-043: every pack-leader attack (its basic sweep has a ring too) warns at least 0.65 s = 20 ticks, ring to hit', () => {
+    expect(NINJA_LEADER.basic.hit, NINJA_LEADER.basic.id).toBeGreaterThanOrEqual(20);
+    for (const [type, T] of Object.entries(NINJA_LEADER.types)) expect(T.skill.hit * TICK, `${type} ${T.skill.id}`).toBeGreaterThanOrEqual(0.65);
+    expect(NINJA_LEADER.redTicks).toBeLessThan(NINJA_LEADER.basic.hit); // the ring is orange first, red only for its last ticks
+    // the sim keeps these exact: tests/packLeader.test.ts runs every leader hit and checks its ring stood from tick 0 to the hit
   });
   it('phase-2 follow-up charge warns longer than a normal charge', () => {
     expect(ENEMIES.prismback.followChargeWindup).toBeGreaterThan(ENEMIES.prismback.attacks.charge.windup);
