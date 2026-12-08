@@ -1959,3 +1959,15 @@ npm install && npm test && npm run build && npm run server
 - commit: `4c5f128` … (ดู `git log lane/evening-mood`) · push แล้ว · **ไม่ merge, ไม่แตะ `/seyrin/`**
 - ขั้นต่อไป: ทีม A ตรวจภาพ/ตัวเลข (Opus) → เจ้าของฟัง/ดูบนมือถือ → ถ้าจะเปิดเป็นค่าเริ่มต้นต้องทำ §7.4 บน iPhone/Android ก่อน
 - Android / iPhone: ยังไม่ได้ทดสอบ
+- **รอบแก้ตามทีม A (2026-12-08, `docs/design/REVIEW-teamA-2026-12-08-evening.md`):**
+  - ฟ้า: ทุ่ง/ค่าย = สีฟ้า v2 เป็น #C7C2E4 · หิมะ = ยอดโดมออโรร่า #C7D2EA (ในลานบอสค่อยกลับเป็นสีเดิมตามน้ำหนักลาน) · ป่าใบลมไม่มี mesh ฟ้า พื้นหลัง = สีหมอก #A8A4D8 อยู่แล้ว · hemi, แสงสะท้อนพื้น และตารางหมอกไม่เปลี่ยน (`EVENING_SKY` ใน `tones.ts`)
+  - exposure ลานบอสทุ่ง: 1.00 นอกลาน → 1.05 เมื่อเข้าลานเต็มเขต (blend ตามตำแหน่งเดิม) · ไม่เปิด flag = ค่าเดียวกันทั้งสองฝั่ง (ไม่เปลี่ยน)
+  - เสียงแก้วเข้าค่าย gain .35 → .15 · **ยังไม่มีใครฟัง:** ถ้าเจ้าของฟังแล้วเป็นเสียงแก้วแตก ให้ตั้ง `CAMP_CHIME.gain = 0` (`src/sound/lane.ts`)
+  - QA: `View.qaAtmosW` ตรึงน้ำหนักลาน (ภาพขอบลาน 0.5) · `evening-shots.mjs` วัดวงที่ขอบลาน + นับไฟ/post pass + `cams=wide` + contact sheet
+- **merge `origin/main` เข้าสาย (PM สั่ง 2026-12-08), จุดชนและวิธีแก้:**
+  - `src/main.ts`: hook `__ringVisibility` ซ้ำกับของ main (codex-qa-1 รวมแล้ว) → ใช้ของ main (ได้ perf summary `?debug` มาด้วย)
+  - `src/render/view.ts`: import `checkVisibility` ซ้ำ → ใช้ของ main · `qaVisibility` เหลือตัวเดียว
+  - `tools/qa/ring-visibility.mjs` (add/add): ใช้ไฟล์ของ main (`--stages/--starts/--qs`) + เพิ่ม `--query` เป็นชื่อเดียวกับ `--qs` และเขียน flag ลง summary.json
+  - `docs/ASSETS.md`: เก็บทั้งแถวลูปเสียง (สายนี้) + แถว real-v03-cc0 และแถวแพ็กเสียงฉบับใหม่ของ main
+  - `docs/HANDOFF.md`, `docs/knowledge/LESSONS_LEARNED.md`: เก็บทั้งสองฝั่ง (ของ main ก่อน แล้วตามด้วยส่วนของสายนี้)
+  - merge commit `219c7bb` + `26c8c5e` (เอกสาร main ล่าสุด)
