@@ -9,7 +9,7 @@ export const START_VALUES = ['normal', 'boss'] as const;
 /** DES-031: the fighting style the sim uses for the basic attack ('mage' = a flying bolt). Fixed for the whole run. */
 export const COMBAT_CLASS_VALUES = ['melee', 'mage', 'knight', 'barbarian', 'ranger', 'rogue', 'rogue_hooded'] as const; // DES-035: 'knight' = melee whose slot 1 pulls
 export type CombatClass = (typeof COMBAT_CLASS_VALUES)[number];
-/** `ult: 'rain'` (owner 2026-12-08, DES-045): the ult is the long rain (NINJA_ULT_RAIN) instead of NINJA.loom's three blows. Left out =
+/** `ult: 'rain'` (owner 2026-12-08, DES-041 §8): the ult is the long rain (NINJA_ULT_RAIN) instead of NINJA.loom's three blows. Left out =
  *  the three blows, so every log recorded before it replays as it was. Only allowed on a skill-aim ninja ruleset (the server checks). */
 export const ULT_VALUES = ['rain'] as const;
 export interface RunVariant { dodgeCdTicks: DodgeCdTicks; start: (typeof START_VALUES)[number]; combatClass?: CombatClass; ult?: (typeof ULT_VALUES)[number]; }

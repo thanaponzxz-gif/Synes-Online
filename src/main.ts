@@ -455,7 +455,7 @@ async function newRun() {
   lootUi.close();
   dpsMeter?.reset();
   variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : pickedClass(); // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
-  // DES-045 (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"): the ult is the long rain wherever it goes to the locked enemy;
+  // DES-041 §8 (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"): the ult is the long rain wherever it goes to the locked enemy;
   // recorded in the run's variant so the server replays it (`?ultrain=0` = the three blows, for comparing)
   if (skillAimFor(ruleset) && Q.get('ultrain') !== '0') variant.ult = 'rain'; else delete variant.ult;
   finishing = null;

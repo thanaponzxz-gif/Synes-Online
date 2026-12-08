@@ -42,7 +42,7 @@ export interface NinjaAction {
 }
 /** skill 2's magic circle: appeared on tick `at` at (x,z); pulses on its own after the cast is over */
 export interface Field { id: number; actionId: number; x: number; z: number; at: number; stunGain: boolean; }
-/** DES-045 the long ult rain: laid at (x, z) on tick `at` by action `actionId`; `next` = the beat to land next */
+/** DES-041 §8 the long ult rain: laid at (x, z) on tick `at` by action `actionId`; `next` = the beat to land next */
 export interface UltRain { id: number; actionId: number; x: number; z: number; at: number; next: number; }
 export interface Needle { id: number; actionId: number; x: number; z: number; dx: number; dz: number; moves: number; stunGain: boolean; /** DES-031 mage bolt: its combo step (undefined = the old needle) */ step?: number; }
 /** DES-043: a pack (shared/data/packs.ts): members in spawn order, its anchor (the leader's spot), `mode` (idle at home / fighting /
@@ -99,9 +99,9 @@ export class NinjaWorld extends World {
   readonly skillAim: boolean;
   /** DES-040 §3: the last enemy a player hit landed on, and the tick (only kept on a skill-aim ruleset; not part of `ns`) */
   protected lastHit = { id: 0, at: -1e9 };
-  /** DES-045: the run's variant says `ult: 'rain'` and the ruleset aims its skills: the ult is the long rain (NINJA_ULT_RAIN) */
+  /** DES-041 §8: the run's variant says `ult: 'rain'` and the ruleset aims its skills: the ult is the long rain (NINJA_ULT_RAIN) */
   readonly ultRain: boolean;
-  /** DES-045: the rains now falling (not part of `ns`: only ever filled when ultRain) */
+  /** DES-041 §8: the rains now falling (not part of `ns`: only ever filled when ultRain) */
   rains: UltRain[] = [];
   constructor(seed: number, variant: RunVariant = DEFAULT_VARIANT, ruleset: NinjaRuleset = NINJA_RULESET, loadout: Loadout | null = null) {
     super(seed, variant, ruleset);
@@ -200,7 +200,7 @@ export class NinjaWorld extends World {
       this.setMeter(ns.meter - N.loom.meterCost); this.run.ults++;
       // DES-040 §3: on a skill-aim ruleset the ult is a burst round the locked enemy (no lock: round the player); elsewhere the old cone
       this.face(sAim); const ua = this.begin('lumen_loom', 0, N.loom.end, sAim[0], sAim[1], now, this.skillAim ? (lock ? this.castPoint(lock, sAim) : { x: p.x, z: p.z }) : undefined, this.ultRain ? NINJA_ULT_RAIN.beats : undefined);
-      if (this.ultRain) this.rains.push({ id: this.ns.seq++, actionId: ua.id, x: ua.tx!, z: ua.tz!, at: now, next: 0 }); // DES-045: the rain is laid at the press and falls on its own
+      if (this.ultRain) this.rains.push({ id: this.ns.seq++, actionId: ua.id, x: ua.tx!, z: ua.tz!, at: now, next: 0 }); // DES-041 §8: the rain is laid at the press and falls on its own
     } else if (edges & BTN.SKILL3 && now >= ns.readyAt[2]) { // DES-025: slot 3 = the magic circle (manual only: Auto never sends it)
       ns.readyAt[2] = now + this.C.storm.cdTicks;
       this.face(sAim); this.begin('chime_storm', 0, this.C.storm.end, sAim[0], sAim[1], now, lock ? this.castPoint(lock, sAim) : undefined);
@@ -719,7 +719,7 @@ export class NinjaWorld extends World {
         if (k === this.C.knot.hit) this.areaPulse(a, 0, a.x, a.z, N.knot.range, N.knot.cosHalf, this.C.knot.dmg, now);
         break;
       case 'lumen_loom': {
-        const j = this.ultRain ? -1 : (N.loom.hits as readonly number[]).indexOf(k); // DES-045: the rain deals the blows, not the action
+        const j = this.ultRain ? -1 : (N.loom.hits as readonly number[]).indexOf(k); // DES-041 §8: the rain deals the blows, not the action
         if (j >= 0 && a.tx !== undefined) this.areaPulse(a, j, a.tx, a.tz!, NINJA_SKILL_AIM.ultR, -2, N.loom.dmg[j], now, NINJA_SKILL_AIM.ultR); // DES-040 §3: the burst, all round its centre
         else if (j >= 0) this.areaPulse(a, j, a.x, a.z, N.loom.range, N.loom.cosHalf, N.loom.dmg[j], now);
         break;
@@ -761,7 +761,7 @@ export class NinjaWorld extends World {
     this.deal(f.actionId, 'chime_storm', idx, targets, this.C.storm.dmg, true, this.ns.down ? null : f, now);
   }
 
-  /** DES-045 the long ult rain: on each beat one blow on every enemy whose circle touches the ult's circle round the point fixed at the
+  /** DES-041 §8 the long ult rain: on each beat one blow on every enemy whose circle touches the ult's circle round the point fixed at the
    *  press (no line of sight, as the burst); the pulse rides the ult's action id and kind, so totals, pictures and sounds follow it. Gone
    *  after its last beat. Never any meter (the ult never gives any). */
   protected rainPulse(r: UltRain, now: number) {
@@ -825,7 +825,7 @@ export class NinjaWorld extends World {
       if (!e.active && e.kind !== 'prismback') { e.active = true; if (e.state === 'idle') { e.state = 'approach'; e.st = 0; } }
       const hit: Extract<SimEvent, { t: 'hit' }> = { t: 'hit', target: e.id, amount: h.amount, x: e.x, z: e.z, crit: h.crit, byPlayer: true,
         sourceActionId: actionId, sourceActionKind: kind, pulseIndex: idx, counterApplied: counter, targetStunnedAtHit: h.stunned, markConsumed: h.markHit };
-      if (beats !== undefined) hit.beats = beats; // DES-045: only the rain's hits carry it (every other event is what it was)
+      if (beats !== undefined) hit.beats = beats; // DES-041 §8: only the rain's hits carry it (every other event is what it was)
       this.events.push(hit);
       if (this.skillAim) { this.lastHit.id = e.id; this.lastHit.at = now; } // DES-040 §3: the lock's linger (the ring's "last enemy hit")
       if (e.hp <= 0) this.kill(e);
@@ -929,7 +929,7 @@ export class NinjaWorld extends World {
     const ns = this.ns, p = this.player;
     p.hp = 0; ns.down = true; ns.downTick = now; this.stats.deaths++; this.died = true;
     this.cancelAction(now);
-    this.rains = []; // DES-045: the rain ends with its caster (the pictures clear on player-down too)
+    this.rains = []; // DES-041 §8: the rain ends with its caster (the pictures clear on player-down too)
     this.dropMark('player-death', now);
     ns.counterUntil = 0; this.setMeter(0);
     this.tele = [];

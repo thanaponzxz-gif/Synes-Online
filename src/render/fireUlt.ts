@@ -87,7 +87,7 @@ export const FIRE_ULT = {
      *  behind him (along the way from him to the burst point; his facing when it is round him: the fire falls on the side he attacks,
      *  DES-041 "ใส่มอนเตอที่เราโจมตีอยุ่ไม่ใช่ใส่รอบตัวเอง"), each as far from the ones before it as `tries` hashed candidates allow (best
      *  candidate). In the older cone: within `coneK` of its half-angle. */
-    /** the long rain (owner 2026-12-08 "ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ", DES-045; the sim's NINJA_ULT_RAIN: 10 beats over 3.5 s): one meteor
+    /** the long rain (owner 2026-12-08 "ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ", DES-041 §8; the sim's NINJA_ULT_RAIN: 10 beats over 3.5 s): one meteor
      *  per beat, each a blow of the sim. The look of beat i: every `flameEvery`-th is the 02 look (flames + a crack where it lands), the
      *  others the 01 look scaled by `k` (a slow swell through the rain), the last the big 03 on the locked monster. Each landing's fire
      *  lives by its own blow (FIRE_ULT.burn), so nothing burns on through the rain where no blow falls. */
@@ -168,7 +168,7 @@ export interface RainSpec { n: number; wave: number; blow: number; main: boolean
  *  by k), all landing on the blow's tick (counted from the press) */
 export function rainPlan(beats?: readonly number[]): RainSpec[] {
   const M = FIRE_ULT.meteor, hits = NINJA.loom.hits, out: Omit<RainSpec, 'n'>[] = [];
-  if (beats) { // DES-045 the long rain: one meteor per beat of the sim
+  if (beats) { // DES-041 §8 the long rain: one meteor per beat of the sim
     const L = M.long, last = beats.length - 1;
     return beats.map((h, i) => {
       const wave = i === last ? HEAVY : i % L.flameEvery === L.flameEvery - 1 ? 1 : 0;
@@ -227,7 +227,7 @@ interface Ult {
   c: { x: number; z: number } | null;
   /** the aim (the burst point, or ahead in the cone); each meteor has its own spot */
   px: number; pz: number;
-  /** the index of the last, heavy blow (2; the long rain: its last beat), and whether this is the long rain (DES-045: it is not the
+  /** the index of the last, heavy blow (2; the long rain: its last beat), and whether this is the long rain (DES-041 §8: it is not the
    *  caster's action, a cancelled action does not stop it, and each landing's fire lives by its own blow) */
   heavy: number; long: boolean;
   /** blow index -> the tick it landed (the sim's pulse) */
@@ -266,7 +266,7 @@ export class FireUltCore {
             if (this.ults.length > 3) this.ults.shift();
           }
           break;
-        case 'action-cancel': { const u = this.ults.find((x) => x.id === e.id); if (u && !u.long) u.cancel = Math.min(u.cancel, e.tick); break; } // the long rain falls on (DES-045)
+        case 'action-cancel': { const u = this.ults.find((x) => x.id === e.id); if (u && !u.long) u.cancel = Math.min(u.cancel, e.tick); break; } // the long rain falls on (DES-041 §8)
         case 'attack-pulse': {
           if (e.kind !== 'lumen_loom') break;
           const u = this.ults.find((x) => x.id === e.actionId);

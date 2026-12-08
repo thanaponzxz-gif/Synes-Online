@@ -111,7 +111,7 @@ export function fingerprint(o: unknown): string { const s = canon(o); return fnv
 /** 16-hex-char fingerprint (two FNV-1a passes; NOT cryptographic: it detects client/server tuning drift, it is not a signature) of
  *  every number the sim reads from tuning.ts plus the ruleset's own combo values. */
 export function tuningHash(r: Ruleset): string { return hashOf(r); }
-/** the tuning hash of a run: tuningHash(r), plus the numbers a recorded variant brings in (DES-045: `ult: 'rain'` -> NINJA_ULT_RAIN).
+/** the tuning hash of a run: tuningHash(r), plus the numbers a recorded variant brings in (DES-041 §8: `ult: 'rain'` -> NINJA_ULT_RAIN).
  *  A run without such a variant has exactly tuningHash(r), so old clients and old logs match as before. */
 export function runTuningHash(r: Ruleset, variant?: { ult?: string } | null): string { return hashOf(r, variant ?? undefined); }
 function hashOf(r: Ruleset, variant?: { ult?: string }): string {
@@ -122,7 +122,7 @@ function hashOf(r: Ruleset, variant?: { ult?: string }): string {
   if (r === 'roam-1') o.level = ROAM_LEVEL; // the field layout decides outcomes too; older rulesets keep their old hash
   if (r === NINJA_STAGE2_FROST_RULESET || r === NINJA_FROST_PACK_RULESET) o.boss = HYMAR; // DES-023: this ruleset's boss runs Hymar's numbers
   if (skillAimFor(r)) o.skillAim = NINJA_SKILL_AIM; // DES-040 §3: skills go to the locked enemy (a new rule: these hashes change)
-  if (variant?.ult === 'rain') o.ultRain = NINJA_ULT_RAIN; // DES-045: only a run with the long rain covers its numbers (every other hash is what it was)
+  if (variant?.ult === 'rain') o.ultRain = NINJA_ULT_RAIN; // DES-041 §8: only a run with the long rain covers its numbers (every other hash is what it was)
   if (autoBossFor(r)) o.des042 = NINJA_DES042; // DES-042: player HP and Auto in the boss fight (a new rule: these hashes change)
   if (packFor(r)) o.leader = NINJA_LEADER; // DES-043: the pack leaders (new rulesets only; the packs and the hunt are in the level)
   const s = canon(o);

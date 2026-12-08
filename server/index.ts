@@ -99,7 +99,7 @@ export function makeServer(o: ServerOptions = {}): http.Server {
         if (isNinja(ruleset) && !reviewRulesets() && !farm) return json(res, 422, { error: 'ruleset-in-review' });
         // the ninja's dodge has its own fixed cooldown: the Wayfarer dodge-cooldown variant means nothing there
         if (isNinja(ruleset) && variant.dodgeCdTicks !== DEFAULT_VARIANT.dodgeCdTicks) return json(res, 422, { error: 'bad-variant' });
-        // DES-045: the long ult rain only exists where the ult goes to the locked enemy
+        // DES-041 §8: the long ult rain only exists where the ult goes to the locked enemy
         if (variant.ult !== undefined && !skillAimFor(ruleset)) return json(res, 422, { error: 'bad-variant' });
         const tuning = runTuningHash(ruleset, variant);
         if (body?.tuningHash !== undefined && body.tuningHash !== tuning) return json(res, 422, { error: 'tuning-mismatch' });

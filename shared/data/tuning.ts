@@ -228,7 +228,7 @@ export const NINJA_HUNT = { need: 30, respawnTicks: 600, respawnMinDist: 15 } as
  *  cone), the same 24 / 32 / 64 per enemy. Kept out of NINJA so the tuning hash of every older ninja ruleset stays what it was. */
 export const NINJA_SKILL_AIM = { castReach: 4.5, lingerTicks: 45, ultR: 4.5 } as const;
 
-/** The long ult rain (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"; team B in team A's place, ADR-016; DES-045). Only in a
+/** The long ult rain (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"; team B in team A's place, ADR-016; DES-041 §8). Only in a
  *  run whose recorded variant says `ult: 'rain'` (shared/sim/variant.ts), on a skill-aim ruleset: every other run and every old log
  *  keeps NINJA.loom's three blows. The press lays a rain on the burst point (the locked enemy / round the player), fixed there; it is not
  *  the caster's action, so a dodge does not stop it (the caster is busy for NINJA.loom.end ticks as before); it ends when he falls.

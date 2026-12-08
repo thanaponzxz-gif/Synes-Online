@@ -21,7 +21,7 @@ export class UltFeel {
   private id = -1; private start = -1; private release = Infinity; private hold: { ms: number; afterMs: number } | null = null;
   observe(events: readonly SimEvent[]) {
     for (const e of events) {
-      if (e.t === 'action-start' && e.kind === 'lumen_loom') { this.id = e.id; this.start = e.startTick; this.release = e.beats ? e.startTick + NINJA.loom.end : Infinity; this.hold = null; } // DES-045 the long rain: the push lasts the cast only, and no held frame (the player is free to move and dodge while it falls)
+      if (e.t === 'action-start' && e.kind === 'lumen_loom') { this.id = e.id; this.start = e.startTick; this.release = e.beats ? e.startTick + NINJA.loom.end : Infinity; this.hold = null; } // DES-041 §8 the long rain: the push lasts the cast only, and no held frame (the player is free to move and dodge while it falls)
       else if (e.t === 'attack-pulse' && e.kind === 'lumen_loom' && e.actionId === this.id && e.beats === undefined && e.pulseIndex === HEAVY) {
         this.hold = { ms: ULT_FEEL.holdMs, afterMs: ULT_FEEL.holdDelayMs };
         this.release = e.tick + (ULT_FEEL.holdDelayMs + ULT_FEEL.holdMs) / TK;

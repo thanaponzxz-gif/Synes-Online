@@ -1,4 +1,4 @@
-// DES-045 (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"): the long ult rain. A sim change, gated by the run's recorded
+// DES-041 §8 (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"): the long ult rain. A sim change, gated by the run's recorded
 // variant (`ult: 'rain'`) on a skill-aim ruleset: 10 beats over 3.5 s, each a blow on every enemy in the ult's circle, 120 in all
 // (the old 24 + 32 + 64), a heavy last blow. Every run without the variant, and every old log, is what it was (the goldens prove the
 // rulesets; here: the events of a run without the variant carry none of the new fields).
