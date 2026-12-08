@@ -242,7 +242,7 @@ export class NinjaFxCore {
     const S1 = screen?.S ?? 1;
     // DES-045: the layered look (needs the screen: every size is CSS px); th = the clock of the player's own pieces (a Low hit-stop holds it)
     this.n45 = { sprites: 0, strokes: 0 }; this.reduced45 = !!screen?.reduced;
-    const d45: Draw45 | null = this.fx45 && screen ? { sink, r: cam.r, u: cam.u, f: cam.f, S: S1, ppm: (x, y, z, dir) => screen.pxPerM(x, y, z, dir), cap: (x, z) => screen.cap?.(x, z) ?? 1, busy: (c, r) => screen.busy?.(c[0], c[1], c[2], r * S1), n: this.n45 } : null;
+    const d45: Draw45 | null = this.fx45 && screen ? { sink, r: cam.r, u: cam.u, f: cam.f, S: S1, ppm: (x, y, z, dir) => screen.pxPerM(x, y, z, dir), cap: (x, z) => screen.cap?.(x, z) ?? 1, busy: (c, r) => screen.busy?.(c[0], c[1], c[2], r * S1), k: 0, n: this.n45 } : null;
     const th = d45 ? this.held(t) : t;
     if (d45) this.ground45(d45, t, th, screen!);
     /** a size in metres that has a floor and a ceiling in CSS px (and a world cap that wins over the floor); ppm <= 0: the base size */

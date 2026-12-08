@@ -165,7 +165,7 @@ describe('DES-045 recipe in the player VFX core', () => {
 });
 
 describe('DES-045 soft strokes', () => {
-  const d = (): Draw45 & { s: UvSink } => { const s = new UvSink(); return { s, sink: s, r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1], S: 1, ppm: () => PPM, cap: () => 1, n: { sprites: 0, strokes: 0 } }; };
+  const d = (): Draw45 & { s: UvSink } => { const s = new UvSink(); return { s, sink: s, r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1], S: 1, ppm: () => PPM, cap: () => 1, k: 0, n: { sprites: 0, strokes: 0 } }; };
   it('a stroke is at least its px wide on screen (6 px -> 0.2 m at 30 px/m) and grows inward from the outer edge', () => {
     const D = d();
     stroke(D, [[0, 0, 0], [1, 0, 0]], [[0, 0, 1], [0, 0, 1]], 6, RGB.L, [1, 1], { inward: [[0, 0, -1], [0, 0, -1]] });
