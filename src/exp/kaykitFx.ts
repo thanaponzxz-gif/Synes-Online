@@ -28,8 +28,11 @@ export interface FxLook {
    *  beside it), width CSS px, life (tail) in ticks. `hit` = the mark a basic hit leaves: two parallel slash_02 lines (pair), one wide
    *  slash_02 (slash), scratch_01 crossing (cross), a trace_04 streak along the way it flew (trace: len x w px) or star_09 where it
    *  landed (star). `dust`: smoke_07 takes one of the streaks. `bolt` (ranged basic attack): orb (flare + magic_02) or arrow (trace),
-   *  its tail in ticks */
-  s45: { edge: { hue: Hue; accent?: Hue; px: number; tail: number }; hit: 'pair' | 'slash' | 'cross' | 'trace' | 'star'; trace?: { len: number; w: number }; dust?: boolean; bolt?: { kind: 'orb' | 'arrow'; hue: Hue; tail: number } };
+   *  its tail in ticks. `sil` (B1, team A review 2026-12-09 §1): the class's own skill silhouettes (R45.cls in src/seyrin/fx45.ts): the
+ *  mage's star hit, rune petal arcs (skill 1) and standing rune petal (skill 2); the knight's curved blade (skill 1) and hexagonal
+ *  shield (skill 2); the ranger's arrow (skill 2) */
+  s45: { edge: { hue: Hue; accent?: Hue; px: number; tail: number }; hit: 'pair' | 'slash' | 'cross' | 'trace' | 'star'; trace?: { len: number; w: number }; dust?: boolean; bolt?: { kind: 'orb' | 'arrow'; hue: Hue; tail: number };
+    sil?: { basic?: 'star'; spin?: 'rune' | 'blade'; knot?: 'petal' | 'shield' | 'arrow' } };
 }
 
 export const LOOKS: Readonly<Record<string, FxLook>> = {
@@ -42,7 +45,7 @@ export const LOOKS: Readonly<Record<string, FxLook>> = {
   // sword + shield: a wide lumen-white swing with a gold edge in the air, a hexagonal shield wave, an oath circle of hexes
   knight: {
     trail: { hue: 'hi', from: 0, reach: 1.25, rim: 'gold' },
-    s45: { edge: { hue: 'hi', accent: 'gold', px: 6, tail: 3 }, hit: 'slash' },
+    s45: { edge: { hue: 'hi', accent: 'gold', px: 6, tail: 3 }, hit: 'slash', sil: { spin: 'blade', knot: 'shield' } },
     shot: { kind: 'shield', hues: ['teal', 'lumen', 'hi'], head: 'hi', len: 1, width: 1, ring: 'lumen', flash: 'hi' },
     storm: { rain: 'crystal', hues: ['hi', 'gold', 'lumen'], rune: 'hex' }, ult: 'loom', spark: 'pair',
   },
@@ -56,14 +59,14 @@ export const LOOKS: Readonly<Record<string, FxLook>> = {
   // staff: violet light at the staff's tip only, a violet orb with a lumen head, the ult a white-gold column of light
   mage: {
     trail: { hue: 'violet', from: 0.45, reach: 1.1 }, // 0.7..1.05 was too thin to see in the 2026-12-01 check
-    s45: { edge: { hue: 'violet', accent: 'lumen', px: 6, tail: 6 }, hit: 'star', bolt: { kind: 'orb', hue: 'violet', tail: 6 } },
+    s45: { edge: { hue: 'violet', accent: 'lumen', px: 6, tail: 6 }, hit: 'star', bolt: { kind: 'orb', hue: 'violet', tail: 6 }, sil: { basic: 'star', spin: 'rune', knot: 'petal' } },
     shot: { kind: 'orb', hues: ['violet', 'violet', 'lumen'], head: 'violet', len: 1, width: 1, ring: 'violet', flash: 'lumen' },
     storm: { rain: 'crystal', hues: ['violet', 'orchid', 'lumen'], rune: 'lobes' }, ult: 'pillar', spark: 'pair',
   },
   // dagger + bow: a thin lumen line, a long thin arrow, a rain of arrows; the third combo step is the bow pose (no trail)
   ranger: {
     trail: { hue: 'lumen', from: 0.55, reach: 1, skip: [2] },
-    s45: { edge: { hue: 'hi', accent: 'lumen', px: 6, tail: 4 }, hit: 'trace', trace: { len: 24, w: 6 }, bolt: { kind: 'arrow', hue: 'hi', tail: 4 } },
+    s45: { edge: { hue: 'hi', accent: 'lumen', px: 6, tail: 4 }, hit: 'trace', trace: { len: 24, w: 6 }, bolt: { kind: 'arrow', hue: 'hi', tail: 4 }, sil: { knot: 'arrow' } },
     shot: { kind: 'arrow', hues: ['teal', 'lumen', 'hi'], head: 'hi', len: 1.6, width: 0.55, ring: 'lumen', flash: 'hi' },
     storm: { rain: 'arrow', hues: ['hi', 'lumen', 'lumen'], rune: 'lobes' }, ult: 'loom', spark: 'pair',
   },
