@@ -54,7 +54,7 @@ export interface Hud02Hooks {
 
 /** tap = pointerdown (like every HUD button: no 300 ms click delay, no click lost to the double-tap guard); keyboard = click */
 function onTap(el: HTMLElement, fn: () => void) {
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (e.button === 0) fn(); }); // touch / pen / left mouse only
   el.addEventListener('click', (e) => { if (e.detail === 0) fn(); });
 }
 

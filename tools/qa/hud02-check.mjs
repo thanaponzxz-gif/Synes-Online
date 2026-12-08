@@ -134,7 +134,15 @@ if (want('interact')) {
   await tap('#btn-pause'); await page.evaluate(() => document.querySelector('#h2-btn-autoset').click());
   I.autoPanel = await page.evaluate(() => ({ panel: document.querySelector('#auto-panel').classList.contains('show'), menu: document.querySelector('#paused').classList.contains('show'), state: window.__synes.state }));
   await page.evaluate(() => document.querySelector('#btn-auto-close').click());
-  I.afterPanel = await page.evaluate(() => window.__synes.state);
+  // opened from the pause menu, the panel's "เสร็จ" goes back to the menu (still paused); "เล่นต่อ" then resumes
+  I.afterPanel = await page.evaluate(() => ({ state: window.__synes.state, menu: document.querySelector('#paused').classList.contains('show'), panel: document.querySelector('#auto-panel').classList.contains('show') }));
+  await page.evaluate(() => document.querySelector('#btn-resume').click());
+  I.afterResume = await page.evaluate(() => window.__synes.state);
+  { // a right click on the hero frame (PC) must not show / hide the strip
+    const b = await page.evaluate(() => { const r = document.querySelector('#btn-h2-face').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, hidden: document.body.classList.contains('h2-hidden') }; });
+    await page.mouse.click(b.x, b.y, { button: 'right' });
+    I.rightClick = { before: b.hidden, after: await page.evaluate(() => document.body.classList.contains('h2-hidden')) };
+  }
   // the quest pill folds and opens
   I.questFold = { tapped: await tap('#btn-h2-quest'), folded: await page.evaluate(() => document.querySelector('#objective').classList.contains('h2-fold')) };
   await page.evaluate(() => window.__synesQA.stepTicks(7));
