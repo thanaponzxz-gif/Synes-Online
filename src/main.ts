@@ -684,7 +684,9 @@ async function startWarp() {
   document.body.classList.add('warping'); runResultBtn.hidden = false;
   state = 'warp'; acc = 0; last = performance.now();
   warpLabelShow(warp.txt); // team A 2026-12-08 §2: the gate's name is there from the moment the result card closes
-  warpHint.textContent = warp.txt.walkHint; warpHint.classList.add('on'); // ... and the walk prompt, bottom centre, for 2.5 s
+  // ... and the walk prompt, bottom centre, for 2.5 s; it wraps only between its phrases (at most 2 lines, never inside a word)
+  warpHint.replaceChildren(...warp.txt.walkHint.split(' ').flatMap((p, i) => [...(i ? [' '] : []), Object.assign(document.createElement('span'), { textContent: p })]));
+  warpHint.classList.add('on');
   clearTimeout(warpHintTimer); warpHintTimer = setTimeout(() => warpHint.classList.remove('on'), 2500);
 }
 // the gate's name plate (DOM: >= 14 px, 0 draw calls): 8 px above the frame, kept under the HUD (+8 px) and inside the safe area

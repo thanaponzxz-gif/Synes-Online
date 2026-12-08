@@ -896,6 +896,8 @@ body.hud3 #warpcard .close { color: #15110E; }
 #warp-hint { position: fixed; left: 50%; bottom: calc(var(--sb, 0px) + 16px); z-index: 5; max-width: 60vw; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px; pointer-events: none; text-align: center;
   background: rgba(27, 35, 64, 0.9); color: #FFF4D6; font: 600 15px var(--ui-font, system-ui), "Noto Sans Thai", sans-serif; line-height: 1.35; opacity: 0; transition: opacity 0.2s; }
 #warp-hint.on { opacity: 1; }
+#warp-hint span { white-space: nowrap; }
+@media (orientation: portrait) { body.hud3 #defeat .vbtns button { min-width: 0; flex: 1 1 0; padding: 0 calc(8 * var(--u)); } }
 body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:active { transform: translateY(2px); }
 body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {
