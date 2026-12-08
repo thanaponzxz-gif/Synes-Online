@@ -122,7 +122,7 @@ export class Hud {
       project(e.id, e.kind === 'puffcap' ? 1.35 : 1.25, this.tmp);
       bar.style.display = this.tmp.vis ? 'block' : 'none';
       bar.style.transform = `translate(${this.tmp.x - 22}px, ${this.tmp.y}px)`;
-      if (this.tmp.vis) this.barRects.push({ l: this.tmp.x - 22, t: this.tmp.y, r: this.tmp.x + 24, b: this.tmp.y + 8 }); // 44x6 + 1 px border
+      if (this.tmp.vis) this.barRects.push({ l: this.tmp.x - 22, t: this.tmp.y, r: this.tmp.x + 24, b: this.tmp.y + 8, id: e.id }); // 44x6 + 1 px border; id: whose bar (QA counters only)
       (bar.firstChild as HTMLElement).style.width = `${(e.hp / e.maxHp) * 100}%`;
     }
     this.tickHints(w, dt);

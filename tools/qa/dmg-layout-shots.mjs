@@ -78,7 +78,7 @@ try {
     await page.evaluate(() => document.fonts?.ready);
     await page.evaluate(() => window.__synesQA.floatHits?.(true));
     const clipDir = path.join(out, `clip-${tag}-${key}`); if (clip) fs.mkdirSync(clipDir, { recursive: true });
-    const seen = new Set(), perSec = [], shots = [], clipFrames = [], cases = {}, maskSrc = {}, wasHidden = new Set();
+    const seen = new Set(), firstX = new Map(), overSamples = [], perSec = [], shots = [], clipFrames = [], cases = {}, maskSrc = {}, wasHidden = new Set();
     let warnOverlapFrames = 0, frames = 0, visSum = 0, visMax = 0, atkMax = 0, maskedLabelFrames = 0, numOverlapFrames = 0, minGap = Infinity;
     let maxDx = 0, maxLift = 0, maxRise = 0, prev = null;
     const caseShot = async (name, tick) => { const list = (cases[name] ??= []); if (list.length >= 2) return; const f = path.join(out, `${tag}-${key}-case-${name}-t${String(tick).padStart(4, '0')}.png`); await page.screenshot({ path: f }); list.push(path.basename(f)); };
@@ -102,9 +102,15 @@ try {
       const small = vis.filter((l) => l.kind !== 'total' && l.col >= 0);
       for (const l of small) { maxDx = Math.max(maxDx, Math.abs(l.dx)); maxLift = Math.max(maxLift, l.lift); maxRise = Math.max(maxRise, l.rise ?? 0); }
       let over = false;
+      for (const l of vis) if (!firstX.has(l.uid)) firstX.set(l.uid, { x: l.x, y: (l.R.t + l.R.b) / 2 + (l.rise ?? 0) });
       for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
         const a = vis[i].R, b = vis[j].R, gx = Math.max(a.l - b.r, b.l - a.r), gy = Math.max(a.t - b.b, b.t - a.b);
-        if (gx < 0 && gy < 0) over = true; else minGap = Math.min(minGap, Math.max(gx, gy));
+        const lap = gx < 0 && gy < 0;
+        if (lap) over = true; else minGap = Math.min(minGap, Math.max(gx, gy));
+        if ((lap || Math.max(gx, gy) < 8) && overSamples.length < 40) { // r3: why two numbers came closer than 8 px (or met) after they were placed
+          const one = (l) => { const f0 = firstX.get(l.uid); return { uid: l.uid, kind: l.kind, col: l.col, dx: l.dx, lift: l.lift, R: l.R, moved: f0 ? +Math.hypot(l.x - f0.x, (l.R.t + l.R.b) / 2 + (l.rise ?? 0) - f0.y).toFixed(1) : null }; };
+          overSamples.push({ tick: s.tick, overlap: lap, gap: lap ? null : +Math.max(gx, gy).toFixed(2), a: one(vis[i]), b: one(vis[j]) });
+        }
       }
       if (over) numOverlapFrames++;
       for (const l of vis) for (const k of l.maskK ?? []) maskSrc[k] = (maskSrc[k] ?? 0) + 1;
@@ -137,7 +143,7 @@ try {
     const QUOTA = ['cap', 'own', 'rows', 'unseen'];
     const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
     const placeOf = (c) => { const p = c?.place ?? {}, at = p['0,0'] ?? 0, side = Object.entries(p).filter(([k]) => k.endsWith(',0') && k !== '0,0').reduce((a, [, v]) => a + v, 0), lifted = Object.entries(p).filter(([k]) => k.endsWith(',24')).reduce((a, [, v]) => a + v, 0);
-      return { N: c?.N ?? 0, accepted: c?.accepted ?? 0, drops: sum(c?.drop), reasons: c?.drop ?? {}, shown: c?.shown ?? 0, atA: at, sideways: side, lift24: lifted, place: p, atAPct: c?.shown ? +(100 * at / c.shown).toFixed(1) : null }; };
+      return { N: c?.N ?? 0, accepted: c?.accepted ?? 0, drops: sum(c?.drop), reasons: c?.drop ?? {}, shown: c?.shown ?? 0, atA: at, sideways: side, lift24: lifted, place: p, offA: c?.offA ?? {}, atAPct: c?.shown ? +(100 * at / c.shown).toFixed(1) : null }; };
     for (const side of ['attack', 'hurt']) {
       const r = stats.r2?.[side]; if (!r) continue;
       const drops = sum(r.drop);
@@ -169,7 +175,7 @@ try {
     acc.passAll = Object.values(acc.pass).every(Boolean);
     let clipInfo = null;
     if (clip && clipFrames.length) { clipInfo = await encode(clipFrames, vw, vh, path.join(out, `${tag}-${key}.webm`)); fs.rmSync(clipDir, { recursive: true, force: true }); }
-    result[key] = { stats, acceptance: acc, merge: mergeReport(hits), frames, visAvg: +(visSum / Math.max(1, frames)).toFixed(2), visMax, attackMax: atkMax, warnOverlapFrames, numOverlapFrames, minGapPx: Number.isFinite(minGap) ? +minGap.toFixed(2) : null, maskedLabelFrames, labelsSeen: seen.size, cases,
+    result[key] = { stats, acceptance: acc, merge: mergeReport(hits), frames, visAvg: +(visSum / Math.max(1, frames)).toFixed(2), visMax, attackMax: atkMax, warnOverlapFrames, numOverlapFrames, minGapPx: Number.isFinite(minGap) ? +minGap.toFixed(2) : null, overSamples, maskedLabelFrames, labelsSeen: seen.size, cases,
       perSec: perSec.filter(Boolean).map((r) => ({ sec: r.sec, made: r.made, visMax: r.visMax, visAvg: +(r.visSum / r.n).toFixed(2) })), shots, clip: clipInfo, errors };
     await ctx.close();
     fs.writeFileSync(path.join(out, `${tag}-metrics.json`), JSON.stringify(result, null, 1)); // after each set, so a stopped run keeps what it has

@@ -414,7 +414,7 @@ export class Floaters {
       if (this.host!.actorRect(x.id, a) === 0) { const g = tag(grow(a, 6 * S), x.id === w.player.id ? 'player' : 'body'); g.id = x.id; prot.push(g); }
       if (this.host!.actorStars?.(x.id, a) === 0) { const g = tag(grow(a, 4 * S), 'star'); g.id = x.id; prot.push(g); } // r2 §1: ✦ +4, apart from the body
     }
-    for (const b of bars) prot.push(tag(grow(b, 4 * S), 'bar'));
+    for (const b of bars) { const g = tag(grow(b, 4 * S), 'bar'); g.id = b.id; prot.push(g); } // id: whose bar (QA counters only; every bar still refuses)
     // 3. visible HUD (+8); touch zones without a picture are not reserved
     // QA deep mode only: flush any pending style/layout of the whole page first, so the HUD reads below are timed without it
     const f0 = performance.now(); if (this.qa.deep) { void document.body.offsetHeight; this.cur.flush += performance.now() - f0; }

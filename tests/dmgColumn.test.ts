@@ -209,6 +209,19 @@ describe('DES-047 r3 §1-2 spots and areas', () => {
     s.prot.length = 0; s.anchors.set(1, { x: 450, y: 200 }); play(b, s.geo, 100); // the bar goes, the target walks: no swing back
     expect([l.dx, l.ax]).toEqual([-80, 370]);
   });
+  it('QA counter offA: what refused A for a shown number off A; its own HP bar apart from another target\'s (both still refuse)', () => {
+    const s = one(), b = new FloatBook();
+    s.prot.push({ ...barOverA(), id: 1 }); // the target's own bar
+    b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+    expect(nums(b)[0].dx).toBe(-80);
+    const c = b.stats.r2.attack.byCrowd.clear;
+    expect(c.offA).toEqual({ 'bar-own': 1 });
+    const s2 = one(), b2 = new FloatBook();
+    s2.prot.push({ ...barOverA(), id: 7 }); // another target's bar
+    b2.ingest([hit(1, 5)], s2.geo); b2.frame(s2.geo);
+    expect(nums(b2)[0].dx).toBe(-80);
+    expect(b2.stats.r2.attack.byCrowd.clear.offA).toEqual({ bar: 1 });
+  });
   it('when every x at lift 0 is refused it tries those x at lift 24 (never 48)', () => {
     const s = one(), b = new FloatBook();
     s.prot.push({ l: 300, r: 540, t: 170, b: 186, k: 'bar' }); // across all five x just over A; the lift-24 path ends at 170

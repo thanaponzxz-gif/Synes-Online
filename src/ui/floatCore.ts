@@ -345,8 +345,10 @@ export interface Label {
 }
 export type R2Side = 'attack' | 'hurt';
 /** DES-047 r3 §3: one crowd class of hit groups: N, accepted, drops by final reason, shown (first drawn pixel) and where it started */
-export interface CrowdCount { N: number; accepted: number; drop: Record<string, number>; shown: number; place: Record<string, number> }
-const zeroCrowd = (): CrowdCount => ({ N: 0, accepted: 0, drop: {}, shown: 0, place: {} });
+export interface CrowdCount { N: number; accepted: number; drop: Record<string, number>; shown: number; place: Record<string, number>;
+  /** QA only: for each accepted number that did not start at A, what refused A (its target's own HP bar is 'bar-own', apart from 'bar') */
+  offA: Record<string, number> }
+const zeroCrowd = (): CrowdCount => ({ N: 0, accepted: 0, drop: {}, shown: 0, place: {}, offA: {} });
 /** DES-047 r2/r3 acceptance counters for one side (attack numbers / player hurt): N = hit groups that should make a label (the [T,T+3)
  *  window, target on screen in the safe area, before room/quota checks); each group ends once: accepted, or dropped with one final reason.
  *  An accepted label never drawn (masked / held all its life) is also one drop ('unseen'). done/readable/ringCut: accepted labels that
@@ -711,6 +713,7 @@ export class FloatBook {
     const text = labelText(e.kind, e.amount), box = geo.box(e.kind, text, 1);
     if (!box) return drop('dropPlace', 'tooWide', 'tooWide');
     const probe = { box, born: this.clock } as Label, why: string[] = [];
+    let offA = ''; // QA only: what refused A (the first spot) in the last search
     // every spot in order: its whole rise against the safe edge, the protected areas and the rest of every other label's path (8 px apart)
     const seek = (gone: readonly Label[]): { dx: number; lift: number; r: Rect } | Set<Label> => {
       why.length = 0;
@@ -719,6 +722,7 @@ export class FloatBook {
         const r = this.sweep(probe, { x: A.x + dx, y: A.y }, lift, 0, COL.pad);
         const bad = this.colRefusal(r, geo, rects, e.actor);
         if (!bad) return { dx, lift, r };
+        if (!why.length) offA = bad === 'prot:bar' && geo.prot.some((p) => p.k === 'bar' && p.id === e.actor && hits(r, p)) ? 'bar-own' : bad.replace(/^prot:/, '');
         why.push(`${dx},${lift}:${bad}`);
         if (bad === 'label') others.forEach((l, i) => { if (hits(r, rects[i])) block.add(l); });
       }
@@ -748,7 +752,7 @@ export class FloatBook {
       col: e.actor, lift, mask: [], hide: false, inN: inN ? side : undefined, dx, crowd };
     this.labels.push(made);
     this.count('created', e.kind);
-    if (inN) { r2.accepted++; cls.accepted++; }
+    if (inN) { r2.accepted++; cls.accepted++; if (dx !== 0 || lift !== 0) cls.offA[offA] = (cls.offA[offA] ?? 0) + 1; }
     for (const w of why) this.stats.why['moved ' + w] = (this.stats.why['moved ' + w] ?? 0) + 1; // QA: what kept a shown number off A
     report('col', { R: { ...got.r }, uid: made.uid, lift, w: box.w, h: box.h, why: [...why] });
     return made;
