@@ -103,6 +103,10 @@ export const EVENING: Readonly<Record<EveningStage, EveningValues>> = {
   windleaf: { fog: 0xa8a4d8, fogNear: 24, fogFar: 64, hemiSky: 0xc3dbea, hemiGround: 0x4c7466, hemiI: 1.55, sun: 0xeaf6ff, sunI: 1.9, exposure: 1.0,
     grassA: 0x5a9e6c, grassB: 0x4a8e66, path: 0xab9f82, pathEdge: 0x716c58 },
 };
+/** team A review 2026-12-08 §1 (docs/design/REVIEW-teamA-2026-12-08-evening.md): the sky / background colour per stage, sky only (never the
+ *  hemisphere light or the ground bounce). Meadow: the v2 backdrop's sky; frost: the aurora dome's top (its horizon already follows the fog);
+ *  windleaf has no sky mesh: its background is the fog colour, already this value. The boss arenas fade back to their own sky by weight. */
+export const EVENING_SKY: Readonly<Record<EveningStage, number>> = { meadow: 0xc7c2e4, frost: 0xc7d2ea, windleaf: 0xa8a4d8 };
 /** DES-046 §2: the field sun stands 61° up, 53° from +z toward +x on all three stages = the vector (8, 18, 6) (atmosphere.ts BASE_SUN_OFFSET) */
 export const EVENING_SUN: readonly [number, number, number] = [8, 18, 6];
 /** `?evening=1` turns the trial on; off by default (DES-046 §3: turning it on by default is the owner's call after §7) */

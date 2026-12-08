@@ -1,6 +1,6 @@
 // DES-046 evening mood + music map (team A, owner approved 2026-12-07): the numbers are DES-046's, these tests keep them so.
 import { describe, expect, it } from 'vitest';
-import { CAMP_EVENING, DEFAULT_TONE, EVENING, EVENING_SUN, FROST_TONE, WINDLEAF_TONE, CANYON_TONE, eveningFromQuery, eveningStage, eveningTone } from '../src/render/tones.ts';
+import { CAMP_EVENING, DEFAULT_TONE, EVENING, EVENING_SKY, EVENING_SUN, FROST_TONE, WINDLEAF_TONE, CANYON_TONE, eveningFromQuery, eveningStage, eveningTone } from '../src/render/tones.ts';
 import { BASE_SUN_OFFSET } from '../src/render/atmosphere.ts';
 import { CAMP_DB, CAMP_ZONE, DEFEAT_DB, START_TRACK, campWeight, eqCurve, heldDistance, musicPlan } from '../src/sound/music.ts';
 import { AMB_LOOPS, ambPick } from '../src/sound/lane.ts';
@@ -31,6 +31,10 @@ describe('DES-046 evening tones', () => {
     expect(e.rune).toBe(DEFAULT_TONE.rune); expect(e.treeMix).toEqual(DEFAULT_TONE.treeMix);
     expect(eveningTone(FROST_TONE)).toMatchObject({ fog: 0xc7d2ea, fogNear: 20, fogFar: 60, hemiSky: 0xdddff7, hemiI: 1.3, sunI: 1.45, exposure: 0.92 });
     expect(eveningTone(WINDLEAF_TONE)).toMatchObject({ fog: 0xa8a4d8, fogNear: 24, fogFar: 64, hemiSky: 0xc3dbea, hemiGround: 0x4c7466, sunI: 1.9, exposure: 1 });
+  });
+  it('takes team A review 2026-12-08 sky colours (sky only, the fog table stays)', () => {
+    expect(EVENING_SKY).toEqual({ meadow: 0xc7c2e4, frost: 0xc7d2ea, windleaf: 0xa8a4d8 });
+    for (const c of Object.values(EVENING_SKY)) for (const w of WARN) expect(dRGB(c, w)).toBeGreaterThanOrEqual(60);
   });
   it('keeps each stage fog far (fogShift and the instance culler key on it)', () => {
     expect(EVENING.meadow.fogFar).toBe(DEFAULT_TONE.fogFar);

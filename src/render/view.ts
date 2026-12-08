@@ -28,7 +28,7 @@ import { SkillFx, castPose } from './skillfx.ts';
 import { SkillFxV } from './vfxskill.ts';
 import { StageVfx, makeHeroRing } from './vfx.ts';
 import { vfxVariant, VFX_STYLES, FXC } from './vfxstyle.ts';
-import { DEFAULT_TONE, CAMP_EVENING, EVENING_SUN, eveningFromQuery, eveningStage, eveningTone, type Tone } from './tones.ts';
+import { DEFAULT_TONE, CAMP_EVENING, EVENING_SKY, EVENING_SUN, eveningFromQuery, eveningStage, eveningTone, type Tone } from './tones.ts';
 import { makeArenaFloor, makeArenaRuins, type ArenaFloor } from './arena.ts';
 import { makeArenaDeco, glowPillars, type ArenaDeco } from './arenaDeco.ts';
 import { ARENA_ATMOS, BASE_SUN_OFFSET, arenaWeight, makeGlowHalos, makeLightShafts } from './atmosphere.ts';
@@ -50,6 +50,8 @@ const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
 const LOOK_SUN = new Vector3(...LOOK.sun);
 /** DES-046 §2: the evening field sun (61° up, 53° from +z toward +x) */
 const EVENING_SUN_V = new Vector3(...EVENING_SUN);
+/** frost.ts makeAurora's own top colour (the dome goes back to it at full arena weight) */
+const FROST_SKY_TOP = new Color(0x6d8cc4);
 /** the campfire inside the DES-044 camp (every stage draws it here) */
 const CAMP_FIRE = { x: 1.6, z: 1.2 } as const;
 /** DES-046 §4: a soft firelight pool around the campfire, painted once into the ground canvas: cream gold at the fire, the lumen tint
@@ -283,6 +285,7 @@ export class View {
     if (this.opening) t = openingTone(t, this.opening);
     if (this.envArt) t = envTone(t);
     if (this.lookV2) t = lookV2Tone(t);
+    this.arenaExposure = t.exposure ?? 1.05; // review 2026-12-08 §2: the boss arena keeps the stage's own exposure (meadow 1.05)
     if (this.evening) t = eveningTone(t); // DES-046: last, so its table values are what the scene gets (the id and the look hooks stay)
     this.tone = t;
     this.scene.background = new Color(t.fog);
@@ -370,7 +373,13 @@ export class View {
     this.sun.color.set(t.sun).lerp(TMP_C.set(A.sun), w);
     this.sun.intensity = t.sunI + (A.sunI - t.sunI) * w;
     this.sunOffset.copy(this.fieldSun()).lerp(A.sunOffset, w);
+    // exposure: the tone's outside, the stage's own (pre-evening) value at full arena weight; without ?evening=1 the two are the same
+    const ex = t.exposure ?? 1.05; this.renderer.toneMappingExposure = (ex + (this.arenaExposure - ex) * w) * 0.95 * (this.look ? LOOK.exposure : 1);
   }
+  /** the stage tone's exposure before the evening values (applyTone) */
+  private arenaExposure = 1.05;
+  /** QA only (tools/qa/evening-shots.mjs): hold the arena weight at this value (the arena edge's blend under the same warning); null = by position */
+  qaAtmosW: number | null = null;
 
   // ------------------------------------------------------------------ environment
   /** QA: duration of the last buildLevel (ms), to compare the env-art ground painting cost */
@@ -508,6 +517,10 @@ export class View {
     if (this.v2) { // P-D: far backdrop (+1 call), field shafts (Medium/High, +1 call in the meadow), character rim (not Low)
       const vt = V2_TIERS[this.q.tier];
       this.v2Sky = makeBackdrop({ seed }); this.env.add(this.v2Sky.mesh);
+      if (this.eveningNow && eveningStage(this.tone) === 'meadow') { // review 2026-12-08 §1: the sky (display sRGB, as the backdrop writes it)
+        const h = EVENING_SKY.meadow, u = this.v2Sky.mat.uniforms;
+        for (const k of ['uHorizon', 'uMid', 'uZenith']) (u[k].value as Color).setRGB(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);
+      }
       this.v2Sky.setFog((this.scene.fog as Fog).color, 1 - Math.max(0, this.atmosW));
       if (vt.shafts && this.flags.get('rays') !== '0' && L.id === NINJA_LEVEL.id) { this.v2Shafts = makeFieldShafts(); this.env.add(this.v2Shafts.mesh); }
       this.v2Rim ??= rimUniforms(); this.v2Patched ??= new WeakSet(); this.v2RimOn = vt.rim; this.v2Cr ??= crystalUniforms(); this.v2Fol ??= foliageUniforms();
@@ -1008,7 +1021,7 @@ export class View {
     this.particles.update(dt); this.rings.update(dt);
     this.skillFx?.update(world.tick, alpha, world.ps.cast);
     const pv = this.actors.get(world.player.id);
-    this.applyAtmosphere(pv ? arenaWeight(pv.root.position.z, this.windleafHere ? this.arenaZ() : undefined) : 0);
+    this.applyAtmosphere(this.qaAtmosW ?? (pv ? arenaWeight(pv.root.position.z, this.windleafHere ? this.arenaZ() : undefined) : 0));
     const w = this.atmosW;
     if (this.glow) { this.glow.mesh.visible = w > 0.01; this.glow.mat.uniforms.uI.value = 0.55 * w; this.glow.mat.uniforms.uTime.value = this.time; }
     if (this.shafts) { this.shafts.mesh.visible = w > 0.01; this.shafts.mat.uniforms.uI.value = 0.16 * w; }
@@ -1029,6 +1042,7 @@ export class View {
       const f = this.frostFx, target = world.bossStarted && world.boss.alive && world.phase >= 2 ? 1 : 0;
       this.frostStorm += (target - this.frostStorm) * Math.min(1, dt * 0.9);
       f.sky.update(this.time, this.camera.position, (this.scene.fog as Fog).color, 1 + this.frostStorm * 0.9, this.frostStorm * 0.6, this.camera.far);
+      if (this.eveningNow) f.sky.mat.uniforms.uTop.value.copy(FROST_SKY_TOP).lerp(TMP_C.set(EVENING_SKY.frost), 1 - Math.max(0, this.atmosW)); // review 2026-12-08 §1: the dome's top; the arena keeps its own
       f.snow?.update(this.time, this.viewTarget, this.frostStorm);
       f.steam.update(this.time); f.halos?.update(this.time); f.ice.update(this.time, 1 + this.frostStorm * 0.9);
     }

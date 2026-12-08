@@ -35,7 +35,7 @@ export const AMB_TRIM_DB: Readonly<Record<string, number>> = { amb_wind: 6, amb_
 /** the camp pot (forest.ts puts it at (0.5, 0.45)): heard within 4 m of it (DES-046 §6) */
 export const POT = { x: 0.5, z: 0.45, r: 4 } as const;
 /** the light lumen touch once on coming back into the camp: the Kenney glass hit already mapped for the game (DES-046 §6) */
-export const CAMP_CHIME = { id: 'glass', gain: 0.35 } as const;
+export const CAMP_CHIME = { id: 'glass', gain: 0.15 } as const; // team A review 2026-12-08: .35 -> .15 (0 if it still sounds like breaking glass)
 /** the one added loop for where the player is (DES-046 §4: at most one loop + one one-shot; §6: water only where water is) */
 export function ambPick(theme: string, s: { boss: boolean; atPot: boolean; nearStream: boolean }): string | null {
   if (s.boss) return null; // the camp / field loops stop once the boss fight starts (the bed's tension takes over)

@@ -3,16 +3,18 @@
 //   camp    : the stage start (20 ticks)                       edge  : the camp -> field crossing (the player put 6 m south of the camp)
 //   field   : Auto on 3 s                                      boss  : at the boss trigger, the first warning 2.5 s into the fight
 //   boss-nr : the same frame with every warning hidden (the ring contrast pair, DES-046 §3)
+//   edge    : the same warning frame with the arena weight held at 0.5 (View.qaAtmosW: the arena edge's blend), + its no-ring pair
+//   (team A review 2026-12-08: the ring numbers at the arena edge too; lights / post pass per frame; `cams=wide` for the wide camera)
 // Numbers in summary.json: draw calls / triangles of each frame (Low must not change), fog far, and the ring contrast of the warning frame:
 // pixels of the composite near a reserved warning colour (within 70) that changed by >= 40 when the rings were hidden = the ring's core
 // line; per colour min / p05 / median of dRGB(with, without) and of the luminance contrast (L1 + .05) / (L2 + .05), linear sRGB.
-//   node tools/qa/evening-shots.mjs <build dir> <out dir> [stages=1,2,windleaf] [tiers=low,medium] [orients=land,port]
+//   node tools/qa/evening-shots.mjs <build dir> <out dir> [stages=1,2,windleaf] [tiers=low,medium] [orients=land,port] [cams=default|wide]
 // Deterministic: offline, ?qafreeze, seed 3, the sim stepped by __synesQA.stepTicks. Edge + SwiftShader: sizes and layout match a phone,
 // colours roughly, fps not. Run it through C:/SYNES_ASSETS/_locks/heavylock.mjs.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium } from './pw.mjs';
 
-const [build, out, stagesArg = '1,2,windleaf', tiersArg = 'low,medium', orientArg = 'land,port'] = process.argv.slice(2);
+const [build, out, stagesArg = '1,2,windleaf', tiersArg = 'low,medium', orientArg = 'land,port', camsArg = 'default'] = process.argv.slice(2);
 if (!build || !out || !fs.existsSync(build)) { console.error('usage: evening-shots.mjs <build dir> <out dir> [stages] [tiers] [orients]'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.ktx2': 'image/ktx2', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
@@ -26,7 +28,8 @@ const report = []; const t0 = Date.now();
 
 /** draw one frame without sim time (the camera's smoothing already had the stepped time) and read what the renderer drew */
 const frame = (page) => page.evaluate(() => { for (let i = 0; i < 6; i++) window.__synesQA.stepTicks(0); const v = window.__synes.view, i = v.renderer.info.render, W = window.__synes.world;
-  return { calls: i.calls, tris: i.triangles, fogFar: +v.scene.fog.far.toFixed(2), fogNear: +v.scene.fog.near.toFixed(2), tick: W.tick, at: [+W.player.x.toFixed(2), +W.player.z.toFixed(2)], tele: W.tele.length, exposure: +v.renderer.toneMappingExposure.toFixed(3) }; });
+  let lights = 0; v.scene.traverse((o) => { if (o.isLight && o.visible) lights++; });
+  return { calls: i.calls, tris: i.triangles, lights, post: !!v.post, shadows: v.renderer.shadowMap.enabled, atmosW: +v.atmosW.toFixed(3), fogFar: +v.scene.fog.far.toFixed(2), fogNear: +v.scene.fog.near.toFixed(2), tick: W.tick, at: [+W.player.x.toFixed(2), +W.player.z.toFixed(2)], tele: W.tele.length, exposure: +v.renderer.toneMappingExposure.toFixed(3) }; });
 async function snap(page, file) { await page.waitForTimeout(150); const buf = await page.screenshot({ path: path.join(out, file) }); return buf; }
 
 /** ring core pixels and their contrast against the same pixel with the rings hidden (runs in a blank page: PNG -> canvas -> pixels) */
@@ -51,14 +54,14 @@ async function ringContrast(pg, withPng, withoutPng) {
 }
 
 const blank = await browser.newPage();
-for (const stage of stagesArg.split(',')) for (const q of tiersArg.split(',')) for (const o of orientArg.split(',')) for (const ev of [0, 1]) {
-  const [w, h] = ORIENT[o], tag = `s${stage}-${q}-${o}-${ev ? 'evening' : 'before'}`;
+for (const cam of camsArg.split(',')) for (const stage of stagesArg.split(',')) for (const q of tiersArg.split(',')) for (const o of orientArg.split(',')) for (const ev of [0, 1]) {
+  const [w, h] = ORIENT[o], tag = `s${stage}-${q}-${o}${cam === 'default' ? '' : '-' + cam}-${ev ? 'evening' : 'before'}`;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('synes.player', 'knight'); } catch {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  const row = { stage, tier: q, orient: o, evening: !!ev, errors, frames: {} };
+  const row = { stage, tier: q, orient: o, cam, evening: !!ev, errors, frames: {} };
   try {
-    await page.goto(`${base}?offline&q=${q}&autostart&qafreeze&seed=3&fps=60${stage === '1' ? '' : `&stage=${stage}`}${ev ? '&evening=1' : ''}`);
+    await page.goto(`${base}?offline&q=${q}&autostart&qafreeze&seed=3&fps=60${stage === '1' ? '' : `&stage=${stage}`}${ev ? '&evening=1' : ''}${cam === 'default' ? '' : `&cam=${cam}`}`);
     await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synesQA, null, { timeout: 240000 });
     row.ruleset = await page.evaluate(() => window.__synes.world.ruleset);
     await page.evaluate(() => window.__synesQA.stepTicks(20));
@@ -75,11 +78,31 @@ for (const stage of stagesArg.split(',')) for (const q of tiersArg.split(',')) f
     await frame(page); const noRings = await snap(page, `${tag}-boss-norings.png`);
     await page.evaluate(() => { for (const t of window.__synes.view.teles.values()) t.m.visible = true; });
     row.rings = { hidden, ...(await ringContrast(blank, withRings, noRings)) };
+    // the arena edge: the same warning, the arena weight held at 0.5 (blend of the stage tone and the arena's own)
+    await page.evaluate(() => { window.__synes.view.qaAtmosW = 0.5; });
+    row.frames.edgeBoss = await frame(page); const eWith = await snap(page, `${tag}-arenaedge.png`);
+    await page.evaluate(() => { for (const t of window.__synes.view.teles.values()) t.m.visible = false; });
+    await frame(page); const eNo = await snap(page, `${tag}-arenaedge-norings.png`);
+    await page.evaluate(() => { for (const t of window.__synes.view.teles.values()) t.m.visible = true; window.__synes.view.qaAtmosW = null; });
+    row.ringsEdge = await ringContrast(blank, eWith, eNo);
   } catch (e) { errors.push(String(e.message ?? e)); }
   await ctx.close();
   report.push(row);
   const f = row.frames;
-  console.log(`${tag}: ${row.ruleset ?? '?'} calls camp ${f.camp?.calls} field ${f.field?.calls} boss ${f.boss?.calls} | rings ${row.rings?.hidden ?? '-'} orange p05 ${row.rings?.orange?.dRGB?.p05 ?? '-'} red p05 ${row.rings?.red?.dRGB?.p05 ?? '-'} | errors ${errors.length} (${((Date.now() - t0) / 1000) | 0}s)`);
+  console.log(`${tag}: ${row.ruleset ?? '?'} calls camp ${f.camp?.calls} field ${f.field?.calls} boss ${f.boss?.calls} lights ${f.camp?.lights}/${f.boss?.lights} post ${f.camp?.post} | rings ${row.rings?.hidden ?? '-'} orange p05 ${row.rings?.orange?.dRGB?.p05 ?? '-'}/${row.rings?.orange?.contrast?.p05 ?? '-'} red ${row.rings?.red?.dRGB?.p05 ?? '-'}/${row.rings?.red?.contrast?.p05 ?? '-'} | edge orange ${row.ringsEdge?.orange?.contrast?.p05 ?? '-'} red ${row.ringsEdge?.red?.contrast?.p05 ?? '-'} | errors ${errors.length} (${((Date.now() - t0) / 1000) | 0}s)`);
   fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify({ tool: 'tools/qa/evening-shots.mjs', note: 'Edge + SwiftShader, not a phone; colours approximate, fps not measured', report }, null, 1));
 }
+// contact sheet: before | after, Low landscape camp / field / boss per stage (+ the arena edge), for team A
+try {
+  const pairs = []; for (const stage of stagesArg.split(',')) for (const f of ['camp', 'field', 'boss', 'arenaedge']) {
+    const tag = `s${stage}-${tiersArg.split(',')[0]}-${orientArg.split(',')[0]}${camsArg.split(',')[0] === 'default' ? '' : '-' + camsArg.split(',')[0]}`;
+    const a = path.join(out, `${tag}-before-${f}.png`), b = path.join(out, `${tag}-evening-${f}.png`);
+    if (fs.existsSync(a) && fs.existsSync(b)) pairs.push({ cap: `${tag} · ${f}`, a: fs.readFileSync(a).toString('base64'), b: fs.readFileSync(b).toString('base64') });
+  }
+  const sheet = await browser.newPage({ viewport: { width: 1720, height: 900 } });
+  await sheet.setContent('<html><body style="margin:0;background:#18212b;color:#eee;font:14px sans-serif"><h2 style="margin:8px">DES-046 before | ?evening=1 (team A review 2026-12-08 fixes)</h2><main></main></body></html>');
+  await sheet.evaluate((ps) => { const m = document.querySelector('main'); for (const p of ps) { const d = document.createElement('div'); d.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 8px'; d.innerHTML = `<div style="grid-column:1/3">${p.cap}</div><img style="width:100%" src="data:image/png;base64,${p.a}"><img style="width:100%" src="data:image/png;base64,${p.b}">`; m.append(d); } }, pairs);
+  await sheet.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+  await sheet.screenshot({ path: path.join(out, `contact-sheet-${tiersArg.split(',')[0]}-${orientArg.split(',')[0]}-${camsArg.split(',')[0]}.png`), fullPage: true });
+} catch (e) { console.log('sheet failed', e.message); }
 await browser.close(); srv.close();
