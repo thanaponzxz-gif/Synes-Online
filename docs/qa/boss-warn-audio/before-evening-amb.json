@@ -1,0 +1,4278 @@
+{
+ "when": "2026-12-08T17:46:51.729Z",
+ "set": "real-v03-cc0-amb",
+ "note": "headless PC render (OfflineAudioContext 44.1 kHz), game master 0.5 + limiter; not a phone; nobody has listened yet",
+ "res": {
+  "meadow-camp": {
+   "nomusic_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 18.69,
+      "band200to700": 26.21,
+      "fft2to5k": 23.91,
+      "fft200to700": 30.61,
+      "fullWarnOverRest": 21.18,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -60.32,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 10.19,
+      "band200to700": 18.92,
+      "fft2to5k": 12.16,
+      "fft200to700": 22.98,
+      "fullWarnOverRest": 8.49,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.63,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 6.09,
+      "band200to700": 11.02,
+      "fft2to5k": 9.62,
+      "fft200to700": 22.25,
+      "fullWarnOverRest": 4.97,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.11,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 21.33,
+      "band200to700": 24.58,
+      "fft2to5k": 23.58,
+      "fft200to700": 27.29,
+      "fullWarnOverRest": 20.98,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -60.12,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 19.59,
+      "band200to700": 15.4,
+      "fft2to5k": 21.27,
+      "fft200to700": 13.25,
+      "fullWarnOverRest": 9.95,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -49.09,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 17.89,
+      "band200to700": 16.73,
+      "fft2to5k": 19.98,
+      "fft200to700": 15.37,
+      "fullWarnOverRest": 5.93,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -45.07,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 18.18,
+      "band200to700": 25.84,
+      "fft2to5k": 20.75,
+      "fft200to700": 32.7,
+      "fullWarnOverRest": 20.68,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -59.81,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 21.05,
+      "band200to700": 28.9,
+      "fft2to5k": 23.23,
+      "fft200to700": 30.61,
+      "fullWarnOverRest": 23.12,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -62.26,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.65,
+      "band200to700": 12.03,
+      "fft2to5k": -1.73,
+      "fft200to700": 13.4,
+      "fullWarnOverRest": -1.02,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.65,
+      "band200to700": 12.03,
+      "fft2to5k": -1.73,
+      "fft200to700": 13.4,
+      "fullWarnOverRest": -1.02,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 6.09,
+      "band200to700": 11.02,
+      "fft2to5k": 9.62,
+      "fft200to700": 22.25,
+      "fullWarnOverRest": 4.97,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.11,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -1.73,
+     "fft200to700": 13.25
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.53,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "nomusic_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 7.34,
+      "band200to700": 29.34,
+      "fft2to5k": 12.31,
+      "fft200to700": 32.88,
+      "fullWarnOverRest": 22.59,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -60.32,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -1.17,
+      "band200to700": 22.04,
+      "fft2to5k": 0.56,
+      "fft200to700": 25.25,
+      "fullWarnOverRest": 9.9,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.63,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.27,
+      "band200to700": 14.15,
+      "fft2to5k": -1.98,
+      "fft200to700": 24.53,
+      "fullWarnOverRest": 6.38,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.11,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 9.97,
+      "band200to700": 27.7,
+      "fft2to5k": 11.99,
+      "fft200to700": 29.57,
+      "fullWarnOverRest": 22.39,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -60.12,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 8.23,
+      "band200to700": 18.52,
+      "fft2to5k": 9.67,
+      "fft200to700": 15.52,
+      "fullWarnOverRest": 11.36,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -49.09,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 6.54,
+      "band200to700": 19.85,
+      "fft2to5k": 8.38,
+      "fft200to700": 17.64,
+      "fullWarnOverRest": 7.34,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -45.07,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 6.82,
+      "band200to700": 28.96,
+      "fft2to5k": 9.15,
+      "fft200to700": 34.97,
+      "fullWarnOverRest": 22.09,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -59.81,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 9.7,
+      "band200to700": 32.03,
+      "fft2to5k": 11.63,
+      "fft200to700": 32.89,
+      "fullWarnOverRest": 24.53,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -62.26,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.01,
+      "band200to700": 15.15,
+      "fft2to5k": -13.33,
+      "fft200to700": 15.67,
+      "fullWarnOverRest": 0.39,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.01,
+      "band200to700": 15.15,
+      "fft2to5k": -13.33,
+      "fft200to700": 15.67,
+      "fullWarnOverRest": 0.39,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.27,
+      "band200to700": 14.15,
+      "fft2to5k": -1.98,
+      "fft200to700": 24.53,
+      "fullWarnOverRest": 6.38,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.11,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.33,
+     "fft200to700": 15.52
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.81,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "music_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 17.09,
+      "band200to700": 22.27,
+      "fft2to5k": 21.6,
+      "fft200to700": 26.54,
+      "fullWarnOverRest": 19.74,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -58.88,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 10.04,
+      "band200to700": 17.42,
+      "fft2to5k": 12.08,
+      "fft200to700": 21.79,
+      "fullWarnOverRest": 8.32,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.46,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.96,
+      "band200to700": 10.85,
+      "fft2to5k": 9.48,
+      "fft200to700": 21.89,
+      "fullWarnOverRest": 4.93,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.06,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 18.92,
+      "band200to700": 20.86,
+      "fft2to5k": 20.96,
+      "fft200to700": 24.54,
+      "fullWarnOverRest": 18.59,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -57.73,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 15.19,
+      "band200to700": 13.79,
+      "fft2to5k": 19.46,
+      "fft200to700": 12.6,
+      "fullWarnOverRest": 9.44,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -48.58,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 16.91,
+      "band200to700": 16.53,
+      "fft2to5k": 18.7,
+      "fft200to700": 15.33,
+      "fullWarnOverRest": 5.89,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -45.03,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 15,
+      "band200to700": 19.95,
+      "fft2to5k": 17.2,
+      "fft200to700": 23.41,
+      "fullWarnOverRest": 13.61,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -52.75,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 18.49,
+      "band200to700": 23.18,
+      "fft2to5k": 19.43,
+      "fft200to700": 24.52,
+      "fullWarnOverRest": 19.9,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -59.05,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.66,
+      "band200to700": 11.63,
+      "fft2to5k": -1.72,
+      "fft200to700": 13.16,
+      "fullWarnOverRest": -1.05,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.09,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.66,
+      "band200to700": 11.63,
+      "fft2to5k": -1.72,
+      "fft200to700": 13.16,
+      "fullWarnOverRest": -1.05,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.09,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.96,
+      "band200to700": 10.85,
+      "fft2to5k": 9.48,
+      "fft200to700": 21.89,
+      "fullWarnOverRest": 4.93,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.06,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -1.72,
+     "fft200to700": 12.6
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.56,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "music_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 5.73,
+      "band200to700": 25.39,
+      "fft2to5k": 10,
+      "fft200to700": 28.82,
+      "fullWarnOverRest": 21.15,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -58.88,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -1.32,
+      "band200to700": 20.55,
+      "fft2to5k": 0.48,
+      "fft200to700": 24.07,
+      "fullWarnOverRest": 9.73,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.46,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.39,
+      "band200to700": 13.97,
+      "fft2to5k": -2.12,
+      "fft200to700": 24.16,
+      "fullWarnOverRest": 6.34,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.06,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 7.57,
+      "band200to700": 23.99,
+      "fft2to5k": 9.36,
+      "fft200to700": 26.82,
+      "fullWarnOverRest": 20,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -57.73,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 3.84,
+      "band200to700": 16.92,
+      "fft2to5k": 7.86,
+      "fft200to700": 14.87,
+      "fullWarnOverRest": 10.85,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -48.58,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 5.55,
+      "band200to700": 19.66,
+      "fft2to5k": 7.1,
+      "fft200to700": 17.61,
+      "fullWarnOverRest": 7.3,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -45.03,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 3.64,
+      "band200to700": 23.08,
+      "fft2to5k": 5.6,
+      "fft200to700": 25.69,
+      "fullWarnOverRest": 15.02,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -52.75,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 7.14,
+      "band200to700": 26.32,
+      "fft2to5k": 7.83,
+      "fft200to700": 26.8,
+      "fullWarnOverRest": 21.32,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -59.05,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.02,
+      "band200to700": 14.76,
+      "fft2to5k": -13.32,
+      "fft200to700": 15.44,
+      "fullWarnOverRest": 0.36,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.09,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.02,
+      "band200to700": 14.76,
+      "fft2to5k": -13.32,
+      "fft200to700": 15.44,
+      "fullWarnOverRest": 0.36,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.09,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.39,
+      "band200to700": 13.97,
+      "fft2to5k": -2.12,
+      "fft200to700": 24.16,
+      "fullWarnOverRest": 6.34,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.06,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.32,
+     "fft200to700": 14.87
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.98,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "order": {
+    "warnLight": -37.74,
+    "warnHeavy": -39.15,
+    "hit": -34.99,
+    "crit": -33.61,
+    "skill": -35.3,
+    "amb": -49.45,
+    "music": -54.61,
+    "rel": {
+     "hit": 4.16,
+     "crit": 5.54,
+     "skill": 3.85,
+     "amb": -10.3,
+     "music": -15.46
+    }
+   }
+  },
+  "meadow-field": {
+   "nomusic_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 14.05,
+      "band200to700": 24.63,
+      "fft2to5k": 16.66,
+      "fft200to700": 30.25,
+      "fullWarnOverRest": 4.88,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.02,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 9.73,
+      "band200to700": 19.31,
+      "fft2to5k": 11.67,
+      "fft200to700": 23.35,
+      "fullWarnOverRest": 8.49,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.62,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.65,
+      "band200to700": 11.23,
+      "fft2to5k": 9.15,
+      "fft200to700": 23.47,
+      "fullWarnOverRest": 4.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 13.93,
+      "band200to700": 25.26,
+      "fft2to5k": 17.29,
+      "fft200to700": 31.21,
+      "fullWarnOverRest": 11.52,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.65,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 16.56,
+      "band200to700": 15.49,
+      "fft2to5k": 20.07,
+      "fft200to700": 13.3,
+      "fullWarnOverRest": 9.69,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -48.82,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 15.49,
+      "band200to700": 16.75,
+      "fft2to5k": 18.29,
+      "fft200to700": 15.07,
+      "fullWarnOverRest": 5.82,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.95,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 15.56,
+      "band200to700": 25.81,
+      "fft2to5k": 18.47,
+      "fft200to700": 31.04,
+      "fullWarnOverRest": 12.9,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -52.03,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 18.48,
+      "band200to700": 29.3,
+      "fft2to5k": 19.01,
+      "fft200to700": 33.85,
+      "fullWarnOverRest": 12.51,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.65,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.61,
+      "band200to700": 12.08,
+      "fft2to5k": -1.77,
+      "fft200to700": 13.71,
+      "fullWarnOverRest": -0.86,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.61,
+      "band200to700": 12.08,
+      "fft2to5k": -1.77,
+      "fft200to700": 13.71,
+      "fullWarnOverRest": -0.86,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.65,
+      "band200to700": 11.23,
+      "fft2to5k": 9.15,
+      "fft200to700": 23.47,
+      "fullWarnOverRest": 4.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -1.77,
+     "fft200to700": 13.3
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.29,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "nomusic_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 2.69,
+      "band200to700": 27.76,
+      "fft2to5k": 5.06,
+      "fft200to700": 32.53,
+      "fullWarnOverRest": 6.29,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.02,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -1.62,
+      "band200to700": 22.44,
+      "fft2to5k": 0.07,
+      "fft200to700": 25.62,
+      "fullWarnOverRest": 9.9,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.62,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.71,
+      "band200to700": 14.35,
+      "fft2to5k": -2.45,
+      "fft200to700": 25.75,
+      "fullWarnOverRest": 5.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.57,
+      "band200to700": 28.39,
+      "fft2to5k": 5.69,
+      "fft200to700": 33.49,
+      "fullWarnOverRest": 12.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.65,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 5.2,
+      "band200to700": 18.61,
+      "fft2to5k": 8.47,
+      "fft200to700": 15.57,
+      "fullWarnOverRest": 11.1,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -48.82,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 4.13,
+      "band200to700": 19.88,
+      "fft2to5k": 6.69,
+      "fft200to700": 17.34,
+      "fullWarnOverRest": 7.23,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.95,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 4.2,
+      "band200to700": 28.93,
+      "fft2to5k": 6.88,
+      "fft200to700": 33.31,
+      "fullWarnOverRest": 14.31,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -52.03,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 7.13,
+      "band200to700": 32.43,
+      "fft2to5k": 7.41,
+      "fft200to700": 36.13,
+      "fullWarnOverRest": 13.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.65,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.96,
+      "band200to700": 15.2,
+      "fft2to5k": -13.37,
+      "fft200to700": 15.98,
+      "fullWarnOverRest": 0.55,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.96,
+      "band200to700": 15.2,
+      "fft2to5k": -13.37,
+      "fft200to700": 15.98,
+      "fullWarnOverRest": 0.55,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.71,
+      "band200to700": 14.35,
+      "fft2to5k": -2.45,
+      "fft200to700": 25.75,
+      "fullWarnOverRest": 5.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.37,
+     "fft200to700": 15.57
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.29,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "music_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 13.7,
+      "band200to700": 22.68,
+      "fft2to5k": 16.56,
+      "fft200to700": 26.71,
+      "fullWarnOverRest": 4.88,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.01,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 9.65,
+      "band200to700": 18.44,
+      "fft2to5k": 11.63,
+      "fft200to700": 22.67,
+      "fullWarnOverRest": 8.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.56,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.57,
+      "band200to700": 11.07,
+      "fft2to5k": 9.08,
+      "fft200to700": 23.27,
+      "fullWarnOverRest": 4.39,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 13.51,
+      "band200to700": 22.2,
+      "fft2to5k": 17.28,
+      "fft200to700": 28.13,
+      "fullWarnOverRest": 11.33,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.47,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 15.05,
+      "band200to700": 14.59,
+      "fft2to5k": 19.29,
+      "fft200to700": 12.89,
+      "fullWarnOverRest": 9.46,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -48.59,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 15.31,
+      "band200to700": 16.76,
+      "fft2to5k": 17.99,
+      "fft200to700": 15.07,
+      "fullWarnOverRest": 5.82,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.96,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 14.41,
+      "band200to700": 21.36,
+      "fft2to5k": 17.13,
+      "fft200to700": 27.44,
+      "fullWarnOverRest": 11.78,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.91,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 17.26,
+      "band200to700": 25.79,
+      "fft2to5k": 17.79,
+      "fft200to700": 27.75,
+      "fullWarnOverRest": 12.34,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.48,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.61,
+      "band200to700": 11.94,
+      "fft2to5k": -1.76,
+      "fft200to700": 13.58,
+      "fullWarnOverRest": -0.87,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.61,
+      "band200to700": 11.94,
+      "fft2to5k": -1.76,
+      "fft200to700": 13.58,
+      "fullWarnOverRest": -0.87,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.57,
+      "band200to700": 11.07,
+      "fft2to5k": 9.08,
+      "fft200to700": 23.27,
+      "fullWarnOverRest": 4.39,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -1.76,
+     "fft200to700": 12.89
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.16,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "music_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 2.35,
+      "band200to700": 25.81,
+      "fft2to5k": 4.96,
+      "fft200to700": 28.99,
+      "fullWarnOverRest": 6.29,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.01,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -1.71,
+      "band200to700": 21.56,
+      "fft2to5k": 0.03,
+      "fft200to700": 24.95,
+      "fullWarnOverRest": 9.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.56,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.79,
+      "band200to700": 14.2,
+      "fft2to5k": -2.51,
+      "fft200to700": 25.55,
+      "fullWarnOverRest": 5.8,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.16,
+      "band200to700": 25.32,
+      "fft2to5k": 5.68,
+      "fft200to700": 30.4,
+      "fullWarnOverRest": 12.74,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.47,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 3.7,
+      "band200to700": 17.72,
+      "fft2to5k": 7.69,
+      "fft200to700": 15.16,
+      "fullWarnOverRest": 10.87,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -48.59,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 3.95,
+      "band200to700": 19.88,
+      "fft2to5k": 6.39,
+      "fft200to700": 17.34,
+      "fullWarnOverRest": 7.23,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.96,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 3.06,
+      "band200to700": 24.49,
+      "fft2to5k": 5.54,
+      "fft200to700": 29.72,
+      "fullWarnOverRest": 13.19,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.91,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 5.91,
+      "band200to700": 28.92,
+      "fft2to5k": 6.19,
+      "fft200to700": 30.03,
+      "fullWarnOverRest": 13.75,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.48,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.97,
+      "band200to700": 15.07,
+      "fft2to5k": -13.36,
+      "fft200to700": 15.86,
+      "fullWarnOverRest": 0.54,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.97,
+      "band200to700": 15.07,
+      "fft2to5k": -13.36,
+      "fft200to700": 15.86,
+      "fullWarnOverRest": 0.54,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.79,
+      "band200to700": 14.2,
+      "fft2to5k": -2.51,
+      "fft200to700": 25.55,
+      "fullWarnOverRest": 5.8,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.36,
+     "fft200to700": 15.16
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.16,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "order": {
+    "warnLight": -37.74,
+    "warnHeavy": -39.15,
+    "hit": -34.99,
+    "crit": -33.61,
+    "skill": -35.3,
+    "amb": -49.99,
+    "music": -57.61,
+    "rel": {
+     "hit": 4.16,
+     "crit": 5.54,
+     "skill": 3.85,
+     "amb": -10.84,
+     "music": -18.46
+    }
+   }
+  },
+  "meadow-boss": {
+   "nomusic_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 3.91,
+      "band200to700": 28.59,
+      "fft2to5k": 6.98,
+      "fft200to700": 33.47,
+      "fullWarnOverRest": 13.99,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -53.12,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 0.36,
+      "band200to700": 18.95,
+      "fft2to5k": 2.78,
+      "fft200to700": 23.84,
+      "fullWarnOverRest": 7.04,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -46.17,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.9,
+      "band200to700": 10.79,
+      "fft2to5k": 5.88,
+      "fft200to700": 22.99,
+      "fullWarnOverRest": 4.36,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.95,
+      "band200to700": 26.74,
+      "fft2to5k": 5.49,
+      "fft200to700": 29.89,
+      "fullWarnOverRest": 12.79,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.93,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 4.03,
+      "band200to700": 15.66,
+      "fft2to5k": 6.82,
+      "fft200to700": 13.42,
+      "fullWarnOverRest": 8.83,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.97,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 6.96,
+      "band200to700": 17.09,
+      "fft2to5k": 8.45,
+      "fft200to700": 15.44,
+      "fullWarnOverRest": 5.35,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.49,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 8.77,
+      "band200to700": 28.62,
+      "fft2to5k": 11.31,
+      "fft200to700": 35.93,
+      "fullWarnOverRest": 17.94,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -57.08,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 15.35,
+      "band200to700": 31.98,
+      "fft2to5k": 14.93,
+      "fft200to700": 34.33,
+      "fullWarnOverRest": 22.8,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -61.94,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.19,
+      "fft2to5k": -2.18,
+      "fft200to700": 13.57,
+      "fullWarnOverRest": -0.99,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.19,
+      "fft2to5k": -2.18,
+      "fft200to700": 13.57,
+      "fullWarnOverRest": -0.99,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.9,
+      "band200to700": 10.79,
+      "fft2to5k": 5.88,
+      "fft200to700": 22.99,
+      "fullWarnOverRest": 4.36,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.18,
+     "fft200to700": 13.42
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.25,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "nomusic_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": -7.45,
+      "band200to700": 31.72,
+      "fft2to5k": -4.62,
+      "fft200to700": 35.75,
+      "fullWarnOverRest": 15.39,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -53.12,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -10.99,
+      "band200to700": 22.08,
+      "fft2to5k": -8.82,
+      "fft200to700": 26.11,
+      "fullWarnOverRest": 8.45,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -46.17,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.46,
+      "band200to700": 13.92,
+      "fft2to5k": -5.72,
+      "fft200to700": 25.26,
+      "fullWarnOverRest": 5.77,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": -8.4,
+      "band200to700": 29.87,
+      "fft2to5k": -6.11,
+      "fft200to700": 32.17,
+      "fullWarnOverRest": 14.2,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.93,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": -7.32,
+      "band200to700": 18.78,
+      "fft2to5k": -4.78,
+      "fft200to700": 15.69,
+      "fullWarnOverRest": 10.24,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.97,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": -4.39,
+      "band200to700": 20.21,
+      "fft2to5k": -3.15,
+      "fft200to700": 17.71,
+      "fullWarnOverRest": 6.76,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.49,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": -2.58,
+      "band200to700": 31.74,
+      "fft2to5k": -0.29,
+      "fft200to700": 38.21,
+      "fullWarnOverRest": 19.35,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -57.08,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 4,
+      "band200to700": 35.11,
+      "fft2to5k": 3.33,
+      "fft200to700": 36.6,
+      "fullWarnOverRest": 24.21,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -61.94,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.34,
+      "band200to700": 15.31,
+      "fft2to5k": -13.78,
+      "fft200to700": 15.85,
+      "fullWarnOverRest": 0.41,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.34,
+      "band200to700": 15.31,
+      "fft2to5k": -13.78,
+      "fft200to700": 15.85,
+      "fullWarnOverRest": 0.41,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.46,
+      "band200to700": 13.92,
+      "fft2to5k": -5.72,
+      "fft200to700": 25.26,
+      "fullWarnOverRest": 5.77,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.78,
+     "fft200to700": 15.69
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.7,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "music_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 3.83,
+      "band200to700": 23.43,
+      "fft2to5k": 6.91,
+      "fft200to700": 30.4,
+      "fullWarnOverRest": 11.91,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.04,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 0.46,
+      "band200to700": 18.81,
+      "fft2to5k": 2.76,
+      "fft200to700": 24.09,
+      "fullWarnOverRest": 7.09,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -46.23,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.87,
+      "band200to700": 10.84,
+      "fft2to5k": 5.89,
+      "fft200to700": 23,
+      "fullWarnOverRest": 4.48,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.9,
+      "band200to700": 24.8,
+      "fft2to5k": 5.35,
+      "fft200to700": 28.13,
+      "fullWarnOverRest": 11.63,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.77,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 3.88,
+      "band200to700": 15.57,
+      "fft2to5k": 7,
+      "fft200to700": 13.46,
+      "fullWarnOverRest": 8.35,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.49,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 6.33,
+      "band200to700": 16.96,
+      "fft2to5k": 7.98,
+      "fft200to700": 15.42,
+      "fullWarnOverRest": 5.5,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.63,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 8.31,
+      "band200to700": 27.02,
+      "fft2to5k": 11.01,
+      "fft200to700": 33.22,
+      "fullWarnOverRest": 16.83,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -55.97,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 14.51,
+      "band200to700": 29.77,
+      "fft2to5k": 14.45,
+      "fft200to700": 32.44,
+      "fullWarnOverRest": 21.17,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -60.31,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.05,
+      "band200to700": 12.06,
+      "fft2to5k": -2.27,
+      "fft200to700": 13.36,
+      "fullWarnOverRest": -1.01,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.05,
+      "band200to700": 12.06,
+      "fft2to5k": -2.27,
+      "fft200to700": 13.36,
+      "fullWarnOverRest": -1.01,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.87,
+      "band200to700": 10.84,
+      "fft2to5k": 5.89,
+      "fft200to700": 23,
+      "fullWarnOverRest": 4.48,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.27,
+     "fft200to700": 13.36
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.28,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "music_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": -7.52,
+      "band200to700": 26.56,
+      "fft2to5k": -4.69,
+      "fft200to700": 32.68,
+      "fullWarnOverRest": 13.32,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.04,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -10.9,
+      "band200to700": 21.93,
+      "fft2to5k": -8.84,
+      "fft200to700": 26.37,
+      "fullWarnOverRest": 8.5,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -46.23,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.48,
+      "band200to700": 13.96,
+      "fft2to5k": -5.71,
+      "fft200to700": 25.28,
+      "fullWarnOverRest": 5.89,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": -8.45,
+      "band200to700": 27.92,
+      "fft2to5k": -6.24,
+      "fft200to700": 30.4,
+      "fullWarnOverRest": 13.04,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.77,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": -7.47,
+      "band200to700": 18.69,
+      "fft2to5k": -4.6,
+      "fft200to700": 15.74,
+      "fullWarnOverRest": 9.76,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.49,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": -5.03,
+      "band200to700": 20.08,
+      "fft2to5k": -3.62,
+      "fft200to700": 17.69,
+      "fullWarnOverRest": 6.91,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.63,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": -3.04,
+      "band200to700": 30.14,
+      "fft2to5k": -0.59,
+      "fft200to700": 35.49,
+      "fullWarnOverRest": 18.24,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -55.97,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 3.17,
+      "band200to700": 32.9,
+      "fft2to5k": 2.85,
+      "fft200to700": 34.71,
+      "fullWarnOverRest": 22.58,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -60.31,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.41,
+      "band200to700": 15.18,
+      "fft2to5k": -13.87,
+      "fft200to700": 15.63,
+      "fullWarnOverRest": 0.4,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.41,
+      "band200to700": 15.18,
+      "fft2to5k": -13.87,
+      "fft200to700": 15.63,
+      "fullWarnOverRest": 0.4,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.48,
+      "band200to700": 13.96,
+      "fft2to5k": -5.71,
+      "fft200to700": 25.28,
+      "fullWarnOverRest": 5.89,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.87,
+     "fft200to700": 15.63
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.69,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "order": {
+    "warnLight": -37.74,
+    "warnHeavy": -39.15,
+    "hit": -34.99,
+    "crit": -33.61,
+    "skill": -35.3,
+    "amb": -46.12,
+    "music": -51.04,
+    "rel": {
+     "hit": 4.16,
+     "crit": 5.54,
+     "skill": 3.85,
+     "amb": -6.97,
+     "music": -11.89
+    }
+   }
+  },
+  "frost-field": {
+   "nomusic_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 14.05,
+      "band200to700": 24.63,
+      "fft2to5k": 16.66,
+      "fft200to700": 30.25,
+      "fullWarnOverRest": 4.88,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.02,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 8.19,
+      "band200to700": 19.37,
+      "fft2to5k": 10.88,
+      "fft200to700": 23.33,
+      "fullWarnOverRest": 8.45,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.59,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.65,
+      "band200to700": 11.23,
+      "fft2to5k": 9.15,
+      "fft200to700": 23.47,
+      "fullWarnOverRest": 4.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 13.93,
+      "band200to700": 25.26,
+      "fft2to5k": 17.29,
+      "fft200to700": 31.21,
+      "fullWarnOverRest": 11.52,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.65,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 16.55,
+      "band200to700": 15.49,
+      "fft2to5k": 20.08,
+      "fft200to700": 13.3,
+      "fullWarnOverRest": 9.69,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -48.82,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 15.49,
+      "band200to700": 16.75,
+      "fft2to5k": 18.29,
+      "fft200to700": 15.07,
+      "fullWarnOverRest": 5.82,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.95,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 15.56,
+      "band200to700": 25.8,
+      "fft2to5k": 18.48,
+      "fft200to700": 31.04,
+      "fullWarnOverRest": 12.9,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -52.03,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 18.49,
+      "band200to700": 29.3,
+      "fft2to5k": 19.02,
+      "fft200to700": 33.86,
+      "fullWarnOverRest": 12.51,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.65,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.17,
+      "fft2to5k": -2.07,
+      "fft200to700": 13.71,
+      "fullWarnOverRest": -0.54,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.6,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.17,
+      "fft2to5k": -2.07,
+      "fft200to700": 13.71,
+      "fullWarnOverRest": -0.54,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.6,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.65,
+      "band200to700": 11.23,
+      "fft2to5k": 9.15,
+      "fft200to700": 23.47,
+      "fullWarnOverRest": 4.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.07,
+     "fft200to700": 13.3
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.3,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 6,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "nomusic_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 2.69,
+      "band200to700": 27.76,
+      "fft2to5k": 5.06,
+      "fft200to700": 32.53,
+      "fullWarnOverRest": 6.29,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.02,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -3.17,
+      "band200to700": 22.49,
+      "fft2to5k": -0.72,
+      "fft200to700": 25.61,
+      "fullWarnOverRest": 9.86,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.59,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.71,
+      "band200to700": 14.35,
+      "fft2to5k": -2.45,
+      "fft200to700": 25.75,
+      "fullWarnOverRest": 5.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.57,
+      "band200to700": 28.39,
+      "fft2to5k": 5.69,
+      "fft200to700": 33.49,
+      "fullWarnOverRest": 12.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.65,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 5.2,
+      "band200to700": 18.61,
+      "fft2to5k": 8.48,
+      "fft200to700": 15.57,
+      "fullWarnOverRest": 11.1,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -48.82,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 4.14,
+      "band200to700": 19.88,
+      "fft2to5k": 6.69,
+      "fft200to700": 17.34,
+      "fullWarnOverRest": 7.23,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.95,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 4.21,
+      "band200to700": 28.93,
+      "fft2to5k": 6.88,
+      "fft200to700": 33.31,
+      "fullWarnOverRest": 14.31,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -52.03,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 7.14,
+      "band200to700": 32.43,
+      "fft2to5k": 7.42,
+      "fft200to700": 36.13,
+      "fullWarnOverRest": 13.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.65,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.35,
+      "band200to700": 15.29,
+      "fft2to5k": -13.67,
+      "fft200to700": 15.99,
+      "fullWarnOverRest": 0.87,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.6,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.35,
+      "band200to700": 15.29,
+      "fft2to5k": -13.67,
+      "fft200to700": 15.99,
+      "fullWarnOverRest": 0.87,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.6,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.71,
+      "band200to700": 14.35,
+      "fft2to5k": -2.45,
+      "fft200to700": 25.75,
+      "fullWarnOverRest": 5.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.67,
+     "fft200to700": 15.57
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.3,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 6,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "music_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 14.05,
+      "band200to700": 24.2,
+      "fft2to5k": 16.65,
+      "fft200to700": 29.45,
+      "fullWarnOverRest": 5.06,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.19,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 8.19,
+      "band200to700": 19.2,
+      "fft2to5k": 10.88,
+      "fft200to700": 23.66,
+      "fullWarnOverRest": 8.36,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.5,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.64,
+      "band200to700": 11.38,
+      "fft2to5k": 9.07,
+      "fft200to700": 23.35,
+      "fullWarnOverRest": 4.73,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.87,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 13.88,
+      "band200to700": 24.68,
+      "fft2to5k": 17.16,
+      "fft200to700": 29.91,
+      "fullWarnOverRest": 10.93,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.06,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 16.49,
+      "band200to700": 15.49,
+      "fft2to5k": 20.07,
+      "fft200to700": 13.35,
+      "fullWarnOverRest": 9.68,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -48.81,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 15.47,
+      "band200to700": 16.93,
+      "fft2to5k": 18.3,
+      "fft200to700": 15.32,
+      "fullWarnOverRest": 5.79,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.93,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 15.38,
+      "band200to700": 24.62,
+      "fft2to5k": 18.17,
+      "fft200to700": 29.55,
+      "fullWarnOverRest": 11.97,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.11,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 18,
+      "band200to700": 29.01,
+      "fft2to5k": 18.42,
+      "fft200to700": 33.83,
+      "fullWarnOverRest": 12.31,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.45,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.04,
+      "fft2to5k": -2.06,
+      "fft200to700": 13.63,
+      "fullWarnOverRest": -0.71,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.43,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.04,
+      "fft2to5k": -2.06,
+      "fft200to700": 13.63,
+      "fullWarnOverRest": -0.71,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.43,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.64,
+      "band200to700": 11.38,
+      "fft2to5k": 9.07,
+      "fft200to700": 23.35,
+      "fullWarnOverRest": 4.73,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.87,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.06,
+     "fft200to700": 13.35
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.43,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 6,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "music_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 2.69,
+      "band200to700": 27.33,
+      "fft2to5k": 5.05,
+      "fft200to700": 31.72,
+      "fullWarnOverRest": 6.47,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.19,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -3.16,
+      "band200to700": 22.32,
+      "fft2to5k": -0.72,
+      "fft200to700": 25.94,
+      "fullWarnOverRest": 9.77,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.5,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.72,
+      "band200to700": 14.5,
+      "fft2to5k": -2.53,
+      "fft200to700": 25.62,
+      "fullWarnOverRest": 6.14,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.87,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.53,
+      "band200to700": 27.8,
+      "fft2to5k": 5.56,
+      "fft200to700": 32.18,
+      "fullWarnOverRest": 12.34,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.06,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 5.14,
+      "band200to700": 18.61,
+      "fft2to5k": 8.48,
+      "fft200to700": 15.62,
+      "fullWarnOverRest": 11.08,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -48.81,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 4.11,
+      "band200to700": 20.06,
+      "fft2to5k": 6.71,
+      "fft200to700": 17.6,
+      "fullWarnOverRest": 7.2,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.93,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 4.03,
+      "band200to700": 27.74,
+      "fft2to5k": 6.57,
+      "fft200to700": 31.83,
+      "fullWarnOverRest": 13.38,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.11,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 6.65,
+      "band200to700": 32.14,
+      "fft2to5k": 6.82,
+      "fft200to700": 36.1,
+      "fullWarnOverRest": 13.72,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.45,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.35,
+      "band200to700": 15.16,
+      "fft2to5k": -13.66,
+      "fft200to700": 15.9,
+      "fullWarnOverRest": 0.7,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.43,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.35,
+      "band200to700": 15.16,
+      "fft2to5k": -13.66,
+      "fft200to700": 15.9,
+      "fullWarnOverRest": 0.7,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.43,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.72,
+      "band200to700": 14.5,
+      "fft2to5k": -2.53,
+      "fft200to700": 25.62,
+      "fullWarnOverRest": 6.14,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.87,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.66,
+     "fft200to700": 15.62
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.43,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 6,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "order": {
+    "warnLight": -37.74,
+    "warnHeavy": -39.15,
+    "hit": -34.99,
+    "crit": -33.61,
+    "skill": -35.28,
+    "amb": -49.99,
+    "music": -55.7,
+    "rel": {
+     "hit": 4.16,
+     "crit": 5.54,
+     "skill": 3.87,
+     "amb": -10.84,
+     "music": -16.55
+    }
+   }
+  },
+  "frost-boss": {
+   "nomusic_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 3.91,
+      "band200to700": 26.34,
+      "fft2to5k": 6.95,
+      "fft200to700": 30.55,
+      "fullWarnOverRest": 13.84,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -52.98,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -0.14,
+      "band200to700": 19.07,
+      "fft2to5k": 2.8,
+      "fft200to700": 23.94,
+      "fullWarnOverRest": 6.87,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -46,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.86,
+      "band200to700": 10.86,
+      "fft2to5k": 5.86,
+      "fft200to700": 23,
+      "fullWarnOverRest": 4.4,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.78,
+      "band200to700": 26.75,
+      "fft2to5k": 5.31,
+      "fft200to700": 28.99,
+      "fullWarnOverRest": 12.56,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.7,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 3.65,
+      "band200to700": 15.49,
+      "fft2to5k": 6.41,
+      "fft200to700": 13.37,
+      "fullWarnOverRest": 8.54,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.67,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 6.36,
+      "band200to700": 16.63,
+      "fft2to5k": 7.92,
+      "fft200to700": 14.92,
+      "fullWarnOverRest": 5.22,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.35,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 8.07,
+      "band200to700": 27.07,
+      "fft2to5k": 10.55,
+      "fft200to700": 35.12,
+      "fullWarnOverRest": 17.11,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -56.24,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 14.26,
+      "band200to700": 33.37,
+      "fft2to5k": 13.81,
+      "fft200to700": 36.85,
+      "fullWarnOverRest": 22.29,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -61.43,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.52,
+      "band200to700": 12.31,
+      "fft2to5k": -2.42,
+      "fft200to700": 13.65,
+      "fullWarnOverRest": -0.58,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.56,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.52,
+      "band200to700": 12.31,
+      "fft2to5k": -2.42,
+      "fft200to700": 13.65,
+      "fullWarnOverRest": -0.58,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.56,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.86,
+      "band200to700": 10.86,
+      "fft2to5k": 5.86,
+      "fft200to700": 23,
+      "fullWarnOverRest": 4.4,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.42,
+     "fft200to700": 13.37
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.71,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 9,
+     "dropped": 2
+    },
+    "warnLateMsMax": 1.72
+   },
+   "nomusic_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": -7.45,
+      "band200to700": 29.47,
+      "fft2to5k": -4.64,
+      "fft200to700": 32.82,
+      "fullWarnOverRest": 15.25,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -52.98,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -11.5,
+      "band200to700": 22.19,
+      "fft2to5k": -8.8,
+      "fft200to700": 26.22,
+      "fullWarnOverRest": 8.28,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -46,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.5,
+      "band200to700": 13.98,
+      "fft2to5k": -5.74,
+      "fft200to700": 25.28,
+      "fullWarnOverRest": 5.81,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": -8.58,
+      "band200to700": 29.88,
+      "fft2to5k": -6.29,
+      "fft200to700": 31.27,
+      "fullWarnOverRest": 13.97,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.7,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": -7.7,
+      "band200to700": 18.61,
+      "fft2to5k": -5.19,
+      "fft200to700": 15.64,
+      "fullWarnOverRest": 9.95,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.67,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": -4.99,
+      "band200to700": 19.75,
+      "fft2to5k": -3.68,
+      "fft200to700": 17.19,
+      "fullWarnOverRest": 6.63,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.35,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": -3.29,
+      "band200to700": 30.2,
+      "fft2to5k": -1.05,
+      "fft200to700": 37.4,
+      "fullWarnOverRest": 18.52,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -56.24,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 2.92,
+      "band200to700": 36.5,
+      "fft2to5k": 2.21,
+      "fft200to700": 39.12,
+      "fullWarnOverRest": 23.7,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -61.43,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.87,
+      "band200to700": 15.44,
+      "fft2to5k": -14.02,
+      "fft200to700": 15.93,
+      "fullWarnOverRest": 0.83,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.56,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.87,
+      "band200to700": 15.44,
+      "fft2to5k": -14.02,
+      "fft200to700": 15.93,
+      "fullWarnOverRest": 0.83,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.56,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.5,
+      "band200to700": 13.98,
+      "fft2to5k": -5.74,
+      "fft200to700": 25.28,
+      "fullWarnOverRest": 5.81,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -14.02,
+     "fft200to700": 15.64
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.97,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 9,
+     "dropped": 2
+    },
+    "warnLateMsMax": 1.54
+   },
+   "music_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 3.84,
+      "band200to700": 22.69,
+      "fft2to5k": 6.89,
+      "fft200to700": 28.7,
+      "fullWarnOverRest": 11.83,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.96,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -0.05,
+      "band200to700": 18.94,
+      "fft2to5k": 2.78,
+      "fft200to700": 24.19,
+      "fullWarnOverRest": 6.91,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -46.05,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.84,
+      "band200to700": 10.9,
+      "fft2to5k": 5.87,
+      "fft200to700": 23.01,
+      "fullWarnOverRest": 4.51,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.65,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.73,
+      "band200to700": 24.82,
+      "fft2to5k": 5.18,
+      "fft200to700": 27.68,
+      "fullWarnOverRest": 11.47,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.6,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 3.5,
+      "band200to700": 15.43,
+      "fft2to5k": 6.57,
+      "fft200to700": 13.43,
+      "fullWarnOverRest": 8.06,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.19,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 5.79,
+      "band200to700": 16.57,
+      "fft2to5k": 7.5,
+      "fft200to700": 14.89,
+      "fullWarnOverRest": 5.38,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.51,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 7.68,
+      "band200to700": 25.93,
+      "fft2to5k": 10.31,
+      "fft200to700": 33.24,
+      "fullWarnOverRest": 16.26,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -55.39,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 13.6,
+      "band200to700": 30.81,
+      "fft2to5k": 13.42,
+      "fft200to700": 33.23,
+      "fullWarnOverRest": 20.91,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -60.05,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.58,
+      "band200to700": 12.19,
+      "fft2to5k": -2.5,
+      "fft200to700": 13.43,
+      "fullWarnOverRest": -0.6,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.54,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.58,
+      "band200to700": 12.19,
+      "fft2to5k": -2.5,
+      "fft200to700": 13.43,
+      "fullWarnOverRest": -0.6,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.54,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.84,
+      "band200to700": 10.9,
+      "fft2to5k": 5.87,
+      "fft200to700": 23.01,
+      "fullWarnOverRest": 4.51,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.65,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.5,
+     "fft200to700": 13.43
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.74,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 9,
+     "dropped": 2
+    },
+    "warnLateMsMax": 1.72
+   },
+   "music_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": -7.52,
+      "band200to700": 25.82,
+      "fft2to5k": -4.71,
+      "fft200to700": 30.98,
+      "fullWarnOverRest": 13.24,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.96,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -11.4,
+      "band200to700": 22.06,
+      "fft2to5k": -8.82,
+      "fft200to700": 26.47,
+      "fullWarnOverRest": 8.32,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -46.05,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.52,
+      "band200to700": 14.02,
+      "fft2to5k": -5.73,
+      "fft200to700": 25.29,
+      "fullWarnOverRest": 5.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.65,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": -8.62,
+      "band200to700": 27.94,
+      "fft2to5k": -6.42,
+      "fft200to700": 29.95,
+      "fullWarnOverRest": 12.88,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.6,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": -7.85,
+      "band200to700": 18.56,
+      "fft2to5k": -5.03,
+      "fft200to700": 15.7,
+      "fullWarnOverRest": 9.47,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.19,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": -5.56,
+      "band200to700": 19.69,
+      "fft2to5k": -4.1,
+      "fft200to700": 17.17,
+      "fullWarnOverRest": 6.79,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.51,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": -3.67,
+      "band200to700": 29.06,
+      "fft2to5k": -1.28,
+      "fft200to700": 35.51,
+      "fullWarnOverRest": 17.66,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -55.39,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 2.25,
+      "band200to700": 33.94,
+      "fft2to5k": 1.82,
+      "fft200to700": 35.5,
+      "fullWarnOverRest": 22.32,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -60.05,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.93,
+      "band200to700": 15.31,
+      "fft2to5k": -14.1,
+      "fft200to700": 15.7,
+      "fullWarnOverRest": 0.81,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.54,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.93,
+      "band200to700": 15.31,
+      "fft2to5k": -14.1,
+      "fft200to700": 15.7,
+      "fullWarnOverRest": 0.81,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.54,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.52,
+      "band200to700": 14.02,
+      "fft2to5k": -5.73,
+      "fft200to700": 25.29,
+      "fullWarnOverRest": 5.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.65,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -14.1,
+     "fft200to700": 15.7
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -23.02,
+    "voices": {
+     "oneShotMax": 16,
+     "bedMax": 9,
+     "dropped": 2
+    },
+    "warnLateMsMax": 1.54
+   },
+   "order": {
+    "warnLight": -37.74,
+    "warnHeavy": -39.15,
+    "hit": -34.99,
+    "crit": -33.61,
+    "skill": -35.28,
+    "amb": -45.52,
+    "music": -51.04,
+    "rel": {
+     "hit": 4.16,
+     "crit": 5.54,
+     "skill": 3.87,
+     "amb": -6.37,
+     "music": -11.89
+    }
+   }
+  },
+  "windleaf-field": {
+   "nomusic_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 14.05,
+      "band200to700": 24.63,
+      "fft2to5k": 16.66,
+      "fft200to700": 30.25,
+      "fullWarnOverRest": 4.88,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.02,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 9.73,
+      "band200to700": 19.31,
+      "fft2to5k": 11.67,
+      "fft200to700": 23.35,
+      "fullWarnOverRest": 8.49,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.62,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.65,
+      "band200to700": 11.23,
+      "fft2to5k": 9.15,
+      "fft200to700": 23.47,
+      "fullWarnOverRest": 4.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 13.93,
+      "band200to700": 25.26,
+      "fft2to5k": 17.29,
+      "fft200to700": 31.21,
+      "fullWarnOverRest": 11.52,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.65,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 16.55,
+      "band200to700": 15.49,
+      "fft2to5k": 20.08,
+      "fft200to700": 13.3,
+      "fullWarnOverRest": 9.69,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -48.82,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 15.49,
+      "band200to700": 16.75,
+      "fft2to5k": 18.29,
+      "fft200to700": 15.07,
+      "fullWarnOverRest": 5.82,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.95,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 15.56,
+      "band200to700": 25.8,
+      "fft2to5k": 18.48,
+      "fft200to700": 31.04,
+      "fullWarnOverRest": 12.9,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -52.03,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 18.49,
+      "band200to700": 29.3,
+      "fft2to5k": 19.02,
+      "fft200to700": 33.85,
+      "fullWarnOverRest": 12.51,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.65,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.61,
+      "band200to700": 12.08,
+      "fft2to5k": -1.77,
+      "fft200to700": 13.71,
+      "fullWarnOverRest": -0.86,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.61,
+      "band200to700": 12.08,
+      "fft2to5k": -1.77,
+      "fft200to700": 13.71,
+      "fullWarnOverRest": -0.86,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.65,
+      "band200to700": 11.23,
+      "fft2to5k": 9.15,
+      "fft200to700": 23.47,
+      "fullWarnOverRest": 4.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -1.77,
+     "fft200to700": 13.3
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.3,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "nomusic_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 2.69,
+      "band200to700": 27.76,
+      "fft2to5k": 5.06,
+      "fft200to700": 32.53,
+      "fullWarnOverRest": 6.29,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.02,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -1.62,
+      "band200to700": 22.44,
+      "fft2to5k": 0.07,
+      "fft200to700": 25.62,
+      "fullWarnOverRest": 9.9,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.62,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.71,
+      "band200to700": 14.35,
+      "fft2to5k": -2.45,
+      "fft200to700": 25.75,
+      "fullWarnOverRest": 5.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.57,
+      "band200to700": 28.39,
+      "fft2to5k": 5.69,
+      "fft200to700": 33.49,
+      "fullWarnOverRest": 12.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.65,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 5.2,
+      "band200to700": 18.61,
+      "fft2to5k": 8.48,
+      "fft200to700": 15.57,
+      "fullWarnOverRest": 11.1,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -48.82,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 4.14,
+      "band200to700": 19.88,
+      "fft2to5k": 6.69,
+      "fft200to700": 17.34,
+      "fullWarnOverRest": 7.23,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.95,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 4.21,
+      "band200to700": 28.93,
+      "fft2to5k": 6.88,
+      "fft200to700": 33.31,
+      "fullWarnOverRest": 14.31,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -52.03,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 7.14,
+      "band200to700": 32.43,
+      "fft2to5k": 7.42,
+      "fft200to700": 36.13,
+      "fullWarnOverRest": 13.92,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.65,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.96,
+      "band200to700": 15.2,
+      "fft2to5k": -13.37,
+      "fft200to700": 15.98,
+      "fullWarnOverRest": 0.55,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.96,
+      "band200to700": 15.2,
+      "fft2to5k": -13.37,
+      "fft200to700": 15.98,
+      "fullWarnOverRest": 0.55,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.28,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.71,
+      "band200to700": 14.35,
+      "fft2to5k": -2.45,
+      "fft200to700": 25.75,
+      "fullWarnOverRest": 5.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.56,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.37,
+     "fft200to700": 15.57
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.3,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "music_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 13.7,
+      "band200to700": 22.69,
+      "fft2to5k": 16.56,
+      "fft200to700": 26.72,
+      "fullWarnOverRest": 4.88,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.01,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 9.65,
+      "band200to700": 18.44,
+      "fft2to5k": 11.63,
+      "fft200to700": 22.67,
+      "fullWarnOverRest": 8.43,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.56,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.57,
+      "band200to700": 11.07,
+      "fft2to5k": 9.08,
+      "fft200to700": 23.27,
+      "fullWarnOverRest": 4.39,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 13.51,
+      "band200to700": 22.2,
+      "fft2to5k": 17.28,
+      "fft200to700": 28.13,
+      "fullWarnOverRest": 11.33,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.47,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 15.05,
+      "band200to700": 14.59,
+      "fft2to5k": 19.3,
+      "fft200to700": 12.89,
+      "fullWarnOverRest": 9.46,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -48.59,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 15.31,
+      "band200to700": 16.76,
+      "fft2to5k": 17.99,
+      "fft200to700": 15.07,
+      "fullWarnOverRest": 5.82,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.96,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 14.41,
+      "band200to700": 21.36,
+      "fft2to5k": 17.13,
+      "fft200to700": 27.44,
+      "fullWarnOverRest": 11.78,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.91,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 17.26,
+      "band200to700": 25.79,
+      "fft2to5k": 17.79,
+      "fft200to700": 27.75,
+      "fullWarnOverRest": 12.34,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.48,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.62,
+      "band200to700": 11.94,
+      "fft2to5k": -1.76,
+      "fft200to700": 13.58,
+      "fullWarnOverRest": -0.87,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.62,
+      "band200to700": 11.94,
+      "fft2to5k": -1.76,
+      "fft200to700": 13.58,
+      "fullWarnOverRest": -0.87,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 5.57,
+      "band200to700": 11.07,
+      "fft2to5k": 9.08,
+      "fft200to700": 23.27,
+      "fullWarnOverRest": 4.39,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -1.76,
+     "fft200to700": 12.89
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.16,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "music_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 2.35,
+      "band200to700": 25.81,
+      "fft2to5k": 4.96,
+      "fft200to700": 28.99,
+      "fullWarnOverRest": 6.29,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.01,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -1.71,
+      "band200to700": 21.56,
+      "fft2to5k": 0.04,
+      "fft200to700": 24.95,
+      "fullWarnOverRest": 9.84,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.56,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.79,
+      "band200to700": 14.2,
+      "fft2to5k": -2.51,
+      "fft200to700": 25.55,
+      "fullWarnOverRest": 5.8,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.16,
+      "band200to700": 25.32,
+      "fft2to5k": 5.68,
+      "fft200to700": 30.4,
+      "fullWarnOverRest": 12.74,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.47,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 3.69,
+      "band200to700": 17.72,
+      "fft2to5k": 7.7,
+      "fft200to700": 15.16,
+      "fullWarnOverRest": 10.87,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -48.59,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 3.95,
+      "band200to700": 19.88,
+      "fft2to5k": 6.39,
+      "fft200to700": 17.34,
+      "fullWarnOverRest": 7.23,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.96,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 3.06,
+      "band200to700": 24.49,
+      "fft2to5k": 5.54,
+      "fft200to700": 29.72,
+      "fullWarnOverRest": 13.19,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.91,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 5.91,
+      "band200to700": 28.92,
+      "fft2to5k": 6.19,
+      "fft200to700": 30.03,
+      "fullWarnOverRest": 13.75,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.48,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.97,
+      "band200to700": 15.07,
+      "fft2to5k": -13.36,
+      "fft200to700": 15.86,
+      "fullWarnOverRest": 0.54,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -13.97,
+      "band200to700": 15.07,
+      "fft2to5k": -13.36,
+      "fft200to700": 15.86,
+      "fullWarnOverRest": 0.54,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.26,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -5.79,
+      "band200to700": 14.2,
+      "fft2to5k": -2.51,
+      "fft200to700": 25.55,
+      "fullWarnOverRest": 5.8,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.53,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.36,
+     "fft200to700": 15.16
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.16,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 5,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "order": {
+    "warnLight": -37.74,
+    "warnHeavy": -39.15,
+    "hit": -34.99,
+    "crit": -33.61,
+    "skill": -35.3,
+    "amb": -49.99,
+    "music": -57.61,
+    "rel": {
+     "hit": 4.16,
+     "crit": 5.54,
+     "skill": 3.85,
+     "amb": -10.84,
+     "music": -18.46
+    }
+   }
+  },
+  "windleaf-boss": {
+   "nomusic_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 3.91,
+      "band200to700": 28.59,
+      "fft2to5k": 6.98,
+      "fft200to700": 33.47,
+      "fullWarnOverRest": 13.99,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -53.12,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 0.36,
+      "band200to700": 18.95,
+      "fft2to5k": 2.78,
+      "fft200to700": 23.84,
+      "fullWarnOverRest": 7.04,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -46.17,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.9,
+      "band200to700": 10.79,
+      "fft2to5k": 5.88,
+      "fft200to700": 22.99,
+      "fullWarnOverRest": 4.36,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.95,
+      "band200to700": 26.74,
+      "fft2to5k": 5.49,
+      "fft200to700": 29.89,
+      "fullWarnOverRest": 12.79,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.93,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 4.03,
+      "band200to700": 15.66,
+      "fft2to5k": 6.82,
+      "fft200to700": 13.42,
+      "fullWarnOverRest": 8.83,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.97,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 6.96,
+      "band200to700": 17.09,
+      "fft2to5k": 8.45,
+      "fft200to700": 15.44,
+      "fullWarnOverRest": 5.35,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.49,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 8.77,
+      "band200to700": 28.62,
+      "fft2to5k": 11.31,
+      "fft200to700": 35.93,
+      "fullWarnOverRest": 17.94,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -57.08,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 15.35,
+      "band200to700": 31.98,
+      "fft2to5k": 14.93,
+      "fft200to700": 34.33,
+      "fullWarnOverRest": 22.8,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -61.94,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.19,
+      "fft2to5k": -2.18,
+      "fft200to700": 13.57,
+      "fullWarnOverRest": -0.99,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -2.99,
+      "band200to700": 12.19,
+      "fft2to5k": -2.18,
+      "fft200to700": 13.57,
+      "fullWarnOverRest": -0.99,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.9,
+      "band200to700": 10.79,
+      "fft2to5k": 5.88,
+      "fft200to700": 22.99,
+      "fullWarnOverRest": 4.36,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.18,
+     "fft200to700": 13.42
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.25,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "nomusic_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": -7.45,
+      "band200to700": 31.72,
+      "fft2to5k": -4.62,
+      "fft200to700": 35.75,
+      "fullWarnOverRest": 15.39,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -53.12,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -10.99,
+      "band200to700": 22.08,
+      "fft2to5k": -8.82,
+      "fft200to700": 26.11,
+      "fullWarnOverRest": 8.45,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -46.17,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.46,
+      "band200to700": 13.92,
+      "fft2to5k": -5.72,
+      "fft200to700": 25.26,
+      "fullWarnOverRest": 5.77,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": -8.4,
+      "band200to700": 29.87,
+      "fft2to5k": -6.11,
+      "fft200to700": 32.17,
+      "fullWarnOverRest": 14.2,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.93,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": -7.32,
+      "band200to700": 18.78,
+      "fft2to5k": -4.78,
+      "fft200to700": 15.69,
+      "fullWarnOverRest": 10.24,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.97,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": -4.39,
+      "band200to700": 20.21,
+      "fft2to5k": -3.15,
+      "fft200to700": 17.71,
+      "fullWarnOverRest": 6.76,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.49,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": -2.58,
+      "band200to700": 31.74,
+      "fft2to5k": -0.29,
+      "fft200to700": 38.21,
+      "fullWarnOverRest": 19.35,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -57.08,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 4,
+      "band200to700": 35.11,
+      "fft2to5k": 3.33,
+      "fft200to700": 36.6,
+      "fullWarnOverRest": 24.21,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -61.94,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.34,
+      "band200to700": 15.31,
+      "fft2to5k": -13.78,
+      "fft200to700": 15.85,
+      "fullWarnOverRest": 0.41,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.34,
+      "band200to700": 15.31,
+      "fft2to5k": -13.78,
+      "fft200to700": 15.85,
+      "fullWarnOverRest": 0.41,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.14,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.46,
+      "band200to700": 13.92,
+      "fft2to5k": -5.72,
+      "fft200to700": 25.26,
+      "fullWarnOverRest": 5.77,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.5,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.78,
+     "fft200to700": 15.69
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.7,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "music_heavy": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": 3.83,
+      "band200to700": 23.43,
+      "fft2to5k": 6.91,
+      "fft200to700": 30.4,
+      "fullWarnOverRest": 11.91,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -51.04,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": 0.46,
+      "band200to700": 18.81,
+      "fft2to5k": 2.76,
+      "fft200to700": 24.09,
+      "fullWarnOverRest": 7.09,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -46.23,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.87,
+      "band200to700": 10.84,
+      "fft2to5k": 5.89,
+      "fft200to700": 23,
+      "fullWarnOverRest": 4.48,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": 2.9,
+      "band200to700": 24.8,
+      "fft2to5k": 5.35,
+      "fft200to700": 28.13,
+      "fullWarnOverRest": 11.63,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -50.77,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": 3.88,
+      "band200to700": 15.57,
+      "fft2to5k": 7,
+      "fft200to700": 13.46,
+      "fullWarnOverRest": 8.35,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -47.49,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": 6.33,
+      "band200to700": 16.96,
+      "fft2to5k": 7.98,
+      "fft200to700": 15.42,
+      "fullWarnOverRest": 5.5,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -44.63,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": 8.31,
+      "band200to700": 27.02,
+      "fft2to5k": 11.01,
+      "fft200to700": 33.22,
+      "fullWarnOverRest": 16.83,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -55.97,
+      "warnOnsetLateMs": 1.72
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 14.51,
+      "band200to700": 29.77,
+      "fft2to5k": 14.45,
+      "fft200to700": 32.44,
+      "fullWarnOverRest": 21.17,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -60.31,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.05,
+      "band200to700": 12.06,
+      "fft2to5k": -2.27,
+      "fft200to700": 13.36,
+      "fullWarnOverRest": -1.01,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.72
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -3.05,
+      "band200to700": 12.06,
+      "fft2to5k": -2.27,
+      "fft200to700": 13.36,
+      "fullWarnOverRest": -1.01,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.72
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": 3.87,
+      "band200to700": 10.84,
+      "fft2to5k": 5.89,
+      "fft200to700": 23,
+      "fullWarnOverRest": 4.48,
+      "warnRmsDb": -39.14,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.72
+     },
+     "fft2to5k": -2.27,
+     "fft200to700": 13.36
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.28,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.72
+   },
+   "music_light": {
+    "cues": [
+     {
+      "cue": "over skill 1",
+      "at": 6,
+      "band2to5k": -7.52,
+      "band200to700": 26.56,
+      "fft2to5k": -4.69,
+      "fft200to700": 32.68,
+      "fullWarnOverRest": 13.32,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -51.04,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the skill-3 storm",
+      "at": 8.4,
+      "band2to5k": -10.9,
+      "band200to700": 21.93,
+      "fft2to5k": -8.84,
+      "fft200to700": 26.37,
+      "fullWarnOverRest": 8.5,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -46.23,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.48,
+      "band200to700": 13.96,
+      "fft2to5k": -5.71,
+      "fft200to700": 25.28,
+      "fullWarnOverRest": 5.89,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "alone over bed + music",
+      "at": 12.6,
+      "band2to5k": -8.45,
+      "band200to700": 27.92,
+      "fft2to5k": -6.24,
+      "fft200to700": 30.4,
+      "fullWarnOverRest": 13.04,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -50.77,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "hit on the onset",
+      "at": 14,
+      "band2to5k": -7.47,
+      "band200to700": 18.69,
+      "fft2to5k": -4.6,
+      "fft200to700": 15.74,
+      "fullWarnOverRest": 9.76,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -47.49,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "crit on the onset",
+      "at": 15.4,
+      "band2to5k": -5.03,
+      "band200to700": 20.08,
+      "fft2to5k": -3.62,
+      "fft200to700": 17.69,
+      "fullWarnOverRest": 6.91,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -44.63,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: first",
+      "at": 16.8,
+      "band2to5k": -3.04,
+      "band200to700": 30.14,
+      "fft2to5k": -0.59,
+      "fft200to700": 35.49,
+      "fullWarnOverRest": 18.24,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -55.97,
+      "warnOnsetLateMs": 1.54
+     },
+     {
+      "cue": "overlap: second",
+      "at": 17,
+      "band2to5k": 3.17,
+      "band200to700": 32.9,
+      "fft2to5k": 2.85,
+      "fft200to700": 34.71,
+      "fullWarnOverRest": 22.58,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -60.31,
+      "warnOnsetLateMs": 0
+     },
+     {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.41,
+      "band200to700": 15.18,
+      "fft2to5k": -13.87,
+      "fft200to700": 15.63,
+      "fullWarnOverRest": 0.4,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.54
+     }
+    ],
+    "min": {
+     "band2to5k": {
+      "cue": "pile-up (cap full)",
+      "at": 18.6,
+      "band2to5k": -14.41,
+      "band200to700": 15.18,
+      "fft2to5k": -13.87,
+      "fft200to700": 15.63,
+      "fullWarnOverRest": 0.4,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -38.12,
+      "warnOnsetLateMs": 1.54
+     },
+     "band200to700": {
+      "cue": "over the ult",
+      "at": 10.57,
+      "band2to5k": -7.48,
+      "band200to700": 13.96,
+      "fft2to5k": -5.71,
+      "fft200to700": 25.28,
+      "fullWarnOverRest": 5.89,
+      "warnRmsDb": -37.73,
+      "restRmsDb": -43.61,
+      "warnOnsetLateMs": 1.54
+     },
+     "fft2to5k": -13.87,
+     "fft200to700": 15.63
+    },
+    "mixTruePeakDbTP": -180,
+    "mixPeakDbFS": -22.69,
+    "voices": {
+     "oneShotMax": 15,
+     "bedMax": 8,
+     "dropped": 0
+    },
+    "warnLateMsMax": 1.54
+   },
+   "order": {
+    "warnLight": -37.74,
+    "warnHeavy": -39.15,
+    "hit": -34.99,
+    "crit": -33.61,
+    "skill": -35.3,
+    "amb": -46.12,
+    "music": -51.04,
+    "rel": {
+     "hit": 4.16,
+     "crit": 5.54,
+     "skill": 3.85,
+     "amb": -6.97,
+     "music": -11.89
+    }
+   }
+  }
+ },
+ "pageErrors": []
+}
