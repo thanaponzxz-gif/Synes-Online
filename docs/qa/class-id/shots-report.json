@@ -1,0 +1,5001 @@
+{
+ "build": "dist-seyrin",
+ "seed": 3,
+ "generatedAt": "2026-12-07T19:16:47.615Z",
+ "note": "Edge + SwiftShader on a PC, not a phone. Android / iPhone: not tested",
+ "runs": [
+  {
+   "name": "knight-skill1-land-low",
+   "what": "รวบแนว (Line Gather)",
+   "cls": "knight",
+   "slot": 1,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+12 ticks",
+    "+20 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 119,
+     "tris": 263450,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 126,
+     "tris": 263542,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 126,
+     "tris": 263542,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 124,
+     "tris": 263578,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 120,
+     "tris": 263530,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 126,
+     "tris": 263542,
+     "tick": 186,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 84,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill2-land-low",
+   "what": "คมตราปราการ (Bastion Sealcut)",
+   "cls": "knight",
+   "slot": 2,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+12 ticks",
+    "+14 ticks",
+    "+24 ticks",
+    "with a warning ring (+12)"
+   ],
+   "state": [
+    {
+     "calls": 119,
+     "tris": 263450,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 90,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 121,
+     "tris": 263818,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 121,
+     "tris": 263818,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 133,
+     "tris": 264292,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 122,
+     "tris": 263950,
+     "tick": 54,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 121,
+     "tris": 263818,
+     "tick": 196,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill3-land-low",
+   "what": "เขตยืนหยัด (Holding Ground)",
+   "cls": "knight",
+   "slot": 3,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+72 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 119,
+     "tris": 263450,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 120,
+     "tris": 263642,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 120,
+     "tris": 263642,
+     "tick": 40,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 124,
+     "tris": 263942,
+     "tick": 55,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 123,
+     "tris": 263976,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 122,
+     "tris": 263974,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 123,
+     "tris": 263976,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-ult-land-low",
+   "what": "ดาวค้ำแนว (Lineward Stars)",
+   "cls": "knight",
+   "slot": 4,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 119,
+     "tris": 263450,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 122,
+     "tris": 264326,
+     "tick": 34,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 129,
+     "tris": 264360,
+     "tick": 38,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 129,
+     "tris": 264388,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 131,
+     "tris": 264536,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 124,
+     "tris": 264494,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 125,
+     "tris": 264496,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill1-land-low",
+   "what": "ศรตราทาง (Trailseal Arrow)",
+   "cls": "ranger",
+   "slot": 1,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+9 ticks",
+    "+16 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 119,
+     "tris": 266844,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 119,
+     "tris": 266844,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 132,
+     "tris": 267096,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 130,
+     "tris": 267116,
+     "tick": 39,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 122,
+     "tris": 267086,
+     "tick": 46,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 115,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 132,
+     "tris": 267096,
+     "tick": 182,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill2-land-low",
+   "what": "ศรเจาะช่อง (Opening Arrow)",
+   "cls": "ranger",
+   "slot": 2,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+13 ticks",
+    "+22 ticks",
+    "with a warning ring (+10)"
+   ],
+   "state": [
+    {
+     "calls": 117,
+     "tris": 267340,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 119,
+     "tris": 267708,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 119,
+     "tris": 267708,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 122,
+     "tris": 268020,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 70,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 118,
+     "tris": 267798,
+     "tick": 100,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 61,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 118,
+     "tris": 267592,
+     "tick": 240,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill3-land-low",
+   "what": "ศรสานพื้น (Groundweave Volley)",
+   "cls": "ranger",
+   "slot": 3,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+60 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 117,
+     "tris": 267340,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 118,
+     "tris": 267532,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 118,
+     "tris": 267532,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 119,
+     "tris": 267766,
+     "tick": 103,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 58,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 119,
+     "tris": 267862,
+     "tick": 133,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 28,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 125,
+     "tris": 267876,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 126,
+     "tris": 267878,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-ult-land-low",
+   "what": "ดาวตามรอย (Trailfall Stars)",
+   "cls": "ranger",
+   "slot": 4,
+   "orient": "land",
+   "tier": "low",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 117,
+     "tris": 267340,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 120,
+     "tris": 268216,
+     "tick": 82,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 79,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 127,
+     "tris": 268250,
+     "tick": 86,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 75,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 127,
+     "tris": 268278,
+     "tick": 92,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 69,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 129,
+     "tris": 268424,
+     "tick": 98,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 63,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 122,
+     "tris": 268384,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 123,
+     "tris": 268384,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill1-land-medium",
+   "what": "รวบแนว (Line Gather)",
+   "cls": "knight",
+   "slot": 1,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+12 ticks",
+    "+20 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 209,
+     "tris": 812086,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 216,
+     "tris": 812178,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 216,
+     "tris": 812178,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 216,
+     "tris": 812218,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 210,
+     "tris": 812166,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 216,
+     "tris": 812178,
+     "tick": 186,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 84,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill2-land-medium",
+   "what": "คมตราปราการ (Bastion Sealcut)",
+   "cls": "knight",
+   "slot": 2,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+12 ticks",
+    "+14 ticks",
+    "+24 ticks",
+    "with a warning ring (+12)"
+   ],
+   "state": [
+    {
+     "calls": 209,
+     "tris": 812086,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 90,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 211,
+     "tris": 812666,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 211,
+     "tris": 812666,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 226,
+     "tris": 813837,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 213,
+     "tris": 813100,
+     "tick": 54,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 211,
+     "tris": 812666,
+     "tick": 196,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill3-land-medium",
+   "what": "เขตยืนหยัด (Holding Ground)",
+   "cls": "knight",
+   "slot": 3,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+72 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 209,
+     "tris": 812086,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 210,
+     "tris": 812476,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 210,
+     "tris": 812476,
+     "tick": 40,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 215,
+     "tris": 813454,
+     "tick": 55,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 213,
+     "tris": 813360,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 212,
+     "tris": 813324,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 213,
+     "tris": 813326,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-ult-land-medium",
+   "what": "ดาวค้ำแนว (Lineward Stars)",
+   "cls": "knight",
+   "slot": 4,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 209,
+     "tris": 812086,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 211,
+     "tris": 812946,
+     "tick": 34,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 215,
+     "tris": 802365,
+     "tick": 38,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 215,
+     "tris": 802413,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 218,
+     "tris": 803007,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 215,
+     "tris": 813746,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 216,
+     "tris": 813748,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill1-land-medium",
+   "what": "ศรตราทาง (Trailseal Arrow)",
+   "cls": "ranger",
+   "slot": 1,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+9 ticks",
+    "+16 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 209,
+     "tris": 818874,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 209,
+     "tris": 818874,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 222,
+     "tris": 819258,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 220,
+     "tris": 819314,
+     "tick": 39,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 212,
+     "tris": 819390,
+     "tick": 46,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 115,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 222,
+     "tris": 819258,
+     "tick": 182,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill2-land-medium",
+   "what": "ศรเจาะช่อง (Opening Arrow)",
+   "cls": "ranger",
+   "slot": 2,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+13 ticks",
+    "+22 ticks",
+    "with a warning ring (+10)"
+   ],
+   "state": [
+    {
+     "calls": 205,
+     "tris": 789916,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 207,
+     "tris": 790496,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 207,
+     "tris": 790496,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 210,
+     "tris": 791186,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 70,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 206,
+     "tris": 790828,
+     "tick": 100,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 61,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 206,
+     "tris": 790380,
+     "tick": 240,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill3-land-medium",
+   "what": "ศรสานพื้น (Groundweave Volley)",
+   "cls": "ranger",
+   "slot": 3,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+60 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 205,
+     "tris": 789916,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 206,
+     "tris": 790306,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 206,
+     "tris": 790306,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 208,
+     "tris": 790900,
+     "tick": 103,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 58,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 208,
+     "tris": 791306,
+     "tick": 133,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 28,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 214,
+     "tris": 791284,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 215,
+     "tris": 791286,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-ult-land-medium",
+   "what": "ดาวตามรอย (Trailfall Stars)",
+   "cls": "ranger",
+   "slot": 4,
+   "orient": "land",
+   "tier": "medium",
+   "size": "844x390",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 205,
+     "tris": 789916,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 208,
+     "tris": 790792,
+     "tick": 82,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 79,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 215,
+     "tris": 790851,
+     "tick": 86,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 75,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 215,
+     "tris": 790899,
+     "tick": 92,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 69,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 218,
+     "tris": 791565,
+     "tick": 98,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 63,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 211,
+     "tris": 791580,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 212,
+     "tris": 791576,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill1-port-low",
+   "what": "รวบแนว (Line Gather)",
+   "cls": "knight",
+   "slot": 1,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+12 ticks",
+    "+20 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 213082,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 148,
+     "tris": 213174,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 148,
+     "tris": 213174,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 146,
+     "tris": 213210,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 142,
+     "tris": 213162,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 148,
+     "tris": 213174,
+     "tick": 186,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 84,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill2-port-low",
+   "what": "คมตราปราการ (Bastion Sealcut)",
+   "cls": "knight",
+   "slot": 2,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+12 ticks",
+    "+14 ticks",
+    "+24 ticks",
+    "with a warning ring (+12)"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 213082,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 90,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 143,
+     "tris": 213450,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 143,
+     "tris": 213450,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 155,
+     "tris": 213924,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 144,
+     "tris": 213582,
+     "tick": 54,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 143,
+     "tris": 213450,
+     "tick": 196,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill3-port-low",
+   "what": "เขตยืนหยัด (Holding Ground)",
+   "cls": "knight",
+   "slot": 3,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+72 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 213082,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 142,
+     "tris": 213274,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 142,
+     "tris": 213274,
+     "tick": 40,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 146,
+     "tris": 213574,
+     "tick": 55,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 145,
+     "tris": 213608,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 144,
+     "tris": 213606,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 145,
+     "tris": 213608,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-ult-port-low",
+   "what": "ดาวค้ำแนว (Lineward Stars)",
+   "cls": "knight",
+   "slot": 4,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 213082,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 144,
+     "tris": 213958,
+     "tick": 34,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 151,
+     "tris": 213992,
+     "tick": 38,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 151,
+     "tris": 214020,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 153,
+     "tris": 214168,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 146,
+     "tris": 214126,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 147,
+     "tris": 214128,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill1-port-low",
+   "what": "ศรตราทาง (Trailseal Arrow)",
+   "cls": "ranger",
+   "slot": 1,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+9 ticks",
+    "+16 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 216476,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 141,
+     "tris": 216476,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 154,
+     "tris": 216728,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 152,
+     "tris": 216748,
+     "tick": 39,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 144,
+     "tris": 216718,
+     "tick": 46,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 115,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 154,
+     "tris": 216728,
+     "tick": 182,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill2-port-low",
+   "what": "ศรเจาะช่อง (Opening Arrow)",
+   "cls": "ranger",
+   "slot": 2,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+13 ticks",
+    "+22 ticks",
+    "with a warning ring (+10)"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 218520,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 143,
+     "tris": 218888,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 143,
+     "tris": 218888,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 146,
+     "tris": 219200,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 70,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 142,
+     "tris": 218978,
+     "tick": 100,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 61,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 142,
+     "tris": 218772,
+     "tick": 240,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill3-port-low",
+   "what": "ศรสานพื้น (Groundweave Volley)",
+   "cls": "ranger",
+   "slot": 3,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+60 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 218520,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 142,
+     "tris": 218712,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 142,
+     "tris": 218712,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 143,
+     "tris": 218946,
+     "tick": 103,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 58,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 143,
+     "tris": 219042,
+     "tick": 133,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 28,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 149,
+     "tris": 219056,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 150,
+     "tris": 219058,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-ult-port-low",
+   "what": "ดาวตามรอย (Trailfall Stars)",
+   "cls": "ranger",
+   "slot": 4,
+   "orient": "port",
+   "tier": "low",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 141,
+     "tris": 218520,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 144,
+     "tris": 219396,
+     "tick": 82,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 79,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 151,
+     "tris": 219430,
+     "tick": 86,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 75,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 151,
+     "tris": 219458,
+     "tick": 92,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 69,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 153,
+     "tris": 219604,
+     "tick": 98,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 63,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 146,
+     "tris": 219564,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 147,
+     "tris": 219564,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill1-port-medium",
+   "what": "รวบแนว (Line Gather)",
+   "cls": "knight",
+   "slot": 1,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+12 ticks",
+    "+20 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 239,
+     "tris": 766742,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 766834,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 766834,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 766874,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 240,
+     "tris": 766822,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 766834,
+     "tick": 186,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "spin_slash",
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 84,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill2-port-medium",
+   "what": "คมตราปราการ (Bastion Sealcut)",
+   "cls": "knight",
+   "slot": 2,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+12 ticks",
+    "+14 ticks",
+    "+24 ticks",
+    "with a warning ring (+12)"
+   ],
+   "state": [
+    {
+     "calls": 239,
+     "tris": 766742,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 2,
+      "wardMax": 2,
+      "wardLeft": 90,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 241,
+     "tris": 767322,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 241,
+     "tris": 767322,
+     "tick": 42,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 256,
+     "tris": 768493,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 243,
+     "tris": 767756,
+     "tick": 54,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 241,
+     "tris": 767322,
+     "tick": 196,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-skill3-port-medium",
+   "what": "เขตยืนหยัด (Holding Ground)",
+   "cls": "knight",
+   "slot": 3,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+72 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 239,
+     "tris": 766742,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 240,
+     "tris": 767132,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 240,
+     "tris": 767132,
+     "tick": 40,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 245,
+     "tris": 768110,
+     "tick": 55,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 243,
+     "tris": 768016,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 242,
+     "tris": 767980,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 243,
+     "tris": 767982,
+     "tick": 102,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "knight-ult-port-medium",
+   "what": "ดาวค้ำแนว (Lineward Stars)",
+   "cls": "knight",
+   "slot": 4,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 239,
+     "tris": 766742,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 242,
+     "tris": 767618,
+     "tick": 34,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 248,
+     "tris": 766843,
+     "tick": 38,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 248,
+     "tris": 766891,
+     "tick": 44,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 251,
+     "tris": 767485,
+     "tick": 50,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 245,
+     "tris": 768402,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 768404,
+     "tick": 70,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill1-port-medium",
+   "what": "ศรตราทาง (Trailseal Arrow)",
+   "cls": "ranger",
+   "slot": 1,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+3 ticks",
+    "+6 ticks",
+    "+9 ticks",
+    "+16 ticks",
+    "with a warning ring (+6)"
+   ],
+   "state": [
+    {
+     "calls": 239,
+     "tris": 773530,
+     "tick": 30,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 239,
+     "tris": 773530,
+     "tick": 33,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 252,
+     "tris": 773914,
+     "tick": 36,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 250,
+     "tris": 773970,
+     "tick": 39,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    },
+    {
+     "calls": 242,
+     "tris": 774046,
+     "tick": 46,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 115,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 252,
+     "tris": 773914,
+     "tick": 182,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "echo_needle",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 1
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill2-port-medium",
+   "what": "ศรเจาะช่อง (Opening Arrow)",
+   "cls": "ranger",
+   "slot": 2,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+13 ticks",
+    "+22 ticks",
+    "with a warning ring (+10)"
+   ],
+   "state": [
+    {
+     "calls": 237,
+     "tris": 758390,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 239,
+     "tris": 758970,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 239,
+     "tris": 758970,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 242,
+     "tris": 759660,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 70,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 238,
+     "tris": 759302,
+     "tick": 100,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 61,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 238,
+     "tris": 758854,
+     "tick": 240,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "resonant_knot",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-skill3-port-medium",
+   "what": "ศรสานพื้น (Groundweave Volley)",
+   "cls": "ranger",
+   "slot": 3,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+6 ticks",
+    "+10 ticks",
+    "+25 ticks",
+    "+55 ticks",
+    "+60 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 237,
+     "tris": 758390,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 238,
+     "tris": 758780,
+     "tick": 84,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 77,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 238,
+     "tris": 758780,
+     "tick": 88,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "chime_storm",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 73,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 240,
+     "tris": 759374,
+     "tick": 103,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 58,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 240,
+     "tris": 759780,
+     "tick": 133,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 28,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 759758,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 247,
+     "tris": 759760,
+     "tick": 138,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 23,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  },
+  {
+   "name": "ranger-ult-port-medium",
+   "what": "ดาวตามรอย (Trailfall Stars)",
+   "cls": "ranger",
+   "slot": 4,
+   "orient": "port",
+   "tier": "medium",
+   "size": "390x844",
+   "frames": [
+    "before",
+    "+4 ticks",
+    "+8 ticks",
+    "+14 ticks",
+    "+20 ticks",
+    "+40 ticks",
+    "with a warning ring"
+   ],
+   "state": [
+    {
+     "calls": 237,
+     "tris": 758390,
+     "tick": 78,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 83,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 239,
+     "tris": 759250,
+     "tick": 82,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 79,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 758499,
+     "tick": 86,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 75,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 246,
+     "tris": 758547,
+     "tick": 92,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 69,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 249,
+     "tris": 759213,
+     "tick": 98,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": "lumen_loom",
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 63,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 243,
+     "tris": 760248,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    },
+    {
+     "calls": 244,
+     "tris": 760244,
+     "tick": 118,
+     "ruleset": "ninja-roam-3-ci1",
+     "act": null,
+     "cls": {
+      "kit": "ranger",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 2,
+      "trailLeft": 43,
+      "trailReady": true,
+      "trailX": 0,
+      "trailZ": 1.5,
+      "trailMinM": 1.5
+     },
+     "fields": 0,
+     "needles": 0
+    }
+   ]
+  }
+ ],
+ "errors": []
+}
