@@ -56,7 +56,7 @@ function storeLine(off: boolean | undefined, store: 'memory' | 'file' | 'offline
 export function lootExtras(res: FinishVerdict, store: 'memory' | 'file' | 'offline' | null = null): string {
   if (!res.verified) return '';
   const off = res.offline || store === 'offline';
-  return [capText(res.cut), levelText(res.level), weaponLine(res), (res.items ?? []).length ? '<small>ดูของได้ที่ปุ่มกระเป๋ามุมขวาบน</small>' : '', storeLine(off, store)].filter(Boolean).join('<br>');
+  return [capText(res.cut), levelText(res.level), weaponLine(res), (res.items ?? []).length ? '<small>ดูของได้ที่ปุ่มกระเป๋า</small>' : '', storeLine(off, store)].filter(Boolean).join('<br>');
 }
 
 /** DES-039 step C: one line on a level-up (nothing otherwise) */

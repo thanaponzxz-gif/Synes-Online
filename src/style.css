@@ -911,6 +911,9 @@ body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:active { transform: tr
 body.hud3 :is(#victory, #warpcard, #defeat) .vbtns button:focus-visible { outline: 2px solid #5CF2E6; outline-offset: 3px; }
 @media (orientation: portrait) {
   body.hud3 #victory { align-items: flex-start; overflow-y: auto; }
+  /* DES-048 team A review §4.5: the card centres in the space ABOVE the bag button (44u + 8u from the bottom edge, + 8u clear), so the
+     bag never covers "กลับแคมป์" (it did by 6 px at 390x844 once the totals were pinned) */
+  body.hud3 #victory { padding-bottom: calc(var(--sb) + 60 * var(--u)); }
   body.hud3 #victory .card { width: calc(370 * var(--u)); max-width: 100%; margin: auto 0; font-size: calc(14 * var(--u));
     grid-template-columns: calc(140 * var(--u)) minmax(0, 1fr); grid-template-rows: calc(70 * var(--u)) calc(168 * var(--u)) calc(32 * var(--u)) calc(68 * var(--u)) auto auto auto calc(60 * var(--u));
     grid-template-areas: "head head" "fig rank" "meta meta" "stats stats" "slots slots" "rinfo rinfo" "reward reward" "btns btns"; }

@@ -134,7 +134,8 @@ export class LootCard {
       : '';
     this.grid.innerHTML = `<div class="lstate" data-v="${v}">${body}</div>`;
     if (v === 'pending') this.lines('กำลังตรวจของ…', 'ของยังไม่ถูกนับจนกว่าจะตรวจเสร็จ');
-    else if (v === 'unknown' || v === 'reject') this.lines('ยังไม่ทราบผล · ของยังไม่ถูกนับ', 'ตรวจอีกครั้งใช้รันเดิม (ไม่สุ่มใหม่)');
+    else if (v === 'unknown') this.lines('ยังไม่ทราบผล · ของยังไม่ถูกนับ', 'ตรวจอีกครั้งใช้รันเดิม (ไม่สุ่มใหม่)');
+    else if (v === 'reject') this.lines('ตรวจผลไม่ผ่าน · ของยังไม่ถูกนับ', 'ตรวจอีกครั้งใช้รันเดิม (ไม่สุ่มใหม่)');
     else if (v === 'final') this.lines('ไม่ได้รับทอง · EXP · ของจากรันนี้', 'เข้ากระเป๋า <b>0</b> · ส่งจดหมาย <b>0</b>');
     if (v !== 'ok') this.ext.innerHTML = '';
   }
