@@ -97,7 +97,9 @@ export class LootCard {
     this.verdict = verdictState(res);
     if (this.verdict !== 'ok') {
       this.slots = [];
-      if (!off) this.setMode(this.verdict === 'unknown' ? 'ยังไม่ทราบผล' : 'ตรวจผลไม่ผ่าน', false);
+      // never leave "กำลังตรวจของกับ server…" up once an answer (or no answer) came back
+      if (off) this.setMode(`${OFFLINE_LABEL}${persistent ? '' : ' · ปิดหน้าแล้วหาย'}`, true);
+      else this.setMode(this.verdict === 'unknown' ? 'ยังไม่ทราบผล' : 'ตรวจผลไม่ผ่าน', false);
       this.card.classList.remove('lootall', 'lpick');
       this.renderState();
       return 0;
