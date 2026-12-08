@@ -1,4 +1,4 @@
-// dmg-layout-shots.mjs (DES-047 §8 + r2 §3): the same replay on one build, both orientations and both number styles, at Low.
+// dmg-layout-shots.mjs (DES-047 §8 + r2 §3 + r3 §4): the same replay on one build, both orientations and both number styles, at Low.
 //   node tools/qa/dmg-layout-shots.mjs <url> <outDir> <tag> [seconds=40] [styles=brush,classic] [clip=land-brush,port-brush]
 // Replay = stage 1 field, ?bot=1&botskills=1 (the bot fights the first pack and fires skills 2-3 / the ult when it has them), seed 4,
 // sim frozen and stepped ONE tick per drawn frame (?qafreeze + __synesQA.stepTicks(1)): 30 painted frames a second, the mobile frame
@@ -7,6 +7,12 @@
 // drawn number rect that shares area with a warning rect of that frame (must be 0). The book's own r2 counters (N, accepted, drops with
 // one final reason, unseen, readable, lift at the first drawn pixel) are read at the end. The hit log (target / action id / kind / tick of
 // every column hit) shows which hits fell in one [T, T+3) window. Screens: every 30th tick that shows ≥ 1 number, at most 8 per run.
+// r3: per frame also the offset / lift / rise of every drawn small number (bounds |dx| ≤ 80, lift ≤ 24, rise ≤ 8), number over number
+// (must be 0) and the smallest gap between two drawn numbers, the mask source of each masked label frame; case stills (≤ 2 per case per
+// run): a pack moved sideways, a lift-24 number, a crit, a long number, a HUD / bar mask, an owner off screen and back, a warning cut, a
+// replaced number, a total that waited or came back. The r3 acceptance per set: readable ≥ 95 % (attack, hurt apart), drops ≤ 20 % /
+// no room ≤ 15 % of N, shown ≥ 95 % of the groups that had room and quota, uncrowded A ≥ 80 % (crowded reported), bounds, 0 over warnings,
+// no number over a number, caps 3 / 5, the totals' counters and waits.
 // clip=<keys>: every frame of those runs is also saved and played back at 30 fps into a real-size WebM (MediaRecorder in the browser:
 // this PC has no ffmpeg), <tag>-<key>.webm.
 import fs from 'node:fs'; import path from 'node:path';
@@ -72,13 +78,15 @@ try {
     await page.evaluate(() => document.fonts?.ready);
     await page.evaluate(() => window.__synesQA.floatHits?.(true));
     const clipDir = path.join(out, `clip-${tag}-${key}`); if (clip) fs.mkdirSync(clipDir, { recursive: true });
-    const seen = new Set(), perSec = [], shots = [], clipFrames = [];
-    let warnOverlapFrames = 0, frames = 0, visSum = 0, visMax = 0, atkMax = 0, maskedLabelFrames = 0;
+    const seen = new Set(), perSec = [], shots = [], clipFrames = [], cases = {}, maskSrc = {}, wasHidden = new Set();
+    let warnOverlapFrames = 0, frames = 0, visSum = 0, visMax = 0, atkMax = 0, maskedLabelFrames = 0, numOverlapFrames = 0, minGap = Infinity;
+    let maxDx = 0, maxLift = 0, maxRise = 0, prev = null;
+    const caseShot = async (name, tick) => { const list = (cases[name] ??= []); if (list.length >= 2) return; const f = path.join(out, `${tag}-${key}-case-${name}-t${String(tick).padStart(4, '0')}.png`); await page.screenshot({ path: f }); list.push(path.basename(f)); };
     for (let t = 0; t < +secs * 30; t++) {
       const s = await page.evaluate(() => {
         window.__synesQA.stepTicks(1);
         const ps = window.__synesQA.floatPaintState(), rep = window.__synesQA.floaters();
-        return { tick: window.__synes.world.tick, state: window.__synes.state, labels: ps.labels, warn: rep.protected.filter((p) => p.k === 'warn') };
+        return { tick: window.__synes.world.tick, state: window.__synes.state, labels: ps.labels, counts: ps.counts, warn: rep.protected.filter((p) => p.k === 'warn') };
       });
       if (s.state !== 'playing') break;
       const vis = s.labels.filter((l) => NUM.has(l.kind) && l.op > 0);
@@ -90,39 +98,81 @@ try {
       for (const l of vis) if (!seen.has(l.uid)) { seen.add(l.uid); row.made++; }
       row.visMax = Math.max(row.visMax, vis.length); row.visSum += vis.length; row.n++;
       if (vis.some((l) => s.warn.some((w) => Math.min(l.R.r, w.r) > Math.max(l.R.l, w.l) && Math.min(l.R.b, w.b) > Math.max(l.R.t, w.t)))) warnOverlapFrames++;
+      // r3: bounds of the small numbers, number over number, gaps, mask sources
+      const small = vis.filter((l) => l.kind !== 'total' && l.col >= 0);
+      for (const l of small) { maxDx = Math.max(maxDx, Math.abs(l.dx)); maxLift = Math.max(maxLift, l.lift); maxRise = Math.max(maxRise, l.rise ?? 0); }
+      let over = false;
+      for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+        const a = vis[i].R, b = vis[j].R, gx = Math.max(a.l - b.r, b.l - a.r), gy = Math.max(a.t - b.b, b.t - a.b);
+        if (gx < 0 && gy < 0) over = true; else minGap = Math.min(minGap, Math.max(gx, gy));
+      }
+      if (over) numOverlapFrames++;
+      for (const l of vis) for (const k of l.maskK ?? []) maskSrc[k] = (maskSrc[k] ?? 0) + 1;
+      // r3 case stills
+      if (small.filter((l) => l.dx !== 0).length >= 1 && small.length >= 2) await caseShot('pack-sideways', s.tick);
+      if (small.some((l) => l.lift === 24)) await caseShot('lift24', s.tick);
+      if (small.some((l) => l.kind === 'bonus')) await caseShot('crit', s.tick);
+      if (small.some((l) => l.text.replace(/\D/g, '').length >= 4)) await caseShot('long', s.tick);
+      if (vis.some((l) => (l.maskK ?? []).length)) await caseShot('masked', s.tick);
+      const hidden = s.labels.filter((l) => NUM.has(l.kind) && l.hide && l.kind !== 'total');
+      if (hidden.length) await caseShot('owner-offscreen', s.tick);
+      for (const l of hidden) wasHidden.add(l.uid);
+      if (vis.some((l) => wasHidden.has(l.uid))) await caseShot('owner-back', s.tick);
+      if (prev && s.counts) {
+        if (s.counts.ringCut > prev.ringCut) await caseShot('ring-cut', s.tick);
+        if (s.counts.replaced > prev.replaced) await caseShot('replaced', s.tick);
+        if (s.counts.totWaitSum > prev.totWaitSum) await caseShot('total-after-wait', s.tick);
+        if (s.counts.totReshown > prev.totReshown) await caseShot('total-back', s.tick);
+      }
+      prev = s.counts;
       if (clip) { const f = path.join(clipDir, `f${String(t).padStart(5, '0')}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); clipFrames.push(f); }
       if (t % 30 === 0 && vis.length && shots.length < 8) {
         const f = path.join(out, `${tag}-${key}-t${String(s.tick).padStart(4, '0')}.png`);
         await page.screenshot({ path: f }); shots.push(path.basename(f));
       }
     }
-    const { hits, ...stats } = await page.evaluate(() => { const rep = window.__synesQA.floaters(); return { r2: rep.r2, lift: rep.lift, created: rep.created, dropCap: rep.dropCap, dropPlace: rep.dropPlace, merged: rep.merged, ringCut: rep.ringCut, maskedFrames: rep.maskedFrames, heldFrames: rep.heldFrames, why: rep.why, hits: window.__synesQA.floatHits?.() ?? [] }; });
+    const { hits, ...stats } = await page.evaluate(() => { const rep = window.__synesQA.floaters(); return { r2: rep.r2, tot: rep.tot, maskBy: rep.maskBy, replaced: rep.replaced, lift: rep.lift, created: rep.created, dropCap: rep.dropCap, dropPlace: rep.dropPlace, merged: rep.merged, ringCut: rep.ringCut, maskedFrames: rep.maskedFrames, heldFrames: rep.heldFrames, why: rep.why, hits: window.__synesQA.floatHits?.() ?? [] }; });
     const acc = {};
+    // r3 §4: quota reasons (cap / own: its target's number not read yet / unseen) are drops but not "no room"; every other final reason is
+    const QUOTA = ['cap', 'own', 'rows', 'unseen'];
+    const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+    const placeOf = (c) => { const p = c?.place ?? {}, at = p['0,0'] ?? 0, side = Object.entries(p).filter(([k]) => k.endsWith(',0') && k !== '0,0').reduce((a, [, v]) => a + v, 0), lifted = Object.entries(p).filter(([k]) => k.endsWith(',24')).reduce((a, [, v]) => a + v, 0);
+      return { N: c?.N ?? 0, accepted: c?.accepted ?? 0, drops: sum(c?.drop), reasons: c?.drop ?? {}, shown: c?.shown ?? 0, atA: at, sideways: side, lift24: lifted, place: p, atAPct: c?.shown ? +(100 * at / c.shown).toFixed(1) : null }; };
     for (const side of ['attack', 'hurt']) {
       const r = stats.r2?.[side]; if (!r) continue;
-      const drops = Object.values(r.drop).reduce((a, b) => a + b, 0);
-      const noRoom = Object.entries(r.drop).filter(([k]) => !['cap', 'rows', 'unseen'].includes(k)).reduce((a, [, v]) => a + v, 0);
+      const drops = sum(r.drop);
+      const noRoom = Object.entries(r.drop).filter(([k]) => !QUOTA.includes(k)).reduce((a, [, v]) => a + v, 0);
       const judged = r.done - r.ringCut;
       acc[side] = { N: r.N, accepted: r.accepted, drops, dropPct: r.N ? +(100 * drops / r.N).toFixed(1) : 0, noRoom, noRoomPct: r.N ? +(100 * noRoom / r.N).toFixed(1) : 0,
-        allowedDrops: Math.floor(0.2 * r.N), allowedNoRoom: Math.floor(0.15 * r.N), reasons: r.drop, unseen: r.unseen, done: r.done, ringCut: r.ringCut,
-        readable: r.readable, readablePct: judged ? +(100 * r.readable / judged).toFixed(1) : null };
+        allowedDrops: Math.floor(0.2 * r.N), allowedNoRoom: Math.floor(0.15 * r.N), reasons: r.drop, unseen: r.unseen, done: r.done, ringCut: r.ringCut, offscreen: r.offscreen,
+        readable: r.readable, readablePct: judged ? +(100 * r.readable / judged).toFixed(1) : null,
+        shownOfRoomy: r.accepted ? +(100 * (r.accepted - r.unseen) / r.accepted).toFixed(1) : null,
+        clear: placeOf(r.byCrowd?.clear), crowd: placeOf(r.byCrowd?.crowd) };
     }
-    const first = Object.values(stats.lift ?? {}).reduce((a, b) => a + b, 0);
-    acc.atA = { first, at0: stats.lift?.['0'] ?? 0, at24: stats.lift?.['24'] ?? 0, at48: stats.lift?.['48'] ?? 0, pct: first ? +(100 * (stats.lift?.['0'] ?? 0) / first).toFixed(1) : null };
     const sides = ['attack', 'hurt'].filter((k) => acc[k]);
+    const clearShown = sides.reduce((a, k) => a + acc[k].clear.shown, 0), clearAtA = sides.reduce((a, k) => a + acc[k].clear.atA, 0);
+    const crowdShown = sides.reduce((a, k) => a + acc[k].crowd.shown, 0), crowdAtA = sides.reduce((a, k) => a + acc[k].crowd.atA, 0);
+    acc.atA = { uncrowdedShown: clearShown, uncrowdedAtA: clearAtA, uncrowdedPct: clearShown ? +(100 * clearAtA / clearShown).toFixed(1) : null,
+      crowdedShown: crowdShown, crowdedAtA: crowdAtA, crowdedPct: crowdShown ? +(100 * crowdAtA / crowdShown).toFixed(1) : null, lift: stats.lift };
+    acc.bounds = { maxAbsDx: maxDx, maxLift, maxRise };
+    acc.tot = stats.tot ? { ...stats.tot, waitAvgMs: stats.tot.waitN ? +(stats.tot.waitSum / stats.tot.waitN).toFixed(1) : 0 } : null;
+    acc.maskBy = { book: stats.maskBy ?? {}, painted: maskSrc };
     acc.pass = {
-      atA80: (acc.atA.pct ?? 0) >= 80,
       readable95: sides.every((k) => acc[k].readablePct === null || acc[k].readablePct >= 95),
       drops20: sides.every((k) => acc[k].drops <= acc[k].allowedDrops),
       noRoom15: sides.every((k) => acc[k].noRoom <= acc[k].allowedNoRoom),
-      attack3: atkMax <= 3, all5: visMax <= 5, ring0: warnOverlapFrames === 0,
+      shownRoomy95: sides.every((k) => acc[k].shownOfRoomy === null || acc[k].shownOfRoomy >= 95),
+      uncrowdedA80: (acc.atA.uncrowdedPct ?? 0) >= 80,
+      bounds: maxDx <= 80 && maxLift <= 24 && maxRise <= 8 + 1e-6,
+      ring0: warnOverlapFrames === 0, noNumOverNum: numOverlapFrames === 0, attack3: atkMax <= 3, all5: visMax <= 5,
     };
+    acc.passAll = Object.values(acc.pass).every(Boolean);
     let clipInfo = null;
     if (clip && clipFrames.length) { clipInfo = await encode(clipFrames, vw, vh, path.join(out, `${tag}-${key}.webm`)); fs.rmSync(clipDir, { recursive: true, force: true }); }
-    result[key] = { stats, acceptance: acc, merge: mergeReport(hits), frames, visAvg: +(visSum / Math.max(1, frames)).toFixed(2), visMax, attackMax: atkMax, warnOverlapFrames, maskedLabelFrames, labelsSeen: seen.size,
+    result[key] = { stats, acceptance: acc, merge: mergeReport(hits), frames, visAvg: +(visSum / Math.max(1, frames)).toFixed(2), visMax, attackMax: atkMax, warnOverlapFrames, numOverlapFrames, minGapPx: Number.isFinite(minGap) ? +minGap.toFixed(2) : null, maskedLabelFrames, labelsSeen: seen.size, cases,
       perSec: perSec.filter(Boolean).map((r) => ({ sec: r.sec, made: r.made, visMax: r.visMax, visAvg: +(r.visSum / r.n).toFixed(2) })), shots, clip: clipInfo, errors };
     await ctx.close();
     fs.writeFileSync(path.join(out, `${tag}-metrics.json`), JSON.stringify(result, null, 1)); // after each set, so a stopped run keeps what it has
   }
 } finally { await browser.close(); }
-for (const [k, v] of Object.entries(result)) console.log(tag, k, JSON.stringify({ frames: v.frames, visAvg: v.visAvg, visMax: v.visMax, attackMax: v.attackMax, warnOverlapFrames: v.warnOverlapFrames, atA: v.acceptance.atA, attack: v.acceptance.attack, hurt: v.acceptance.hurt, pass: v.acceptance.pass, merge: { hits: v.merge.hits, withSrc: v.merge.withSrc, pairs: v.merge.pairsInside3Ticks, merged: v.merge.mergedHits }, clip: v.clip, errors: v.errors.length }));
+for (const [k, v] of Object.entries(result)) console.log(tag, k, JSON.stringify({ frames: v.frames, visAvg: v.visAvg, visMax: v.visMax, attackMax: v.attackMax, warnOverlapFrames: v.warnOverlapFrames, numOverlapFrames: v.numOverlapFrames, minGapPx: v.minGapPx, atA: v.acceptance.atA, bounds: v.acceptance.bounds, attack: v.acceptance.attack, hurt: v.acceptance.hurt, tot: v.acceptance.tot, pass: v.acceptance.pass, passAll: v.acceptance.passAll, cases: Object.keys(v.cases), merge: { hits: v.merge.hits, withSrc: v.merge.withSrc, pairs: v.merge.pairsInside3Ticks, merged: v.merge.mergedHits }, clip: v.clip, errors: v.errors.length }));

@@ -8,7 +8,7 @@
 // the UI frame time once the world is finished (the winning hit's number still fades out).
 import type { World, SimEvent, Telegraph } from '../../shared/sim/world.ts';
 import {
-  FloatBook, STYLE, NUMERIC, CAPS, SPARK, TOTAL, COLUMN, COL, scaleOf, paintOpacity, pathPoints, bezier, sparkSpots, grow, overlapArea,
+  FloatBook, STYLE, NUMERIC, CAPS, SPARK, TOTAL, COLUMN, COL, scaleOf, paintOpacity, colRise, pathPoints, bezier, sparkSpots, grow, overlapArea,
   type FKind, type FIn, type FQuality, type GlyphBox, type Geo, type Label, type Rect, type Attempt,
 } from './floatCore.ts';
 
@@ -221,9 +221,11 @@ export class Floaters {
     const round = (v: number) => Math.round(v * 100) / 100;
     return {
       clock: this.book.clock, domOutsideR: this.qa.domOutsideR,
+      // DES-047 r3 QA: running counters a replay reads every frame to catch cases (ring cut, replaced, a total that waited / came back)
+      counts: { ringCut: this.book.stats.ringCut, replaced: this.book.stats.replaced, totWaitSum: this.book.stats.tot.waitSum, totReshown: this.book.stats.tot.reshown },
       labels: this.book.labels.map((l) => {
         const el = this.byUid.get(l.uid), shown = !!el && el.root.style.display !== 'none';
-        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) }, masked: l.mask.length > 0, maskK: l.maskK ?? [], col: l.col, x: round(l.ax), dx: l.dx, lift: l.lift, crowd: !!l.crowd, hide: l.hide,
+        return { uid: l.uid, kind: l.kind, text: l.text, op: shown ? Number(el.root.style.opacity) : 0, R: { l: round(l.screen.l), t: round(l.screen.t), r: round(l.screen.r), b: round(l.screen.b) }, masked: l.mask.length > 0, maskK: l.maskK ?? [], col: l.col, x: round(l.ax), dx: l.dx, lift: l.lift, crowd: !!l.crowd, hide: l.hide, rise: l.col >= 0 && l.kind !== 'total' ? round(colRise(this.book.age(l), this.book.reduced)) : 0,
           shared: this.prot.reduce((n, p) => n + overlapArea(l.screen, p), 0) };
       }),
     };
