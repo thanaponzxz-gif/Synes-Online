@@ -243,6 +243,21 @@ export function forestPaths(L: LevelDef): Shape[] {
 type Sdf = (x: number, z: number) => number;
 /** Low tier: the heavier small plants swap for lighter ones (grass tuft 516 tris -> fern 160, blue clump 620 -> purple 136) */
 const LOW_SWAP: Record<string, string> = { grass_t: 'fern_b', fl_blue: 'fl_purple' };
+/** the town's kinds (team A review 2026-12-09 A1: fewer tree / grass kinds round the town): two trees (round tree_b, the light wide
+ *  pine), two bushes, three rocks, one fern, two flowers, the small grass; null = not in the town (mushrooms; logs and stepping stones
+ *  are left out where they are placed) */
+const TOWN_SWAP: Record<string, string | null> = {
+  tree_a: 'tree_b', tree_c: 'tree_b', tree_s: 'tree_b', birch: 'pine_w', pine: 'pine_w', bush_r: 'bush_rf', bush_lf: 'bush_low',
+  rock_b: 'rock_a', rock_c: 'rock_a', fern_a: 'fern_b', grass_t: 'fern_b', fl_white: 'fl_purple', fl_blue: 'fl_purple', mush_g: null, mush_t: null,
+};
+/** the town's woods stand this much farther apart than the stage's, and this share of the small plants is kept */
+export const TOWN_DRESS = { gap: 1.3, small: 0.55, wisps: 0.4 } as const;
+/** DES-044's open view toward the camera (x -10..10, z 1.5..13.5 from the camp's centre): nothing over 1.2 m, nothing over 0.25 m
+ *  in its middle (|x| <= 4); elsewhere no cap */
+export function townCap(T: { x: number; z: number }, x: number, z: number): number {
+  const dx = x - T.x, dz = z - T.z;
+  return dx >= -10 && dx <= 10 && dz >= 1.5 && dz <= 13.5 ? (Math.abs(dx) <= 4 ? 0.25 : 1.2) : Infinity;
+}
 interface Item { k: string; x: number; z: number; s: number; sy?: number; rot: number; /** full matrix instead of x/z/s/rot */ m?: Matrix4; /** placed by the pass past the clearing */ south?: boolean }
 /** `casters`: the camp -> clearing ones first (`northCasters` of them, in their old order), then those past the clearing */
 export interface ForestBuild { group: Group; casters: Caster[]; northCasters?: number; items: number; update(time: number): void; dispose(): void }
@@ -270,12 +285,23 @@ export function buildForest(o: {
   /** DES-050 town (team A review 2026-12-09): the camp drawn as the town: centre, walkable radius, scenery radius (m); null = the stage */
   town?: { x: number; z: number; r: number; keep: number } | null;
 }): ForestBuild {
-  const { set, L, field, path } = o, zc = FOREST.zCut;
+  const { set, L, path } = o, zc = FOREST.zCut, T = o.town ?? null;
+  // the town (DES-050, team A review 2026-12-09 A1): the same passes round the town's own disc instead of the stage's walkable ground
+  // (a closed glade: the woods stand all round the camp, the field past it is never built), only inside T.keep, with fewer kinds
+  // (TOWN_SWAP) and fewer small plants; DES-044's open view toward the camera stays low (townCap)
+  const field: Sdf = T ? (x, z) => Math.hypot(x - T.x, z - T.z) - T.r : o.field;
+  const inKeep = (x: number, z: number) => !T || Math.hypot(x - T.x, z - T.z) <= T.keep;
   let rnd = prng(o.seed * 7477 + 11); // the pass past the clearing swaps in its own stream, then this one is put back
   const items: Item[] = [];
   const H = (k: string) => set.dims.get(k)!.h;
   let swap: Record<string, string> | null = null, zoneOk: Ok | null = null; // the pass past the clearing: FOREST_SOUTH.swap, its area (final spot)
-  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => { if (zoneOk && !zoneOk(x, z)) return; if (o.low) k = LOW_SWAP[k] ?? k; if (swap) { k = swap[k] ?? k; if (z < FOREST_SOUTH.corridorZ) k = FOREST_SOUTH.corridorSwap[k] ?? k; } if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */ const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot }); };
+  const add = (k: string, x: number, z: number, h: number | null, rot = rnd() * 6.283, sy?: number) => {
+    if (zoneOk && !zoneOk(x, z)) return; if (o.low) k = LOW_SWAP[k] ?? k; if (swap) { k = swap[k] ?? k; if (z < FOREST_SOUTH.corridorZ) k = FOREST_SOUTH.corridorSwap[k] ?? k; }
+    if (T) { if (!inKeep(x, z)) return; const t = TOWN_SWAP[k]; if (t === null) return; if (t) k = t; }
+    if (h !== null && k.startsWith('fern')) h *= 0.62; if (h !== null && k.startsWith('grass')) h *= FOREST_GRASS_H; /* designer review: the leafy clumps read as lettuce at full size */
+    if (T && (h ?? H(k)) > townCap(T, x, z)) return;
+    const s = h === null ? 1 : h / H(k); items.push({ k, x, z, s, sy, rot });
+  };
   const waters = L.obstacles.filter((b) => b.kind === 'water');
   const solid = L.obstacles.filter((b) => b.kind !== 'water');
   const inWater = (x: number, z: number, pad: number) => waters.some((w) => Math.hypot(x - w.x, z - w.z) < w.r + pad);
@@ -289,9 +315,9 @@ export function buildForest(o: {
   const obstacleModels = (inZone: Ok) => { for (const b of L.obstacles) {
     if (!inZone(b.x, b.z) || !b.model) continue;
     if (b.kind === 'tree') add(b.model === 'tree_pine' ? 'pine_w' : b.model === 'tree_round_b' ? 'tree_b' : pick(['tree_a', 'tree_c']), b.x, b.z, 4.1 + (b.s ?? 1) * 0.5, b.rot);
-    else if (b.kind === 'rock') { let k = b.r > 0.8 ? 'rock_k' : 'rock_b'; if (swap) k = swap[k] ?? k; const d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
+    else if (b.kind === 'rock') { let k = b.r > 0.8 ? 'rock_k' : 'rock_b'; if (swap) k = swap[k] ?? k; if (T) k = TOWN_SWAP[k] ?? k; const d = set.dims.get(k)!; items.push({ k, x: b.x, z: b.z, s: (b.r * 1.15) / d.r, rot: b.rot ?? 0 }); }
   } };
-  obstacleModels((_x, z) => z > zc);
+  obstacleModels(T ? inKeep : (_x, z) => z > zc);
 
   // 2. woods: Poisson-ish trees in layers outside the walkable area
   // (each pass below runs over rows z0 > z > zEnd and returns the row it stopped at, so the pass past the clearing continues the
@@ -320,7 +346,7 @@ export function buildForest(o: {
       if (d < 0.7 || d > (o.low ? lowD : 14) || inWater(jx, jz, 1.2) || nearSolid(jx, jz, 1.0) || sD(jx, jz) < 1.3 || !ok(jx, jz)) continue;
       // a tree on the camera side of a meadow (toward +z) or south of the camp stands between the camera and the player: keep it low
       const camSide = jz > southZ || (field(jx, jz - 1.2) < d - 0.6 && d < 6);
-      const g = d < 2.6 ? 2.0 : d < 8 ? 2.5 : 3.2;
+      const g = (d < 2.6 ? 2.0 : d < 8 ? 2.5 : 3.2) * (T ? TOWN_DRESS.gap : 1);
       if (!free(jx, jz, g)) continue;
       if (r > (d < 2.6 ? 0.92 : d < 8 ? 0.8 : 0.55)) continue;
       trees.push([jx, jz, g]);
@@ -345,7 +371,7 @@ export function buildForest(o: {
   const understory = (z0: number, zEnd: number, pth: Sdf, ok: Ok) => {
   let z = z0;
   for (; z > zEnd; z -= 0.75) for (let x = -30; x < 30; x += 0.75) {
-    const jx = x + (rnd() - 0.5) * 0.7, jz = z + (rnd() - 0.5) * 0.7, d = field(jx, jz), p = pth(jx, jz), r = rnd() / df, n = nz(jx, jz, 1.7);
+    const jx = x + (rnd() - 0.5) * 0.7, jz = z + (rnd() - 0.5) * 0.7, d = field(jx, jz), p = pth(jx, jz), r = rnd() / (df * (T ? TOWN_DRESS.small : 1)), n = nz(jx, jz, 1.7);
     if (inWater(jx, jz, 0.25) || nearSolid(jx, jz, 0.35) || !ok(jx, jz)) continue;
     const sd = sD(jx, jz);
     if (sd < 0.2) continue;
@@ -387,7 +413,7 @@ export function buildForest(o: {
   const smallGrass = (z0: number, zEnd: number, pth: Sdf, ok: Ok) => {
     let z = z0;
     for (; z > zEnd; z -= 0.34) for (let x = -30; x < 30; x += 0.34) {
-      const jx = x + (rnd() - 0.5) * 0.3, jz = z + (rnd() - 0.5) * 0.3, r = rnd() / df, p = pth(jx, jz);
+      const jx = x + (rnd() - 0.5) * 0.3, jz = z + (rnd() - 0.5) * 0.3, r = rnd() / (df * (T ? TOWN_DRESS.small : 1)), p = pth(jx, jz);
       if (p < -0.22 || field(jx, jz) > 0.6) continue;
       const edge = p < 0.45;
       if (r > (edge ? 0.7 : p < 4 ? 0.3 : 0.16) || inWater(jx, jz, 0.2) || sD(jx, jz) < 0.15 || !ok(jx, jz)) continue;
@@ -409,7 +435,8 @@ export function buildForest(o: {
   rockClusters(70, zc, 15, ALL);
 
   // 5. bridge over the stream (deck kept low: actors walk at ground height) and the mossy arch at the clearing's mouth
-  {
+  // (the town: the camp's own props only, below)
+  if (!T) {
     const bd = set.dims.get('bridge')!, [bx, bz] = GLADE.bridge, s = 3.6 / Math.max(bd.lx, bd.lz);
     const longX = bd.lx > bd.lz, sy = s * Math.min(1, 0.7 / (bd.h * s)), wide = s * 0.74; // narrower than the kit's deck, rails kept readable
     items.push({ k: 'bridge', x: bx, z: bz, s, rot: 0, m: new Matrix4().compose(new Vector3(bx, 0, bz), new Quaternion().setFromEuler(new Euler(0, longX ? Math.PI / 2 : 0, 0)), longX ? new Vector3(s, sy, wide) : new Vector3(wide, sy, s)) });
@@ -427,6 +454,9 @@ export function buildForest(o: {
       items.push({ k: 'log_l', x: lx, z: lz, s: 1.9 / (2 * ld.r), rot: lr });
       add('mush_g', lx + 0.9, lz + 0.5, 0.36); add('mush_t', lx - 0.7, lz - 0.6, 0.5); add('mush_g', lx - 0.2, lz + 0.9, 0.28);
     }
+  }
+  {
+    const rd = set.dims.get('rock_t')!, [ax, az] = GLADE.arch, hw = GLADE.archHalf, ps = 3.3 / rd.h;
     // camp (owner 2026-12-03): the kit's tent / fences / signpost give way to these on the same spots (their collision props are unchanged);
     // the campfire and the lantern posts stay (flame + light). Sizes are heights in metres, except fences (length).
     const prop = (k: string, x: number, z: number, h: number, rot: number) => items.push({ k, x, z, s: h / H(k), rot });
@@ -435,13 +465,15 @@ export function buildForest(o: {
     prop('p_sign', 2.6, -4.2, 1.45, -0.5); prop('p_logs', -5.5, -2.5, 0.8, 0.9); prop('p_pot', 0.5, 0.45, 0.42, 0.3); prop('p_bed', -1.9, 0.9, 0.16, 1.2);
     for (const [sx0, sz0] of [[0.35, 1.9], [2.75, 2.1], [2.7, 0.1]]) prop('p_stump', sx0, sz0, 0.42, rnd() * 6.283);
     items.push({ k: 'p_ring', x: 1.6, z: 1.2, s: 1.5 / set.dims.get('p_ring')!.lx, rot: 0.2 });
+    if (!T) {
     const span = 2 * hw + 1.7; // lintel: a tall rock laid on its side (its +y runs toward -x)
     items.push({ k: 'rock_t', x: ax, z: az, s: 1, rot: 0, m: new Matrix4().compose(new Vector3(ax + span / 2, 3.2, az), new Quaternion().setFromEuler(new Euler(0, 0, Math.PI / 2)), new Vector3(ps * 0.62, span / rd.h, ps * 0.7)) });
+    }
   }
 
   // 6. past the clearing (lane stage1-forest): the same passes on the same lattices from zCut to FOREST_SOUTH.zEnd, from their own
   //    random stream (everything above keeps its values); never inside the arena ring + pad, on the spring's basin or in a gateway
-  const southOk = o.south === false ? null : southZone(L);
+  const southOk = o.south === false || T ? null : southZone(L);
   const nNorth = items.length;
   if (southOk) {
     const FS = FOREST_SOUTH, mainRnd = rnd, sPath = sdfOf(southPaintShapes(L));
@@ -491,9 +523,9 @@ export function buildForest(o: {
   }
   // lumen wisps: soft blue-teal motes drifting at the wood's edge and over the pond (1 draw call, additive, never on the ground)
   const wp: number[] = [];
-  for (let i = 0; i < 2400 && wp.length < (o.low ? 70 : 160) * 4; i++) {
+  for (let i = 0; i < 2400 && wp.length < Math.round((o.low ? 70 : 160) * (T ? TOWN_DRESS.wisps : 1)) * 4; i++) {
     const x = -26 + rnd() * 52, z = zc + rnd() * (14 - zc), d = field(x, z);
-    if (!(inWater(x, z, 0.6) || (d > -1.5 && d < 4))) continue;
+    if (!(inWater(x, z, 0.6) || (d > -1.5 && d < 4)) || !inKeep(x, z)) continue;
     wp.push(x, 0.6 + rnd() * 2.6, z, rnd() * 6.283);
   }
   if (southOk) { // past the clearing: own stream, appended (the same Points, 1 call)
@@ -548,7 +580,7 @@ export function buildForest(o: {
   });
   sg.computeBoundingSphere(); // (culled like any mesh: it was drawn from every spot of the stage; the picture where it shows is the same)
   const stream = new Mesh(sg, sm); stream.name = 'forest_stream'; stream.renderOrder = 1;
-  group.add(stream);
+  if (!T) group.add(stream); // (the town: the stream runs past the clearing, out of it)
   // lumen veil in the arch (additive, the palette's cool blue; never orange/red)
   const vg = new PlaneGeometry(GLADE.archHalf * 2 - 0.5, 3.0); vg.translate(GLADE.arch[0], 1.55, GLADE.arch[1]);
   const vm = new ShaderMaterial({
@@ -560,7 +592,7 @@ export function buildForest(o: {
         gl_FragColor = vec4( uC * ex * ey * ( 0.3 + 0.45 * s ) * 0.85, 1.0 ); }`,
   });
   const veil = new Mesh(vg, vm); veil.name = 'forest_veil'; veil.renderOrder = 2;
-  group.add(veil);
+  if (!T) group.add(veil);
   // lumen wells: one additive mesh (flat ring quads + two crossed light planes each)
   const lp: number[] = [], luv: number[] = [], lk: number[] = [], li: number[] = [];
   const quad = (v: number[][], k: number) => { const b = lp.length / 3; v.forEach((p) => lp.push(p[0], p[1], p[2])); luv.push(0, 0, 1, 0, 1, 1, 0, 1); lk.push(k, k, k, k); li.push(b, b + 1, b + 2, b, b + 2, b + 3); };

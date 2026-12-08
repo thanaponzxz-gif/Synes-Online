@@ -432,7 +432,10 @@ export class View {
     const sx = W / (BOUNDS.x1 - BOUNDS.x0), sz = H / (BOUNDS.z1 - BOUNDS.z0);
     const U = (x: number) => (x - BOUNDS.x0) * sx, V = (z: number) => (z - BOUNDS.z0) * sz;
     const t = this.tone;
-    const arena = L.walkable.find((shape) => shape.id === 'arena' && shape.type === 'circle');
+    // DES-050 town (team A review 2026-12-09 A1): only the camp and its edge woods are built (none of the field, the arena, the far
+    // lanterns, the spring, the pond, the gates or the opening's guide crystal); `inTown` = within the town's scenery radius
+    const TW = this.town, inTown = (x: number, z: number) => !TW || Math.hypot(x - TW.x, z - TW.z) <= TW.keep;
+    const arena = TW ? undefined : L.walkable.find((shape) => shape.id === 'arena' && shape.type === 'circle');
     let rs = seed * 9301 + 49297; const rnd = () => ((rs = (rs * 9301 + 49297) % 233280) / 233280);
     const env = this.envArt;
     const gctx: GroundCtx | null = env ? this.groundCtx(g, W, H, seed) : null;
@@ -491,7 +494,7 @@ export class View {
       const vt = V2_TIERS[this.q.tier];
       this.v2Sky = makeBackdrop({ seed }); this.env.add(this.v2Sky.mesh);
       this.v2Sky.setFog((this.scene.fog as Fog).color, 1 - Math.max(0, this.atmosW));
-      if (vt.shafts && this.flags.get('rays') !== '0' && L.id === NINJA_LEVEL.id) { this.v2Shafts = makeFieldShafts(); this.env.add(this.v2Shafts.mesh); }
+      if (vt.shafts && this.flags.get('rays') !== '0' && L.id === NINJA_LEVEL.id && !TW) { this.v2Shafts = makeFieldShafts(); this.env.add(this.v2Shafts.mesh); }
       this.v2Rim ??= rimUniforms(); this.v2Patched ??= new WeakSet(); this.v2RimOn = vt.rim; this.v2Cr ??= crystalUniforms(); this.v2Fol ??= foliageUniforms();
     } else if (this.lookV2 && this.windleafHere) { // stage 2 has its own (non-v2) tone; the hero keeps the v2 character rim it had there
       this.v2Rim ??= rimUniforms(); this.v2Patched ??= new WeakSet(); this.v2RimOn = V2_TIERS[this.q.tier].rim;
@@ -500,6 +503,7 @@ export class View {
     // decoration scatter (client-only)
     const place: Record<string, Matrix4[]> = {};
     const add = (name: string, x: number, z: number, s: number, rot: number) => {
+      if (!inTown(x, z)) return;
       if (this.opening && name === 'crystal_cluster' && nearGuide(this.opening, x, z)) return; // the opening guide crystal takes this spot
       (place[name] ??= []).push(new Matrix4().compose(new Vector3(x, 0, z), new Quaternion().setFromEuler(new Euler(0, rot, 0)), new Vector3(s, s, s)));
     };
@@ -545,7 +549,7 @@ export class View {
     const baseN = new Map(Object.entries(place).map(([n, m]) => [n, m.length]));
     if (env) {
       const er = prng(seed * 977 + 5), free = (x: number, z: number) => !avoid.some((a) => Math.hypot(x - a.x, z - a.z) < a.r);
-      const put3 = (name: string, x: number, z: number, s: Vector3, rot: number) => (place[name] ??= []).push(new Matrix4().compose(new Vector3(x, 0, z), new Quaternion().setFromEuler(new Euler(0, rot, 0)), s));
+      const put3 = (name: string, x: number, z: number, s: Vector3, rot: number) => inTown(x, z) && (place[name] ??= []).push(new Matrix4().compose(new Vector3(x, 0, z), new Quaternion().setFromEuler(new Euler(0, rot, 0)), s));
       for (let i = 0, n = Math.round(520 * dens); i < n; i++) {
         const x = BOUNDS.x0 + er() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + er() * (BOUNDS.z1 - BOUNDS.z0), d = this.pathSDF(x, z), r = er(), rot = er() * 6.28;
         if (!free(x, z)) continue;
@@ -676,7 +680,7 @@ export class View {
       this.forestB = buildForest({ set: fset, L, field: this.fieldSDF, path: this.pathSDF, seed, dens, low: this.q.tier === 'low', south: this.forestSouth, town: this.town, gdark: this.q.tier !== 'low' && this.flags.get('gdark') !== '0', fade: (m) => nearFade(m, this.nearFadeU, env && this.envFade ? this.nearEdgeU : null) });
       this.env.add(this.forestB.group); this.envProf.forestItems = this.forestB.items;
       this.forestB.group.updateMatrixWorld(true);
-      this.addFarCards(fset, this.forestB.group, 'forest_');
+      if (!TW) this.addFarCards(fset, this.forestB.group, 'forest_'); // (the town: nothing far to stand in for)
       if (this.cullOn) this.forestCull = this.forestCuller(this.forestB.group);
     }
     if (wset) {
@@ -711,7 +715,11 @@ export class View {
       if (!this.realShadows) bakeContactShadows(gctx, casters, env.sun);
       if (!this.frost) paintUnderTrees(gctx, casters); // (frost: no fallen leaves on the snow)
       this.envProf.bake = performance.now() - t0;
-      if (this.flags.get('envgrass') !== '0' && !this.frost) { this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: BOUNDS, sdf: this.pathSDF, casters: grassCasters, avoid, mult: this.forestHere ? 3 : this.windB ? WINDLEAF_GRASS[this.q.tier] : 1, tall: this.forestHere || this.windB ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh); }
+      if (this.flags.get('envgrass') !== '0' && !this.frost) {
+        // the town: the same density on its own square only (the clump count scaled by the area)
+        const gb = TW ? { x0: TW.x - TW.keep, x1: TW.x + TW.keep, z0: TW.z - TW.keep, z1: TW.z + TW.keep } : BOUNDS, ga = TW ? ((gb.x1 - gb.x0) * (gb.z1 - gb.z0)) / ((BOUNDS.x1 - BOUNDS.x0) * (BOUNDS.z1 - BOUNDS.z0)) : 1;
+        this.grass = buildGrass({ q: this.q, art: env, tone: t, seed, bounds: gb, sdf: this.pathSDF, casters: grassCasters, avoid, mult: (this.forestHere ? 3 : this.windB ? WINDLEAF_GRASS[this.q.tier] : 1) * ga, tall: this.forestHere || this.windB ? FOREST_GRASS_H : 1 }); this.env.add(this.grass.mesh);
+      }
       this.envProf.grass = performance.now() - t0 - this.envProf.bake; this.envProf.tufts = this.grass?.tufts ?? 0; this.envProf.flowers = this.grass?.flowers ?? 0;
     }
     this.envGen++;
@@ -724,16 +732,16 @@ export class View {
     for (const n of ['flame', 'flame2', 'campfire_flame']) { const f = fire.getObjectByName(n); if (f) f.visible = false; }
     this.flames = [];
     this.fire = new SceneFire(this.scene, this.q.tier === 'low'); this.fire.addCamp(1.6, 1.2);
-    const lantern = (x: number, z: number) => this.fire!.addLantern(put('lantern_post', x, z));
+    const lantern = (x: number, z: number) => { if (inTown(x, z)) this.fire!.addLantern(put('lantern_post', x, z)); };
     if (!camp2) put('signpost', 2.6, -4.2, -0.5);
     const wl = this.windleafHere; // stage 2: the stage-1 lantern spots stand inside stage 2's paths; its own spots (windleaf.ts)
     if (wl) for (const [x, z] of WINDLEAF.lanterns) lantern(x, z);
     else { lantern(-2.4, -6); lantern(2.8, -10); }
     if (!camp2) { put('fence', -4.5, 3.5, 0.3); put('fence', 4.8, 3.2, -0.4); }
     if (!wl) { lantern(6.5, -44); lantern(-0.4, -46); }
-    const spring = put('lumen_spring', L.spring.x, L.spring.z);
-    this.springGem = spring.getObjectByName('gem') ?? null;
-    if (roam && !this.frost) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
+    const spring = inTown(L.spring.x, L.spring.z) ? put('lumen_spring', L.spring.x, L.spring.z) : null;
+    this.springGem = spring?.getObjectByName('gem') ?? null;
+    if (roam && !this.frost && (!TW || L.obstacles.some((o) => o.kind === 'water' && inTown(o.x, o.z)))) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
     if (this.v2 && this.water && V2_TIERS[this.q.tier].water && !this.forestHere && !this.windleafHere) this.v2Water = patchWater(this.water.mesh.material as Material); // P-D
     if (this.windleafHere) { // stage 2: cool forest floor, creek + pond beds, crystal glow; the ponds get the clear forest water
       paintWindleafGround(gctx ?? { g, U, V, sx }, this.windB?.casters ?? [], L, this.fieldSDF, seed);
@@ -753,9 +761,10 @@ export class View {
       if (halos) this.env.add(halos.mesh);
       this.frostStorm = 0;
     }
-    for (const pl of L.pillars) { const o = put('crystal_pillar', pl.x, pl.z, pl.x * 0.3); this.pillars.push(o); this.addOccluder(o, pl.r + 0.2, 4.5); if (this.frost) this.icify(this.occluders[this.occluders.length - 1].mats, ICE_PILLAR, 0.45); }
+    for (const pl of L.pillars) { if (!inTown(pl.x, pl.z)) continue; const o = put('crystal_pillar', pl.x, pl.z, pl.x * 0.3); this.pillars.push(o); this.addOccluder(o, pl.r + 0.2, 4.5); if (this.frost) this.icify(this.occluders[this.occluders.length - 1].mats, ICE_PILLAR, 0.45); }
     glowPillars(this.pillars); // DES-006 §3, ?arena=B only
     for (const gd of L.gates) {
+      if (!inTown(gd.x, gd.z)) continue;
       const gate = put('crystal_gate', gd.x, gd.z, Math.atan2(-gd.dirz, gd.dirx));
       const open = world.gates[gd.id];
       gate.position.y = open ? -4 : 0; gate.visible = !open;
@@ -766,7 +775,7 @@ export class View {
       else if (this.v2) for (const m of this.occluders[this.occluders.length - 1].mats) patchCrystal(m, this.v2Cr!); // P-D: gate crystals glow like the field crystals
     }
     if (!wl) { lantern(-6, -63.5); lantern(2, -63.5); }
-    if (this.opening) this.openingFx = addOpeningProps(this.env, wl ? { ...this.opening, guides: WINDLEAF.guides } : this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
+    if (this.opening && !TW) this.openingFx = addOpeningProps(this.env, wl ? { ...this.opening, guides: WINDLEAF.guides } : this.opening, (m) => nearFade(m, this.nearFadeU, this.envArt && this.envFade ? this.nearEdgeU : null), this.nearFadeU);
     // actors
     // D3-B: each actor owns its ground-shadow disc (the blob texture is shared and stays)
     for (const v of this.actors.values()) { this.scene.remove(v.root); disposeSkeletons(v.root); v.shadow.geometry.dispose(); (v.shadow.material as Material).dispose(); }

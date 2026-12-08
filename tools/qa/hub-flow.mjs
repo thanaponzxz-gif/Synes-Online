@@ -223,11 +223,24 @@ if (only.includes('B')) {
 }
 
 // ------------------------------------------------------------------ C. hub budget (Low)
-if (only.includes('C')) {
-  const { ctx, page } = await newPage(LAND, '?offline&q=low&seed=5');
+if (only.includes('C')) for (const [tag, vp] of [['land', LAND], ['port', PORT]]) {
+  const { ctx, page } = await newPage(vp, '?offline&q=low&seed=5');
   await waitStart(page); await page.tap('#btn-start'); await waitHub(page);
   const spots = [[0, 1.5], [-4, -2.2], [0, -3.3], [4.5, -1.6], [2.6, -3.1], [0, 7.3], [-7.2, 0], [7.2, 0], [-5, 5], [5, 5], [-3, -6.5], [3, -6.5]];
   const rows = [];
+  // the worst case: everything the town scene holds drawn at once (every visible mesh, every instance; team A review 2026-12-09 A1)
+  const all = await page.evaluate(() => {
+    let calls = 0, tris = 0; const by = {};
+    window.__synes.view.scene.traverse((o) => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; for (let p = o; p; p = p.parent) if (!p.visible) return;
+      const g = o.geometry, n = g.index ? g.index.count : g.attributes.position?.count ?? 0, inst = o.isInstancedMesh ? (o.count > 0 || /^forest_/.test(o.name) ? o.instanceMatrix.count : 0) : 1; if (!n || !inst) return; // (the forest's culler keeps all instances in the buffer; an idle effect pool draws none)
+      const mats = Array.isArray(o.material) ? o.material.length : 1, t = o.isPoints || o.isLine ? 0 : Math.round((n / 3) * inst);
+      calls += mats; tris += t; let k = o.name; for (let p = o.parent; !k && p; p = p.parent) k = p.name; k ||= o.type; (by[k] ??= [0, 0]); by[k][0] += mats; by[k][1] += t;
+    });
+    return { calls, tris, by: Object.entries(by).sort((a, b) => b[1][1] - a[1][1]).slice(0, 40) };
+  });
+  report[`budgetAll_${tag}`] = all;
+  check(`C ${tag}: the whole town scene drawn at once (worst case) <= 80 calls / 200k triangles`, all.calls <= 80 && all.tris <= 200000, `${all.calls} calls / ${all.tris} tris`);
   for (const [x, z] of spots) for (const yaw of [0, 0.8, -0.8]) {
     const r = await page.evaluate(async ([x, z, yaw]) => {
       window.__synesHub.place(x, z, 0, -1); window.__synes.view.camYaw = yaw;
@@ -239,10 +252,11 @@ if (only.includes('C')) {
   await page.evaluate(() => { window.__synes.view.camYaw = 0; window.__synesHub.place(0, 1.5); });
   const max = { calls: Math.max(...rows.map((r) => r.calls)), tris: Math.max(...rows.map((r) => r.tris)) };
   const q = await hubQa(page);
-  report.budget = { rows, max, gateTris: q.gateTris };
-  check('C: hub <= 80 draw calls on Low (all spots / turns)', max.calls <= 80, JSON.stringify(max));
-  check('C: hub <= 200k triangles on Low', max.tris <= 200000, JSON.stringify(max));
-  check('C: warp frames + veils <= 2,000 triangles (2 meshes)', q.gateTris <= 2000, `${q.gateTris}`);
+  report[`budget_${tag}`] = { rows, max, gateTris: q.gateTris };
+  check(`C ${tag}: hub <= 80 draw calls on Low (12 spots x 3 turns)`, max.calls <= 80, JSON.stringify(max));
+  check(`C ${tag}: hub <= 200k triangles on Low (12 spots x 3 turns)`, max.tris <= 200000, JSON.stringify(max));
+  check(`C ${tag}: warp frames + veils <= 2,000 triangles (2 meshes)`, q.gateTris <= 2000, `${q.gateTris}`);
+  if (tag === 'port') { await ctx.close(); continue; }
   // 20 s walking in circles: frame times (SwiftShader: not a phone's fps; the 10 min phone test is still to do)
   const ft = await page.evaluate(async () => {
     const t = []; let last = performance.now(), a = 0; const end = last + 20000;
