@@ -36,6 +36,9 @@ export const AMB_TRIM_DB: Readonly<Record<string, number>> = { amb_wind: 6, amb_
 export const POT = { x: 0.5, z: 0.45, r: 4 } as const;
 /** the light lumen touch once on coming back into the camp: the Kenney glass hit already mapped for the game (DES-046 §6) */
 export const CAMP_CHIME = { id: 'glass', gain: 0.15 } as const; // team A review 2026-12-08: .35 -> .15 (0 if it still sounds like breaking glass)
+/** team A review 2026-12-09 B3: silent (0) until the owner has heard .15 on an Android / iPhone speaker at 50 %; `?campchime=1` = the
+ *  trial build's .15 (once on coming back into the camp; mute / pause / duck as before) */
+export const campChimeGain = (search: string): number => (new URLSearchParams(search).get('campchime') === '1' ? CAMP_CHIME.gain : 0);
 /** the one added loop for where the player is (DES-046 §4: at most one loop + one one-shot; §6: water only where water is) */
 export function ambPick(theme: string, s: { boss: boolean; atPot: boolean; nearStream: boolean }): string | null {
   if (s.boss) return null; // the camp / field loops stop once the boss fight starts (the bed's tension takes over)
@@ -67,11 +70,14 @@ export class SoundLane {
   /** DES-046 §5: what the music should play now (the start tap sets the start track; every sim step after that) */
   private want: MusicWant = { id: START_TRACK, db: 0 }; private wantAmb: string | null = null;
   private campHeld = Infinity; private potHeld = Infinity; private chimeArmed = false; private nearStream = false;
+  /** B3: the camp chime's gain (0 = not played) */
+  private chimeGain = 0;
   private ticker: ReturnType<typeof setInterval> | null = null;
   constructor(host: Host, o: LaneOpts) {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
     this.host = host; this.o = { rock: q.get('rocksfx') !== '0', amb: q.get('amb') !== '0', offline: false, real: realWanted(q.toString()), ...o };
     if (!this.o.real) this.real.state = 'none';
+    this.chimeGain = campChimeGain(q.toString());
   }
   /** fetch the real sounds' files (main.ts calls it once the start button is ready, so nothing slows the loading screen) */
   prefetch(base = './sfx/') { if (this.o.real) void this.real.fetchAll(base).then((ok) => { if (ok) this.musicSwitch(); }); }
@@ -118,7 +124,7 @@ export class SoundLane {
       this.potHeld = heldDistance(this.potHeld, Math.hypot(p.x - POT.x, p.z - POT.z));
       if (this.campHeld >= CAMP_ZONE.far) this.chimeArmed = true; // out in the field: the next walk back in gets the chime
       else if (this.chimeArmed && this.campHeld <= CAMP_ZONE.near && !w.bossStarted && this.real.state === 'ready' && !this.host.muted) {
-        this.chimeArmed = false; this.real.play(bus, CAMP_CHIME, now + 0.01);
+        this.chimeArmed = false; if (this.chimeGain > 0) this.real.play(bus, { id: CAMP_CHIME.id, gain: this.chimeGain }, now + 0.01);
       }
     }
     const water = this.last?.water ?? 0; this.nearStream = this.nearStream ? water > STREAM_OFF : water >= STREAM_ON;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMP_EVENING, DEFAULT_TONE, EVENING, EVENING_SKY, EVENING_SUN, FROST_TONE, WINDLEAF_TONE, CANYON_TONE, eveningFromQuery, eveningStage, eveningTone } from '../src/render/tones.ts';
 import { BASE_SUN_OFFSET } from '../src/render/atmosphere.ts';
 import { CAMP_DB, CAMP_ZONE, DEFEAT_DB, START_TRACK, campWeight, eqCurve, heldDistance, musicPlan } from '../src/sound/music.ts';
-import { AMB_LOOPS, ambPick } from '../src/sound/lane.ts';
+import { AMB_LOOPS, CAMP_CHIME, ambPick, campChimeGain } from '../src/sound/lane.ts';
 
 const rgb = (h: number) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 const dRGB = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
@@ -101,5 +101,11 @@ describe('DES-046 ambience additions', () => {
     expect(ambPick('frost', { boss: false, atPot: false, nearStream: true })).toBe(AMB_LOOPS.wind);
     expect(ambPick('windleaf', { boss: false, atPot: false, nearStream: true })).toBe(AMB_LOOPS.stream);
     expect(ambPick('windleaf', { boss: true, atPot: false, nearStream: true })).toBeNull();
+  });
+  it('the camp chime is silent unless the trial build asks for it (team A review 2026-12-09 B3)', () => {
+    expect(campChimeGain('')).toBe(0);
+    expect(campChimeGain('?evening=1')).toBe(0);
+    expect(campChimeGain('?evening=1&campchime=1')).toBe(0.15);
+    expect(CAMP_CHIME.gain).toBe(0.15);
   });
 });
