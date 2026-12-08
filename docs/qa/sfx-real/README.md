@@ -19,7 +19,7 @@
 | Kenney Interface Sounds 1.0 | CC0 | คลิก UI |
 | HydroGene, 28 High Quality 16-bit RPG Music | CC0 | เพลงประกอบ 4 เพลง (ปิดไว้) |
 | NOX SOUND Essentials Series | CC0 | ยังไม่ใช้ (เท้า/เสียงคน/ยานพาหนะ/ธรรมชาติ) |
-| 400 Sounds Pack | CC0 ถ้ามาจาก ci.itch.io (ขนาดไม่ตรงหน้าเว็บ) | ยังไม่ใช้ |
+| 400 Sounds Pack | CC0 (มาจาก ci.itch.io: ยืนยันด้วยบันทึกการดาวน์โหลด 2026-12-07) | ชุด CC0 `real-v03-cc0`: 12 เสียงแทน Ovani (`docs/qa/sfx-cc0-v03/README.md`) |
 | 96 Extra SFX | **ไม่ทราบที่มาและสิทธิ์** | ไม่ใช้ |
 
 - ไฟล์ทั้งหมดอยู่ **นอก repo** (`C:/SYNES_ASSETS/sfx/real-v02/`) แม้ CC0 จะใส่ repo ได้ เพื่อให้บิลด์ main / `/seyrin/` ไม่เปลี่ยนก่อนเจ้าของ APPROVED

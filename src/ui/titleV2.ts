@@ -25,6 +25,10 @@ export const STAGE_LABEL: Record<string, { no: string; name: string }> = {
   'ninja-stage3-1': { no: '', name: 'หุบผาลมกระดิ่ง' },
   'ninja-stage4-1': { no: '', name: 'ชานเมืองระฆังทอง' },
   'ninja-stage5-1': { no: '', name: 'ป่าตะวันระฆังดอก' },
+  // DES-043 pack-leader versions (?leader=1): the same stage, so the same label
+  'ninja-roam-3': { no: 'ด่าน 1', name: 'ทุ่งน้ำค้างแสง' },
+  'ninja-stage2-3': { no: 'ด่าน 2', name: 'ทะเลสาบผลึกเยือกแข็ง' },
+  'ninja-windleaf-2': { no: '', name: 'ป่าใบลมผลึก' },
 };
 export const stageLabel = (ruleset: string) => STAGE_LABEL[ruleset] ?? { no: 'ด่าน 1', name: 'ทุ่งน้ำค้างแสง' };
 

@@ -1,4 +1,5 @@
-// Run under heavylock. Usage: node tools/qa/ring-visibility.mjs BASE OUTPUT [--seconds 120] [--step 6]
+// Run under heavylock. Usage: node tools/qa/ring-visibility.mjs BASE OUTPUT [--seconds 120] [--step 6] [--stages 1,2,windleaf] [--starts field,boss] [--qs 's2mons=1&x=2']
+// (--stages / --starts / --qs added by lane s2-mons-t1 2026-12-07: one stage with a trial switch; defaults = the full 24-case matrix)
 // Scene/fade + actual warning-footprint/HUD oracle. Frozen sim stepping makes this repeatable under load.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -8,12 +9,15 @@ const base = process.argv[2] || 'http://localhost:8131';
 const out = path.resolve(process.argv[3] || 'qa-output/ring-visibility');
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : Number(process.argv[i + 1]); };
 const seconds = arg('--seconds', 120), step = arg('--step', 6);
+const list = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1].split(','); };
+const STAGES = list('--stages', ['1', '2', 'windleaf']), STARTS = list('--starts', ['field', 'boss']);
+const EXTRA = (() => { const i = process.argv.indexOf('--qs'); return i < 0 ? {} : Object.fromEntries(new URLSearchParams(process.argv[i + 1])); })();
 if (!(seconds > 0 && step >= 1 && Number.isInteger(step))) throw new Error('Invalid seconds/step');
 await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: 'msedge', args: LAUNCH_ARGS });
 const results = [], shots = [];
 try {
-  for (const stage of ['1', '2', 'windleaf']) for (const start of ['field', 'boss']) for (const tier of ['low', 'medium']) for (const portrait of [false, true]) {
+  for (const stage of STAGES) for (const start of STARTS) for (const tier of ['low', 'medium']) for (const portrait of [false, true]) {
     const name = `${stage}-${start}-${tier}-${portrait ? 'portrait' : 'landscape'}`;
     const viewport = portrait ? { width: 390, height: 844 } : { width: 844, height: 390 };
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -21,7 +25,7 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     const r = { stage, start, tier, orientation: portrait ? 'portrait' : 'landscape', framesChecked: 0, warningFrames: 0, coveredRingFrames: 0, coveredPlayerFrames: 0, unmeasurableFrames: 0, offenders: {}, errors, status: 'PASS', warningSamples: 0, playerSamples: 0 };
     try {
-      const url = new URL(base); url.search = new URLSearchParams({ offline: '', autostart: '', bot: '1', qa: '', qafreeze: '', q: tier, seed: '4', ...(stage === '1' ? {} : { stage }), ...(start === 'boss' ? { start: 'boss' } : {}) }).toString();
+      const url = new URL(base); url.search = new URLSearchParams({ offline: '', autostart: '', bot: '1', qa: '', qafreeze: '', q: tier, seed: '4', ...(stage === '1' ? {} : { stage }), ...(start === 'boss' ? { start: 'boss' } : {}), ...EXTRA }).toString();
       await page.goto(url.href);
       await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__ringVisibility, null, { timeout: 90000 });
       r.actualRuleset = await page.evaluate(() => window.__synes.world.ruleset);
@@ -62,4 +66,4 @@ try {
   await sheet.evaluate(() => Promise.all([...document.images].map(i => i.decode())));
   await sheet.screenshot({ path: path.join(out, 'contact-sheet.png'), fullPage: true });
 } finally { await browser.close(); }
-process.exitCode = results.length !== 24 || results.some(r => r.status !== 'PASS') ? 1 : 0;
+process.exitCode = results.length !== STAGES.length * STARTS.length * 4 || results.some(r => r.status !== 'PASS') ? 1 : 0;

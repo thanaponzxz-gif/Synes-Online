@@ -1,4 +1,3 @@
-// Copied from lane/codex-qa-1 (ring check); DES-047 lane adds the damage-number elements (the painted spans #floaters .fl-num > .fl-o / .fl-st > .fl-s) to the covers.
 import { Box3, Mesh, Raycaster, Vector2, Vector3, type Camera, type Material, type Object3D, type Scene } from 'three';
 
 export type Rect = { l: number; t: number; r: number; b: number };

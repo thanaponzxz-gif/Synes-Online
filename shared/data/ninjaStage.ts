@@ -3,6 +3,7 @@
 // tests/ninja.test.ts checks both fingerprints against the ones recorded at that base. Change the ninja stage here only, with team A.
 import type { LevelDef } from './level.ts';
 import { NINJA_HUNT, type EnemyTable } from './tuning.ts';
+import { packLevel } from './packs.ts';
 
 export const NINJA_LEVEL: LevelDef = {
   "id": "dewlight-glade-roam",
@@ -138,6 +139,18 @@ export const NINJA_HUNT_LEVEL: LevelDef = {
   ],
   hunt: { gate: 'clearingExit', ...NINJA_HUNT },
 };
+
+/** DES-043 §2 (team A, owner "Approve DES-043" 2026-12-07; ruleset `ninja-roam-3`): the stage 1 hunt in six packs of 1 leader + 2.
+ *  The four forest groups are packs 0-3 (meadowE's leader is the thornling-line หนามเขี้ยว, the others เห็ดมงกุฎ); the two trail
+ *  guards with the first clearing guard are pack 4, the other three clearing guards pack 5. 18 monsters, 6 leaders; groups unchanged. */
+export const NINJA_HUNT_PACK_LEVEL: LevelDef = packLevel(NINJA_HUNT_LEVEL, [
+  { lead: 'crowncap', members: [{ g: 'forest-meadowS', i: 0 }, { g: 'forest-meadowS', i: 1 }, { g: 'forest-meadowS', i: 2 }] },
+  { lead: 'fangleaf', members: [{ g: 'forest-meadowE', i: 0 }, { g: 'forest-meadowE', i: 1 }, { g: 'forest-meadowE', i: 2 }] },
+  { lead: 'crowncap', members: [{ g: 'forest-meadowW', i: 0 }, { g: 'forest-meadowW', i: 1 }, { g: 'forest-meadowW', i: 2 }] },
+  { lead: 'crowncap', members: [{ g: 'forest-meadowN', i: 0 }, { g: 'forest-meadowN', i: 1 }, { g: 'forest-meadowN', i: 2 }] },
+  { lead: 'crowncap', members: [{ g: 'trail', i: 0 }, { g: 'trail', i: 1 }, { g: 'clearing', i: 0 }] },
+  { lead: 'crowncap', members: [{ g: 'clearing', i: 1 }, { g: 'clearing', i: 2 }, { g: 'clearing', i: 3 }] },
+], 'puffcap');
 
 export const NINJA_ENEMIES: EnemyTable = {
   "puffcap": {
