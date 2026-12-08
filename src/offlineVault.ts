@@ -11,7 +11,7 @@ import { isClassId, type ClassId, type LootItem } from '../shared/rules/loot.ts'
 import { opKey, parseOp, planOp, runOp } from '../shared/rules/vaultOps.ts';
 import { offlineRoll, offlineUpgradeRoll, runPayout } from '../shared/rules/payout.ts';
 import { killsOf } from '../shared/rules/validate.ts';
-import { NINJA_HUNT_RULESET, NINJA_RULESET, type Ruleset } from '../shared/sim/ruleset.ts';
+import { farmFor, type Ruleset } from '../shared/sim/ruleset.ts';
 import type { RunVariant } from '../shared/sim/variant.ts';
 import type { Loadout } from '../shared/sim/loadout.ts';
 import type { World } from '../shared/sim/world.ts';
@@ -35,7 +35,7 @@ export interface OfflineView { vault: Vault; openRun: string | null; store: 'off
 
 /** the runs that give items, as on the server: stage 1 (both rulesets), a normal start, a class picked, no test monsters (?dense) */
 export const offlineFarm = (ruleset: Ruleset, variant: RunVariant, dense: number): boolean =>
-  (ruleset === NINJA_RULESET || ruleset === NINJA_HUNT_RULESET) && variant.start === 'normal' && isClassId(variant.combatClass) && dense === 0;
+  farmFor(ruleset) && variant.start === 'normal' && isClassId(variant.combatClass) && dense === 0;
 
 const isInt = (x: unknown, min = 0) => Number.isInteger(x) && (x as number) >= min;
 /** the saved text read back as a whole valid save, or null */

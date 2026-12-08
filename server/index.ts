@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { replayRun } from '../shared/rules/validate.ts';
 import { parseVariant, DEFAULT_VARIANT, type RunVariant } from '../shared/sim/variant.ts';
-import { parseRuleset, tuningHash, isNinja, NINJA_RULESET, NINJA_HUNT_RULESET, type Ruleset } from '../shared/sim/ruleset.ts';
+import { parseRuleset, tuningHash, isNinja, farmFor, type Ruleset } from '../shared/sim/ruleset.ts';
 import { rewardFor } from '../shared/rules/reward.ts';
 import { isClassId } from '../shared/rules/loot.ts';
 import { LootError, lootFromEnv, type LootService } from './loot/service.ts';
@@ -95,7 +95,7 @@ export function makeServer(o: ServerOptions = {}): http.Server {
         // run envelope (DES-006 §1): rulesetVersion is separate from the input-log format version; missing = combat-1, unknown = reject
         const ruleset = parseRuleset(body?.rulesetVersion);
         if (!ruleset) return json(res, 422, { error: 'bad-ruleset' });
-        const farm = !!loot && (ruleset === NINJA_RULESET || ruleset === NINJA_HUNT_RULESET) && variant.start === 'normal' && isClassId(variant.combatClass); // DES-037 par.B: the one farming mode
+        const farm = !!loot && farmFor(ruleset) && variant.start === 'normal' && isClassId(variant.combatClass); // DES-037 par.B: the one farming mode
         if (isNinja(ruleset) && !reviewRulesets() && !farm) return json(res, 422, { error: 'ruleset-in-review' });
         // the ninja's dodge has its own fixed cooldown: the Wayfarer dodge-cooldown variant means nothing there
         if (isNinja(ruleset) && variant.dodgeCdTicks !== DEFAULT_VARIANT.dodgeCdTicks) return json(res, 422, { error: 'bad-variant' });

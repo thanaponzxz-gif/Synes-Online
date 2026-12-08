@@ -70,6 +70,7 @@ export class FrostWorld extends NinjaWorld {
     if (this.hy.shards.length) this.hy.shards = this.hy.shards.filter((s) => s.until > this.tick);
     let burst = false;
     for (const t of this.tele) {
+      if (t.tk !== undefined) { keep.push(t); continue; } // DES-043: a leader's ring, resolved by its owner (NinjaWorld.leader)
       t.t -= TICK;
       if (t.t > 0) { keep.push(t); continue; }
       if (pr && t.id === pr.tele) burst = true;

@@ -46,7 +46,7 @@ const started = (ev: SimEvent[]) => ev.filter((e): e is Extract<SimEvent, { t: '
 
 describe('DES-042: which rulesets', () => {
   it('the stage 1 hunt, the frost lake and the wind-leaf forest; never the golden five or any other ninja ruleset', () => {
-    expect([...AUTO_BOSS_RULESETS].sort()).toEqual(['ninja-roam-2', 'ninja-stage2-2', 'ninja-windleaf-1']);
+    expect([...AUTO_BOSS_RULESETS].sort()).toEqual(['ninja-roam-2', 'ninja-roam-3', 'ninja-stage2-2', 'ninja-stage2-3', 'ninja-windleaf-1', 'ninja-windleaf-2']); // DES-043: the pack-leader versions too
     for (const r of NINJA_GOLDEN_RULESETS) expect(autoBossFor(r), r).toBe(false);
     for (const r of NINJA_RULESETS) expect((createWorld(1, undefined, r) as NinjaWorld).auto.bossFight, r).toBe(autoBossFor(r));
   });
