@@ -17,7 +17,9 @@ import path from 'node:path';
 import { chromium } from './pw.mjs';
 import { LAUNCH_ARGS } from './profiles.mjs';
 
-const [url = 'http://localhost:8080/?q=medium', outDir = 'tools/qa/out/playtest', port = '7777', videoArg = ''] = process.argv.slice(2);
+const [url0 = 'http://localhost:8080/?q=medium', outDir = 'tools/qa/out/playtest', port = '7777', videoArg = ''] = process.argv.slice(2);
+// DES-050: on a Seyrin build the start button goes to the town; this harness plays a stage, so it asks for the old start (?hub=0)
+const url = /[?&]hub=/.test(url0) ? url0 : url0 + (url0.includes('?') ? '&' : '?') + 'hub=0';
 const VIDEO = process.env.VIDEO === '1' || videoArg === '1';
 fs.mkdirSync(outDir, { recursive: true });
 const W = 844, H = 390;

@@ -22,7 +22,7 @@ const report = (p) => p.evaluate(() => ({ real: window.__soundLane?.report().rea
 
 { // 1. load order
   const { ctx, p, errs, t0, sfxReq } = await page('knight');
-  await p.goto(`${base}/?offline&q=low&seed=5`);
+  await p.goto(`${base}/?offline&q=low&seed=5&hub=0`); // (DES-050: the old start, not the town)
   await p.waitForFunction(() => { const x = document.querySelector('#btn-start'); return !!x && !x.disabled && /เริ่ม/.test(x.textContent ?? ''); }, null, { timeout: 90000 });
   const readyAt = Date.now() - t0; await p.waitForTimeout(2000);
   const beforeTap = await report(p);

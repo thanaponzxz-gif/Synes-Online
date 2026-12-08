@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 const [base, out] = args;
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; };
 const only = opt('only', 'abc'), query = opt('q', '');
-const url = `${base.replace(/\/?$/, '/')}${query ? '?' + query : ''}`;
+const url = `${base.replace(/\/?$/, '/')}?${[query, /(^|&)hub=/.test(query) ? '' : 'hub=0'].filter(Boolean).join('&')}`; // (DES-050: the old start, not the town)
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });

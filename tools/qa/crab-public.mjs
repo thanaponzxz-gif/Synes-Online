@@ -25,7 +25,7 @@ for (const mode of ['crab', 'no-file', 'slow-file']) {
   page.on('request', (r) => { if (r.url().includes('seyrin-boss/')) asked.push(r.url().split('/').slice(-2).join('/')); });
   if (mode === 'no-file') await page.route('**/seyrin-boss/**', (r) => r.fulfill({ status: 404, body: 'gone' }));
   if (mode === 'slow-file') await page.route('**/seyrin-boss/boss.glb', async (r) => { await new Promise((ok) => setTimeout(ok, 6000)); await r.continue(); });
-  await page.goto(`${base}/?offline&seed=7&start=boss`, { waitUntil: 'load' });
+  await page.goto(`${base}/?offline&seed=7&start=boss&hub=0`, { waitUntil: 'load' });
   // press Start by hand: with a slow file the run begins before the crab is there
   await page.waitForSelector('#btn-start', { state: 'visible', timeout: 60000 }).catch(() => {});
   await page.click('#btn-start').catch(() => {});

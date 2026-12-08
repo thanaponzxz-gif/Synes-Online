@@ -18,7 +18,7 @@ const browser = await chromium.launch({ args: LAUNCH_ARGS, ...(fs.existsSync(edg
 const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${base}/?ruleset=ninja-roam-1&offline`, { waitUntil: 'load' });
+await page.goto(`${base}/?ruleset=ninja-roam-1&offline&hub=0`, { waitUntil: 'load' });
 const local = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(base + '/'); // on localhost only the touch checks mean anything
 if (!local) check('plain http by address is not a secure context (the hash runs in script)', await page.evaluate(() => !window.isSecureContext && !crypto.subtle));
 await page.waitForFunction(() => !document.querySelector('#btn-start').disabled, null, { timeout: 90000 });

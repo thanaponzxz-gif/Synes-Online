@@ -19,7 +19,7 @@ const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : arg
 const ORIENT = { landscape: [844, 390], portrait: [390, 844] };
 const orients = opt('orient', 'both') === 'both' ? ['landscape', 'portrait'] : [opt('orient')];
 const runs = +opt('runs', 3), throttle = opt('throttle', 'none'), cpu = +opt('cpu', 1), query = opt('q', 'offline');
-const url = `${base.replace(/\/?$/, '/')}${query ? '?' + query : ''}`;
+const url = `${base.replace(/\/?$/, '/')}?${[query, /(^|&)hub=/.test(query) ? '' : 'hub=0'].filter(Boolean).join('&')}`; // (DES-050: the old start; the town's own times: tools/qa/hub-flow.mjs phase E)
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });

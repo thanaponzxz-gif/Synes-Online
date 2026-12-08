@@ -12,7 +12,7 @@ fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const url = (q) => `${base.replace(/\/?$/, '/')}${q ? '?' + q : ''}`;
+const url = (q) => `${base.replace(/\/?$/, '/')}?${[q, 'hub=0'].filter(Boolean).join('&')}`; // (DES-050: the old start, not the town)
 const ready = () => { const b = document.querySelector('#btn-start'); return !!b && !b.disabled && !!document.querySelector('#pick-wrap:not(.hidden)'); };
 const res = {};
 for (const [name, w, h] of [['landscape', 844, 390], ['portrait', 390, 844]]) {

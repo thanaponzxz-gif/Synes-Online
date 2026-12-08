@@ -19,7 +19,7 @@ fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive:
 const browser = await chromium.launch({ args: LAUNCH_ARGS });
 const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
 const page = await ctx.newPage();
-await page.goto(`${base}/?offline&seed=${seed}&q=${tier}&qafreeze`, { waitUntil: 'load' });
+await page.goto(`${base}/?offline&seed=${seed}&q=${tier}&qafreeze&hub=0`, { waitUntil: 'load' });
 await page.waitForSelector('#btn-start:not([disabled])', { timeout: 60000 });
 await page.click('#btn-start');
 await page.waitForFunction(() => window.__synes?.world && window.__synes.state === 'playing');
