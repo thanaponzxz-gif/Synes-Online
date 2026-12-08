@@ -54,7 +54,7 @@ const layout = (page) => page.evaluate(() => {
   const overlaps = [];
   for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) { const a = controls[i], b = controls[j]; if (touch(box[a], box[b], round.has(a), round.has(b))) overlaps.push(`${a}×${b}`); }
   for (const c of controls) for (const top of ['boss', 'objective']) if (box[top] && box[c] && c !== 'btn-h2-quest' && touch(box[c], box[top])) overlaps.push(`${c}×${top}`);
-  if (box['h2-rail']) for (const c of controls) if (!inRail.has(c) && !header.has(c) && touch(box[c], box['h2-rail'])) overlaps.push(`${c}×h2-rail`);
+  if (box['h2-rail']) for (const c of controls) if (!inRail.has(c) && !header.has(c) && c !== 'btn-h2-quest' && touch(box[c], box['h2-rail'])) overlaps.push(`${c}×h2-rail`);
   if (box['h2-rail']) for (const top of ['top-left', 'boss', 'objective']) if (box[top] && touch(box['h2-rail'], box[top])) overlaps.push(`h2-rail×${top}`);
   const small = controls.filter((id) => id !== 'stick-base' && (box[id].w < 44 || box[id].h < 44)).map((id) => `${id} ${box[id].w}x${box[id].h}`);
   const off = controls.filter((id) => box[id].l < 0 || box[id].t < 0 || box[id].r > innerWidth || box[id].b > innerHeight);
@@ -90,10 +90,18 @@ for (const [w, h] of [[390, 844], [360, 780], [430, 932], [375, 667]]) for (cons
 for (const [w, h] of [[390, 844], [375, 667]]) for (const hide of [false, true]) await shoot({ w, h, hide, safe: true }, `hud02-${w}x${h}-safe-${hide ? 'hidden' : 'shown'}.png`);
 await shoot({ w: 390, h: 844, scene: 'boss' }, 'hud02-390x844-boss-shown.png');
 await shoot({ w: 390, h: 844, scene: 'boss', hide: true }, 'hud02-390x844-boss-hidden.png');
+// the short phone in the boss fight (the boss bar + quest + bag + banner + rail are tightest there), with and without a notch
+for (const safe of [false, true]) for (const hide of [false, true]) await shoot({ w: 375, h: 667, scene: 'boss', hide, safe }, `hud02-375x667${safe ? '-safe' : ''}-boss-${hide ? 'hidden' : 'shown'}.png`);
 await shoot({ w: 390, h: 844, q: 'medium' }, 'hud02-390x844-medium-shown.png');
 await shoot({ w: 390, h: 844, hud02: false }, 'default-390x844.png');
 // landscape: ?hud=02 must change nothing (HUD only, the 3D canvas hidden)
 for (const h2 of [false, true]) await shoot({ w: 844, h: 390, dpr: 1, hud02: h2, hudOnly: true }, `land-hud-${h2 ? 'hud02' : 'default'}.png`);
+if (want('land-pause')) {
+  const { ctx, page } = await open({ w: 844, h: 390, dpr: 1 });
+  await page.evaluate(() => document.querySelector('#btn-pause').click()); await page.waitForTimeout(200);
+  report.landPause = await page.evaluate(() => ({ menu: document.querySelector('#paused').classList.contains('show'), row: getComputedStyle(document.querySelector('#h2-row-auto')).display, set: getComputedStyle(document.querySelector('#h2-btn-autoset')).display, bar: getComputedStyle(document.querySelector('#btn-auto')).display }));
+  console.log('landPause', JSON.stringify(report.landPause)); await ctx.close();
+}
 
 // ---- interactions (390x844, touch taps on the real hit boxes; the stick with a mouse drag)
 if (want('interact')) {
@@ -130,7 +138,8 @@ if (want('interact')) {
   I.ringTap = { tapped: await tap('#btn-h2-ring') }; Object.assign(I.ringTap, await st());
   // Auto off / on from the pause menu (interim place of the bottom bar's switch), then the ring follows the sim
   // the pause button acts on click: wait out the game's 350 ms double-tap guard first, then let the click land
-  await page.waitForTimeout(450); await tap('#btn-pause'); await page.waitForTimeout(200); I.pauseRow = await page.evaluate(() => ({ menu: document.querySelector('#paused').classList.contains('show'), row: getComputedStyle(document.querySelector('#h2-row-auto')).display, checked: document.querySelector('#h2-chk-auto').checked, disabled: document.querySelector('#h2-chk-auto').disabled }));
+  await page.waitForTimeout(450); await tap('#btn-pause'); await page.waitForTimeout(200); I.pauseRow = await page.evaluate(() => ({ menu: document.querySelector('#paused').classList.contains('show'), row: getComputedStyle(document.querySelector('#h2-row-auto')).display, checked: document.querySelector('#h2-chk-auto').checked, disabled: document.querySelector('#h2-chk-auto').disabled,
+    inView: ['#h2-row-auto', '#h2-btn-autoset'].map((sel) => { const r = document.querySelector(sel).getBoundingClientRect(), c = document.querySelector('#paused .card').getBoundingClientRect(); return r.height > 0 && r.top >= Math.max(0, c.top) && r.bottom <= Math.min(innerHeight, c.bottom); }) }));
   await page.evaluate(() => document.querySelector('#h2-chk-auto').click());
   await page.evaluate(() => document.querySelector('#btn-resume').click());
   await page.evaluate(() => window.__synesQA.stepTicks(3));

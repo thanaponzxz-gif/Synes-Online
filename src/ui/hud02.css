@@ -5,6 +5,9 @@
    screens so the header, the rail and the bottom row never meet ((visible height - safe areas) / 750). Top items hang from the top
    safe edge, bottom items stand on the bottom safe edge. Never the reserved warning orange / red. */
 .h2-dring, .h2-face, .h2-rail, .h2-ring, .h2-quest-hit, .h2-row-auto, .h2-btn-autoset { display: none; }
+/* the pause menu's own label / button rules (.overlay label = flex) are stronger than the line above: landscape keeps the bottom AUTO bar,
+   so the two interim pause-menu Auto rows stay hidden there (independent QA 2026-12-08: they leaked into the landscape menu) */
+#paused .h2-row-auto, #paused .h2-btn-autoset { display: none; }
 
 @media (orientation: portrait) {
   body.hud3.skinP.hud02 { --q: min(var(--u), (var(--h2vh, 100vh) - var(--st) - var(--sb)) / 750);
@@ -49,6 +52,14 @@
   body.hud3.skinP.hud02 #hud .h2-quest-hit:focus-visible { outline: 3px solid #A78BFA; outline-offset: 2px; }
   /* the boss bar takes the row under the header; the quest, banner, live damage and kill note step down under it */
   body.hud3.skinP.hud02 #hud #boss { left: calc(var(--sl) + 4 * var(--q)); top: calc(var(--st) + 130 * var(--q)); width: calc(100vw - var(--sl) - var(--sr) - 8 * var(--q)); }
+  /* the bar's box follows --q like the quest under it (the portrait rule sizes it by the width): on a short screen a 48u bar reached into the quest pill */
+  body.hud3.skinP.hud02 #hud #boss { height: calc(48 * var(--q)); padding: calc(4 * var(--q)) calc(12 * var(--q)) calc(4 * var(--q)) calc(58 * var(--q)); column-gap: calc(8 * var(--q)); row-gap: calc(3 * var(--q)); }
+  body.hud3.skinP.hud02 #hud :is(#boss-name, #boss-hp) { line-height: calc(18 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss .bar.boss { height: calc(11 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss .bicon { left: calc(6 * var(--q)); width: calc(40 * var(--q)); height: calc(40 * var(--q)); }
+  /* boss fight: under ~0.93q the right column has no room for the bag above the bar, so while the bar shows the bag sits at the right end of
+     the quest row on every phone (one place to learn; clear of the centred banner and live-damage chip). body.h2-boss is set by hud02.ts */
+  body.hud3.skinP.hud02.h2-boss #btn-bag { top: calc(var(--st) + 184 * var(--q)); }
   body.hud3.skinP.hud02 #hud #boss:not(.show) { transform: translateY(calc(-190 * var(--q) - var(--st))); }
   body.hud3.skinP.hud02 #hud #boss.show ~ #objective { top: calc(var(--st) + 184 * var(--q)); }
   body.hud3.skinP.hud02 #hud #dps-mini { top: calc(var(--st) + 168 * var(--q)); }
@@ -74,8 +85,11 @@
      match); --glass = the coloured glass inside it (skills 1 and 2 show their number on it, as the golden image) */
   body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) .pframe, body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge) .pframe { inset: auto; left: 50%; top: 50%; width: 104%; height: 104%; transform: translate(-50%, -50%); border-radius: 50%; filter: none;
     background: radial-gradient(circle closest-side, transparent 0 86%, #2A1A08 86.5% 88%, rgba(255, 246, 214, 0.9) 88.6%, transparent 90.5%, transparent 95.5%, rgba(42, 26, 8, 0.85) 98.4%), var(--h2ring);
-    box-shadow: 0 0 0 1.5px #2A1A08, 0 3px 5px rgba(0, 0, 0, 0.55); }
-  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack)::before, body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge)::before { content: ''; display: block; position: absolute; z-index: -1; left: 6%; top: 6%; width: 88%; height: 88%; transform: none; border-radius: 50%;
+    box-shadow: 0 0 0 1.5px #2A1A08, 0 3px 5px rgba(0, 0, 0, 0.55);
+    /* ring only: the gold layer under the transparent centre filled the whole disc and hid the coloured glass (skills 1 / 2 read gold, not blue / violet) */
+    -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 86.5%); mask: radial-gradient(circle closest-side, transparent 86%, #000 86.5%); }
+  /* the glass is the first layer inside the button (z 0 in tree order; -1 could drop it behind the button) */
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack)::before, body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge)::before { content: ''; display: block; position: absolute; z-index: 0; left: 6%; top: 6%; width: 88%; height: 88%; transform: none; border-radius: 50%;
     background: var(--glass, radial-gradient(circle at 50% 34%, #23405C, #0B1828 60%, #050B14)); filter: none; opacity: 1; }
   body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) :is(.pgm, .parc, .aring), body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge) :is(.pgm, .parc, .aring) { display: none; }
   body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) .pico { left: 9%; top: 9%; width: 82%; height: 82%; }

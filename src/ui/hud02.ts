@@ -62,7 +62,7 @@ export class Hud02 {
   rail: RailState = loadRail();
   private questFolded = loadQuestFolded();
   private face: HTMLButtonElement; private frame: HTMLElement; private ring: HTMLButtonElement; private ringIco: HTMLImageElement; private ringTxt: HTMLElement;
-  private quest: HTMLElement | null; private questHit: HTMLButtonElement;
+  private quest: HTMLElement | null; private questHit: HTMLButtonElement; private boss: HTMLElement | null; private bossShown = false;
   private rowAuto: HTMLLabelElement; private chkAuto: HTMLInputElement; private btnAutoSet: HTMLButtonElement;
   private lastRing = ''; private lastIco = ''; private lastQuest = ''; private tick = 0; private covered = { frame: false, ring: false };
   private world: World | null = null;
@@ -89,15 +89,15 @@ export class Hud02 {
     this.ringIco = this.ring.querySelector('img')!; this.ringTxt = this.ring.querySelector('.h2-ring-auto')!;
     hud.insertBefore(this.frame, before); hud.insertBefore(this.ring, before);
     // 4. the quest pill folds: a >= 44 px tap target laid over the pill (the pill's own text is rewritten by objective.ts)
-    this.quest = document.querySelector('#objective');
+    this.quest = document.querySelector('#objective'); this.boss = document.querySelector('#boss');
     this.questHit = make('<button id="btn-h2-quest" type="button" class="h2-quest-hit"></button>');
     hud.append(this.questHit);
     // 5. interim Auto access in the pause menu (the bottom AUTO bar is not in the golden image)
     this.rowAuto = make('<label id="h2-row-auto" class="h2-row-auto"><span>ตีอัตโนมัติ <small class="h2-auto-why"></small></span><input type="checkbox" id="h2-chk-auto" class="tg" role="switch"></label>');
     this.chkAuto = this.rowAuto.querySelector('input')!;
     this.btnAutoSet = make('<button id="h2-btn-autoset" type="button" class="h2-btn-autoset">ตั้งค่าตีอัตโนมัติ</button>');
-    const howto = document.querySelector('#btn-howto');
-    howto?.parentElement?.insertBefore(this.rowAuto, howto); howto?.parentElement?.insertBefore(this.btnAutoSet, howto);
+    // right under "เล่นต่อ": the pause card is taller than a phone screen, so the rows at its end needed a scroll (independent QA 2026-12-08)
+    document.querySelector('#btn-resume')?.after(this.rowAuto, this.btnAutoSet);
     this.chkAuto.addEventListener('change', () => this.hooks.autoToggle?.(this.chkAuto.checked));
     this.btnAutoSet.addEventListener('click', () => this.hooks.autoSettings?.());
     addEventListener('synes-pause', () => this.syncAutoRow());
@@ -141,17 +141,23 @@ export class Hud02 {
     }
     const src = document.querySelector<HTMLImageElement>('#btn-attack .pico')?.src ?? '';
     if (src && src !== this.lastIco) { this.lastIco = src; this.ringIco.src = src; } // the picked class's attack art
+    // the boss bar is up: the bag moves to the quest row (hud02.css body.h2-boss)
+    const bs = !!this.boss?.classList.contains('show');
+    if (bs !== this.bossShown) { this.bossShown = bs; document.body.classList.toggle('h2-boss', bs); }
     if (++this.tick % 6) return;
     // the fold target follows the pill (its width follows its text, its row moves under the boss bar in the boss fight)
     const q = this.quest, on = !!q && q.classList.contains('show') && q.offsetParent !== null;
-    const r = on ? q!.getBoundingClientRect() : null, qk = r ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}` : '';
+    const r = on ? q!.getBoundingClientRect() : null, qk = r ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}|${this.bossShown ? Math.round(this.boss!.getBoundingClientRect().bottom) : ''}` : ''; // the boss bar slides in: follow its edge too
     if (qk !== this.lastQuest) {
       this.lastQuest = qk; this.questHit.hidden = !r;
       if (r) {
         const h = Math.max(44, r.height); let top = r.top + (r.height - h) / 2;
-        // the 44 px hit of the pill just under the hero frame grew up into the frame's button: there it starts at the frame's bottom and grows down
-        const f = this.face.offsetParent !== null ? this.face.getBoundingClientRect() : null;
-        if (f && r.left < f.right && top < f.bottom && r.top >= f.bottom - 1) top = Math.min(r.top, f.bottom);
+        // the 44 px hit of a short pill grew up into what sits just above it (the hero frame's button; the boss bar in the boss fight):
+        // there it starts at that bottom edge and grows down
+        for (const el of [this.face, this.boss]) {
+          const f = el && el.offsetParent !== null && (el !== this.boss || this.bossShown) ? el.getBoundingClientRect() : null;
+          if (f && r.left < f.right && f.left < r.right && top < f.bottom && r.top >= f.bottom - 1) top = Math.min(r.top, f.bottom);
+        }
         Object.assign(this.questHit.style, { left: `${r.left}px`, top: `${top}px`, width: `${Math.max(44, r.width)}px`, height: `${h}px` });
       }
     }

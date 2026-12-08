@@ -47,7 +47,8 @@ describe('HUD-02 CSS and art guard rails', () => {
   it('outside the portrait query it only hides its own extras (landscape and the default HUD untouched)', () => {
     const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const outside = body.slice(0, body.indexOf('@media (orientation: portrait)')).trim();
-    expect(outside).toMatch(/^\.h2-dring, \.h2-face, \.h2-rail, \.h2-ring, \.h2-quest-hit, \.h2-row-auto, \.h2-btn-autoset \{ display: none; \}$/);
+    // (the second line beats the pause menu's own `.overlay label` rule, so the two interim Auto rows stay hidden in landscape)
+    expect(outside).toMatch(/^\.h2-dring, \.h2-face, \.h2-rail, \.h2-ring, \.h2-quest-hit, \.h2-row-auto, \.h2-btn-autoset \{ display: none; \}\s*#paused \.h2-row-auto, #paused \.h2-btn-autoset \{ display: none; \}$/);
     const inside = body.slice(body.indexOf('@media (orientation: portrait)'));
     const selectors = [...inside.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'));
     expect(selectors.length).toBeGreaterThan(40);
