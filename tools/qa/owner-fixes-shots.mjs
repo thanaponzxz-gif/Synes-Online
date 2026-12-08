@@ -14,6 +14,8 @@
 //   (landscape) frost / windleaf ends: the gate's label + sign there ("วาป · ป่าใบลมผลึก" leaf; "วาป · กลับแคมป์" camp, "ไปต่อ" off).
 import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
+import { createRequire } from 'node:module';
+const sharp = (() => { try { return createRequire(import.meta.url)('sharp'); } catch { return null; } })(); // (NODE_PATH: the Codex runtime's)
 const [url, out = 'owner-fixes-shots', tag = 'after', warpOn = '1'] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
@@ -49,13 +51,35 @@ const walkUi = (page) => page.evaluate(() => {
   let hud = 0; for (const s of ['#top-left', '#top-right']) { const b = document.querySelector(s)?.getBoundingClientRect(); if (b && b.height) hud = Math.max(hud, b.bottom); }
   const g = window.__synes.view.scene.getObjectByName('warp-gate'), at = { x: 0, y: 0, vis: false };
   if (g) window.__synes.view.project(g.position.x, 2.2 * g.scale.y, g.position.z, at);
+  // the gate's screen box (its foot, the arch and the sign, +/- 0.8 m), in CSS px: where the reserved-colour count looks
+  let box = null;
+  if (g) { const pts = []; for (const dx of [-0.8, 0.8]) for (const y of [0, 2.9]) { const q = { x: 0, y: 0, vis: false }; window.__synes.view.project(g.position.x + dx, y * g.scale.y, g.position.z, q); pts.push(q); }
+    box = { l: Math.max(0, Math.min(...pts.map((q) => q.x))), t: Math.max(0, Math.min(...pts.map((q) => q.y))), r: Math.min(innerWidth, Math.max(...pts.map((q) => q.x))), b: Math.min(innerHeight, Math.max(...pts.map((q) => q.y))) }; }
   return {
     label: L && L.classList.contains('on') ? { text: L.textContent, mark: !!L.querySelector('svg'), w: Math.round(lr.width), h: Math.round(lr.height), top: Math.round(lr.top), bottom: Math.round(lr.bottom), font: cs.fontSize, color: cs.color, bg: cs.backgroundColor, belowHud: Math.round(lr.top - hud), aboveFrame: g ? Math.round(at.y - lr.bottom) : null } : null,
     hint: H && H.classList.contains('on') ? { text: H.textContent, w: Math.round(hr.width), widthPct: Math.round((100 * hr.width) / innerWidth), fromBottom: Math.round(innerHeight - hr.bottom), font: getComputedStyle(H).fontSize } : null,
     runResult: (() => { const b = document.querySelector('#btn-runresult'); if (!b || b.hidden) return null; const q = b.getBoundingClientRect(); return { w: Math.round(q.width), h: Math.round(q.height) }; })(),
-    gate: g ? { x: +g.position.x.toFixed(2), z: +g.position.z.toFixed(2) } : null, state: window.__synes.state,
+    gate: g ? { x: +g.position.x.toFixed(2), z: +g.position.z.toFixed(2) } : null, box, alpha: window.__synesWarpAlpha ?? null, state: window.__synes.state,
   };
 });
+/** pixels near the reserved warning colours (#FF7A1A / #FF3355, RGB distance < 70) inside the gate's box of a shot (team A: 0 new) */
+async function reservedIn(file, box, dpr = 2) {
+  if (!sharp || !box || box.r - box.l < 2 || box.b - box.t < 2) return null;
+  const { data, info } = await sharp(file).extract({ left: Math.round(box.l * dpr), top: Math.round(box.t * dpr), width: Math.round((box.r - box.l) * dpr), height: Math.round((box.b - box.t) * dpr) }).raw().toBuffer({ resolveWithObject: true });
+  let n = 0; for (let i = 0; i < data.length; i += info.channels) { const r = data[i], g = data[i + 1], b = data[i + 2];
+    if (Math.hypot(r - 255, g - 122, b - 26) < 70 || Math.hypot(r - 255, g - 51, b - 85) < 70) n++; }
+  return n;
+}
+/** the gate's NEW reserved-colour pixels: the same frozen frame with and without the gate + its tag (the hero / scene may hold some) */
+async function reservedNew(page, file, box) {
+  const withGate = await reservedIn(file, box);
+  if (withGate === null) return null;
+  await page.evaluate(() => { window.__synesQA?.freeze?.(); const g = window.__synes.view.scene.getObjectByName('warp-gate'); if (g) g.visible = false; const l = document.querySelector('#warp-label'); if (l) l.style.visibility = 'hidden'; });
+  await sleep(250); const f2 = file.replace(/\.png$/, '-nogate.png'); await page.screenshot({ path: f2 });
+  await page.evaluate(() => { const g = window.__synes.view.scene.getObjectByName('warp-gate'); if (g) g.visible = true; });
+  const without = await reservedIn(f2, box);
+  return { withGate, without, added: withGate - without };
+}
 /** walk the hero into the gate with the keyboard ("forward" = away from the camera) from 4.2 m in front of it */
 async function walkIn(page) {
   await page.evaluate(() => { const w = window.__synes.world, b = w.level.boss; w.player.x = b.x; w.player.z = b.z + 4.2; });
@@ -79,6 +103,7 @@ for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]
       await sleep(400); r.gateEarly = await walkUi(page); // the label must be there from the start
       await sleep(1200); r.gate = await walkUi(page);
       await page.screenshot({ path: path.join(out, `${tag}-${orient}-gate.png`) });
+      r.gateReservedPx = await reservedNew(page, path.join(out, `${tag}-${orient}-gate.png`), r.gate.box);
       await sleep(1500); r.hintAfter3s = (await walkUi(page)).hint; // gone after 2.5 s
       r.cardOpened = await walkIn(page);
       await sleep(500);
@@ -120,6 +145,7 @@ for (const [orient, vw, vh] of [['landscape', 844, 390], ['portrait', 390, 844]]
       await (await o.page.$('#victory .vbtns .replay'))?.tap(); await sleep(1600);
       e.ui = await walkUi(o.page);
       await o.page.screenshot({ path: path.join(out, `${tag}-${orient}-end-${name}-gate.png`) });
+      e.gateReservedPx = await reservedNew(o.page, path.join(out, `${tag}-${orient}-end-${name}-gate.png`), e.ui.box);
       e.cardOpened = await walkIn(o.page); await sleep(500);
       e.card = await boxes(o.page, '#warpcard button');
       await o.page.screenshot({ path: path.join(out, `${tag}-${orient}-end-${name}-card.png`) });

@@ -10,7 +10,8 @@ import { createWorld } from '../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import { AXIS, NO_INPUT, type TickInput } from '../shared/sim/input.ts';
 import { HeroAnimator, heroTick, type AnimPlan } from '../src/seyrin/animPlan.ts';
-import { warpFrameGeometry, WARP_FRAME } from '../src/render/warpGate.ts';
+import { warpGateGeometry, postShade, WARP_FRAME } from '../src/render/warpGate.ts';
+import { Color, SRGBColorSpace } from 'three';
 import { Bot } from './bot.ts';
 
 describe('the route (DES-050 §3: meadow -> frost -> wind-leaf -> end of the demo route)', () => {
@@ -46,18 +47,26 @@ describe('the route (DES-050 §3: meadow -> frost -> wind-leaf -> end of the dem
   });
 });
 
-describe('the gate piece fits the hub budget (DES-050: every warp + label <= 2 draw calls / 2,000 tris)', () => {
-  it('one geometry (posts + top), under 700 tris: three doors instanced stay one call and under 2,000 tris; the label is DOM', () => {
-    const g = warpFrameGeometry(), tris = g.index!.count / 3;
-    expect(tris).toBeLessThan(700);
-    expect(tris * 3).toBeLessThan(2000);
-    const b = (g.computeBoundingBox(), g.boundingBox!);
-    expect(b.max.y).toBeCloseTo(WARP_FRAME.h + WARP_FRAME.tube, 2); // 2.2 m tall (+ the tube), its foot on the ground
-    expect(b.max.x - b.min.x).toBeCloseTo(WARP_FRAME.w + 2 * WARP_FRAME.tube, 2); // 1.4 m wide (+ the tubes)
-    expect(b.min.y).toBeCloseTo(0, 5);
+describe('the gate: the town warps language (team A 2026-12-09 A7), inside the hub budget (DES-050: warps + labels <= 2 calls / 2,000 tris)', () => {
+  it.each([['violet', 'snow'], ['gold', 'leaf'], ['lumen', 'camp']] as const)('%s + %s: an upright open arch 1.4 x 2.2 m with its sign above; frame + veil = 2 meshes, under 2,000 tris', (colour, sign) => {
+    const { frame, veil } = warpGateGeometry(colour, sign), tris = (frame.getAttribute('position').count + veil.getAttribute('position').count) / 3;
+    expect(tris).toBeLessThan(2000);
+    frame.computeBoundingBox(); const b = frame.boundingBox!;
+    expect(b.max.x - b.min.x).toBeCloseTo(WARP_FRAME.w, 1); // 1.4 m wide
+    expect(b.min.y).toBeGreaterThanOrEqual(-1e-6); // its foot on the ground, nothing below
+    expect(b.max.y).toBeGreaterThan(WARP_FRAME.h); // the sign over the 2.2 m arch
+    veil.computeBoundingBox(); const v = veil.boundingBox!;
+    expect(v.max.y).toBeLessThanOrEqual(WARP_FRAME.h + 1e-6); // the veil stays inside the opening (no base, no fill below or around)
+    expect(v.max.z - v.min.z).toBeLessThan(1e-6); // upright, flat: never lying on the ground
+    const a = veil.getAttribute('color') as unknown as { count: number; getW(i: number): number };
+    let maxA = 0; for (let i = 0; i < a.count; i++) maxA = Math.max(maxA, a.getW(i));
+    expect(maxA).toBeLessThanOrEqual(0.2 + 1e-6); // A3: alpha <= 0.20
+  });
+  it('the posts keep the destination hue (gold never drifts into the reserved orange band 9-39 deg); no ring, sprite or point in the gate', () => {
+    for (const hex of [0x5cf2e6, 0xa78bfa, 0xffc857]) { const h = { h: 0, s: 0, l: 0 }; postShade(new Color(hex)).getHSL(h, SRGBColorSpace); const deg = h.h * 360; expect(deg < 9 || deg > 39).toBe(true); }
     const src = readFileSync('src/render/warpGate.ts', 'utf8').replace(/\/\/.*$/gm, '');
-    expect(src.match(/new Mesh\(/g)?.length).toBe(1); // one mesh per gate; no sprite, points or plane
-    expect(src).not.toMatch(/Sprite|Points|PlaneGeometry|RingGeometry|CircleGeometry/);
+    expect(src.match(/new Mesh\(/g)?.length).toBe(2);
+    expect(src).not.toMatch(/Sprite|Points|RingGeometry|CircleGeometry|PointLight|SpotLight/);
   });
 });
 

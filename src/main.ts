@@ -567,7 +567,7 @@ function frame(now: number) {
     acc += dt;
     for (let k = 0; acc >= TICK && k < 8; k++) { warpTick(); acc -= TICK; }
     if (acc >= TICK) acc = 0;
-    warp.gate.update(dt, view.camera);
+    warp.gate.update(dt, view.camera, world.player.x, world.player.z);
   }
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
   // DES-040 §4: the ult's heavy blow stops the picture's clock 70 ms (bodies, mixers and particles get dt 0; the sim above keeps stepping).
@@ -577,7 +577,7 @@ function frame(now: number) {
     renderFrame((state === 'playing' || state === 'warp') && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
     drawnSize = `${canvas.width}x${canvas.height}`;
   }
-  if (state === 'warp') warpLabelPlace(); // the gate's name follows it on screen (team A 2026-12-08 §2)
+  if (state === 'warp') warpLabelPlace(dt); // the gate's name follows it on screen (team A 2026-12-08 §2, 2026-12-09 A7)
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoShown(world), autoNote(world)); // DES-042: shown in the boss fight too where Auto fights the boss
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
@@ -661,7 +661,7 @@ async function raiseWarp(w: World) {
   const { WarpGate } = await import('./render/warpGate.ts');
   if (world !== w || warp) return; // a new run started while it loaded
   const spot = warpSpot(w.level), txt = warpText(ruleset, hubOn());
-  warp = { gate: new WarpGate(view.scene, spot.x, spot.z, txt.colour), spot, going: false, trig: new WarpTrigger(w.player.x, w.player.z, spot), txt };
+  warp = { gate: new WarpGate(view.scene, spot.x, spot.z, txt.colour, txt.mark), spot, going: false, trig: new WarpTrigger(w.player.x, w.player.z, spot), txt };
   warp.gate.update(10, view.camera); stillFrame.invalidate();
 }
 async function startWarp() {
@@ -692,26 +692,30 @@ async function startWarp() {
 // the gate's name plate (DOM: >= 14 px, 0 draw calls): 8 px above the frame, kept under the HUD (+8 px) and inside the safe area
 const warpLabel = $('#warp-label'), warpHint = $('#warp-hint');
 let warpHintTimer: ReturnType<typeof setTimeout> | undefined;
-const WARP_MARKS: Record<WarpCardText['mark'], string> = { // the destination's sign (team A: not colour alone), cream strokes
-  snow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none" stroke="#FFF4D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  leaf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15zM5 19l8-8" fill="none" stroke="#FFF4D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  camp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4 4 20M12 4l8 16M12 13l-3 7M12 13l3 7" fill="none" stroke="#FFF4D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-};
-function warpLabelShow(t: WarpCardText) {
-  warpLabel.innerHTML = WARP_MARKS[t.mark]; warpLabel.append(t.plate); warpLabel.style.borderBottom = `2px solid ${['#5CF2E6', '#A78BFA', '#FFC857'][['lumen', 'violet', 'gold'].indexOf(t.colour)]}`;
-  warpLabel.classList.add('on');
+function warpLabelShow(t: WarpCardText) { // the town tag's look (A7): the sign in the destination's colour + the name, that colour's border
+  const sign = document.createElement('i'); sign.className = `warp-sign g-${t.mark}`;
+  warpLabel.replaceChildren(sign, t.plate);
+  warpLabel.style.setProperty('--warp-c', ['#5CF2E6', '#A78BFA', '#FFC857'][['lumen', 'violet', 'gold'].indexOf(t.colour)]);
+  warpLabel.classList.add('on'); warpLabelFade = 1;
 }
-const labelAt = { x: 0, y: 0, vis: false };
-/** each drawn frame while walking: the label follows the gate's top on screen */
-function warpLabelPlace() {
+const labelAt = { x: 0, y: 0, vis: false }, heroFoot = { x: 0, y: 0, vis: false }, heroHead = { x: 0, y: 0, vis: false };
+let warpLabelFade = 1;
+/** each drawn frame while walking: the tag follows the gate (its bottom at the anchor over the sign), kept under the HUD (+8 px) and
+ *  inside the safe area; hidden while the route card is open; faded to 0.28 while it covers the hero (as the town's tags) */
+function warpLabelPlace(dt: number) {
   const g = warp; if (!g || state !== 'warp' || !warpLabel.classList.contains('on')) return;
-  view.project(g.gate.x, g.gate.topY, g.gate.z, labelAt);
+  view.project(g.gate.x, g.gate.tagY, g.gate.z, labelAt);
   const r = warpLabel.getBoundingClientRect(), safe = safeBox();
   let hudBottom = safe.top; for (const s of ['#top-left', '#top-right']) { const b = document.querySelector(s)?.getBoundingClientRect(); if (b && b.height) hudBottom = Math.max(hudBottom, b.bottom); }
   const half = r.width / 2, x = Math.min(safe.right - 4 - half, Math.max(safe.left + 4 + half, labelAt.x));
-  const y = Math.min(safe.bottom - 4, Math.max(hudBottom + 8 + r.height, labelAt.y - 8)); // the label's bottom edge
+  const y = Math.min(safe.bottom - 4, Math.max(hudBottom + 8 + r.height, labelAt.y)); // the tag's bottom edge
   warpLabel.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-  warpLabel.style.visibility = labelAt.vis ? 'visible' : 'hidden';
+  warpLabel.style.visibility = labelAt.vis && !warpCard.classList.contains('show') ? 'visible' : 'hidden';
+  const p = world!.player; view.project(p.x, 0, p.z, heroFoot); view.project(p.x, 1.8, p.z, heroHead);
+  const hw = Math.max(12, (heroFoot.y - heroHead.y) * 0.3), l = x - half, t = y - r.height;
+  const over = l < heroFoot.x + hw && l + r.width > heroFoot.x - hw && t < heroFoot.y && y > heroHead.y;
+  warpLabelFade += Math.sign((over ? 0.28 : 1) - warpLabelFade) * Math.min(Math.abs((over ? 0.28 : 1) - warpLabelFade), dt * 5);
+  warpLabel.style.opacity = warpLabelFade.toFixed(2);
 }
 /** the safe area in CSS px (env() insets are only known by laying something out with them) */
 let safeProbe: HTMLElement | null = null;
