@@ -2,7 +2,7 @@
 // stages (meadow 1, frost 2, windleaf), Low + Medium, landscape 844x390 + portrait 390x844. Per page, in order:
 //   camp    : the stage start (20 ticks)                       edge  : the camp -> field crossing (the player put 6 m south of the camp)
 //   field   : Auto on 3 s                                      boss  : at the boss trigger, the first warning 2.5 s into the fight
-//   boss-nr : the same frame with every warning hidden (the ring contrast pair, DES-046 §3)
+//   boss-3d / boss-3d-norings : the same frame, 3D only (HUD hidden), rings shown / hidden: the ring contrast pair (DES-046 §3)
 //   edge    : the same warning frame with the arena weight held at 0.5 (View.qaAtmosW: the arena edge's blend), + its no-ring pair
 //   (team A review 2026-12-08: the ring numbers at the arena edge too; lights / post pass per frame; `cams=wide` for the wide camera)
 // Numbers in summary.json: draw calls / triangles of each frame (Low must not change), fog far, and the ring contrast of the warning frame:
@@ -25,6 +25,16 @@ const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const ORIENT = { land: [844, 390], port: [390, 844] };
 const report = []; const t0 = Date.now();
+/** team A review 2026-12-09 B1: the ring pairs are measured on the 3D picture alone. The HTML HUD on top (hint banners, skill buttons that
+ *  go see-through over a warning) changes on wall-clock timers, so it differed between runs and its pixels were counted as "ring" pixels.
+ *  Hidden: every element above the canvas. The hidden-ring frame is drawn by the game's own loop with dt 0 (frozen), so the effects' clock
+ *  (View.time: the ring pulse, particles, grass) is the same in the pair and in before / evening (ringState in summary.json shows it). */
+const hud = (page, on) => page.evaluate((show) => { let s = document.getElementById('qa-nohud'); if (show) { s?.remove(); return; } if (!s) { s = document.createElement('style'); s.id = 'qa-nohud'; s.textContent = 'body > :not(#game) { visibility: hidden !important; }'; document.head.append(s); } }, on);
+const teles = (page, on) => page.evaluate((show) => { for (const t of window.__synes.view.teles.values()) t.m.visible = show; }, on);
+/** the ring animation's inputs (time, progress, colour) and the hero's screen spot (body centre, 1 m up), for the lock check and the crops */
+const ringState = (page) => page.evaluate(() => { const v = window.__synes.view, W = window.__synes.world, pv = v.actors.get(W.player.id);
+  let hero = null; if (pv) { const p = pv.root.position.clone(); p.y += 1; p.project(v.camera); hero = [Math.round((p.x + 1) / 2 * innerWidth), Math.round((1 - p.y) / 2 * innerHeight)]; }
+  return { time: +v.time.toFixed(4), tick: W.tick, hero, rings: [...v.teles.values()].map((t) => ({ id: t.t.id, atk: t.t.atk.id, uTime: +t.mat.uniforms.uTime.value.toFixed(4), uProg: +t.mat.uniforms.uProg.value.toFixed(4), color: t.mat.uniforms.uColor.value.getHexString() })) }; });
 
 /** draw one frame without sim time (the camera's smoothing already had the stepped time) and read what the renderer drew */
 const frame = (page) => page.evaluate(() => { for (let i = 0; i < 6; i++) window.__synesQA.stepTicks(0); const v = window.__synes.view, i = v.renderer.info.render, W = window.__synes.world;
@@ -73,18 +83,17 @@ for (const cam of camsArg.split(',')) for (const stage of stagesArg.split(',')) 
     await page.evaluate(() => {
       const W = window.__synes.world, bt = W.level.boss?.trigger; if (bt) { W.player.x = bt.x; W.player.z = bt.z; }
       let s = -1; for (let i = 0; i < 200; i++) { window.__synesQA.stepTicks(3, false); if (W.bossStarted && s < 0) s = W.tick; if (s >= 0 && W.tick - s >= 75 && W.tele.length) break; } window.__synesQA.stepTicks(1); });
-    row.frames.boss = await frame(page); const withRings = await snap(page, `${tag}-boss.png`);
-    const hidden = await page.evaluate(() => { const v = window.__synes.view; let n = 0; for (const t of v.teles.values()) { t.m.visible = false; n++; } return n; });
-    await frame(page); const noRings = await snap(page, `${tag}-boss-norings.png`);
-    await page.evaluate(() => { for (const t of window.__synes.view.teles.values()) t.m.visible = true; });
-    row.rings = { hidden, ...(await ringContrast(blank, withRings, noRings)) };
+    row.frames.boss = await frame(page); await snap(page, `${tag}-boss.png`); // with the HUD: what the player sees
+    // the measured pair: 3D only, rings shown / hidden at the same effects time (see `hud` above)
+    const pair = async (name) => { await hud(page, false); const st = await ringState(page); const w = await snap(page, `${tag}-${name}-3d.png`); await teles(page, false); const n = await snap(page, `${tag}-${name}-3d-norings.png`); const st2 = await ringState(page); await teles(page, true); await hud(page, true); return { st: { ...st, pairSameTime: st.time === st2.time }, w, n }; };
+    const b = await pair('boss'); row.ringState = { boss: b.st };
+    row.rings = { hidden: b.st.rings.length, ...(await ringContrast(blank, b.w, b.n)) };
     // the arena edge: the same warning, the arena weight held at 0.5 (blend of the stage tone and the arena's own)
     await page.evaluate(() => { window.__synes.view.qaAtmosW = 0.5; });
-    row.frames.edgeBoss = await frame(page); const eWith = await snap(page, `${tag}-arenaedge.png`);
-    await page.evaluate(() => { for (const t of window.__synes.view.teles.values()) t.m.visible = false; });
-    await frame(page); const eNo = await snap(page, `${tag}-arenaedge-norings.png`);
-    await page.evaluate(() => { for (const t of window.__synes.view.teles.values()) t.m.visible = true; window.__synes.view.qaAtmosW = null; });
-    row.ringsEdge = await ringContrast(blank, eWith, eNo);
+    row.frames.edgeBoss = await frame(page); await snap(page, `${tag}-arenaedge.png`);
+    const e = await pair('arenaedge'); row.ringState.arenaedge = e.st;
+    await page.evaluate(() => { window.__synes.view.qaAtmosW = null; });
+    row.ringsEdge = await ringContrast(blank, e.w, e.n);
   } catch (e) { errors.push(String(e.message ?? e)); }
   await ctx.close();
   report.push(row);
