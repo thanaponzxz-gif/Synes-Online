@@ -15,6 +15,7 @@ import { spireLook } from './render/arena.ts';
 import { TIERS, guessTier, loadPref, savePref, AdaptiveResolution, type QualityPref } from './render/quality.ts';
 import { StillFrame } from './render/stillFrame.ts';
 import { FrameCap, PHONE_FPS, capOn, loadCapSaved, saveCap } from './render/frameCap.ts';
+import { PerfSession, formatPerf } from './qa/perfSummary.ts';
 import { fullscreenState, toggleFullscreen, isStandalone, heldOrientation, type FsDoc, type FsOrientation } from './ui/fullscreen.ts';
 import { toneById, CANYON_TONE, GOLDBELL_TONE, SUNBLOOM_TONE, FROST_TONE, WINDLEAF_TONE } from './render/tones.ts';
 import { Input } from './input.ts';
@@ -143,6 +144,18 @@ let tierName = pref === 'auto' ? guessTier() : pref;
 // owner 2026-12-04 "Low + 30fps on phones": phones draw at most 30 frames a second (pause-menu switch; ?fps=60 / ?fps=30 for QA)
 const phoneLike = matchMedia('(pointer: coarse)').matches;
 const frameCap = new FrameCap(capOn({ mobile: phoneLike, q: Q.get('fps'), saved: loadCapSaved() }) ? PHONE_FPS : 0);
+const perfSession = Q.has('debug') ? new PerfSession() : null;
+let perfBlock: HTMLPreElement | null = null;
+if (perfSession) {
+  Object.defineProperty(window, '__perfSummary', { configurable: true, get: () => perfSession.summary(performance.now(), tierName, frameCap.fps) });
+  perfBlock = document.createElement('pre'); perfBlock.id = 'perf-summary';
+  perfBlock.style.cssText = 'white-space:pre-wrap;font:11px/1.4 monospace;text-align:left;margin:8px 0';
+  document.querySelector('#paused .card')!.append(perfBlock);
+}
+if (Q.has('qa') || Q.has('debug')) (window as any).__ringVisibility = () => {
+  if (!world) throw new Error('Run not started');
+  return view.qaVisibility(world);
+};
 const makeAdaptive = () => new AdaptiveResolution(TIERS[tierName].maxPixelRatio, undefined, frameCap.fps || 60);
 let adaptive = makeAdaptive();
 view.setQuality(TIERS[tierName]);
@@ -221,6 +234,13 @@ function monlibLoad() {
     if (!ok) monlibReady = null; // nothing came (offline?): the next run asks again
     return { lib, ok };
   }, (err) => { monlibReady = null; throw err; }));
+}
+/** T1 trial (owner 2026-12-07 "อนุมัติ", docs/ASSETS.md): ?s2mons=1 on the frost lake draws its common enemies with the owner's
+ *  stage-2 models (golem = puffcap, yeti = thornling; render only, src/render/s2mons.ts). Off by default; other stages never load it. */
+const S2MONS = ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('s2mons') === '1';
+let s2Ready: Promise<typeof import('./render/s2mons.ts') | null> | null = null;
+function s2Load() {
+  return (s2Ready ??= import('./render/s2mons.ts').then(async (m) => ((await m.loadS2Mons()) ? m : ((s2Ready = null), null)), () => ((s2Ready = null), null)));
 }
 /** 1d: a load that failed or stalls ends on the start button of the same card (short text, no new screen): a tap reloads the page */
 let bootFailed = false, starting = false;
@@ -383,6 +403,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     })();
     bootRest.catch((err) => { if (!starting) showRetry(err); }); // (a tap already waiting reports it itself)
     if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
+    if (S2MONS && Q.get('monlib') !== '0') void s2Load(); // T1 trial models load with the library ones
   }
   clearTimeout(stall);
   bootReady = true; (lane as import('./sound/lane.ts').SoundLane | null)?.prefetch(); // the start button is ready: now the real combat sounds may load (131 KB)
@@ -456,7 +477,10 @@ async function newRun() {
       const lib = got?.lib, ok = got?.ok ?? 0;
       // DES-023 §2: on the frost lake only the library monsters that suit it (white / blue / violet; no red)
       const only = lib && ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
-      view.monlibPick = lib && ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
+      const libPick = lib && ok ? (id: number, r: number, group?: string, kind?: string) => lib.makeMonlib(id, r, group, kind, only) : null;
+      // T1 trial: the owner's stage-2 models for the kinds they draw (a missing file keeps the library picture of that kind)
+      const s2 = S2MONS ? await Promise.race([s2Load(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]) : null;
+      view.monlibPick = s2 ? (id, r, group, kind, a) => (a && s2.makeS2Puppet(kind ?? '', r, a)) || (libPick?.(id, r, group, kind) ?? null) : libPick;
     }
   } // EXPERIMENT REQ-015: offline only, off by default
   if (title2?.loadingVisible) { title2.report('world', 1); title2.report('level', 0.15); await nextPaint(); } // v2: the % on screen before the level build
@@ -539,6 +563,8 @@ function frame(now: number) {
   if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
+    if (state === 'playing' && !qaFrozen && !document.hidden) perfSession!.sample(now, info.render.calls, info.render.triangles, mem?.usedJSHeapSize ?? null);
+    else perfSession!.idle();
     $('#debug').textContent = `fps ${adaptive.fps.toFixed(0)}${frameCap.fps ? ' (cap ' + frameCap.fps + ')' : ''}  tier ${tierName}  px ${view.pixelRatio.toFixed(2)}\ncalls ${info.render.calls}  tris ${info.render.triangles}\nkit ${perf.kit ? 'glb' : 'procedural'}  heap ${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`;
   }
 }
@@ -602,6 +628,7 @@ async function endExploration() {
 
 // ------------------------------------------------------------------ menus & lifecycle
 function pause(reason: 'menu' | 'hidden' | 'auto') {
+  if (perfSession && perfBlock) { perfSession.idle(); perfBlock.textContent = formatPerf(perfSession.summary(performance.now(), tierName, frameCap.fps)); }
   if (state !== 'playing') return;
   state = 'paused'; input.releaseAll(); sfx.suspend(); dispatchEvent(new Event('synes-pause'));
   if (world) $('#pause-objective').textContent = objBox.current(world) ? `เป้าหมาย: ${objBox.current(world)}` : ''; // DES-036 par.C: readable in the menu too

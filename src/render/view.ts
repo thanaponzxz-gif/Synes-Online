@@ -1,5 +1,6 @@
 // Three.js render layer. Reads sim state (never writes it). Interpolates between fixed ticks.
 import { SceneFire } from './sceneFire.ts';
+import { checkVisibility } from '../qa/visibility.ts';
 import { NINJA_LEVEL } from '../../shared/data/ninjaStage.ts';
 import { TargetRing, ringFor } from './targetRing.ts';
 import { NINJA_WINDLEAF_LEVEL } from '../../shared/data/ninjaWindleaf.ts';
@@ -75,7 +76,7 @@ function starGeo() {
 interface ActorView { a: Actor; root: Group; model: Group; parts: Record<string, Object3D>; px: number; pz: number; cx: number; cz: number; shadow: Mesh; stars: Group; flash: number; deathT: number; hopH: number;
   /** DES-008: every drawn mesh of the body (model + ✦ stars, not the ground shadow): its screen rect is the union of their
    *  posed boxes, so it follows swings, hops, the hit pop and the stars exactly */
-  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').MonlibPuppet; }
+  bodyMeshes: Mesh[]; lib?: import('./monlib.ts').LibPuppet; }
 
 export class View {
   renderer: WebGLRenderer; scene = new Scene(); camera: PerspectiveCamera;
@@ -788,10 +789,10 @@ export class View {
   }
 
   /** EXPERIMENT ?dense (monlib.ts): a library picture for a small enemy, or null = the current model. Set by main.ts; null by default. */
-  monlibPick: ((id: number, r: number, group?: string, kind?: string) => import('./monlib.ts').MonlibPuppet | null) | null = null;
+  monlibPick: ((id: number, r: number, group?: string, kind?: string, a?: Actor) => import('./monlib.ts').LibPuppet | null) | null = null; // `a`: the live actor (read only; ?s2mons stage-2 trial times its clips from it)
 
   private addActor(a: Actor) {
-    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r, a.group, a.kind) ?? undefined : undefined; // one look per group + kind
+    const lib = (a.kind === 'puffcap' || a.kind === 'thornling') && this.monlibPick ? this.monlibPick(a.id, a.r, a.group, a.kind, a) ?? undefined : undefined; // one look per group + kind
     const model = lib ? lib.model : a.kind === 'player' ? makeHero() : a.kind === 'puffcap' ? makePuffcap() : a.kind === 'thornling' ? makeThornling() : makePrismback();
     const root = new Group(); root.add(model);
     root.scale.setScalar(lib ? 1 : a.kind === 'prismback' ? 1.05 : 1.22); // render-only: chibi read on small screens (hitbox unchanged)
@@ -828,6 +829,30 @@ export class View {
 
   /** DES-009 P1 pose viewer: the player's model group (it can show its own mesh there). null before buildLevel. */
   playerModel(world: World): Object3D | null { return this.actors.get(world.player.id)?.model ?? null; }
+
+  /** On-demand QA oracle; never called by the render loop or exposed without ?qa / ?debug. */
+  qaVisibility(world: World) {
+    if (!this.flags.has('qa') && !this.flags.has('debug')) throw new Error('QA flag required');
+    const pv = this.actors.get(world.player.id), player = pv?.root;
+    if (!player || !pv) throw new Error('Player model unavailable');
+    this.occluders.forEach((o, i) => { if (!o.obj.name) o.obj.name = o.actor ? `${o.actor.kind}-${o.actor.id}` : `pillar-gate-${i}`; });
+    if (this.playerMark) this.playerMark.name = 'player-marker';
+    const rings = [...this.teles.values()].map(v => { v.m.name = `warning-${v.t.id}-${v.t.atk.id}`; return v.m; });
+    return checkVisibility(this.scene, this.camera, player, rings, innerWidth, innerHeight, (mesh, point, instance) => {
+      // Read the actual near-fade shader's current inputs; per-instance aSolid can spare screen-side props.
+      const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material);
+      if (!mat.customProgramCacheKey().includes('nearfade')) return false;
+      const p = point.clone().applyMatrix4(this.camera.matrixWorldInverse), d = p.length();
+      const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      let solid = smooth(this.nearFadeU.value, this.nearFadeU.value + 3, d);
+      if (mat.customProgramCacheKey().includes('nearfadeEnv')) {
+        const a = mesh.geometry.getAttribute('aSolid');
+        const keep = instance === undefined || !a ? 0 : a.getX(instance);
+        solid = Math.max(solid, smooth(.74, .92, Math.abs(p.x) / Math.max(-p.z, .05) / this.nearEdgeU.value) * (d >= 2.5 ? 1 : 0) * keep);
+      }
+      return solid <= .4;
+    }, [pv.shadow, pv.stars]);
+  }
 
   /** DES-007 §3.4 (ninja-roam-1 player VFX that sit on an actor): the model group of an actor that is drawn now, else null. Read-only. */
   /** an actor's model node whatever its state (its parent is the actor's root); null = no such actor in this level */
