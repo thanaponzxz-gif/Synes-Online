@@ -282,7 +282,7 @@ describe('the CC0 set real-v03-cc0 (400 Sounds Pack)', () => {
 // owner 2026-12-07: "เสียงตอนตีกับเสียงธนูยังไม่ดี … ให้เข้มกว่านี้ไหม" -> real-v04-cc0 = real-v03-cc0 with the blows landing, the bow and the
 // arrow hit rebuilt from layers of the same CC0 packs (tools/sfx/real-sfx-spec-cc0-v04.json; the builder picks a layer's variant per file)
 describe('the CC0 set real-v04-cc0 (punchier blows, bow, arrow)', () => {
-  const v03 = deriveSpec(cc0Spec as Spec, spec as Spec), v04 = deriveSpec(cc0V04 as Spec, v03);
+  const v03 = deriveSpec(cc0Spec as Spec, spec as Spec), v04 = deriveSpec(cc0V04 as unknown as Spec, v03); // (the JSON's inferred array types do not overlap Spec's tuples; the tests below check its shape)
   const changed = ['hit', 'hit_heavy', 'hit_light', 'bow', 'arrow'];
   const layerFiles = (l: NonNullable<Spec['sounds'][number]['layers']>[number]) => (l.variants ? l.variants.map((v) => (typeof v === 'string' ? v : v.src ?? l.src)) : [l.src]);
   it('names every sound the game asks for, from CC0 packs only: Kenney / 400 Sounds Pack / HydroGene files, no Ovani, nothing from 96 Extra SFX', () => {
