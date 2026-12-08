@@ -2,10 +2,11 @@
 // loading (nothing before the files are fetched, nothing in a build without them), and the player on a fake AudioContext
 // (ducked side of the lane bus, every node disconnected when the sound ends, the cap).
 import { describe, expect, it } from 'vitest';
-import { CueMapper, RealSfx, REAL_IDS, REAL_CAP, REAL_FALLBACK, realWanted, soundCredit, CLASS_VOICE, voiceOf, type Cue } from '../src/sound/realSfx.ts';
+import { CueMapper, RealSfx, REAL_IDS, REAL_CAP, REAL_FALLBACK, REAL_LEVEL, realWanted, soundCredit, CLASS_VOICE, voiceOf, type Cue } from '../src/sound/realSfx.ts';
 import { Sfx } from '../src/audio.ts';
 import { laneBus } from '../src/sound/laneEngine.ts';
 import { ninjaTones, REAL_REPLACES, realReplaces } from '../src/seyrin/ninjaSfx.ts';
+import { HIT_TRIM } from '../src/exp/sfxV2Plan.ts';
 import spec from '../tools/sfx/real-sfx-spec.json';
 import cc0Spec from '../tools/sfx/real-sfx-spec-cc0.json';
 import cc0V04 from '../tools/sfx/real-sfx-spec-cc0-v04.json';
@@ -110,6 +111,14 @@ describe('the synthesized sounds they replace', () => {
     const all = ninjaTones(ev), kept = ninjaTones([start(60, 'attack', 0), hit(60), ...ev.slice(2)], REAL_REPLACES);
     expect(all.length).toBeGreaterThan(kept.length);
     expect(kept.map((t) => t.hz).sort()).toEqual([1174.66, 330, 660, 660, 880].sort()); // wind-up 330 + 660, perfect 1174.66, mark 660 + 880
+  });
+  it('every hit -4.5 dB once per path (team A 2026-12-08 boss-warn §3): the real hit levels and the synthesized hit / counter tones', () => {
+    expect(HIT_TRIM).toBeCloseTo(10 ** (-4.5 / 20), 3);
+    expect([REAL_LEVEL.hit, REAL_LEVEL.hit_heavy, REAL_LEVEL.hit_light]).toEqual([0.536, 0.596, 0.477]);
+    for (const [now, old] of [[REAL_LEVEL.hit, 0.9], [REAL_LEVEL.hit_heavy, 1], [REAL_LEVEL.hit_light, 0.8]]) expect(now / old).toBeCloseTo(HIT_TRIM, 2);
+    const t = ninjaTones([start(70, 'attack', 0), hit(70), start(71, 'attack', 0), hit(71, { counterApplied: true })]);
+    expect(t.map((x) => x.gain)).toEqual([HIT_TRIM, HIT_TRIM, HIT_TRIM]); // the hit tone, then the counter pair
+    expect(ninjaTones([{ t: 'perfect', x: 0, z: 0 } as any])[0].gain).toBeUndefined(); // other tones keep their level
   });
   it('?sfx=synth and ?sfx=v1 keep the old sounds', () => { expect(realWanted('?sfx=synth')).toBe(false); expect(realWanted('?sfx=v1')).toBe(false); expect(realWanted('')).toBe(true); expect(realWanted('?stage=2')).toBe(true); });
   it('the spec names every sound the game asks for, each cut short and inside the pack', () => {

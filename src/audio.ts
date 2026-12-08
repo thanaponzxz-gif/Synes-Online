@@ -1,5 +1,6 @@
 // Synthesized SFX (no audio files to download or license). Pitch/colour pairing echoes the Synes "light-song" theme.
 import { warnCue } from './sound/warnCue.ts';
+import { HIT_TRIM } from './exp/sfxV2Plan.ts';
 /** the curve of the master limiter over the WaveShaper's input range [-1, 1] (inputs beyond it take the end values):
  *  y = x for |x| <= 0.7, then 0.7 + 0.3 tanh((|x| - 0.7) / 0.3), so the output never passes 0.93 */
 export function masterLimiterCurve(n = 4097): Float32Array<ArrayBuffer> {
@@ -51,7 +52,7 @@ export class Sfx {
     const g = c.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(m); s.start(t);
   }
   swing(step: number) { this.noise(0.12, 0.25, 2200 + step * 500, 0.8); this.tone(660 + step * 110, 0.08, 'triangle', 0.08); }
-  hit(crit: boolean) { this.tone(crit ? 880 : 520, 0.12, 'square', 0.12, 0.5); if (crit) this.tone(1320, 0.25, 'sine', 0.12, 1, 0.03); }
+  hit(crit: boolean) { this.tone(crit ? 880 : 520, 0.12, 'square', 0.12 * HIT_TRIM, 0.5); if (crit) this.tone(1320, 0.25, 'sine', 0.12 * HIT_TRIM, 1, 0.03); }
   hurt() { this.tone(180, 0.25, 'sawtooth', 0.18, 0.5); this.noise(0.15, 0.2, 400, 1); }
   dodge() { this.noise(0.18, 0.18, 900, 0.6); }
   perfect() { this.tone(1046, 0.5, 'sine', 0.2); this.tone(1568, 0.6, 'sine', 0.14, 1, 0.05); this.tone(2093, 0.7, 'sine', 0.08, 1, 0.1); }

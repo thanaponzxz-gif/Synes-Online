@@ -18,9 +18,10 @@ export type RealId = (typeof REAL_IDS)[number];
 export interface Cue { id: RealId; gain: number; rate?: number; rateTo?: number; delay?: number; x?: number; z?: number }
 
 /** each sound's level (team B's mix, tuned on the offline renders: docs/qa/sfx-real). storm 0.8 -> 0.566 (-3 dB, team A 2026-12-08
- *  REVIEW-teamA-2026-12-08-boss-warn-audio §2: the skill-3 storm masked the boss warnings in 2-5 kHz) */
+ *  REVIEW-teamA-2026-12-08-boss-warn-audio §2: the skill-3 storm masked the boss warnings in 2-5 kHz); hit / hit_heavy / hit_light
+ *  0.9 / 1 / 0.8 -> 0.536 / 0.596 / 0.477 (x HIT_TRIM, -4.5 dB, §3: hits sat 1.1 dB over the warning cue) */
 export const REAL_LEVEL: Readonly<Record<RealId, number>> = {
-  swing: 0.55, spin: 0.75, hit: 0.9, hit_heavy: 1, hit_light: 0.8, counter: 0.45, glass: 0.6, hurt: 0.8, slam: 0.9, storm: 0.566, bolt: 0.6, bow: 0.6, arrow: 0.7,
+  swing: 0.55, spin: 0.75, hit: 0.536, hit_heavy: 0.596, hit_light: 0.477, counter: 0.45, glass: 0.6, hurt: 0.8, slam: 0.9, storm: 0.566, bolt: 0.6, bow: 0.6, arrow: 0.7,
   fire_down: 0.85, ult_hit: 0.9, ult_final: 1, fire_tail: 0.45, ui_tap: 0.5,
 };
 /** the kinds of action that are a skill (the ult is lumen_loom) */

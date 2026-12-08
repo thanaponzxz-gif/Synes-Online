@@ -3,9 +3,11 @@
 // The brief gives a length per tone and "attack 5 ms / release 30 ms"; here the length is the whole tone, both ramps inside it
 // (so the 20 ms gap of the eaten mark is real silence). Team A can correct this reading (DES-009 §10.15).
 import type { SimEvent } from '../../shared/sim/world.ts';
+import { HIT_TRIM } from '../exp/sfxV2Plan.ts';
 
 export const TONE = { type: 'triangle', gain: 0.12, attackMs: 5, releaseMs: 30 } as const;
-export interface Tone { hz: number; ms: number; delayMs: number; }
+/** gain: x TONE.gain (default 1); the hit / counter tones carry HIT_TRIM */
+export interface Tone { hz: number; ms: number; delayMs: number; gain?: number }
 const LOOM_HZ = [587.33, 783.99, 1174.66];
 
 /** DES-032 stage 1: a hit that took HP sounds 660 / 740 / 880 Hz by combo step (skills 880); a counter hit sounds 880 + 1320 Hz instead */
@@ -29,7 +31,7 @@ export function ninjaTones(events: readonly SimEvent[], skip?: ReadonlySet<strin
     if (e.t === 'hit' && e.byPlayer && e.amount > 0 && e.sourceActionId !== undefined) {
       const key = `${e.sourceActionId}:${e.pulseIndex ?? 0}`, st = stepOfAction.get(e.sourceActionId) ?? 0; // one sound per pulse however many targets
       if (!heard.has(key)) { heard.add(key); if (heard.size > 32) heard.delete(heard.values().next().value!);
-        if (e.counterApplied) out.push({ hz: 880, ms: 130, delayMs: 0 }, { hz: 1320, ms: 130, delayMs: 0 }); else out.push({ hz: HIT_HZ[st], ms: st < 2 ? 66 : 100, delayMs: 0 }); }
+        if (e.counterApplied) out.push({ hz: 880, ms: 130, delayMs: 0, gain: HIT_TRIM }, { hz: 1320, ms: 130, delayMs: 0, gain: HIT_TRIM }); else out.push({ hz: HIT_HZ[st], ms: st < 2 ? 66 : 100, delayMs: 0, gain: HIT_TRIM }); }
     }
     if (e.t === 'needle-spawn' && e.bolt) { boltIds.add(e.id); if (boltIds.size > 32) boltIds.delete(boltIds.values().next().value!); }
     if (e.t === 'needle-spawn') out.push(e.bolt ? { hz: 660, ms: 30, delayMs: 0 } : { hz: 880, ms: 60, delayMs: 0 }, ...(e.bolt ? [{ hz: 440, ms: 30, delayMs: 30 }] : [])); // DES-031 bolt: 660 -> 440 Hz
@@ -48,10 +50,10 @@ export function playTones(bus: { ctx: AudioContext | null; master: GainNode | nu
   if (!c || !m || bus.muted) return;
   for (const n of tones) {
     const t0 = c.currentTime + n.delayMs / 1000, len = n.ms / 1000, up = Math.min(TONE.attackMs / 1000, len / 2), down = Math.min(TONE.releaseMs / 1000, len - up);
-    const o = c.createOscillator(), g = c.createGain();
+    const o = c.createOscillator(), g = c.createGain(), v = TONE.gain * (n.gain ?? 1);
     o.type = TONE.type; o.frequency.setValueAtTime(n.hz, t0);
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(TONE.gain, t0 + up);
-    g.gain.setValueAtTime(TONE.gain, t0 + len - down); g.gain.linearRampToValueAtTime(0, t0 + len);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + up);
+    g.gain.setValueAtTime(v, t0 + len - down); g.gain.linearRampToValueAtTime(0, t0 + len);
     o.connect(g); g.connect(m); o.start(t0); o.stop(t0 + len + 0.01);
   }
 }

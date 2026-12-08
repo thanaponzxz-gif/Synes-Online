@@ -1,7 +1,7 @@
 // SFX v2 engine: plays the plans of sfxV2Plan.ts on any BaseAudioContext (live game or OfflineAudioContext for the QA renders).
 // Active only with ?sfx=v2 (see main.ts). Own bus: voices -> limiter chain (compressor + tanh clip) -> the game's master gain (0.5).
 // So the v2 level can never exceed what the master allows today. warn()/telegraph/roar/hurt stay legacy (boss warnings stay the loudest cue).
-import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, gainFor, isBossHook, meteorAPlan, METEOR_PHASE_TICKS, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount } from './sfxV2Plan.ts';
+import { admit, attackPlan, bossPlan, CARVE_HZ, CARVE_Q, dodgePlan, envPoints, gainFor, isBossHook, meteorAPlan, METEOR_PHASE_TICKS, meteorPlan, MIXES, mixFromQuery, mulberry32, REVERB_SECONDS, reverbFromQuery, scaleVoices, skillPlan, uiPlan, ultimatePlan, voiceCount, HIT_TRIM } from './sfxV2Plan.ts';
 import type { Interval, Mix, MeteorOpts, ReverbMode, Voice } from './sfxV2Plan.ts';
 
 /** v2 bus trim: keeps every v2 player sound at or below its legacy counterpart's level (legacy warn peaks at about -27 dBFS, so it stays the clearest cue) */
@@ -121,7 +121,7 @@ export class SfxV2 {
   /** warn-first levels: the player sounds that compete with the legacy warn are scaled down (mix 'r1' = round-1 levels) */
   private g(id: string): number { const b = this.bus(); return gainFor(id, b ? b.mix.reduce : true); }
   swing(step: number) { this.lastStep = step; this.run('swing', attackPlan(step, false, 'swing')); }
-  hit(crit: boolean) { const id = crit ? 'crit' + (this.lastStep === 2 ? 3 : 1) : this.lastStep === 2 ? 'atk3' : ''; this.run(crit ? 'hitc' : 'hit', scaleVoices(attackPlan(this.lastStep, crit, 'hit'), id ? this.g(id) : 1), 0.035); }
+  hit(crit: boolean) { const id = crit ? 'crit' + (this.lastStep === 2 ? 3 : 1) : this.lastStep === 2 ? 'atk3' : ''; this.run(crit ? 'hitc' : 'hit', scaleVoices(attackPlan(this.lastStep, crit, 'hit'), (id ? this.g(id) : 1) * HIT_TRIM), 0.035); }
   dodge() { this.run('dodge', dodgePlan(false)); }
   perfect() { this.run('perfect', dodgePlan(true)); }
   skillStart(slot: number) { this.run('skillStart', skillPlan(slot, 'start')); }

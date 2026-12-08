@@ -26,6 +26,9 @@ export interface Voice {
   pri?: number; // lower = dropped first when the voice cap is hit (default 1)
 }
 
+/** every hit sound -4.5 dB (team A 2026-12-08, docs/design/REVIEW-teamA-2026-12-08-boss-warn-audio.md §3: hits sat 1.1 dB over the
+ *  warning cue): the real hit / hit_heavy / hit_light levels (realSfx.ts REAL_LEVEL) and each synthesized hit layer, once per path */
+export const HIT_TRIM = 0.596;
 export function mulberry32(a: number) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
