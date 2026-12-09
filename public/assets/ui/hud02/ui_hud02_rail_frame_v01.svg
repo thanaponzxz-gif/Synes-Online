@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 370" width="232" height="740">
+<!-- HUD-02 skill rail (owner golden image 2026-12-08, state "แสดง"): a dark glass column with pointed-arch ends, a double gold edge,
+     a cyan crystal with gold scrolls at the top and the bottom, and a gold spike with a crystal on the right side. The four buttons
+     (skill 3, skill 2, skill 1, attack) are the game's own buttons laid over it. Team B vector piece, no external art. -->
+<defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#8A5916"/><stop offset=".25" stop-color="#F6DA8C"/><stop offset=".5" stop-color="#B27A24"/>
+    <stop offset=".75" stop-color="#FFF2C4"/><stop offset="1" stop-color="#9C6A1E"/>
+  </linearGradient>
+  <linearGradient id="gr" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFF4CC"/><stop offset=".3" stop-color="#E7BC58"/><stop offset=".55" stop-color="#9C6A1E"/>
+    <stop offset=".78" stop-color="#F8DC90"/><stop offset="1" stop-color="#B07A26"/>
+  </linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#050B14" stop-opacity=".9"/><stop offset=".5" stop-color="#101C2C" stop-opacity=".82"/><stop offset="1" stop-color="#050B14" stop-opacity=".9"/>
+  </linearGradient>
+  <linearGradient id="c" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#F2FFFD"/><stop offset=".45" stop-color="#5CF2E6"/><stop offset="1" stop-color="#0F7068"/>
+  </linearGradient>
+  <filter id="s" x="-20%" y="-10%" width="140%" height="120%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#000" flood-opacity=".6"/></filter>
+  <filter id="gl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <g id="gem">
+    <path d="M0-15 9.5 0 0 15-9.5 0z" fill="url(#c)" stroke="#2A1A08" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M0-15 9.5 0H0z" fill="#fff" opacity=".38"/><path d="M-9.5 0 0 15V0z" fill="#063F3A" opacity=".35"/>
+    <path d="M0-11 6 0 0 11-6 0z" fill="none" stroke="#fff" stroke-width=".6" opacity=".7"/>
+  </g>
+  <!-- the crown at the top end: pointed gold setting, scrolls that run down into the edge, the crystal -->
+  <g id="crown">
+    <path d="M50 3C40 14 26 18 14 30c-5 5-4 12 2 12 4 0 5-6 1-7" fill="none" stroke="#2A1A08" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 3C40 14 26 18 14 30c-5 5-4 12 2 12 4 0 5-6 1-7" fill="none" stroke="url(#gr)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 3C60 14 74 18 86 30c5 5 4 12-2 12-4 0-5-6-1-7" fill="none" stroke="#2A1A08" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 3C60 14 74 18 86 30c5 5 4 12-2 12-4 0-5-6-1-7" fill="none" stroke="url(#gr)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M37 30 50 8 63 30 50 26z" fill="url(#gr)" stroke="#2A1A08" stroke-width="1.1" stroke-linejoin="round"/>
+    <circle cx="50" cy="19" r="10" fill="#5CF2E6" opacity=".45" filter="url(#gl)"/>
+    <use href="#gem" transform="translate(50 19)"/>
+    <circle cx="27" cy="21" r="1.3" fill="#FFF6D2"/><circle cx="73" cy="21" r="1.3" fill="#FFF6D2"/>
+  </g>
+</defs>
+<g filter="url(#s)">
+  <!-- glass body: pointed-arch ends -->
+  <path d="M6 66C6 46 22 38 50 26 78 38 94 46 94 66V304C94 324 78 332 50 344 22 332 6 324 6 304z" fill="url(#glass)"/>
+  <!-- double gold edge -->
+  <path d="M6 66C6 46 22 38 50 26 78 38 94 46 94 66V304C94 324 78 332 50 344 22 332 6 324 6 304z" fill="none" stroke="#2A1A08" stroke-width="6"/>
+  <path d="M6 66C6 46 22 38 50 26 78 38 94 46 94 66V304C94 324 78 332 50 344 22 332 6 324 6 304z" fill="none" stroke="url(#g)" stroke-width="3.6"/>
+  <path d="M12 68C12 51 26 44 50 33 74 44 88 51 88 68V302C88 319 74 326 50 337 26 326 12 319 12 302z" fill="none" stroke="#2A1A08" stroke-width="3"/>
+  <path d="M12 68C12 51 26 44 50 33 74 44 88 51 88 68V302C88 319 74 326 50 337 26 326 12 319 12 302z" fill="none" stroke="url(#g)" stroke-width="1.5"/>
+  <path d="M15 70C15 54 28 47 50 37" fill="none" stroke="#FFF1BE" stroke-width=".7" opacity=".55"/>
+  <!-- right-side spike with its crystal -->
+  <path d="M93 150C106 172 113 196 113 214 113 232 106 256 93 278" fill="none" stroke="#2A1A08" stroke-width="5" stroke-linecap="round"/>
+  <path d="M93 150C106 172 113 196 113 214 113 232 106 256 93 278" fill="none" stroke="url(#gr)" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M94 176C102 190 105 202 105 214 105 226 102 238 94 252" fill="none" stroke="#2A1A08" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M94 176C102 190 105 202 105 214 105 226 102 238 94 252" fill="none" stroke="url(#gr)" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="105" cy="214" r="9" fill="#5CF2E6" opacity=".4" filter="url(#gl)"/>
+  <use href="#gem" transform="translate(105 214) scale(.62)"/>
+  <!-- the two crowns -->
+  <use href="#crown"/>
+  <use href="#crown" transform="translate(0 370) scale(1 -1)"/>
+</g>
+</svg>
