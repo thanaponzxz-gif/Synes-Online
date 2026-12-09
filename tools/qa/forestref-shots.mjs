@@ -2,9 +2,9 @@
 // at the same seed, ticks, camera and DPR, Low + Medium, portrait 390x844 (HUD-02, the picture team A looked at) and landscape 844x390.
 // Frames per page, in this order (the sim is frozen and stepped, so every level sees the same world at the same tick):
 //   idle      the stage start + 20 ticks, nothing cast
-//   ring      Auto off, skill 2 only (the field ring), 40 ticks later              (one own ring)
-//   stack     skills 1 + 3 added on top, 20 ticks later                              (all own skills stacked)
-//   warn-o    a synthetic orange (#FF7A1A) warning in front of the hero, on the stacked frame
+//   ring      Auto off, skill 2 only, 40 ticks later                                  (one own ring)
+//   stack30 / stack60 / stack90   Auto on (the pause-menu switch in HUD-02), 30 / 60 / 90 ticks later (all own skills stacked, as team A's picture)
+//   warn-o    a synthetic orange (#FF7A1A) warning in front of the hero, on the stack90 frame
 //   warn-r    the same with a red (#FF3355) one
 //   warn-ult  the red warning + the ult fired (meter filled), 12 ticks later
 //   boss      the boss trigger, the first real warning 2.5 s into the fight (arena centre, arena weight 1)
@@ -46,7 +46,8 @@ const frame = (page) => page.evaluate(() => { for (let i = 0; i < 6; i++) window
     sunDir: [+v.sun.position.x.toFixed(2), +v.sun.position.y.toFixed(2), +v.sun.position.z.toFixed(2)], sunTarget: [+v.sun.target.position.x.toFixed(2), +v.sun.target.position.y.toFixed(2), +v.sun.target.position.z.toFixed(2)],
     toneId: v.tone.id, grass: [v.tone.grassA, v.tone.grassB], path: [v.tone.path, v.tone.pathEdge], tick: W.tick, at: [+W.player.x.toFixed(2), +W.player.z.toFixed(2)], tele: W.tele.length,
     fr: fi, overlay: ov ? { opacity: ov.style.opacity, parent: ov.parentElement?.tagName, prev: ov.previousElementSibling?.id, next: ov.nextElementSibling?.id } : null,
-    layered: window.__layeredFx?.snapshot?.().tris ?? null, knightSprites: window.__knightSprites?.count?.() ?? null }; });
+    layered: window.__layeredFx?.snapshot?.().tris ?? null, knightSprites: window.__knightSprites?.count?.() ?? null,
+    fxMeshes: (() => { const out = []; const vis = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }; v.scene.traverse((o) => { if (o.isMesh && o.renderOrder > 0 && o.material && o.material.transparent && vis(o)) { const g = o.geometry, n = g.drawRange.count !== Infinity ? g.drawRange.count : (g.index ? g.index.count : g.attributes.position.count); if (n > 0 && !o.isInstancedMesh) out.push(`${o.name || o.type}#${o.renderOrder}:${n}`); } }); return out; })() }; });
 async function snap(page, file) { await page.waitForTimeout(150); return page.screenshot({ path: path.join(out, file) }); }
 /** the hero's screen spot (body centre, 1 m up) and where each live warning's centre lands, for the crops and the pairs */
 const spots = (page) => page.evaluate(() => { const v = window.__synes.view, W = window.__synes.world, pv = v.actors.get(W.player.id); let hero = null;
@@ -107,8 +108,10 @@ for (const tier of tiersArg.split(',')) for (const o of orientArg.split(',')) fo
     await grab('idle');
     await press(page, 'btn-skill2'); await page.evaluate(() => window.__synesQA.stepTicks(40));
     await grab('ring');
-    await press(page, 'btn-skill'); await page.evaluate(() => window.__synesQA.stepTicks(6)); await press(page, 'btn-skill3'); await page.evaluate(() => window.__synesQA.stepTicks(14));
-    await grab('stack');
+    await page.evaluate(() => { const c = document.querySelector('#h2-chk-auto'); if (c) { c.checked = true; c.dispatchEvent(new Event('change')); } else document.querySelector('#btn-auto')?.click(); });
+    await page.evaluate(() => window.__synesQA.stepTicks(30)); await grab('stack30');
+    await page.evaluate(() => window.__synesQA.stepTicks(30)); await grab('stack60');
+    await page.evaluate(() => window.__synesQA.stepTicks(30)); await grab('stack90');
     await addWarn(page, 'normal'); await grab('warn-o', true);
     await addWarn(page, 'heavy'); await grab('warn-r', true);
     await page.evaluate(() => { const W = window.__synes.world; if (W.ns) W.ns.meter = 100; });
@@ -126,7 +129,7 @@ for (const tier of tiersArg.split(',')) for (const o of orientArg.split(',')) fo
   await ctx.close();
   report.push(row);
   const f = row.frames, r = (n, k) => row.rings[n]?.[k]?.contrast?.p05 ?? '-';
-  console.log(`${tag}: calls idle ${f.idle?.calls} stack ${f.stack?.calls} boss ${f.boss?.calls} | tris ${f.idle?.tris}/${f.stack?.tris} | lights ${f.idle?.lights} passes ${f.idle?.passes} | warn-o ${r('warn-o', 'orange')} warn-r ${r('warn-r', 'red')} boss o ${r('boss', 'orange')} r ${r('boss', 'red')} | errors ${errors.length} (${((Date.now() - t0) / 1000) | 0}s)`);
+  console.log(`${tag}: calls idle ${f.idle?.calls} stack90 ${f.stack90?.calls} boss ${f.boss?.calls} | tris ${f.idle?.tris}/${f.stack90?.tris} | lights ${f.idle?.lights} passes ${f.idle?.passes} | warn-o ${r('warn-o', 'orange')} warn-r ${r('warn-r', 'red')} boss o ${r('boss', 'orange')} r ${r('boss', 'red')} | errors ${errors.length} (${((Date.now() - t0) / 1000) | 0}s)`);
   fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify({ tool: 'tools/qa/forestref-shots.mjs', note: 'Edge + SwiftShader, not a phone; colours approximate, fps not measured', report }, null, 1));
 }
 await browser.close(); srv.close();

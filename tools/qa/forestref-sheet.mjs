@@ -4,7 +4,7 @@
 // and sheet-ladder-<tier>.png. The reference crop is the scene of the owner's mockup only (no HUD frame), not resized beyond fitting the row height.
 import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
-const [dir, out, ref = 'C:/SYNES_ASSETS/_work/codex-q-2026-12-09/j40-art-gap-vs-reference/img/reference.webp', tiersArg = 'low,medium', scenesArg = 'idle,stack,warn-r,boss', orient = 'port'] = process.argv.slice(2);
+const [dir, out, ref = 'C:/SYNES_ASSETS/_work/codex-q-2026-12-09/j40-art-gap-vs-reference/img/reference.webp', tiersArg = 'low,medium', scenesArg = 'idle,stack60,warn-r,boss', orient = 'port'] = process.argv.slice(2);
 if (!dir || !out || !fs.existsSync(dir)) { console.error('usage: forestref-sheet.mjs <shots dir> <out dir> [reference] [tiers] [scenes] [orient]'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
@@ -12,7 +12,7 @@ const browser = await chromium.launch(fs.existsSync(edge) ? { executablePath: ed
 const b64 = (f) => (fs.existsSync(f) ? fs.readFileSync(f).toString('base64') : null);
 const refB64 = fs.existsSync(ref) ? b64(ref) : null, refMime = ref.endsWith('.webp') ? 'image/webp' : 'image/png';
 const LV = ['B0', 'A1', 'A2', 'A3', 'A4'], SCENES = scenesArg.split(',');
-const CAP = { idle: 'idle (nothing cast)', ring: 'one own ring', stack: 'all own skills stacked', 'warn-o': 'orange warning', 'warn-r': 'red warning', 'warn-ult': 'red warning + ult', blend: 'arena blend (weight ~.5)', 'blend-warn': 'arena blend + warning', boss: 'boss arena centre + warning' };
+const CAP = { idle: 'idle (nothing cast)', ring: 'one own ring', stack30: 'Auto +30 ticks', stack60: 'all own skills stacked (Auto +60)', stack90: 'Auto +90 ticks', 'warn-o': 'orange warning', 'warn-r': 'red warning', 'warn-ult': 'red warning + ult', blend: 'arena blend (weight ~.5)', 'blend-warn': 'arena blend + warning', boss: 'boss arena centre + warning' };
 const pg = await browser.newPage({ viewport: { width: 1800, height: 1000 } });
 async function sheet(file, title, cols, rows) {
   await pg.setContent(`<html><body style="margin:0;background:#101a22;color:#e8eef2;font:13px system-ui,sans-serif"><h3 style="margin:10px 12px">${title}</h3><div id="m" style="display:grid;gap:8px;padding:0 12px 12px;grid-template-columns:repeat(${cols.length},auto);justify-content:start"></div></body></html>`);
