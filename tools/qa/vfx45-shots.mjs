@@ -382,7 +382,7 @@ async function heavySet(cfg) {
       const w = window.__synes.world, b = w.boss, p = w.player; p.hp = p.maxHp; p.x = b.x; p.z = b.z + b.r + 3;
       window.__synesQA.stepTicks(1, false); window.__synesQA.stepTicks(0);
       const c = window.__vfxCover(re), nf = window.__ninjaFx?.snapshot(), fu = window.__fireUlt;
-      return { tick: w.tick, maxLayers: c.maxLayers, over4: c.over4, coverage: +c.coverage.toFixed(4), grid: nf?.layersGrid ?? null, dropped: nf?.dropped ?? null, fire: fu?.count() ?? 0, fireRefused: fu?.refused?.() ?? null, bloomHold: fu?.bloomHold?.() ?? null, warnings: w.tele.length, windup: w.actors.filter((a) => a.alive && a.state === 'windup').length, fields: w.fields?.length ?? null };
+      return { tick: w.tick, maxLayers: c.maxLayers, over4: c.over4, coverage: +c.coverage.toFixed(4), grid: nf?.layersGrid ?? null, dropped: nf?.dropped ?? null, fire: fu?.count() ?? 0, fireRefused: fu?.refused?.() ?? null, bloomHold: fu?.bloomHold?.() ?? null, warnings: w.tele.length, windup: w.actors.filter((a) => a.alive && a.state === 'windup').length, fields: (w.ns?.fields ?? w.fields)?.length ?? null };
     }, VFX_RE);
     ticks.push({ k, ...r });
     if (want.has(k)) { const f = await frame(page); frames.push(keep(cfg, 'heavy', 'heavy', want.get(k), f)); await heat(cfg, 'heavy', 'heavy', want.get(k), f); }
