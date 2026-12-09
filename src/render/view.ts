@@ -41,7 +41,7 @@ import { patchGroundDark } from './groundDark.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
 import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS, PORTRAIT_CAM, DEFAULT_CAM, WIDE, WIDE_CAM } from './look.ts';
 import { PostChain } from './post.ts';
-import { forestRefFromQuery, forestRefTone, FR_SCENE, FR_RINGS, mPerCssPx, VigGate, VigOverlay, type ForestRefLive } from './forestRef.ts';
+import { forestRefFromQuery, forestRefOverrides, forestRefTone, FR_SCENE, FR_RINGS, mPerCssPx, WarnGate, VigOverlay, type ForestRefLive } from './forestRef.ts';
 import { PuppetCuller } from './puppetCull.ts';
 import { InstanceCuller } from './instanceCull.ts';
 import { bakeCards, buildCards, FarFade, CARD_KINDS, CARD_PX, type CardAtlas, type BakeLight } from './impostor.ts';
@@ -128,9 +128,10 @@ export class View {
   /** forest-ref-A (forestRef.ts): `?forestref=1..4`, 0 = off (the default; also off with `?look=0` and with the evening preset) */
   readonly forestRef = this.look ? forestRefFromQuery(this.flags) : 0;
   /** the live values the VFX modules read (the palette's line widths follow the camera: metres per CSS px) */
-  readonly fr: ForestRefLive = { level: this.forestRef, mPerPx: 0.0256 };
+  readonly fr: ForestRefLive = { level: this.forestRef, mPerPx: 0.0256, trim: false };
+  private readonly frOv = forestRefOverrides(this.flags); // QA tuning sweep (?frhemid=, ?frsun=)
   private frTR = { opacity: FR_RINGS.target.a, width: 0.05 };
-  private frGate = new VigGate(); private frOverlay: VigOverlay | null = null; private frTone: Tone | null = null; private frTier = '';
+  private frGate = new WarnGate(); private frOverlay: VigOverlay | null = null; private frTone: Tone | null = null; private frTier = '';
   private get v2() { return this.lookV2 && isV2Tone(this.tone); }
   private v2Sky: Backdrop | null = null;
   private v2Shafts: Shafts | null = null;
@@ -276,7 +277,7 @@ export class View {
     if (this.opening) t = openingTone(t, this.opening);
     if (this.envArt) t = envTone(t);
     if (this.lookV2) t = lookV2Tone(t);
-    if (this.forestRef) t = forestRefTone(t, this.forestRef, this.q.tier); // forest-ref-A1 / A3 (dewlight only; the last writer, exposure untouched)
+    if (this.forestRef) t = forestRefTone(t, this.forestRef, this.q.tier, this.frOv); // forest-ref-A1 / A3 (dewlight only; the last writer, exposure untouched)
     this.tone = t;
     this.scene.background = new Color(t.fog);
     this.scene.fog = new Fog(t.fog, t.fogNear, t.fogFar);
@@ -965,15 +966,16 @@ export class View {
     const f = this.fr, L = f.level;
     f.mPerPx = mPerCssPx(this.camera.position.distanceTo(this.viewTarget), this.camera.fov, window.innerHeight);
     if (L >= 2) { // A2: the hero's ring and the gold target ring take the palette (the warning rings are not touched)
+      this.frGate.update(dt, this.frWarnOnScreen(world)); f.trim = this.frGate.trim; // the decor is thinned while a warning is on screen (+ .30 s)
       const hm = this.playerMark?.material as ShaderMaterial | undefined;
       if (hm?.uniforms?.uCore) { const c0 = (hm.userData.frCore ??= hm.uniforms.uCore.value as number); hm.uniforms.uA.value = FR_RINGS.player.a; hm.uniforms.uCore.value = Math.min(c0, (FR_RINGS.player.px / 2) * f.mPerPx); } // the line is 2 CSS px, never wider than the style's own
       this.frTR.width = FR_RINGS.target.px * f.mPerPx; this.targetRing?.setLook(this.frTR);
     }
-    if (L < 3) return;
-    const field = 1 - Math.max(0, this.atmosW); // 1 in the meadow, 0 in the boss arena (the arena keeps the old grade and no new vignette)
-    const vig = L >= 4 ? this.frGate.update(dt, this.frWarnOnScreen(world)) : 1;
+    if (L < 4) return;
+    const field = 1 - Math.max(0, this.atmosW); // 1 in the meadow, 0 in the boss arena (the arena keeps the old vignette and no new one)
+    const vig = this.frGate.k;
     if (this.post) { this.frOverlay?.set(0); this.post.setForestRef(L, field, vig); } // Medium / High: inside the grade pass
-    else if (L >= 4) (this.frOverlay ??= new VigOverlay(this.renderer.domElement)).set(field * vig); // Low: one CSS overlay, no WebGL pass
+    else (this.frOverlay ??= new VigOverlay(this.renderer.domElement)).set(field * vig); // Low: one CSS overlay, no WebGL pass
   }
   private frMat = new FrMat4(); private frFrustum = new FrFrustum(); private frSphere = new FrSphere();
   /** a warning ring is on screen: a pooled ring in a warning colour is still alive, or a live telegraph's area meets the view */
@@ -986,7 +988,7 @@ export class View {
     return false;
   }
   /** QA: the forest-ref state (level, metres per CSS px, the vignette gate, where the vignette is drawn) */
-  frInfo() { return { level: this.forestRef, mPerPx: this.fr.mPerPx, gate: this.frGate.k, where: this.post ? 'grade' : this.frOverlay ? 'css' : 'none', hemiI: this.hemi.intensity, sunI: this.sun.intensity, fog: [this.scene.fog ? (this.scene.fog as Fog).near : 0, this.scene.fog ? (this.scene.fog as Fog).far : 0] }; }
+  frInfo() { return { level: this.forestRef, mPerPx: this.fr.mPerPx, gate: this.frGate.k, trim: this.fr.trim, where: this.post ? 'grade' : this.frOverlay ? 'css' : 'none', hemiI: this.hemi.intensity, sunI: this.sun.intensity, fog: [this.scene.fog ? (this.scene.fog as Fog).near : 0, this.scene.fog ? (this.scene.fog as Fog).far : 0] }; }
 
   // ------------------------------------------------------------------ per-frame
   render(world: World, alpha: number, dt: number) {

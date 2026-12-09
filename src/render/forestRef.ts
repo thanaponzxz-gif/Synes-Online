@@ -1,15 +1,19 @@
-// forest-ref-A (team A's answer to the owner's "what does the real game lack next to my forest reference?", 2026-12-09:
-// docs/design/REVIEW-teamA-2026-12-09-art-gap-vs-reference.md). Team B (Claude) only wires team A's values in; nothing here is a design
-// choice. Render only: the sim never reads any of this. Opt-in, cumulative: `?forestref=1..4` (nothing = the picture as before).
-//   1 = A1  scene colours of the stage-1 meadow tone (hemi, sun colour / intensity, one sun offset, grass, path)
-//   2 = A2  + the ring palette of the player's own rings (par.3 of the review); the warning rings are NOT touched
-//   3 = A3  + fog colour #9DBDB4 22/60 (both tiers) and the Medium grade (sat 1.04, contrast 1.10, warm [1.015,1,.985]; bloom as before)
-//   4 = A4  + the portrait vignette: Low = one CSS radial overlay above the canvas and under the HUD (0 WebGL passes / draws),
-//           Medium = the same falloff inside the grade pass that already exists (the old vignette formula is off there)
-// Level order follows the review's par.4 table (fog and grade belong to A3, not A1).
-// Not stacked with the evening preset (DES-046, `?evening=1`): when that flag is present this one is off (review par.5).
-// Parked (review par.2: "no tint slot, park the row"): the bush / leaf tints #79BA4B / #43834B / #2D5941. The foliage colours come from
-// textures times a per-instance multiplier (envArt.instanceTint, forest.tint), there is no hex slot; adding one would mean a shader.
+// forest-ref-A (team A's answer to the owner's "what does the real game lack next to my forest reference?", 2026-12-09).
+// Round 1: docs/design/REVIEW-teamA-2026-12-09-art-gap-vs-reference.md. ROUND 2 (this file): docs/design/REVIEW-teamA-2026-12-09-forestref-r2.md,
+// written from the REAL B0 (after the env + look v2 overrides: hemi #A9C4E8 / 1.24, sun 3.0, fog #C9E8F6 34 / 60, exposure .9975).
+// Team B (Claude) only wires team A's values in; nothing here is a design choice. Render only: the sim never reads any of this.
+// Opt-in, cumulative: `?forestref=1..4` (nothing = the picture as before). Field forest of stage 1 only (the dewlight tone); the boss arena keeps its
+// own atmosphere (the weights below are scaled by 1 - arena weight) and the evening preset (`?evening=1`) switches this off, never stacks with it.
+//   1 = A1  lights + materials: hemi #A9C4E8 / #35543D at .78 (Low) / .72 (Medium), sun #FFF0D2 at 3.2 from [12,14,5], grass #68AD42 / #2C643D,
+//           path #F0D9AA / #A38E69. Fog is still B0's. Exposure is not touched (net .9975, written once by the view). Medium keeps B0's grade and bloom.
+//   2 = A2  + the ring palette of the player's own rings (round 1, par.3) + the decor trims while a warning is on screen (below). Warning rings untouched.
+//   3 = A3  + fog #9BB8AD 40 / 60 and nothing else (the owner trial set once it passes the targets)
+//   4 = A4  + the portrait vignette: Low = one CSS radial overlay above the canvas and under the HUD (0 WebGL passes / draws), Medium = the same
+//           falloff inside the grade pass that already exists (the old vignette formula is off there). Both are 0 from the first frame a warning
+//           is on screen; back after .30 s over .25 s of render time.
+// QA only (so one lock session can sweep the tuning steps team A allows): `&frhemid=-0.08` adds to both hemi intensities, `&frsun=3.4` sets the sun.
+// Parked (round 1 par.2, kept in round 2: "if there is no tint slot, park the row"): the bush / leaf tints. The foliage colours are textures times a
+// per-instance multiplier (envArt.instanceTint, forest.tint), there is no hex slot; adding one would mean a shader.
 // The warning colours #FF7A1A / #FF3355 never appear in this file (tests/forestRef.test.ts checks every colour against them).
 import type { Tier } from './quality.ts';
 import type { Tone } from './tones.ts';
@@ -23,26 +27,30 @@ export function forestRefFromQuery(q: URLSearchParams): ForestRefLevel {
   const v = Number(q.get('forestref'));
   return v === 1 || v === 2 || v === 3 || v === 4 ? v : 0;
 }
+/** QA overrides for the tuning sweep (team A's allowed steps: hemi -.08 at a time, sun 3.40). Absent = the round-2 values. */
+export interface ForestRefOverrides { hemiDelta: number; sunI: number | null }
+export function forestRefOverrides(q: URLSearchParams): ForestRefOverrides {
+  const d = Number(q.get('frhemid')), s = Number(q.get('frsun'));
+  return { hemiDelta: q.has('frhemid') && Number.isFinite(d) ? d : 0, sunI: q.has('frsun') && Number.isFinite(s) && s > 0 ? s : null };
+}
 
-/** A1 + A3 (review par.2 table). sRGB hex; intensities are the multipliers of the existing lights. */
+/** A1 (round 2, par.1 table). sRGB hex; intensities are what the renderer must hold after every override. */
 export const FR_SCENE = {
-  hemiSky: 0xd4e8e2, hemiGround: 0x52734e, hemiI: { low: 1.55, medium: 1.5 },
-  sun: 0xfff0d2, sunI: 2.1,
-  /** the one source of the field sun's offset from the look point (the review's [8,18,6]) */
-  sunOffset: [8, 18, 6] as readonly [number, number, number],
-  grassA: 0x71b64c, grassB: 0x43834b, path: 0xe2cb9b, pathEdge: 0xaa9670,
+  hemiSky: 0xa9c4e8, hemiGround: 0x35543d, hemiI: { low: 0.78, medium: 0.72 },
+  sun: 0xfff0d2, sunI: 3.2,
+  /** the one source of the field sun's offset from the look point ([12,14,5] = 47.1 deg up, 67.4 deg from +z toward +x; it is also B0's) */
+  sunOffset: [12, 14, 5] as readonly [number, number, number],
+  grassA: 0x68ad42, grassB: 0x2c643d, path: 0xf0d9aa, pathEdge: 0xa38e69,
 } as const;
-/** A3: the field fog (the near / far distances are the review's 22 / 60) */
-export const FR_FOG = { color: 0x9dbdb4, near: 22, far: 60 } as const;
-/** A3: the Medium grade (display space) */
-export const FR_GRADE = { sat: 1.04, contrast: 1.1, warm: [1.015, 1, 0.985] as [number, number, number] } as const;
-/** A4: the vignette (review par.2, "ที่ใช้งานจริงบน portrait"). Centre and radii as fractions of the screen (y from the top), colour,
- *  stops [position along the ellipse radius, alpha]; beyond the last stop the last alpha holds. */
+/** A3: the field fog (near 40 is B0's 34 pushed back; far is B0's) */
+export const FR_FOG = { color: 0x9bb8ad, near: 40, far: 60 } as const;
+/** A4: the vignette (round 2 par.2). Centre and radii as fractions of the screen (y from the top), colour, stops [position along the ellipse
+ *  radius, alpha]; beyond the last stop the last alpha holds. It is 0 from the first frame a warning is on screen, waits `holdS` after the last
+ *  one is gone and is back to full `backS` later. */
 export const FR_VIG = {
-  color: 0x071c16, center: [0.5, 0.55] as [number, number], radius: [0.7, 0.65] as [number, number],
-  stops: [[0, 0], [0.55, 0], [0.82, 0.06], [1, 0.12]] as [number, number][],
-  /** the vignette is 0 at once while a warning ring is on screen and is back to full within this many seconds after */
-  backS: 0.15,
+  color: 0x071c16, center: [0.5, 0.55] as [number, number], radius: [0.55, 0.6] as [number, number],
+  stops: [[0, 0], [0.5, 0], [0.82, 0.12], [1, 0.24]] as [number, number][],
+  holdS: 0.3, backS: 0.25,
 } as const;
 
 /** the alpha of the vignette at the ellipse parameter t (0 centre, 1 the ellipse edge): the stops above, linear, held beyond the last */
@@ -59,25 +67,26 @@ export function vigGlsl(): string {
   for (let i = 1; i < S.length; i++) s += `  if (t <= ${f(S[i][0])}) return mix(${f(S[i - 1][1])}, ${f(S[i][1])}, (t - ${f(S[i - 1][0])}) / ${f(S[i][0] - S[i - 1][0])});\n`;
   return s + `  return ${f(S[S.length - 1][1])};\n}\n`;
 }
-/** the same vignette as one CSS background (Low): `radial-gradient(ellipse 70% 65% at 50% 55%, ...)` */
+/** the same vignette as one CSS background (Low): `radial-gradient(ellipse 55% 60% at 50% 55%, ...)` */
 export function vigCss(): string {
   const c = FR_VIG.color, rgb = `${(c >> 16) & 255}, ${(c >> 8) & 255}, ${c & 255}`, [rx, ry] = FR_VIG.radius, [cx, cy] = FR_VIG.center;
   const pc = (x: number) => +(x * 100).toFixed(2); // whole percents without float dust (55.00000000000001)
   return `radial-gradient(ellipse ${pc(rx)}% ${pc(ry)}% at ${pc(cx)}% ${pc(cy)}%, ${FR_VIG.stops.map(([p, a]) => `rgba(${rgb}, ${a}) ${pc(p)}%`).join(', ')})`;
 }
 
-/** A1/A3 on a tone: only the stage-1 meadow tone (dewlight, after the env / v2 steps, which keep its id prefix); every other tone is returned
- *  unchanged. Exposure is not touched (the net ~.9975 of the field stays as it is; it is not multiplied again). */
-export function forestRefTone(t: Tone, level: ForestRefLevel, tier: Tier): Tone {
+/** A1 / A3 on a tone: only the stage-1 meadow tone (dewlight, after the env / v2 steps, which keep its id prefix); every other tone is returned
+ *  unchanged. Exposure is not touched (the net .9975 of the field is not multiplied again). */
+export function forestRefTone(t: Tone, level: ForestRefLevel, tier: Tier, ov: ForestRefOverrides = { hemiDelta: 0, sunI: null }): Tone {
   if (level < 1 || !t.id.startsWith('dewlight')) return t;
-  const S = FR_SCENE, out: Tone = { ...t, hemiSky: S.hemiSky, hemiGround: S.hemiGround, hemiI: tier === 'low' ? S.hemiI.low : S.hemiI.medium, sun: S.sun, sunI: S.sunI, grassA: S.grassA, grassB: S.grassB, path: S.path, pathEdge: S.pathEdge };
+  const S = FR_SCENE, hemi = (tier === 'low' ? S.hemiI.low : S.hemiI.medium) + ov.hemiDelta;
+  const out: Tone = { ...t, hemiSky: S.hemiSky, hemiGround: S.hemiGround, hemiI: Math.max(0, +hemi.toFixed(4)), sun: S.sun, sunI: ov.sunI ?? S.sunI, grassA: S.grassA, grassB: S.grassB, path: S.path, pathEdge: S.pathEdge };
   if (level >= 3) { out.fog = FR_FOG.color; out.fogNear = FR_FOG.near; out.fogFar = FR_FOG.far; }
   return out;
 }
 
-// ------------------------------------------------------------------ A2: the ring palette (review par.3)
+// ------------------------------------------------------------------ A2: the ring palette (round 1 par.3) + the decor trims (round 2 par.3)
 export type RingRole = 'player' | 'target' | 'edge' | 'fill' | 'pattern' | 'violet' | 'violetFill' | 'gold' | 'heal' | 'healFill';
-/** colour (sRGB hex), peak alpha and line width in CSS px (fills have no width) per role: the review's table, Low = Medium */
+/** colour (sRGB hex), peak alpha and line width in CSS px (fills have no width) per role: round 1's table, Low = Medium */
 export const FR_RINGS: Readonly<Record<RingRole, { hex: number; a: number; px: number }>> = {
   player: { hex: 0x5cf2e6, a: 0.9, px: 2 },
   target: { hex: 0xffc857, a: 0.8, px: 2 },
@@ -90,11 +99,16 @@ export const FR_RINGS: Readonly<Record<RingRole, { hex: number; a: number; px: n
   heal: { hex: 0xff9ec7, a: 0.55, px: 2 },
   healFill: { hex: 0xff9ec7, a: 0.025, px: 0 },
 };
+/** while a warning is on screen only the decoration is thinned (pattern .18 -> .08, teal fill .035 -> .015, violet / blossom fill .025 -> .010,
+ *  gold decoration .25 -> .10); the real area edges, the player's ring and the target ring keep their alpha. Warning rings are never touched. */
+export const FR_TRIM: Readonly<Partial<Record<RingRole, number>>> = { pattern: 0.08, fill: 0.015, violetFill: 0.01, healFill: 0.01, gold: 0.1 };
+/** the peak alpha of a role, thinned while `trim` (a warning is on screen) */
+export const ringAlpha = (role: RingRole, trim: boolean): number => (trim ? FR_TRIM[role] ?? FR_RINGS[role].a : FR_RINGS[role].a);
 export type FrHue = 'lumen' | 'hi' | 'violet' | 'teal' | 'blossom' | 'orchid' | 'gold';
 /** a stroke thinner than this (world m, the layered batch's own half-width) is a pattern line, wider ones are an area edge */
 export const EDGE_MIN_W = 0.09;
 /** which role one stroke of the layered VFX takes, from its hue, its original half-width and its height (par.3: one 2 px edge per real
- *  area, inner patterns 1 px teal at .18, violet only as its own edge, gold only as a faint decoration, nothing in the air but a pattern) */
+ *  area, inner patterns 1 px teal, violet only as its own edge, gold only as a faint decoration, nothing in the air but a pattern) */
 export function strokeRole(hue: FrHue | null, w: number, y: number): RingRole {
   if (hue === 'gold') return 'gold';
   if (y > 0.5) return 'pattern'; // a halo up in the air carries no play information
@@ -107,10 +121,10 @@ export function strokeRole(hue: FrHue | null, w: number, y: number): RingRole {
 export function fillRole(hue: FrHue | null): RingRole { return hue === 'violet' ? 'violetFill' : hue === 'blossom' ? 'healFill' : 'fill'; }
 
 /** a layer of the knight's sprite pool (knightSprites.ts): the opacity cap its picture takes, or null = not a ring, untouched */
-export function spriteCap(tex: string, gold: boolean): { cap: number; teal: boolean } | null {
-  if (tex === 'circle_03') return gold ? { cap: FR_RINGS.gold.a, teal: false } : { cap: FR_RINGS.edge.a, teal: false };
-  if (tex === 'magic_03') return { cap: FR_RINGS.pattern.a, teal: true };
-  if (tex === 'star_06') return { cap: FR_RINGS.gold.a, teal: false };
+export function spriteCap(tex: string, gold: boolean, trim = false): { cap: number; teal: boolean } | null {
+  if (tex === 'circle_03') return gold ? { cap: ringAlpha('gold', trim), teal: false } : { cap: FR_RINGS.edge.a, teal: false };
+  if (tex === 'magic_03') return { cap: ringAlpha('pattern', trim), teal: true };
+  if (tex === 'star_06') return { cap: ringAlpha('gold', trim), teal: false };
   return null;
 }
 
@@ -121,16 +135,20 @@ export function mPerCssPx(distToTarget: number, fovDeg: number, cssHeight: numbe
   return (2 * distToTarget * Math.tan((fovDeg * Math.PI) / 360)) / Math.max(1, cssHeight);
 }
 
-/** the live values the other modules read each frame (View.fr): the level, the metres a CSS px covers now, and whether the palette is on */
-export interface ForestRefLive { level: ForestRefLevel; mPerPx: number }
+/** the live values the other modules read each frame (View.fr): the level, the metres a CSS px covers now, and whether the decor is thinned
+ *  (a warning is on screen, or was within `FR_VIG.holdS`) */
+export interface ForestRefLive { level: ForestRefLevel; mPerPx: number; trim: boolean }
 export const ringsOn = (f: ForestRefLive) => f.level >= 2;
 
-// ------------------------------------------------------------------ A4: the vignette's gate and the Low overlay
-/** 0 at once when a warning is on screen, back to 1 over FR_VIG.backS after; `field` (1 in the meadow, 0 in the boss arena) scales it */
-export class VigGate {
-  k = 1;
+// ------------------------------------------------------------------ the warning gate (A2 trims, A4 vignette) and the Low overlay
+/** `trim` = a warning is on screen or was within `holdS`; `k` (the vignette's weight) = 0 from the first warning frame, 0 during `holdS`, then back
+ *  to 1 over `backS`. Time is render time (the frame's dt). */
+export class WarnGate {
+  k = 1; trim = false; private since = 1e9;
   update(dt: number, warnOnScreen: boolean): number {
-    if (warnOnScreen) this.k = 0; else this.k = Math.min(1, this.k + dt / FR_VIG.backS);
+    if (warnOnScreen) this.since = 0; else this.since += dt;
+    this.trim = this.since < FR_VIG.holdS;
+    this.k = this.since < FR_VIG.holdS ? 0 : Math.min(1, (this.since - FR_VIG.holdS) / FR_VIG.backS);
     return this.k;
   }
 }

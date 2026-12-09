@@ -21,7 +21,7 @@ import { FxBuf, Facing, star } from '../render/vfxskill.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { NINJA } from '../../shared/data/tuning.ts';
 import { LOOKS, lookOf, grandLook, fireUltLook, ground, type FxLook, type Hue } from './kaykitFx.ts';
-import { FR_RINGS, strokeRole, fillRole, type FrHue, type RingRole } from '../render/forestRef.ts';
+import { FR_RINGS, ringAlpha, strokeRole, fillRole, type FrHue, type RingRole } from '../render/forestRef.ts';
 
 type V3 = [number, number, number];
 type C4 = [number, number, number, number];
@@ -82,12 +82,12 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   // Every stroke / fill / curve of the batch takes the colour, the peak alpha and the line width of its role (hue + original width +
   // height: strokeRole / fillRole). Widths are CSS px turned into metres with the live camera (view.fr.mPerPx): a soft ring's half-width is
   // its visible line width, a curve's strip is twice its half-width. Never wider than before, never a new triangle; same batch, normal blending.
-  const FR = view.fr ?? { level: 0, mPerPx: 0.0256 }, FRC = {} as Record<RingRole, V3>;
+  const FR = view.fr ?? { level: 0, mPerPx: 0.0256, trim: false }, FRC = {} as Record<RingRole, V3>;
   for (const k of Object.keys(FR_RINGS) as RingRole[]) FRC[k] = rgb(FR_RINGS[k].hex);
   const frHue = (c: V3): FrHue | null => (c === C.lumen ? 'lumen' : c === C.violet ? 'violet' : c === C.teal ? 'teal' : c === C.hi ? 'hi' : c === C.orchid ? 'orchid' : c === C.gold ? 'gold' : c === C.blossom ? 'blossom' : null);
   const frStroke = (c: V3, w: number, y: number, a: number, strip: boolean) => {
     const role = strokeRole(frHue(c), w, y), R = FR_RINGS[role];
-    return { c: FRC[role], w: Math.min(w, (strip ? 0.5 : 1) * R.px * FR.mPerPx), a: Math.min(a, R.a / GAIN) }; // col() multiplies by GAIN
+    return { c: FRC[role], w: Math.min(w, (strip ? 0.5 : 1) * R.px * FR.mPerPx), a: Math.min(a, ringAlpha(role, FR.trim) / GAIN) }; // col() multiplies by GAIN; the decor is thinned while a warning is on screen
   };
 
   // ---------- drawing helpers (all into the one batch) ----------
@@ -105,7 +105,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   };
   /** soft filled disc on the ground: colour cc / alpha ac at the centre, ce / ae at the rim, then a short fade outside */
   const disc = (x: number, z: number, r: number, cc: V3, ac: number, ce: V3, ae: number, y = 0.03, n = 32) => {
-    if (FR.level >= 2) { const f = fillRole(frHue(ce)), A = FR_RINGS[f].a / GAIN; cc = ce = FRC[f]; ac = Math.min(ac, A); ae = Math.min(ae, A); }
+    if (FR.level >= 2) { const f = fillRole(frHue(ce)), A = ringAlpha(f, FR.trim) / GAIN; cc = ce = FRC[f]; ac = Math.min(ac, A); ae = Math.min(ae, A); }
     if (low || Math.max(ac, ae) <= 0.01 || r <= 0) return; // Low: no big translucent fills (fill-rate on small phones)
     const C0 = col(cc, ac), E = col(ce, ae), O = col(ce, 0), ro = r * 1.12, P: V3 = [x, y, z];
     for (let i = 0; i < n; i++) {

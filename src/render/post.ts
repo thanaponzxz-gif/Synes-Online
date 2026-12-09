@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { LOOK } from './look.ts';
-import { FR_GRADE, FR_VIG, vigGlsl } from './forestRef.ts';
+import { FR_VIG, vigGlsl } from './forestRef.ts';
 
 export const GRADE_SHADER = {
   uniforms: {
@@ -58,12 +58,11 @@ export class PostChain {
     this.composer.setPixelRatio(ratio); this.composer.setSize(w, h);
     (this.grade.material as ShaderMaterial).uniforms.uAspect.value = w / Math.max(1, h);
   }
-  /** forest-ref-A3/A4: `field` = 1 in the meadow and 0 in the boss arena (the arena keeps the old grade and the old vignette), `vig` = the
-   *  warning gate (0 while a warning ring is on screen). Level < 3 writes the old values back, so the default picture is the one before. */
+  /** forest-ref-A4 (round 2: the grade and the bloom stay B0's): `field` = 1 in the meadow and 0 in the boss arena (the arena keeps the old
+   *  vignette), `vig` = the warning gate (0 from the first warning frame). Below level 4 the old vignette stays and the new one is off, so the
+   *  default picture is the one before. */
   setForestRef(level: number, field: number, vig: number) {
-    const u = (this.grade.material as ShaderMaterial).uniforms, g = LOOK.grade, f = level >= 3 ? field : 0, mixk = (a: number, b: number) => a + (b - a) * f;
-    u.uSat.value = mixk(g.sat, FR_GRADE.sat); u.uCon.value = mixk(g.contrast, FR_GRADE.contrast);
-    for (let i = 0; i < 3; i++) u.uWarm.value[i] = mixk(g.warm[i], FR_GRADE.warm[i]);
+    const u = (this.grade.material as ShaderMaterial).uniforms, g = LOOK.grade;
     u.uVig.value = level >= 4 ? g.vignette * (1 - field) : g.vignette; // the old formula is off in the field at A4, kept in the arena
     u.uVN.value = level >= 4 ? field * vig : 0;
   }

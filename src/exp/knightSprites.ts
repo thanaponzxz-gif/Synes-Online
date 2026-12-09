@@ -159,7 +159,7 @@ export function withKnightSprites(view: View, inner: SeyrinHero): SeyrinHero {
       if (isSheet) { const fr = Math.min(SHEETS[s.tex as Sheet][1] - 1, Math.floor(k * SHEETS[s.tex as Sheet][1])); u.uFr.value.set((fr % 8) / 8, fr < 8 ? 0.5 : 0, 1 / 8, 1 / 2); } else u.uFr.value.set(0, 0, 1, 1);
       if (s.cone) { u.uCo.value.set(s.cone[0], s.cone[1], s.cone[2], s.cone[3]); u.uCk.value.set(s.cone[4], s.cone[5], 0, 0); } else u.uCk.value.set(-2, 1e6, 0, 0);
       mat.color.setRGB(s.col[0] * g, s.col[1] * g, s.col[2] * g); mat.opacity = Math.min(1, al * F.level[s.mode] * (isSheet ? 2 : 1));
-      if ((view.fr?.level ?? 0) >= 2) { const cp = spriteCap(s.tex, s.col === K); if (cp) { mat.opacity = Math.min(mat.opacity, cp.cap); if (cp.teal) mat.color.setRGB(TL[0] * g, TL[1] * g, TL[2] * g); } } // forest-ref-A2: ring sprites take the palette's cap (forestRef.ts spriteCap)
+      if ((view.fr?.level ?? 0) >= 2) { const cp = spriteCap(s.tex, s.col === K, view.fr.trim); if (cp) { mat.opacity = Math.min(mat.opacity, cp.cap); if (cp.teal) mat.color.setRGB(TL[0] * g, TL[1] * g, TL[2] * g); } } // forest-ref-A2: ring sprites take the palette's cap (forestRef.ts spriteCap)
       m.geometry = s.mode === 'up' ? upGeo : geo; m.position.set(s.x, s.y, s.z);
       if (s.mode === 'flat') { m.rotation.set(-Math.PI / 2, 0, s.rot + s.spin * age); m.scale.set(size, size, 1); }
       else if (s.mode === 'face') { m.quaternion.copy(view.camera.quaternion); m.scale.set(size, size, 1); }
