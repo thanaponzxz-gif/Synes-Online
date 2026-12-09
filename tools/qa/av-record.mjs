@@ -12,7 +12,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2), pos = [];
-const opt = { script: 'botActions', viewport: '844x390', fps: 30, shot: '' };
+const opt = { script: 'botActions', viewport: '844x390', fps: 30, shot: '', reduced: '', ls: '' }; // --reduced 1: prefers-reduced-motion; --ls k=v,k=v: localStorage before the game loads
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) { opt[args[i].slice(2)] = args[++i]; } else pos.push(args[i]); }
 const [url, out, secStr] = pos, seconds = +secStr;
 if (!url || !out || !(seconds > 0)) { console.error('usage: node tools/qa/av-record.mjs <url> <out.webm> <seconds> [--script botActions|file.mjs] [--viewport 844x390] [--fps 30] [--shot still.png]'); process.exit(2); }
@@ -83,7 +83,8 @@ function scanWebm(buf) {
 
 const t0 = Date.now();
 const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: ['--ignore-gpu-blocklist', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'] });
-const ctx = await browser.newContext({ viewport: { width: vw, height: vh } });
+const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, ...(opt.reduced ? { reducedMotion: 'reduce' } : {}) });
+if (opt.ls) await ctx.addInitScript((kv) => { for (const p of kv.split(',')) { const i = p.indexOf('='); try { localStorage.setItem(p.slice(0, i), p.slice(i + 1)); } catch { /* */ } } }, opt.ls);
 await ctx.addInitScript(initTap);
 const page = await ctx.newPage(), errs = [];
 page.on('pageerror', (e) => errs.push('pageerror: ' + e)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });

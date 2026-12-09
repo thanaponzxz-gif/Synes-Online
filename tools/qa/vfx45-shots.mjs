@@ -20,6 +20,7 @@
 // (hit-stop, shake px, reduced motion, shake menu) is read from the game's own QA snapshot in --part feel.
 // LIMITS: Edge + SwiftShader on a PC, not a phone: calls / triangles / bytes / coverage transfer, frame times do not.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
+import crypto from 'node:crypto';
 import { chromium } from './pw.mjs';
 import { LAUNCH_ARGS } from './profiles.mjs';
 
@@ -420,9 +421,10 @@ async function c3Surfaces(cfg) {
 const shuffled = (n, seed) => { const a = [...Array(n).keys()]; let x = seed >>> 0; for (let i = n - 1; i > 0; i--) { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /** §3 / §5: the hidden-name test, all six classes x four slots, only the VFX (models and weapons hidden) at 1:1 over black, a grey ring
  *  where the player stands and an arrow the way the attack goes; shuffled tiles NN.png (colour) and NN-bw.png, a colour sheet and a B/W
- *  sheet per config; the key in report.json blindKey. On the landscape configs also the three classes' pieces over white (atlas edges). */
+ *  sheet per config. The answer key is SEALED outside this folder (../blind-key/ANSWER-KEY.sealed.json: base64 + its sha256), so a reader given
+ *  this folder cannot see it; nothing here names a class. The three classes' pieces over white (atlas edges) go to ../crops. */
 async function c3Blind() {
-  report.blindKey = {};
+  const key = {}, crops = path.join(out, '..', 'crops'); fs.mkdirSync(crops, { recursive: true });
   const CW = 420, CH = 280;
   for (const cfg of opt('blind', 'low-land,low06-land,medium-land').split(',')) {
     const tiles = [];
@@ -432,14 +434,14 @@ async function c3Blind() {
       const shot = async (slot) => {
         if (slot.endsWith('-r3')) return;
         await step(page, 0); const ahead = slot === 'skill3' ? 0 : 1.4; tiles.push({ cls, slot, b64: await isolated(page, 0x000000, CW, CH, ahead, true) });
-        if (C3.includes(cls) && cfg.endsWith('land')) fs.writeFileSync(path.join(out, `crop-${cls}-${slot}-${cfg}-white.png`), Buffer.from(await isolated(page, 0xffffff, CW, CH, ahead, true), 'base64'));
+        if (C3.includes(cls) && cfg.endsWith('land')) fs.writeFileSync(path.join(crops, `crop-${cls}-${slot}-${cfg}-white.png`), Buffer.from(await isolated(page, 0xffffff, CW, CH, ahead, true), 'base64'));
       };
       await fourSlots(page, shot, false);
       await ctx.close();
     }
-    const order = shuffled(tiles.length, 4519 + cfg.length * 77), dir = path.join(out, 'blind', cfg); fs.mkdirSync(dir, { recursive: true });
-    report.blindKey[cfg] = {};
-    const named = order.map((ti, n) => { const id = String(n + 1).padStart(2, '0'); report.blindKey[cfg][id] = `${tiles[ti].cls} ${tiles[ti].slot}`; return { id, b64: tiles[ti].b64 }; });
+    const order = shuffled(tiles.length, 4519 + cfg.length * 77), dir = path.join(out, 'tiles', cfg); fs.mkdirSync(dir, { recursive: true });
+    key[cfg] = {};
+    const named = order.map((ti, n) => { const id = String(n + 1).padStart(2, '0'); key[cfg][id] = `${tiles[ti].cls} ${tiles[ti].slot}`; return { id, b64: tiles[ti].b64 }; });
     for (const bw of [false, true]) {
       const pg = await browser.newPage({ viewport: { width: 400, height: 300 } });
       const res = await pg.evaluate(async ([tiles, CW, CH, bw, title]) => {
@@ -454,13 +456,17 @@ async function c3Blind() {
           x.drawImage(t, cx, cy + pad - 4); x.fillStyle = '#ddd'; x.font = 'bold 13px sans-serif'; x.fillText('#' + tiles[i].id, cx + 4, cy + 13);
         }
         return { sheet: c.toDataURL('image/jpeg', 0.92).split(',')[1], one };
-      }, [named, CW, CH, bw, `DES-045 B1 hidden-name test · ${cfg} · which class and which slot? VFX only (models hidden), 1:1, ${bw ? 'black and white' : 'colour'} · grey ring = the player, arrow = attack way · key: report.json blindKey`]);
+      }, [named, CW, CH, bw, `DES-045 B1 hidden-name test · ${cfg} · 6 classes x 4 slots (basic, skill 1, skill 2, skill 3), shuffled · which class and which slot? VFX only (models, HUD, icons hidden), 1:1, ${bw ? 'black and white' : 'colour'} · grey ring = the player, arrow = attack way`]);
       await pg.close();
       fs.writeFileSync(path.join(out, `blind-${cfg}${bw ? '-bw' : ''}.jpg`), Buffer.from(res.sheet, 'base64'));
       res.one.forEach((b, i) => fs.writeFileSync(path.join(dir, `${named[i].id}${bw ? '-bw' : ''}.png`), Buffer.from(b, 'base64')));
     }
     console.log(`blind ${cfg} done`);
   }
+  const plain = JSON.stringify({ note: 'DES-045 B1 hidden-name test answer key: tile id -> class and slot, per config. Open only after the guesses are written.', key }), kdir = path.join(out, '..', 'blind-key');
+  fs.mkdirSync(kdir, { recursive: true });
+  fs.writeFileSync(path.join(kdir, 'ANSWER-KEY.sealed.json'), JSON.stringify({ sealed: Buffer.from(plain).toString('base64'), sha256: crypto.createHash('sha256').update(plain).digest('hex'), open: "node -e \"console.log(Buffer.from(require('./ANSWER-KEY.sealed.json').sealed,'base64').toString())\"" }, null, 1));
+  fs.writeFileSync(path.join(out, 'README.txt'), 'DES-045 B1 hidden-name test (team A 2026-12-09 §3). For each tile, write the class (one of: knight, barbarian, mage, ranger, rogue, hooded rogue) and the slot (basic attack, skill 1 spin, skill 2 cleave/shot, skill 3 field).\nSheets: blind-<config>.jpg (colour), blind-<config>-bw.jpg (black and white). Single tiles in shuffled order: tiles/<config>/NN.png and NN-bw.png.\nOnly the effects are drawn (no hero model, weapon, HUD, icon or name). Grey ring = where the player stands; arrow = the way the attack goes.\nThe answer key is sealed outside this folder.\n');
 }
 /** §5 timing frames (low-land, after): basic steps 0..2 at H / H+1 / H+4 (the hooded's kick too), skill 1 T+6 / +7 / +9 / +12 / +13 / +15,
  *  skill 2 H-? (barbarian / hooded T+14 / 15 / 18 / 22, rogue T+10 / 11 / 14 / 18), skill 3 S / P1+1 / Plast+1 / E+6; then a miss of every
