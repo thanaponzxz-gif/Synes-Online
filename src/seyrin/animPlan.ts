@@ -44,7 +44,9 @@ export function heroTick(w: NinjaWorld, events: readonly SimEvent[]): HeroTick {
   return {
     tick: w.tick - 1, x: p.x, z: p.z, fx: p.fx, fz: p.fz,
     action: a && { id: a.id, kind: a.kind, step: a.step, start: a.start, end: a.end, fx: a.fx, fz: a.fz },
-    down: w.ns.down, hurt: events.some((e) => e.t === 'hit' && !e.byPlayer && e.target === p.id), won: w.victory,
+    // `postRunWalk` (owner 2026-12-07 warp, src/stageWarp.ts): the run is over and closed, the result card was left for the warp gate:
+    // the client walks the hero there, so the stance after the victory clip gives the legs back
+    down: w.ns.down, hurt: events.some((e) => e.t === 'hit' && !e.byPlayer && e.target === p.id), won: w.victory && !(w as { postRunWalk?: boolean }).postRunWalk,
   };
 }
 
@@ -143,6 +145,9 @@ export class HeroAnimator {
     if (s.won && !this.won) {
       this.won = true; this.cut(T); this.ready = true;
       this.push(this.seg('victory', 'victory', T, FADE.enter, { ends: T + TICKS.victory }));
+    } else if (!s.won && this.won && !s.down) { // only the post-boss warp walk un-wins a run (the sim never does): back to the legs
+      this.won = false; this.cut(T);
+      this.push(this.seg('loco', '', T, FADE.back));
     } else if (s.down) {
       if (!this.isDown) { this.isDown = true; this.cut(T); this.actId = -1; this.push(this.seg('down', 'down', T, FADE.down)); }
     } else {

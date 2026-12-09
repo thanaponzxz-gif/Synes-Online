@@ -1,7 +1,7 @@
 // Talks to the authoritative server when one is reachable on the same origin. Static hosting ⇒ offline mode.
 export type NetMode = 'online' | 'offline';
 import type { RunVariant } from '../shared/sim/variant.ts';
-import { tuningHash, type Ruleset } from '../shared/sim/ruleset.ts';
+import { runTuningHash, type Ruleset } from '../shared/sim/ruleset.ts';
 import { parseLoadout, type Loadout } from '../shared/sim/loadout.ts';
 import type { Vault } from '../shared/rules/vault.ts';
 import type { LevelInfo } from '../shared/rules/economy.ts';
@@ -59,7 +59,7 @@ export class Net {
   async start(variant?: RunVariant, ruleset?: Ruleset): Promise<RunTicket | null> {
     if (this.mode !== 'online') return null;
     this.closedStale = false;
-    const body = JSON.stringify({ variant, ...(ruleset ? { rulesetVersion: ruleset, tuningHash: tuningHash(ruleset) } : {}) });
+    const body = JSON.stringify({ variant, ...(ruleset ? { rulesetVersion: ruleset, tuningHash: runTuningHash(ruleset, variant) } : {}) });
     try {
       for (let i = 0; i < 2; i++) {
         const r = await fetch('./api/run/start', { method: 'POST', body, headers: this.headers() });
