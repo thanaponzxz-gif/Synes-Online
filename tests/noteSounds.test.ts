@@ -35,7 +35,7 @@ describe('the noise sounds (src/sound/noiseCue.ts)', () => {
       const a = noiseBuffer(SR, id), b = noiseBuffer(SR, id);
       expect(a, id).toEqual(b); expect(a.length).toBe(Math.round(NOISE[id].dur * SR));
       expect(Math.max(...a.map(Math.abs)), id).toBeCloseTo(NOISE_PEAK, 6);
-      expect(a[0]).toBe(0); expect(a[a.length - 1]).toBe(0);
+      expect(Math.abs(a[0])).toBe(0); expect(Math.abs(a[a.length - 1])).toBe(0); // -0 counts as silent
     }
   });
   it("the energy sits in the band team A gave, and under a tenth of it in the warnings' 2-5 kHz (4th-order filters + the §5 carve)", () => {
