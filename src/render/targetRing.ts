@@ -64,7 +64,7 @@ export class TargetRing {
   private mat: MeshBasicMaterial;
   private geos = new Map<number, BufferGeometry>();
   /** forest-ref-A2 (forestRef.ts FR_RINGS.target): opacity and line width (m) put in by the view each frame; null = the values above */
-  private fr: { opacity: number; width: number } | null = null;
+  private fr: { opacity: number; width: number } | null = null; private builtW: number = TARGET_RING.width;
   private id = 0; private alpha = 0; private t = 0;
   private x = 0; private z = 0; private r = 0; private yaw = 0;
   constructor() {
@@ -75,13 +75,13 @@ export class TargetRing {
   }
   /** forest-ref-A2: gold #FFC857 at `opacity`, `widthM` wide (2 CSS px); null = back to the default look. A new width rebuilds the cached rings. */
   setLook(fr: { opacity: number; width: number } | null) {
-    const w0 = this.fr?.width ?? TARGET_RING.width, w1 = fr?.width ?? TARGET_RING.width;
+    const w = fr?.width ?? TARGET_RING.width;
     this.fr = fr;
-    if (Math.abs(w1 - w0) > 0.002) { for (const g of this.geos.values()) g.dispose(); this.geos.clear(); this.r = 0; }
+    if (Math.abs(w - this.builtW) > 0.002) { for (const g of this.geos.values()) g.dispose(); this.geos.clear(); this.r = 0; this.builtW = w; } // a new width rebuilds the cached rings
   }
   private geo(r: number) {
     const key = Math.round(r * 100) / 100;
-    let g = this.geos.get(key); if (!g) { g = ringGeometry(key, this.fr ? { ...TARGET_RING, width: this.fr.width } : TARGET_RING); this.geos.set(key, g); }
+    let g = this.geos.get(key); if (!g) { g = ringGeometry(key, this.fr ? { ...TARGET_RING, width: this.builtW } : TARGET_RING); this.geos.set(key, g); }
     return g;
   }
   /** `id` = the enemy to mark (0 = none); `at` = its drawn position and body radius; (px, pz) = the player's drawn position */

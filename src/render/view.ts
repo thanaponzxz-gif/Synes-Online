@@ -129,6 +129,7 @@ export class View {
   readonly forestRef = this.look ? forestRefFromQuery(this.flags) : 0;
   /** the live values the VFX modules read (the palette's line widths follow the camera: metres per CSS px) */
   readonly fr: ForestRefLive = { level: this.forestRef, mPerPx: 0.0256 };
+  private frTR = { opacity: FR_RINGS.target.a, width: 0.05 };
   private frGate = new VigGate(); private frOverlay: VigOverlay | null = null; private frTone: Tone | null = null; private frTier = '';
   private get v2() { return this.lookV2 && isV2Tone(this.tone); }
   private v2Sky: Backdrop | null = null;
@@ -965,8 +966,8 @@ export class View {
     f.mPerPx = mPerCssPx(this.camera.position.distanceTo(this.viewTarget), this.camera.fov, window.innerHeight);
     if (L >= 2) { // A2: the hero's ring and the gold target ring take the palette (the warning rings are not touched)
       const hm = this.playerMark?.material as ShaderMaterial | undefined;
-      if (hm?.uniforms?.uCore) { hm.uniforms.uA.value = FR_RINGS.player.a; hm.uniforms.uCore.value = Math.min(hm.uniforms.uCore.value, (FR_RINGS.player.px / 2) * f.mPerPx); }
-      this.targetRing?.setLook({ opacity: FR_RINGS.target.a, width: FR_RINGS.target.px * f.mPerPx });
+      if (hm?.uniforms?.uCore) { const c0 = (hm.userData.frCore ??= hm.uniforms.uCore.value as number); hm.uniforms.uA.value = FR_RINGS.player.a; hm.uniforms.uCore.value = Math.min(c0, (FR_RINGS.player.px / 2) * f.mPerPx); } // the line is 2 CSS px, never wider than the style's own
+      this.frTR.width = FR_RINGS.target.px * f.mPerPx; this.targetRing?.setLook(this.frTR);
     }
     if (L < 3) return;
     const field = 1 - Math.max(0, this.atmosW); // 1 in the meadow, 0 in the boss arena (the arena keeps the old grade and no new vignette)
