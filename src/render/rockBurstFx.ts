@@ -20,6 +20,7 @@ import type { View } from './view.ts';
 import { isRuleset, skillAimFor } from '../../shared/sim/ruleset.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { Facing } from './vfxskill.ts';
+import { ultBlow } from './ultBeat.ts';
 import { flattenProp, kitHas } from './models.ts';
 import {
   RockBurstCore, ROCK_BURST, themeFor, materialOf, playerBursts, fieldBursts, bossBursts, pillarBursts, wallBursts,
@@ -165,7 +166,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
   function observe(w: World, events: readonly SimEvent[]) {
     const now = w.tick - 1, boss = w.boss;
     for (const e of events) {
-      if (e.t === 'attack-pulse') fire(playerBursts(look(), e, true, ultRing), now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
+      if (e.t === 'attack-pulse') fire(playerBursts(look(), e.beats === undefined ? e : { ...e, pulseIndex: ultBlow(e.pulseIndex, e.beats) }, true, ultRing), now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
       else if (e.t === 'field-spawn') fire(fieldBursts(look(), e.x, e.z), now, `field:${look() ?? 'knight'}`);
       else if (e.t === 'pillar-break') {
         const p = w.pillars[e.i]; if (!p) continue;

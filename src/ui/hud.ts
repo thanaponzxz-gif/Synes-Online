@@ -19,7 +19,7 @@ export const HINTS: Record<string, { icon: string; text: string; when?: (w: Worl
   skill: { icon: '✧', text: 'ศัตรูหลายตัว! ✧ ระฆังสะท้อนตีรอบตัวและขัดจังหวะท่าที่กำลังชาร์จ', when: (w) => w.actors.filter((e) => e.kind !== 'player' && e.alive && e.active).length >= 2 },
   line: { icon: '➤', text: 'แถบยาวคือแนวพุ่งชน ก้าวออกด้านข้าง อย่าถอยหลังตามแถบ', when: (w) => w.tele.some((t) => t.shape === 'line' && t.t > 0.3), urgent: true },
   perfect: { icon: '✨', text: 'หลบเพอร์เฟกต์! ตีครั้งถัดไปแรงขึ้น ×1.5 และคูลดาวน์สกิลลดลง' },
-  spring: { icon: '💧', text: 'บ่อแสงฟื้นพลังและเติมยา ถ้าแพ้ที่บอส จะกลับมาเริ่มที่นี่' },
+  spring: { icon: '💧', text: 'เข้าใกล้บ่อเติมยาเพื่อเติมขวดยา ถ้าแพ้ที่บอส จะกลับมาเริ่มที่นี่' }, // team A 2026-12-08: "บ่อเติมยา" (was บ่อแสง),
   pillar: { icon: '💎', text: 'ยืนหน้าเสาคริสตัลเพื่อล่อบอสพุ่งชน แล้วก้าวหลบด้านข้าง บอสจะมึนนาน', when: (w) => w.boss.state !== 'intro' },
   phase2: { icon: '⚠', text: 'บอสโกรธแล้ว! เสางอกใหม่ ท่าเร็วขึ้น และมีฝนผลึก ให้เดินตลอด', urgent: true },
   pillarP2: { icon: '💎', text: 'หลังฝนผลึก บอสจะพุ่งชนทุกครั้ง รีบไปยืนหน้าเสาแล้วหลบด้านข้าง!', urgent: true },
@@ -205,21 +205,24 @@ export class Hud {
   }
   dismissHintIf(id: string) { if (this.hintCur === id) this.hintTimer = Math.min(this.hintTimer, 0.6); }
 
-  showDefeat(c: DefeatCause, atSpring: boolean, onRetry: () => void) {
+  /** `onCamp` (team A 2026-12-08 §1): the second plate "กลับแคมป์" (hidden without it); the first plate "ลองด่านนี้อีกครั้ง" = the retry */
+  showDefeat(c: DefeatCause, atSpring: boolean, onRetry: () => void, onCamp?: () => void) {
     const el = $('#defeat');
     el.querySelector('.cause')!.innerHTML = `แพ้ให้ <b>${c.enemyTh}</b> ด้วยท่า <b>“${c.attackTh}”</b>`;
     el.querySelector('.tip')!.textContent = `เคล็ดลับ: ${c.tipTh}`;
-    el.querySelector('.where')!.textContent = atSpring ? 'จะกลับไปเริ่มที่บ่อแสงหน้าลานบอส บอสจะฟื้นเต็ม' : 'จะกลับไปเริ่มที่จุดพักล่าสุด';
+    el.querySelector('.where')!.textContent = atSpring ? 'จะกลับไปเริ่มที่บ่อเติมยาหน้าลานบอส บอสจะฟื้นเต็ม' : 'จะกลับไปเริ่มที่จุดพักล่าสุด';
     el.classList.add('show');
-    const btn = el.querySelector('button')!;
+    const btn = el.querySelector('.replay') as HTMLButtonElement;
     btn.onclick = () => { el.classList.remove('show'); onRetry(); };
+    const camp = el.querySelector('.camp') as HTMLButtonElement | null;
+    if (camp) { camp.hidden = !onCamp; camp.onclick = () => { el.classList.remove('show'); onCamp?.(); }; }
   }
 
   /** DES-036 par.C: the result card. `run` = the ninja sim's whole-run numbers (absent on the old ruleset); `names` = attack, 1, 2, 3, ult */
   /** `quit` (DES-037 par.B): the player ended the exploration before the boss fell: same card, no rank, the items come from the server */
   /** BRUSH HERO (owner mockup 12, 2026-12-05): the same numbers laid out as the mockup: class | time, four stat cells with icons, the
    *  damage per skill (largest first), the big crimson rank letter, the hero in ink wash (`classId` = the picked KayKit class). */
-  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; classId?: string; names?: readonly string[]; offline?: boolean; quit?: boolean } = {}) {
+  showVictory(w: World, onReplay: () => void, more: { onCamp?: () => void; classTh?: string; classId?: string; names?: readonly string[]; offline?: boolean; quit?: boolean; warp?: { label: string; go: () => void } } = {}) {
     const s = w.summary();
     const run = (w as unknown as { run?: { start: number; end: number; ults: number; dmg: Record<string, number> } }).run;
     const rank = rankFor({ victory: true, seconds: s.seconds, damageTaken: s.damageTaken, deaths: s.deaths, perfect: s.perfect });
@@ -257,7 +260,10 @@ export class Hud {
     el.querySelector('.reward')!.innerHTML = more.offline ? `<b>ผลฝึก · ไม่บันทึกอันดับหรือรางวัล</b><br><small>อันดับ ${rank} คำนวณตามสูตรเดิม แสดงให้ดูเท่านั้น</small>` : '<span class="pending">กำลังบันทึกผล…</span>';
     this.floaters.resultScreen(w); // DES-008 §14.7: no number of the run is painted over (or beside) its result screen
     el.classList.add('show');
-    (el.querySelector('.replay') as HTMLButtonElement).onclick = () => { el.classList.remove('show'); onReplay(); };
+    // owner 2026-12-07 + DES-050 §3: after a boss that leaves a warp, "เริ่มใหม่" becomes "ไปที่วาป" (it closes the card for the walk to the gate)
+    const replay = el.querySelector('.replay') as HTMLButtonElement;
+    replay.textContent = more.warp ? more.warp.label : 'เริ่มใหม่';
+    replay.onclick = () => { el.classList.remove('show'); if (more.warp) more.warp.go(); else onReplay(); };
     const camp = el.querySelector('.camp') as HTMLButtonElement | null;
     if (camp) { camp.hidden = !more.onCamp; camp.onclick = () => { el.classList.remove('show'); more.onCamp?.(); }; }
   }

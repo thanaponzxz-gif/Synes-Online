@@ -19,6 +19,9 @@ export class Input {
   usedStick = false; usedAttack = false; usedDodge = false;
   /** the camera's turn (View.camYaw): the stick and keys move relative to the screen, so they turn with it */
   camYaw: () => number = () => 0;
+  /** ninja rulesets (owner 2026-12-07 "อันติหลอดเต็มแล้วกดใช้ไม่ได้"): the ult tap is held until the sim will take it
+   *  (src/seyrin/ultHold.ts, set by src/seyrin/ninjaQa.ts). `take` gets this tick's other bits and last tick's bits. */
+  ultHold: { press(): void; take(bits: number, last: number): number; clear(): void } | null = null;
 
   private zone: HTMLElement; private base: HTMLElement; private knob: HTMLElement;
   constructor(zone: HTMLElement, base: HTMLElement, knob: HTMLElement) {
@@ -63,7 +66,7 @@ export class Input {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
   }
   queueAuto(c: AutoCmd) { this.autoPending = c; }
-  press(name: BtnName) { this.pending[name] = Math.min(2, this.pending[name] + 1); if (name === 'attack') this.usedAttack = true; if (name === 'dodge') this.usedDodge = true; }
+  press(name: BtnName) { if (name === 'ult' && this.ultHold) { this.ultHold.press(); return; } this.pending[name] = Math.min(2, this.pending[name] + 1); if (name === 'attack') this.usedAttack = true; if (name === 'dodge') this.usedDodge = true; }
   releaseAll() { for (const k of Object.keys(this.held) as BtnName[]) this.held[k] = false; this.stickId = null; this.sx = this.sy = 0; this.resetStick(); }
 
   private resetStick() {
@@ -81,14 +84,16 @@ export class Input {
   }
   private sampleManual(): TickInput {
     if (this.bot) return { ...this.bot() };
-    if (!this.enabled) { this.lastBits = 0; return quantize(0, 0, 0); }
+    if (!this.enabled) { this.lastBits = 0; this.ultHold?.clear(); return quantize(0, 0, 0); }
     let bits = 0;
     for (const k of Object.keys(BIT) as BtnName[]) {
       const bit = BIT[k];
+      if (k === 'ult' && this.ultHold) continue; // sent by the hold below
       if (this.lastBits & bit) continue; // force release this tick so the next press is an edge
       if (this.pending[k] > 0) { bits |= bit; this.pending[k]--; }
       else if (this.held[k]) bits |= bit;
     }
+    if (this.ultHold) bits |= this.ultHold.take(bits, this.lastBits);
     this.lastBits = bits;
     let x = this.sx, y = this.sy;
     const kx = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);

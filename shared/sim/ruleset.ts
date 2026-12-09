@@ -1,7 +1,7 @@
 // Ruleset versions (DES-006 §1). Separate from the input-log format version (v1/v2, shared/sim/input.ts): the log says HOW inputs
 // are encoded, the ruleset says WHICH combat numbers the sim uses. It travels in the run envelope (start request / run record), never
 // in the 8-bit input tuple. No engine/DOM imports.
-import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, NINJA_SKILL_AIM, NINJA_DES042, NINJA_LEADER, type EnemyTable } from '../data/tuning.ts';
+import { PLAYER, COMBO_TICKS, ENEMIES, SKILLS, ULT, CONE_INNER_R, TICK, NINJA, HYMAR, NINJA_SKILL_AIM, NINJA_DES042, NINJA_LEADER, NINJA_ULT_RAIN, type EnemyTable } from '../data/tuning.ts';
 import { LEVEL, type LevelDef } from '../data/level.ts';
 import { ROAM_LEVEL } from '../data/roam.ts';
 import { NINJA_LEVEL, NINJA_HUNT_LEVEL, NINJA_HUNT_PACK_LEVEL, NINJA_ENEMIES } from '../data/ninjaStage.ts';
@@ -110,7 +110,11 @@ function fnv(s: string, h: number): number { for (let i = 0; i < s.length; i++) 
 export function fingerprint(o: unknown): string { const s = canon(o); return fnv(s, 0x811c9dc5).toString(16).padStart(8, '0') + fnv(s, 0x9e3779b1).toString(16).padStart(8, '0'); }
 /** 16-hex-char fingerprint (two FNV-1a passes; NOT cryptographic: it detects client/server tuning drift, it is not a signature) of
  *  every number the sim reads from tuning.ts plus the ruleset's own combo values. */
-export function tuningHash(r: Ruleset): string {
+export function tuningHash(r: Ruleset): string { return hashOf(r); }
+/** the tuning hash of a run: tuningHash(r), plus the numbers a recorded variant brings in (DES-041 §8: `ult: 'rain'` -> NINJA_ULT_RAIN).
+ *  A run without such a variant has exactly tuningHash(r), so old clients and old logs match as before. */
+export function runTuningHash(r: Ruleset, variant?: { ult?: string } | null): string { return hashOf(r, variant ?? undefined); }
+function hashOf(r: Ruleset, variant?: { ult?: string }): string {
   // ninja-roam-1 reads none of the Wayfarer tables: its hash covers its own numbers (incl. the dodge facing policy), stage and enemies
   const o: Record<string, unknown> = isNinja(r)
     ? { r, TICK, CONE_INNER_R, NINJA, level: levelFor(r), enemies: NINJA_ENEMIES }
@@ -118,6 +122,7 @@ export function tuningHash(r: Ruleset): string {
   if (r === 'roam-1') o.level = ROAM_LEVEL; // the field layout decides outcomes too; older rulesets keep their old hash
   if (r === NINJA_STAGE2_FROST_RULESET || r === NINJA_FROST_PACK_RULESET) o.boss = HYMAR; // DES-023: this ruleset's boss runs Hymar's numbers
   if (skillAimFor(r)) o.skillAim = NINJA_SKILL_AIM; // DES-040 §3: skills go to the locked enemy (a new rule: these hashes change)
+  if (variant?.ult === 'rain') o.ultRain = NINJA_ULT_RAIN; // DES-041 §8: only a run with the long rain covers its numbers (every other hash is what it was)
   if (autoBossFor(r)) o.des042 = NINJA_DES042; // DES-042: player HP and Auto in the boss fight (a new rule: these hashes change)
   if (packFor(r)) o.leader = NINJA_LEADER; // DES-043: the pack leaders (new rulesets only; the packs and the hunt are in the level)
   const s = canon(o);

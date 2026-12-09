@@ -16,6 +16,7 @@ import {
 import { Bed, duckLane, laneBus, playPlan, type LaneBus } from './laneEngine.ts';
 import { CueMapper, RealSfx, realWanted, soundCredit } from './realSfx.ts';
 import { Music, musicFor } from './music.ts';
+import { ultBlow } from '../render/ultBeat.ts';
 
 export interface Host { ctx: AudioContext | null; master: GainNode | null; muted: boolean; /** set here once the real combat sounds are decoded */ realCombat?: boolean; /** which real sounds the build carries */ realIds?: ReadonlySet<string>; /** the UI tap (Sfx.tap): the real click replaces it */ tap?: () => void }
 /** offline: QA renders only (an OfflineAudioContext stepped with suspend(t) reads 'suspended' while the lane schedules) */
@@ -64,7 +65,7 @@ export class SoundLane {
   afterStep(w: World, evts: readonly SimEvent[]) {
     const hits: RockHit[] = [], boss = w.boss; let bossHit = false, bossEvt = false, warnMs = 0;
     for (const e of evts) {
-      if (e.t === 'attack-pulse') hits.push(...playerHits(this.o.look(), e));
+      if (e.t === 'attack-pulse') hits.push(...playerHits(this.o.look(), e.beats === undefined ? e : { ...e, pulseIndex: ultBlow(e.pulseIndex, e.beats) }));
       else if (e.t === 'field-spawn') hits.push(...fieldHits(this.o.look(), e.x, e.z));
       else if (e.t === 'pillar-break') { const p = w.pillars[e.i]; if (p) { hits.push(...pillarHits(p.x, p.z)); bossHit = true; } }
       else if (e.t === 'stun' && e.id === boss.id && !e.long) { hits.push(...wallHits(boss.x, boss.z, boss.fx, boss.fz, boss.r)); bossHit = true; }

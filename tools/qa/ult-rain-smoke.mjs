@@ -17,7 +17,7 @@ await new Promise((r) => srv.listen(PORT, '127.0.0.1', r));
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 /** landings per press (team A 2 / 2 / 1) */
-const N = 5, R = 4.5, result = { build: path.basename(build), note: 'Edge + SwiftShader on a PC, real time (no qafreeze), not a phone', runs: [] };
+const N = +(process.env.ULTRAIN_N || 5), BEATS = +(process.env.ULTRAIN_BEATS || 3), R = 4.5, result = { build: path.basename(build), note: 'Edge + SwiftShader on a PC, real time (no qafreeze), not a phone', runs: [] };
 let fail = 0;
 for (const tier of tiersArg.split(',')) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -36,13 +36,13 @@ for (const tier of tiersArg.split(',')) {
   await page.waitForTimeout(1000); // the camera settles
   const before = await page.evaluate(() => window.__fireUlt.impacts().length);
   await page.keyboard.press('4');
-  await page.waitForFunction(([n, k]) => window.__fireUlt.impacts().length >= n + k, [before, N], { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(([n, k]) => window.__fireUlt.impacts().length >= n + k, [before, N], { timeout: 40000 }).catch(() => {});
   await page.waitForTimeout(120);
   await page.screenshot({ path: path.join(out, `smoke-realtime-land-${tier}.png`) });
   const im = (await page.evaluate(() => window.__fireUlt.impacts())).slice(before);
   const start = im.length ? im[0].tick - 6 : 0, big = im.find((i) => i.big);
   const run = { tier, landings: im.map((i) => ({ n: i.n, tick: i.tick - start, main: i.main, big: i.big, x: +(i.x - setup.ex).toFixed(2), z: +(i.z - setup.ez).toFixed(2) })), errors };
-  const ok = im.length === N && im.filter((i) => i.main).length === 3 && new Set(im.map((i) => i.tick - start)).size === 3 && big && Math.hypot(big.x - setup.ex, big.z - setup.ez) < 1.3 && im.every((i) => Math.hypot(i.x - (big?.x ?? 0), i.z - (big?.z ?? 0)) <= R) && errors.length === 0;
+  const ok = im.length === N && im.filter((i) => i.main).length === BEATS && new Set(im.map((i) => i.tick - start)).size === BEATS && big && Math.hypot(big.x - setup.ex, big.z - setup.ez) < 1.3 && im.every((i) => Math.hypot(i.x - (big?.x ?? 0), i.z - (big?.z ?? 0)) <= R) && errors.length === 0;
   run.ok = !!ok; if (!ok) fail++;
   result.runs.push(run);
   console.log(tier, ok ? 'OK' : 'FAIL', JSON.stringify(run.landings), 'errors', errors.length, errors.slice(0, 3));
