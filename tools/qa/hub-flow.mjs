@@ -326,8 +326,12 @@ const gapOf = (r) => {
   return { min: Math.round(min * 10) / 10, where, tags: r.tags.length };
 };
 /** the tags as they stand in the frame that lifts the loading screen (read inside that same animation frame) */
-const firstFrameRects = (page) => page.evaluate(() => new Promise((res) => {
-  const tick = () => { if (window.__synes?.state === 'hub' && document.getElementById('loading')?.classList.contains('hidden')) res({ r: window.__synesHub.rects(), cam: window.__synesHub.cam() }); else requestAnimationFrame(tick); };
+const firstFrameRects = (page) => page.evaluate(() => new Promise((res, rej) => { // (a build without the QA hook, or no first frame in 60 s, fails here: it never waits forever)
+  const t0 = performance.now();
+  const tick = () => {
+    if (performance.now() - t0 > 60000) return rej(new Error('the first frame of the town was not seen in 60 s'));
+    if (window.__synes?.state === 'hub' && document.getElementById('loading')?.classList.contains('hidden')) { try { res({ r: window.__synesHub.rects(), cam: window.__synesHub.cam() }); } catch (e) { rej(e); } } else requestAnimationFrame(tick);
+  };
   tick();
 }));
 const camMoved = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
