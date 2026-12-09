@@ -7,7 +7,7 @@
 import { NINJA } from '../../shared/data/tuning.ts';
 import type { SimEvent } from '../../shared/sim/world.ts';
 import { LOOKS, type FxLook, type Hue } from '../exp/kaykitFx.ts';
-import { R45, RGB, TIER, sprite, streaks, stroke, groundRing, hash01, type Draw45, type Layer } from './fx45.ts';
+import { R45, RGB, TIER, sprite, streaks, stroke, groundRing, hash01, cutSprite, screenAngle, CUT, type Draw45, type Layer, type Pc, type Code } from './fx45.ts';
 
 export type V3 = [number, number, number];
 export type C4 = [number, number, number, number];
@@ -89,6 +89,7 @@ const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (
 
 interface Arc { x: number; z: number; fx: number; fz: number; }
 /** a real hit of the player's (`kind`, its pulse, the combo step, the group = one action's pulse: DES-045 draws glow / streaks once per group) */
+type Cls3 = 'axe' | 'twin' | 'stub';
 interface HitPt { key: string; group: string; kind: string; pulse: number; step: number; counter: boolean; target: number; x: number; z: number; dx: number; dz: number; inside: boolean; at: number; big: boolean; gold: boolean; pri: number }
 
 export class NinjaFxCore {
@@ -100,7 +101,7 @@ export class NinjaFxCore {
   private needles = new Map<number, { x0: number; z0: number; x1: number; z1: number; dx: number; dz: number; at: number; born: number; until: number; bolt?: boolean }>();
   private marks: { target: number; from: number; until: number; broke: boolean; pos: V3 | null }[] = [];
   private segs: { x0: number; z0: number; x1: number; z1: number; at: number }[] = [];
-  private knot: (Arc & { id: number; start: number; hit: number; gold: boolean; cancel: number }) | null = null;
+  private knot: (Arc & { id: number; start: number; hit: number; gold: boolean; cancel: number; hits: number }) | null = null;
   private loom: (Arc & { id: number; pulses: number[]; end: number }) | null = null;
   private spin: (Arc & { id: number; start: number; pulses: number[]; end: number }) | null = null;
   private steps = new Map<number, number>();
@@ -164,7 +165,7 @@ export class NinjaFxCore {
           this.now = Math.max(this.now, e.startTick);
           this.combo = e.kind === 'attack' ? { start: e.startTick + (FX.trail.window[e.step] ?? [0, HIT[e.step]])[0], last: e.startTick + (FX.trail.window[e.step] ?? [0, HIT[e.step]])[1], step: e.step } : null;
           if (e.kind === 'attack') { this.steps.set(e.id, e.step); if (this.steps.size > 8) this.steps.delete(this.steps.keys().next().value!); }
-          if (e.kind === 'resonant_knot') this.knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, gold: false, cancel: Infinity };
+          if (e.kind === 'resonant_knot') this.knot = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, hit: Infinity, gold: false, cancel: Infinity, hits: 0 };
           if (e.kind === 'lumen_loom') this.loom = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, pulses: [], end: Infinity };
           if (e.kind === 'spin_slash') this.spin = { id: e.id, x: e.x, z: e.z, fx: e.fx, fz: e.fz, start: e.startTick, pulses: [], end: e.startTick + NINJA.spin.end };
           break;
@@ -192,6 +193,7 @@ export class NinjaFxCore {
           if (e.sourceActionKind === undefined) break;
           const kind = e.sourceActionKind, goldHit = kind === 'resonant_knot' && !!e.targetStunnedAtHit;
           if (goldHit && this.knot && this.knot.id === e.sourceActionId) this.knot.gold = true;
+          if (kind === 'resonant_knot' && this.knot && this.knot.id === e.sourceActionId) this.knot.hits++;
           if (kind === 'echo_needle') { this.dots.push({ target: e.target, x: e.x, z: e.z, at: this.now }); break; } // F2: the needle's own dot, no generic spark
           if (kind !== 'attack' && kind !== 'shadow_thread' && kind !== 'resonant_knot' && kind !== 'lumen_loom' && kind !== 'spin_slash' && !(this.fx45 && kind === 'chime_storm')) break;
           const key = `${e.sourceActionId}:${e.pulseIndex}:${e.target}`;
@@ -376,10 +378,11 @@ export class NinjaFxCore {
     type Spark = HitPt;
     // DES-045: a hit's layers last as long as its longest layer; the player's own hits run on the player's clock (th), the field's on t
     const life45 = (k: Spark) => (k.kind === 'resonant_knot' ? R45.knot.smoke.ticks : k.kind === 'spin_slash' ? R45.spin.sparks.ticks : k.kind === 'chime_storm' ? R45.storm.glow.ticks : k.kind === 'attack' ? R45.basic.stroke.ticks : k.kind === 'lumen_loom' ? R45.spin.core.ticks : 0);
-    const lifeOf = (k: Spark) => (d45 && life45(k) ? life45(k) : k.big ? SP.big.ticks : SP.small.ticks);
+    const C3 = this.cls3(), lifeC = (k: Spark) => (C3 && life45(k) ? this.life3(C3, k.kind) : life45(k));
+    const lifeOf = (k: Spark) => (d45 && life45(k) ? lifeC(k) : k.big ? SP.big.ticks : SP.small.ticks);
     const tOf = (k: Spark) => (d45 && k.kind !== 'chime_storm' ? th : t);
     for (let i = this.sparks.length - 1; i >= 0; i--) if (tOf(this.sparks[i]) - this.sparks[i].at >= lifeOf(this.sparks[i])) this.sparks.splice(i, 1);
-    const shown = this.sparks.filter((k) => tOf(k) >= k.at).sort((a, b) => a.pri - b.pri).slice(0, this.low ? SP.pointsLow : SP.points);
+    const shown = this.sparks.filter((k) => tOf(k) >= k.at).sort((a, b) => a.pri - b.pri).slice(0, Math.min(this.low ? SP.pointsLow : SP.points, d45 && C3 ? R45.cls.points : Infinity));
     const diag = unit(add(cam.r, cam.u))!, across = unit(add(cam.r, cam.u, -1))!, xMark = this.look.spark === 'cross';
     const groups = new Set<string>();
     for (const k of shown) {
@@ -399,7 +402,8 @@ export class NinjaFxCore {
       if (screen && !(ppm > 0)) continue; // not on screen: no picture (never pulled to the edge)
       if (d45 && life45(k)) { // DES-045 §2: the hit's layers
         const first = !groups.has(k.group); groups.add(k.group);
-        this.hit45(d45, k, c, tOf(k) - k.at, first, diag, across); this.last.sparks++;
+        if (C3) this.hit3(d45, C3, k, c, tOf(k) - k.at, first, diag); else this.hit45(d45, k, c, tOf(k) - k.at, first, diag, across);
+        this.last.sparks++;
         continue;
       }
       // one scale for the pair, its gap and its shift: up to the px floor (the long line capped in metres), then down to the px cap, which always wins
@@ -484,8 +488,9 @@ export class NinjaFxCore {
         const a = fade(th - kn.hit, K.fadeTicks);
         if (a <= 0) this.knot = null;
         else {
-          const KS = R45.knot.slash, sil = this.look.s45.sil?.knot;
-          if (sil === 'petal') this.petal45(d45, kn, R, th - kn.hit); // B1: the mage's standing rune petal instead of the slash
+          const KS = R45.knot.slash, sil = this.look.s45.sil?.knot, C3 = this.cls3();
+          if (C3) this.knot3(d45, C3, kn, R, th - kn.hit); // B1 (three classes): the slot's own pieces, no gold rim
+          else if (sil === 'petal') this.petal45(d45, kn, R, th - kn.hit); // B1: the mage's standing rune petal instead of the slash
           else if (sil === 'arrow') this.arrow45(d45, kn, R, th - kn.hit); // B1: the ranger's arrow instead of the crescent
           else {
             this.arc45(d45, kn, R, cosH, K.y0, K.y1, KS.w, this.classHue(RGB[KS.c]), a * KS.a, K.segs, false); // no teal under-line: it is the 5th layer over a hit; §6: the class's hue
@@ -522,7 +527,9 @@ export class NinjaFxCore {
           const px = sil === 'rune' ? CS.rune.w : sil === 'blade' ? CS.blade.w : Math.max(A2.w, this.look.s45.edge.px), hue = sil === 'rune' ? RGB[CS.rune.c] : sil === 'blade' ? RGB[CS.blade.c] : this.classHue(white); // §6: the class's hue
           let n = 12, rep = 1;
           if (sil === 'rune') { const ppm = d45.ppm(sp.x, SPN.y, sp.z); rep = Math.max(1, Math.round((tail * R * (ppm > 0 ? ppm : 30)) / (1.6 * px * d45.S))); n = Math.min(24, Math.max(4, rep * 2)); }
-          if (aa > 0) for (const k of [0, Math.PI]) {
+          const C3 = this.cls3();
+          if (C3) this.spin3(d45, C3, sp, th, face + head); // B1 (three classes): pieces from each pulse only (no spin drawn before a hit)
+          else if (aa > 0) for (const k of [0, Math.PI]) {
             const pts: V3[] = [], inw: V3[] = [], al: number[] = [], wk: number[] = [];
             for (let i = 0; i <= n; i++) {
               const q = i / n, an = face + k + head - tail * (1 - q), dx = Math.cos(an), dz = Math.sin(an);
@@ -586,7 +593,7 @@ export class NinjaFxCore {
   /** DES-045 §2: the ground pieces, drawn first in the batch (under everything else of it): skill 1's pulse ring, skill 2's tear and
    *  smoke, skill 3's field edge and rune ring. Every ring keeps the sim's radius as its outer edge */
   private ground45(d: Draw45, t: number, th: number, screen: FxScreen) {
-    const sp = this.quiet ? null : this.spin, RG = R45.spin.ring;
+    const C3 = this.cls3(), sp = this.quiet ? null : this.spin, RG = C3 ? R45.cls[C3].ring : R45.spin.ring;
     if (sp) for (const pt of sp.pulses) {
       const age = th - pt;
       if (age >= 0 && age < RG.ticks) { d.k = TIER.line; groundRing(d, sp.x, sp.z, 0.07, NINJA.spin.radius, RG.w, RGB[RG.c], RG.a * (1 - age / RG.ticks), 'ring', 48); d.k = TIER.shape; }
@@ -597,7 +604,7 @@ export class NinjaFxCore {
       // a rock / ice burst on the cut throws its own dust and crack there: the knot's smoke and tear give way to it (§7, smoke first)
       // B1: the mage's standing petal is the cut's own shape: no tear / smoke under it
       const rock = !!screen.rockNear?.(kn.x + kn.fx * R * 0.55, kn.z + kn.fz * R * 0.55, kn.hit) || this.look.s45.sil?.knot === 'petal';
-      if (!rock && age >= 0 && age < KN.tear.ticks) { // the tear lies along the facing inside the cone; the smoke stands over the cut
+      if (!C3 && !rock && age >= 0 && age < KN.tear.ticks) { // B1 (three classes): no tear or smoke (not in their table) // the tear lies along the facing inside the cone; the smoke stands over the cut
         d.k = TIER.line;
         sprite(d, KN.tear.cell, [kn.x + kn.fx * R * 0.55, 0.04, kn.z + kn.fz * R * 0.55], KN.tear.px, RGB[KN.tear.c], KN.tear.a * (1 - age / KN.tear.ticks), Math.atan2(-kn.fx, kn.fz), true);
         const smokes = this.low ? 1 : 1 + R45.rich.smoke;
@@ -616,8 +623,10 @@ export class NinjaFxCore {
       if (t < f.start) continue;
       const a = out * Math.min(1, (t - f.start + 1) / 3), ppm = d.ppm(f.x, 0.07, f.z, [1, 0, 0]), edgeM = ppm > 0 ? (ST.edge.w * d.S) / ppm : 0.1;
       d.k = TIER.line; // the field's lines give way where a pixel is full (a hit core or a silhouette is there)
-      groundRing(d, f.x, f.z, 0.07, f.r, ST.edge.w, RGB[ST.edge.c], ST.edge.a * a, 'ring', 64);
-      groundRing(d, f.x, f.z, 0.075, f.r - edgeM, 8, RGB[ST.rune.c], ST.rune.a * a, 'rune', 96, screen.reduced ? 0 : t * 0.01);
+      const EG = C3 ? R45.cls[C3].ring : ST.edge;
+      groundRing(d, f.x, f.z, 0.07, f.r, EG.w, RGB[EG.c], EG.a * a, 'ring', 64);
+      if (C3) this.field3(d, C3, f, a, edgeM); // B1 (three classes): the class's pieces instead of the rune ring, still (no turn)
+      else groundRing(d, f.x, f.z, 0.075, f.r - edgeM, 8, RGB[ST.rune.c], ST.rune.a * a, 'rune', 96, screen.reduced ? 0 : t * 0.01);
       d.k = TIER.shape;
     }
   }
@@ -673,6 +682,131 @@ export class NinjaFxCore {
       if (first) { lay(ST.glow, RGB[ST.glow.c], TIER.glow); streaks(d, ST.sparks, c, age, seed, this.sparkN(ST.sparks.n, reduced)); }
     }
   }
+  /** B1 (team A 2026-12-09, the three other classes): the look's slot set, or null */
+  private cls3(): Cls3 | null { return this.look.s45.sil?.cls ?? null; }
+  /** how long one hit point of these classes lives (its longest piece; dust from dustAt) */
+  private life3(c: Cls3, kind: string): number {
+    const T = R45.cls, D = T.dustAt;
+    if (c === 'axe') { const A = T.axe; return kind === 'attack' ? Math.max(A.basic.ticks, D + A.basicDust.ticks) : kind === 'spin_slash' ? D + A.spinDust.ticks : kind === 'resonant_knot' ? D + A.knotDust.ticks : kind === 'chime_storm' ? D + A.fieldDust.ticks : R45.spin.core.ticks; }
+    if (c === 'twin') { const W = T.twin; return kind === 'attack' ? Math.max(W.basic.ticks, W.basicX.ticks) : kind === 'spin_slash' ? W.spinX.ticks : kind === 'resonant_knot' ? W.knotX.ticks : kind === 'chime_storm' ? W.fieldX.ticks : R45.spin.core.ticks; }
+    const H = T.stub; return kind === 'attack' ? Math.max(H.basic.ticks, H.basicHit.ticks) : kind === 'spin_slash' ? H.spinHit.ticks : kind === 'resonant_knot' ? H.knot.ticks : kind === 'chime_storm' ? H.fieldHit.ticks : R45.spin.core.ticks;
+  }
+  /** one cut piece at `at` (screen angle `rot`, tail to head), its life counted from `from` ticks after the hit */
+  private put3(d: Draw45, P: Pc, at: V3, age: number, rot: number, tier: number, c: Code = P.c, flip = false, from = 0) {
+    const a = age - from;
+    if (a < 0 || a >= P.ticks) return;
+    d.k = tier; cutSprite(d, P.cut, at, P.len, P.w, RGB[c], P.a * (1 - a / P.ticks), rot, flip); d.k = TIER.shape;
+  }
+  /** B1 (three classes): the layers of one real hit at `c`, `age` ticks after it: the table's marks replace the recipe's core / streaks /
+   *  glow (a miss has none of them; its strokes and field still draw). `first` = the pulse's first point (its dust, the hooded's bolt) */
+  private hit3(d: Draw45, C3: Cls3, k: HitPt, c: V3, age: number, first: boolean, diag: V3) {
+    const T = R45.cls, inn = screenAngle(d, [-k.dx, 0, -k.dz]), across = inn + Math.PI / 2, m = (px: number) => { const p = d.ppm(c[0], c[1], c[2]); return p > 0 ? (px * d.S) / p : 0; };
+    const lay = (L: Layer, from = 0, tier: number = TIER.core, at: V3 = c) => { const a = age - from; if (a >= 0 && a < L.ticks) { d.k = tier; sprite(d, L.cell, at, L.px, RGB[L.c], L.a * (1 - a / L.ticks)); d.k = TIER.shape; } };
+    const busy = (P: { ticks: number }, r: number) => { if (age >= 0 && age < P.ticks) d.busy?.(c, r); };
+    /** an X of two lines `deg` apart, centred on the way the blow came in (c then c2) */
+    const xMark = (P: Pc) => { const h = ((P.deg ?? 60) * Math.PI) / 360; this.put3(d, P, c, age, inn + h, TIER.core); this.put3(d, P, c, age, inn - h, TIER.core, P.c2 ?? P.c); busy(P, P.len / 2 + 2); };
+    /** a short stroke across the way the blow came in */
+    const across3 = (P: Pc) => { this.put3(d, P, c, age, across, TIER.core); busy(P, P.len / 2 + 2); };
+    /** the swing's crescent(s) at the hit, lying across the way in, the bulge toward the target; odd combo steps swing the other way */
+    const swing = (P: Pc, pair: boolean) => {
+      const odd = k.step % 2 === 1, rot = odd ? inn - Math.PI / 2 : inn + Math.PI / 2;
+      if (!pair) { this.put3(d, P, c, age, rot, TIER.shape, P.c, odd); return; }
+      const off = m((P.w + (P.gap ?? 0)) / 2), Y = add([d.u[0] * Math.cos(rot), d.u[1] * Math.cos(rot), d.u[2] * Math.cos(rot)], d.r, -Math.sin(rot));
+      this.put3(d, P, add(c, Y, off), age, rot, TIER.shape, P.c, odd); this.put3(d, P, add(c, Y, -off), age, rot, TIER.shape, P.c2 ?? P.c, odd);
+    };
+    const dust = (L: Layer) => { if (first) lay(L, T.dustAt, TIER.smoke, add(c, diag, -0.1)); };
+    if (k.kind === 'lumen_loom') { if (!this.noUlt) lay(R45.spin.core); return; }
+    if (C3 === 'axe') {
+      const A = T.axe;
+      if (k.kind === 'attack') { swing(A.basic, false); lay(A.basicCore); busy(A.basicCore, A.basicCore.px / 2 + 4); dust(A.basicDust); }
+      else if (k.kind === 'spin_slash') { lay(A.spinCore); busy(A.spinCore, A.spinCore.px / 2 + 4); dust(A.spinDust); }
+      else if (k.kind === 'resonant_knot') { lay(A.knotCore); busy(A.knotCore, A.knotCore.px / 2 + 4); dust(A.knotDust); } // no gold or white-gold, a ✦ / counter too
+      else if (k.kind === 'chime_storm') { across3(A.fieldHit); dust(A.fieldDust); }
+    } else if (C3 === 'twin') {
+      const W = T.twin;
+      if (k.kind === 'attack') { swing(W.basic, true); xMark(W.basicX); }
+      else if (k.kind === 'spin_slash') xMark(W.spinX);
+      else if (k.kind === 'resonant_knot') xMark(W.knotX);
+      else if (k.kind === 'chime_storm') xMark(W.fieldX);
+    } else {
+      const H = T.stub;
+      if (k.kind === 'attack') { if (!this.look.trail.skip?.includes(k.step)) swing(H.basic, false); across3(H.basicHit); } // the kick: no weapon mark
+      else if (k.kind === 'spin_slash') across3(H.spinHit);
+      else if (k.kind === 'resonant_knot') { // the point-blank shot: the bolt ends at the first point, a cross-bar at its front (a T)
+        if (first) { const X = add([d.r[0] * Math.cos(inn), d.r[1] * Math.cos(inn), d.r[2] * Math.cos(inn)], d.u, Math.sin(inn)); this.put3(d, H.knot, add(c, X, -m(H.knot.len) / 2), age, inn, TIER.shape); }
+        across3(H.knotBar);
+      } else if (k.kind === 'chime_storm') across3(H.fieldHit);
+    }
+  }
+  /** B1 (three classes): skill 2's stroke from the sim's hit tick (a miss too): the barbarian's axe head along the cleave, the rogue's V of
+   *  two crescents, the hooded's bolt along the facing when nothing was hit (a hit draws it at the point, hit3). Inside the cone, tips short
+   *  of its range. */
+  private knot3(d: Draw45, C3: Cls3, kn: Arc & { hits: number }, R: number, age: number) {
+    const y = (FX.knot.y0 + FX.knot.y1) / 2, fd: V3 = [kn.fx, 0, kn.fz], f = screenAngle(d, fd), on = (k: number): V3 => [kn.x + kn.fx * R * k, y, kn.z + kn.fz * R * k];
+    const vec = (a: number): V3 => add([d.r[0] * Math.cos(a), d.r[1] * Math.cos(a), d.r[2] * Math.cos(a)], d.u, Math.sin(a));
+    const mAt = (p: V3, px: number) => { const q = d.ppm(p[0], p[1], p[2]); return q > 0 ? (px * d.S) / q : 0; };
+    if (C3 === 'axe') {
+      const P = R45.cls.axe.knot, half = mAt(on(0.55), P.len / 2), c = on(Math.max(0.3, Math.min(0.55, (R - half) / R)));
+      this.put3(d, P, c, age, f, TIER.shape);
+    } else if (C3 === 'twin') { // the V's point toward the player, its two crescents opening 60 deg toward the range, the bulges outward
+      const P = R45.cls.twin.knot, h = ((P.deg ?? 60) * Math.PI) / 360, v = on(0.3), half = mAt(v, P.len / 2);
+      this.put3(d, P, add(v, vec(f + h), half), age, f + h, TIER.shape, P.c, true);
+      this.put3(d, P, add(v, vec(f - h), half), age, f - h, TIER.shape, P.c2 ?? P.c, false);
+    } else if (kn.hits === 0) {
+      const P = R45.cls.stub.knot, head = on(0.85);
+      this.put3(d, P, add(head, vec(f), -mAt(head, P.len) / 2), age, f, TIER.shape);
+    }
+  }
+  /** B1 (three classes): skill 1's pieces on the spin's line, on both sides, each from a pulse for its life (`at` = the head's angle now):
+   *  the axe head, the rogue's two crescents (outer P, inner V, a gap between), the hooded's flat-headed stroke along the way round */
+  private spin3(d: Draw45, C3: Cls3, sp: Arc & { pulses: number[] }, th: number, at: number) {
+    const P = R45.cls[C3].spin, R = NINJA.spin.radius, y = FX.spin.y, ppm = d.ppm(sp.x, y, sp.z, [1, 0, 0]);
+    if (!(ppm > 0)) return;
+    const m = d.S / ppm, span = Math.min((160 * Math.PI) / 180, (P.len * m) / R), K = CUT[P.cut];
+    for (const pt of sp.pulses) {
+      const age = th - pt;
+      if (age < 0 || age >= P.ticks) continue;
+      const a = P.a * (1 - age / P.ticks);
+      for (const side of [0, Math.PI]) {
+        const line = (r: number, c: Code) => {
+          const pts: V3[] = [], inw: V3[] = [], al: number[] = [];
+          for (let i = 0; i <= 6; i++) { const an = at + side - span * (1 - i / 6), dx = Math.cos(an), dz = Math.sin(an); pts.push([sp.x + dx * r, y, sp.z + dz * r]); inw.push([-dx, 0, -dz]); al.push(a); }
+          d.k = TIER.shape; stroke(d, pts, inw, P.w / K.body, RGB[c], al, { inward: inw, cut: P.cut });
+        };
+        line(R, P.c);
+        if (P.gap !== undefined) line(R - (P.w + P.gap) * m, P.c2 ?? P.c);
+      }
+    }
+  }
+  /** B1 (three classes): skill 3's pieces on the field's line from S to E (then the field's fade), still: the barbarian's two axe heads and
+   *  the rogue's two crescent pairs on opposite sides, the hooded's one pair of blunt strokes facing in. Lines: they give way per segment
+   *  where the pixels are full. */
+  private field3(d: Draw45, C3: Cls3, f: { x: number; z: number; r: number }, fa: number, edgeM: number) {
+    const P = R45.cls[C3].field, y = 0.075, r0 = f.r - edgeM, ppm = d.ppm(f.x, y, f.z, [1, 0, 0]), K = CUT[P.cut], a = P.a * fa;
+    if (!(ppm > 0) || a <= 0.004 || r0 <= 0) return;
+    const m = d.S / ppm;
+    d.k = TIER.line;
+    if (C3 === 'stub') { // one pair at the far side, heads toward the middle, side by side along the line
+      const th = -Math.PI / 2, ox = Math.cos(th), oz = Math.sin(th), tan: V3 = [-oz, 0, ox], sep = ((P.w + (P.gap ?? 0)) / 2) * m;
+      for (const j of [-1, 1]) {
+        const p0: V3 = [f.x + ox * r0 + tan[0] * sep * j, y, f.z + oz * r0 + tan[2] * sep * j], p1 = add(p0, [-ox, 0, -oz], P.len * m);
+        stroke(d, [p0, p1], [tan, tan], P.w / K.body, RGB[P.c], [a, a], { cut: P.cut });
+      }
+    } else {
+      const span = (P.len * m) / r0;
+      for (const th of [0, Math.PI]) {
+        const line = (r: number, c: Code) => {
+          const pts: V3[] = [], inw: V3[] = [], al: number[] = [];
+          for (let i = 0; i <= 6; i++) { const an = th - span / 2 + (span * i) / 6, dx = Math.cos(an), dz = Math.sin(an); pts.push([f.x + dx * r, y, f.z + dz * r]); inw.push([-dx, 0, -dz]); al.push(a); }
+          stroke(d, pts, inw, P.w / K.body, RGB[c], al, { inward: inw, cut: P.cut });
+        };
+        line(r0, P.c);
+        if (P.gap !== undefined) line(r0 - (P.w + P.gap) * m, P.c2 ?? P.c);
+      }
+    }
+    d.k = TIER.shape;
+  }
+
   /** reduced motion as the last draw saw it */
   private reduced45 = false;
 

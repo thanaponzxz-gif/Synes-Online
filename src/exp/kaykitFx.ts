@@ -30,9 +30,10 @@ export interface FxLook {
    *  landed (star). `dust`: smoke_07 takes one of the streaks. `bolt` (ranged basic attack): orb (flare + magic_02) or arrow (trace),
    *  its tail in ticks. `sil` (B1, team A review 2026-12-09 §1): the class's own skill silhouettes (R45.cls in src/seyrin/fx45.ts): the
  *  mage's star hit, rune petal arcs (skill 1) and standing rune petal (skill 2); the knight's curved blade (skill 1) and hexagonal
- *  shield (skill 2); the ranger's arrow (skill 2) */
+ *  shield (skill 2); the ranger's arrow (skill 2). `cls` (team A 2026-12-09, the three other classes): every slot (basic, skills 1-3)
+ *  from that class's table in R45.cls: 'axe' (barbarian), 'twin' (rogue), 'stub' (rogue_hooded) */
   s45: { edge: { hue: Hue; accent?: Hue; px: number; tail: number }; hit: 'pair' | 'slash' | 'cross' | 'trace' | 'star'; trace?: { len: number; w: number }; dust?: boolean; bolt?: { kind: 'orb' | 'arrow'; hue: Hue; tail: number };
-    sil?: { basic?: 'star'; spin?: 'rune' | 'blade'; knot?: 'petal' | 'shield' | 'arrow' } };
+    sil?: { basic?: 'star'; spin?: 'rune' | 'blade'; knot?: 'petal' | 'shield' | 'arrow'; cls?: 'axe' | 'twin' | 'stub' } };
 }
 
 export const LOOKS: Readonly<Record<string, FxLook>> = {
@@ -52,7 +53,7 @@ export const LOOKS: Readonly<Record<string, FxLook>> = {
   // axe: a teal swing 1.6x as thick, a spinning axe crescent, the field is a spin of axe arcs and dust instead of a rain
   barbarian: {
     trail: { hue: 'teal', from: 0.1, reach: 1.7 },
-    s45: { edge: { hue: 'teal', accent: 'hi', px: 10, tail: 3 }, hit: 'slash', dust: true },
+    s45: { edge: { hue: 'teal', accent: 'hi', px: 10, tail: 3 }, hit: 'slash', dust: true, sil: { cls: 'axe' } },
     shot: { kind: 'axe', hues: ['teal', 'teal', 'hi'], head: 'teal', len: 1, width: 1.2, ring: 'teal', flash: 'hi' },
     storm: { rain: 'spin', hues: ['teal', 'hi', 'lumen'], rune: 'lobes' }, ult: 'loom', spark: 'pair',
   },
@@ -73,14 +74,14 @@ export const LOOKS: Readonly<Record<string, FxLook>> = {
   // two daggers: two blossom lines, a thrown blade, crossing strokes where a hit lands
   rogue: {
     trail: { hue: 'blossom', from: 0, reach: 1.1, two: true },
-    s45: { edge: { hue: 'blossom', accent: 'violet', px: 6, tail: 3 }, hit: 'cross' },
+    s45: { edge: { hue: 'blossom', accent: 'violet', px: 6, tail: 3 }, hit: 'cross', sil: { cls: 'twin' } },
     shot: { kind: 'needle', hues: ['violet', 'blossom', 'hi'], head: 'blossom', len: 1, width: 0.8, ring: 'violet', flash: 'blossom' },
     storm: { rain: 'crystal', hues: ['blossom', 'violet', 'hi'], rune: 'lobes' }, ult: 'loom', spark: 'cross',
   },
   // dagger + crossbow: a violet line, a short thick bolt with a violet ring; the third combo step is a kick (no trail)
   rogue_hooded: {
     trail: { hue: 'violet', from: 0, reach: 1.1, skip: [2] },
-    s45: { edge: { hue: 'violet', accent: 'hi', px: 8, tail: 3 }, hit: 'trace', trace: { len: 12, w: 8 } },
+    s45: { edge: { hue: 'violet', accent: 'hi', px: 8, tail: 3 }, hit: 'trace', trace: { len: 12, w: 8 }, sil: { cls: 'stub' } },
     shot: { kind: 'quarrel', hues: ['violet', 'violet', 'hi'], head: 'violet', len: 0.7, width: 1.3, ring: 'violet', flash: 'violet' },
     storm: { rain: 'crystal', hues: ['violet', 'violet', 'lumen'], rune: 'lobes' }, ult: 'loom', spark: 'pair',
   },

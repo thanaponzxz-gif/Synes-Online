@@ -67,8 +67,101 @@ export const R45 = {
     /** the ranger's skill 2: instead of the crescent, an arrow along the attack H (head) to L (tail) 8 px wide at its head, 32 px long,
      *  .9 8t, its tip on the sim's range; it flies the last `fly` of the way in 3 ticks (not with reduced motion) */
     arrow: { c: 'H' as Code, c2: 'L' as Code, w: 8, len: 32, ticks: 8, a: 0.9, fly: 0.35, flyTicks: 3 },
+    /** B1 for the other three classes (team A 2026-12-09, REVIEW-teamA-2026-12-09-vfx-silhouettes-3-classes.md §2): these pieces REPLACE
+     *  the recipe's stroke / core / glow / trace / rune of that slot (nothing unlisted is drawn: no streaks, glow, tear or extra smoke, on
+     *  any tier). Colours V / L / H / T / P only, never gold (a ✦ or counter hit too). Pieces: `w` x `len` CSS px (the art's mask), `c` (and
+     *  `c2` for the second of a pair), peak alpha, life in ticks from the slot's real hit tick (dust from `dustAt` ticks after it). */
+    /** barbarian: a cut axe head (slash_02 with its front tip cut off, one tapered tail), flare cores, smoke_07 dust */
+    axe: {
+      basic: { cut: 'axe', c: 'T', w: 10, len: 30, ticks: 3, a: 0.8 } as Pc,
+      basicCore: { cell: 'flare', c: 'H', px: 8, ticks: 2, a: 0.85 } as Layer, basicDust: { cell: 'smoke7', c: 'T', px: 18, ticks: 4, a: 0.12 } as Layer,
+      /** skill 1: an axe head on each side of the spin from each pulse, its tail <= 160 deg */
+      spin: { cut: 'axe', c: 'T', w: 10, len: 30, ticks: 3, a: 0.85 } as Pc,
+      spinCore: { cell: 'flare', c: 'H', px: 10, ticks: 2, a: 0.9 } as Layer, spinDust: { cell: 'smoke7', c: 'T', px: 20, ticks: 4, a: 0.12 } as Layer,
+      /** skill 2: one axe head along the cleave */
+      knot: { cut: 'axe', c: 'T', w: 10, len: 32, ticks: 8, a: 0.9 } as Pc,
+      knotCore: { cell: 'flare', c: 'H', px: 12, ticks: 2, a: 0.9 } as Layer, knotDust: { cell: 'smoke7', c: 'T', px: 24, ticks: 6, a: 0.12 } as Layer,
+      /** skill 3: two axe heads on opposite sides of the field's line (not a full ring), from S to E then a 6 tick fade; a cut axe mark
+       *  where a pulse hits (instead of the star) */
+      field: { cut: 'axe', c: 'T', w: 10, len: 24, ticks: 0, a: 0.65 } as Pc, fieldHit: { cut: 'axe', c: 'H', w: 10, len: 18, ticks: 2, a: 0.8 } as Pc,
+      fieldDust: { cell: 'smoke7', c: 'T', px: 18, ticks: 4, a: 0.12 } as Layer,
+      /** circle_03: skill 1's pulse ring (6 ticks) and skill 3's edge (S..E) */
+      ring: { c: 'L' as Code, w: 3, ticks: 6, a: 0.25 },
+    },
+    /** rogue: short paired crescents with a gap (slash_02), an X of two scratch_01 lines at 60 deg where a hit lands */
+    twin: {
+      basic: { cut: 'crescent', c: 'P', c2: 'V', w: 6, len: 18, ticks: 3, a: 0.8, gap: 6 } as Pc, basicX: { cut: 'scratch', c: 'P', c2: 'V', w: 6, len: 16, ticks: 2, a: 0.8, deg: 60 } as Pc,
+      spin: { cut: 'crescent', c: 'P', c2: 'V', w: 6, len: 18, ticks: 3, a: 0.85, gap: 6 } as Pc, spinX: { cut: 'scratch', c: 'P', c2: 'V', w: 6, len: 16, ticks: 2, a: 0.85, deg: 60 } as Pc,
+      /** skill 2: two crescents opening as a V of 60 deg inside the cone; its X at the hit (T+10 on the rogue's ruleset) */
+      knot: { cut: 'crescent', c: 'P', c2: 'V', w: 8, len: 24, ticks: 8, a: 0.9, deg: 60 } as Pc, knotX: { cut: 'scratch', c: 'P', c2: 'V', w: 6, len: 18, ticks: 2, a: 0.9, deg: 60 } as Pc,
+      field: { cut: 'crescent', c: 'P', c2: 'V', w: 6, len: 18, ticks: 0, a: 0.65, gap: 6 } as Pc, fieldX: { cut: 'scratch', c: 'P', c2: 'V', w: 6, len: 16, ticks: 2, a: 0.8, deg: 60 } as Pc,
+      ring: { c: 'V' as Code, w: 3, ticks: 6, a: 0.25 },
+    },
+    /** rogue_hooded: short thick flat-headed strokes (trace_04 cut flat at its head): a knife crescent on the knife steps only (the kick
+     *  leaves no weapon mark), a T at the point-blank shot, a pair of blunt strokes facing in on the field */
+    stub: {
+      basic: { cut: 'crescent', c: 'V', w: 8, len: 18, ticks: 3, a: 0.8 } as Pc, basicHit: { cut: 'stub', c: 'H', w: 8, len: 12, ticks: 2, a: 0.85 } as Pc,
+      spin: { cut: 'stub', c: 'V', w: 8, len: 12, ticks: 3, a: 0.85 } as Pc, spinHit: { cut: 'stub', c: 'H', w: 8, len: 12, ticks: 2, a: 0.9 } as Pc,
+      /** skill 2: a blunt bolt along the attack ending at the hit point, a cross-bar at its front end (a T, at T+14) */
+      knot: { cut: 'stub', c: 'V', w: 8, len: 12, ticks: 8, a: 0.9 } as Pc, knotBar: { cut: 'stub', c: 'H', w: 6, len: 12, ticks: 2, a: 0.9 } as Pc,
+      field: { cut: 'stub', c: 'V', w: 8, len: 12, ticks: 0, a: 0.65, gap: 8 } as Pc, fieldHit: { cut: 'stub', c: 'H', w: 8, len: 12, ticks: 2, a: 0.8 } as Pc,
+      ring: { c: 'V' as Code, w: 3, ticks: 6, a: 0.25 },
+    },
+    /** dust starts this many ticks after the hit (after the core is gone) */
+    dustAt: 2,
+    /** at most this many hit points at once for these three classes (first ✦, then counter, then the nearest) */
+    points: 4,
   },
 } as const;
+/** one piece of the three classes' table: a cut (CUT), w x len CSS px of the art's mask, colour(s), life, peak alpha; `gap` = the clear
+ *  space between a pair's two lines (px), `deg` = the angle between two lines (X, V) */
+export interface Pc { cut: CutId; c: Code; c2?: Code; w: number; len: number; ticks: number; a: number; gap?: number; deg?: number }
+
+/** a piece cut out of an atlas cell, as an affine patch of the cell's inner square (s, t shares, t down): `o` = the point at q = 0 (the
+ *  tail end) and w = 0 (the top side), `a` = the step to q = 1 (the head end), `b` = the step to w = 1 (the bottom side). `body` = the
+ *  share of the w span that the art's mask (alpha >= .2) fills, so `w` px of mask is a patch `w / body` px wide. Measured on the 1024
+ *  atlas (docs/design/DES-045-teamB.md r4). */
+export interface Cut { cell: FxCell; o: readonly [number, number]; a: readonly [number, number]; b: readonly [number, number]; body: number }
+export type CutId = 'crescent' | 'axe' | 'scratch' | 'stub';
+const R2 = Math.SQRT1_2;
+export const CUT: Readonly<Record<CutId, Cut>> = {
+  /** slash_02 whole, tip to tip (s .18 .. .80); its open side at the top, the bulge at the bottom; the band ~.18 of the cell thick */
+  crescent: { cell: 'slash', o: [0.18, 0.47], a: [0.62, 0], b: [0, 0.41], body: 0.18 / 0.41 },
+  /** slash_02 from its left tip (the one tapered tail) to s .62, where it is still full thick: a cut, flat axe head */
+  axe: { cell: 'slash', o: [0.18, 0.47], a: [0.44, 0], b: [0, 0.41], body: 0.18 / 0.41 },
+  /** scratch_01's middle line alone (the cell holds three parallel diagonals .16 apart): .96 of its diagonal, +-.03 across (its mask is
+   *  ~.04 across, the next line starts .12 away) */
+  scratch: { cell: 'scratch', o: [0.5 - 0.48 * R2 - 0.03 * R2, 0.5 + 0.48 * R2 - 0.03 * R2], a: [0.96 * R2, -0.96 * R2], b: [0.06 * R2, 0.06 * R2], body: 0.04 / 0.06 },
+  /** trace_04's bright body only: from its thin tail (t .83) up to a flat cut at t .44, where it is still full width (~.11); s .42 .. .57 */
+  stub: { cell: 'trace', o: [0.42, 0.83], a: [0, -0.39], b: [0.15, 0], body: 0.11 / 0.15 },
+};
+/** the UV of a cut at (q, w) in 0..1 */
+export function cutUV(k: Cut, q: number, w: number): [number, number] {
+  const [u0, v0, u1, v1] = uvOf(k.cell), s = k.o[0] + k.a[0] * q + k.b[0] * w, t = k.o[1] + k.a[1] * q + k.b[1] * w;
+  return [u0 + (u1 - u0) * s, v1 - (v1 - v0) * t];
+}
+
+/** B1 (three classes): a cut piece in the camera plane at `c`: its length (`len` px of the patch, tail to head) along the screen angle
+ *  `rot`, its mask `thick` px across; `flip` mirrors it across its length (the bulge on the other side). One layer of tier `d.k`. */
+export function cutSprite(d: Draw45, id: CutId, c: V3, len: number, thick: number, rgb: V3, a: number, rot = 0, flip = false): boolean {
+  if (a <= 0.004) return false;
+  const ppm = d.ppm(c[0], c[1], c[2]);
+  if (!(ppm > 0)) return false;
+  a = Math.min(a, d.cap(c[0], c[2]));
+  if (a <= 0.004) return false;
+  const K = CUT[id], m = d.S / ppm, hl = (len * m) / 2, hh = ((thick / K.body) * m) / 2, cs = Math.cos(rot), sn = Math.sin(rot);
+  const X: V3 = add([d.r[0] * cs, d.r[1] * cs, d.r[2] * cs], d.u, sn), Y: V3 = add([d.u[0] * cs, d.u[1] * cs, d.u[2] * cs], d.r, -sn), C = col(rgb, a);
+  const top = flip ? 1 : 0, bot = 1 - top; // w = 0 (the patch's top side) goes up on screen, unless flipped
+  const p0 = add(add(c, X, -hl), Y, hh), p1 = add(add(c, X, hl), Y, hh), p2 = add(add(c, X, hl), Y, -hh), p3 = add(add(c, X, -hl), Y, -hh);
+  d.sink.piece?.(d.k);
+  d.sink.tri(p0, p1, p2, C, C, C, cutUV(K, 0, top), cutUV(K, 1, top), cutUV(K, 1, bot));
+  d.sink.tri(p0, p2, p3, C, C, C, cutUV(K, 0, top), cutUV(K, 1, bot), cutUV(K, 0, bot));
+  d.sink.piece?.(-1);
+  d.n.sprites++;
+  return true;
+}
+/** the angle on screen (camera plane, from the r axis toward u) of a world direction */
+export const screenAngle = (d: Pick<Draw45, 'r' | 'u'>, v: V3) => Math.atan2(v[0] * d.u[0] + v[1] * d.u[1] + v[2] * d.u[2], v[0] * d.r[0] + v[1] * d.r[1] + v[2] * d.r[2]);
 /** the per-layer alpha cap that keeps `layers` stacked layers within a total of `total` */
 export const perLayer = (total: number, layers: number) => 1 - (1 - total) ** (1 / layers);
 
@@ -153,10 +246,10 @@ export const strokeCell = (px: number): FxCell => (px >= 9.5 ? 'stroke10' : px >
  *  times the cell's u range repeats over the length (1: stretched once). `wk[i]` scales the width at point i (a blade's taper, an arrow's
  *  head); `rgbs[i]` colours point i instead of `rgb` (a gradient inside the one layer). Each line is one layer of tier `d.k`. */
 export function stroke(d: Draw45, pts: readonly V3[], side: readonly V3[], px: number, rgb: V3, alpha: readonly number[],
-  opt: { inward?: readonly V3[] | null; under?: boolean; cell?: FxCell; minM?: number; uRepeat?: number; uShift?: number; wk?: readonly number[]; rgbs?: readonly V3[] } = {}): void {
+  opt: { inward?: readonly V3[] | null; under?: boolean; cell?: FxCell; minM?: number; uRepeat?: number; uShift?: number; wk?: readonly number[]; rgbs?: readonly V3[]; cut?: CutId } = {}): void {
   const n = pts.length;
   if (n < 2) return;
-  const cell = opt.cell ?? strokeCell(px), [u0, v0, u1, v1] = uvOf(cell);
+  const cell = opt.cut ? CUT[opt.cut].cell : opt.cell ?? strokeCell(px), [u0, v0, u1, v1] = uvOf(cell);
   // widths and the two edges of each point
   const L: V3[] = [], Rr: V3[] = [], A: number[] = [], len: number[] = [0];
   for (let i = 0; i < n; i++) {
@@ -170,10 +263,17 @@ export function stroke(d: Draw45, pts: readonly V3[], side: readonly V3[], px: n
   const total = len[n - 1] || 1, rep = opt.uRepeat ?? 1, shift = opt.uShift ?? 0;
   // the unwrapped cells keep the smaller radius at the top of the image: an inward stroke puts its outer edge on the image's bottom
   const vL = opt.inward ? v0 : v1, vR = opt.inward ? v1 : v0;
+  const K = opt.cut ? CUT[opt.cut] : null, wL = opt.inward ? 1 : 0, wR = 1 - wL; // a cut: L is its bottom side when inward (the outer edge)
   const layer = (c: V3 | null, k: number) => {
     d.sink.piece?.(d.k);
     for (let i = 0; i + 1 < n; i++) {
       if (A[i] <= 0.004 && A[i + 1] <= 0.004) continue;
+      if (K) { // B1 (three classes): the cut runs once along the whole line, tail (q 0) to head (q 1)
+        const qa = len[i] / total, qb = len[i + 1] / total, ca = col(c ?? opt.rgbs?.[i] ?? rgb, A[i] * k), cb = col(c ?? opt.rgbs?.[i + 1] ?? rgb, A[i + 1] * k);
+        d.sink.tri(L[i], Rr[i], Rr[i + 1], ca, ca, cb, cutUV(K, qa, wL), cutUV(K, qa, wR), cutUV(K, qb, wR));
+        d.sink.tri(L[i], Rr[i + 1], L[i + 1], ca, cb, cb, cutUV(K, qa, wL), cutUV(K, qb, wR), cutUV(K, qb, wL));
+        continue;
+      }
       let s0 = (len[i] / total) * rep + shift, s1 = (len[i + 1] / total) * rep + shift;
       if (rep !== 1 || shift) { const f = Math.floor((s0 + s1) / 2); s0 = Math.max(0, s0 - f); s1 = Math.min(1, s1 - f); } // the piece this quad is in
       const ua = u0 + (u1 - u0) * s0, ub = u0 + (u1 - u0) * s1, ca = col(c ?? opt.rgbs?.[i] ?? rgb, A[i] * k), cb = col(c ?? opt.rgbs?.[i + 1] ?? rgb, A[i + 1] * k);
