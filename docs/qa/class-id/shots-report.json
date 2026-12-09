@@ -1,7 +1,7 @@
 {
  "build": "dist-seyrin",
  "seed": 3,
- "generatedAt": "2026-12-08T14:21:38.089Z",
+ "generatedAt": "2026-12-08T20:35:20.767Z",
  "note": "Edge + SwiftShader on a PC, not a phone. Android / iPhone: not tested",
  "runs": [
   {
@@ -25,7 +25,7 @@
      "calls": 119,
      "tris": 263450,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -46,7 +46,7 @@
      "calls": 126,
      "tris": 263542,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -67,7 +67,7 @@
      "calls": 126,
      "tris": 263542,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -88,7 +88,7 @@
      "calls": 124,
      "tris": 263578,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -109,7 +109,7 @@
      "calls": 120,
      "tris": 263530,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -130,7 +130,7 @@
      "calls": 126,
      "tris": 263542,
      "tick": 186,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -170,7 +170,7 @@
      "calls": 119,
      "tris": 263450,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -188,10 +188,10 @@
      "needles": 0
     },
     {
-     "calls": 121,
-     "tris": 263818,
+     "calls": 120,
+     "tris": 263530,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -209,10 +209,10 @@
      "needles": 0
     },
     {
-     "calls": 121,
-     "tris": 263818,
+     "calls": 120,
+     "tris": 263530,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -231,9 +231,9 @@
     },
     {
      "calls": 133,
-     "tris": 264292,
+     "tris": 264004,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -254,7 +254,7 @@
      "calls": 122,
      "tris": 263950,
      "tick": 54,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -272,10 +272,10 @@
      "needles": 0
     },
     {
-     "calls": 121,
-     "tris": 263818,
+     "calls": 120,
+     "tris": 263530,
      "tick": 196,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -308,6 +308,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
+    "+61 ticks",
     "+72 ticks",
     "with a warning ring"
    ],
@@ -316,7 +317,7 @@
      "calls": 119,
      "tris": 263450,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -337,7 +338,7 @@
      "calls": 120,
      "tris": 263642,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -358,7 +359,7 @@
      "calls": 120,
      "tris": 263642,
      "tick": 40,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -376,10 +377,31 @@
      "needles": 0
     },
     {
-     "calls": 124,
-     "tris": 263942,
+     "calls": 125,
+     "tris": 264090,
      "tick": 55,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 124,
+     "tris": 264028,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -398,9 +420,9 @@
     },
     {
      "calls": 123,
-     "tris": 263976,
-     "tick": 85,
-     "ruleset": "ninja-roam-3-ci1",
+     "tris": 264026,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -418,10 +440,10 @@
      "needles": 0
     },
     {
-     "calls": 122,
-     "tris": 263974,
+     "calls": 123,
+     "tris": 264026,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -439,10 +461,10 @@
      "needles": 0
     },
     {
-     "calls": 123,
-     "tris": 263976,
+     "calls": 124,
+     "tris": 264028,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -483,7 +505,7 @@
      "calls": 119,
      "tris": 263450,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -504,7 +526,7 @@
      "calls": 122,
      "tris": 264338,
      "tick": 34,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -525,7 +547,7 @@
      "calls": 129,
      "tris": 264384,
      "tick": 38,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -546,7 +568,7 @@
      "calls": 129,
      "tris": 264410,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -567,7 +589,7 @@
      "calls": 131,
      "tris": 264552,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -588,7 +610,7 @@
      "calls": 122,
      "tris": 263622,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -609,7 +631,7 @@
      "calls": 123,
      "tris": 263624,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -649,7 +671,7 @@
      "calls": 119,
      "tris": 266844,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -670,7 +692,7 @@
      "calls": 119,
      "tris": 266844,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -691,7 +713,7 @@
      "calls": 132,
      "tris": 267096,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -712,7 +734,7 @@
      "calls": 130,
      "tris": 267116,
      "tick": 39,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -733,7 +755,7 @@
      "calls": 122,
      "tris": 267086,
      "tick": 46,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -754,7 +776,7 @@
      "calls": 132,
      "tris": 267096,
      "tick": 182,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -794,7 +816,7 @@
      "calls": 117,
      "tris": 267340,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -812,10 +834,10 @@
      "needles": 0
     },
     {
-     "calls": 119,
-     "tris": 267708,
+     "calls": 118,
+     "tris": 267420,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -833,10 +855,10 @@
      "needles": 0
     },
     {
-     "calls": 119,
-     "tris": 267708,
+     "calls": 118,
+     "tris": 267420,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -855,9 +877,9 @@
     },
     {
      "calls": 122,
-     "tris": 268020,
+     "tris": 267732,
      "tick": 91,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -876,9 +898,9 @@
     },
     {
      "calls": 118,
-     "tris": 267798,
+     "tris": 267510,
      "tick": 100,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -896,10 +918,10 @@
      "needles": 0
     },
     {
-     "calls": 118,
-     "tris": 267592,
+     "calls": 117,
+     "tris": 267304,
      "tick": 240,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -932,7 +954,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
-    "+60 ticks",
+    "+61 ticks",
     "with a warning ring"
    ],
    "state": [
@@ -940,7 +962,7 @@
      "calls": 117,
      "tris": 267340,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -961,7 +983,7 @@
      "calls": 118,
      "tris": 267532,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -982,7 +1004,7 @@
      "calls": 118,
      "tris": 267532,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -1000,10 +1022,10 @@
      "needles": 0
     },
     {
-     "calls": 119,
-     "tris": 267766,
+     "calls": 120,
+     "tris": 267630,
      "tick": 103,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1021,10 +1043,10 @@
      "needles": 0
     },
     {
-     "calls": 119,
-     "tris": 267862,
+     "calls": 120,
+     "tris": 267630,
      "tick": 133,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1042,10 +1064,10 @@
      "needles": 0
     },
     {
-     "calls": 125,
-     "tris": 267876,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 118,
+     "tris": 267344,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1053,7 +1075,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -1063,10 +1085,10 @@
      "needles": 0
     },
     {
-     "calls": 126,
-     "tris": 267878,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 119,
+     "tris": 267346,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1074,7 +1096,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -1107,7 +1129,7 @@
      "calls": 117,
      "tris": 267340,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1128,7 +1150,7 @@
      "calls": 120,
      "tris": 268228,
      "tick": 82,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -1149,7 +1171,7 @@
      "calls": 127,
      "tris": 268274,
      "tick": 86,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -1170,7 +1192,7 @@
      "calls": 127,
      "tris": 268300,
      "tick": 92,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -1191,7 +1213,7 @@
      "calls": 129,
      "tris": 268440,
      "tick": 98,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -1212,7 +1234,7 @@
      "calls": 120,
      "tris": 267508,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1233,7 +1255,7 @@
      "calls": 121,
      "tris": 267510,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1273,7 +1295,7 @@
      "calls": 209,
      "tris": 812086,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1294,7 +1316,7 @@
      "calls": 216,
      "tris": 812178,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -1315,7 +1337,7 @@
      "calls": 216,
      "tris": 812178,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -1336,7 +1358,7 @@
      "calls": 216,
      "tris": 812218,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -1357,7 +1379,7 @@
      "calls": 210,
      "tris": 812166,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1378,7 +1400,7 @@
      "calls": 216,
      "tris": 812178,
      "tick": 186,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -1418,7 +1440,7 @@
      "calls": 209,
      "tris": 812086,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1436,10 +1458,10 @@
      "needles": 0
     },
     {
-     "calls": 211,
-     "tris": 812666,
+     "calls": 210,
+     "tris": 812166,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -1457,10 +1479,10 @@
      "needles": 0
     },
     {
-     "calls": 211,
-     "tris": 812666,
+     "calls": 210,
+     "tris": 812166,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -1479,9 +1501,9 @@
     },
     {
      "calls": 226,
-     "tris": 813837,
+     "tris": 813337,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -1502,7 +1524,7 @@
      "calls": 213,
      "tris": 813100,
      "tick": 54,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1520,10 +1542,10 @@
      "needles": 0
     },
     {
-     "calls": 211,
-     "tris": 812666,
+     "calls": 210,
+     "tris": 812166,
      "tick": 196,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -1556,6 +1578,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
+    "+61 ticks",
     "+72 ticks",
     "with a warning ring"
    ],
@@ -1564,7 +1587,7 @@
      "calls": 209,
      "tris": 812086,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1585,7 +1608,7 @@
      "calls": 210,
      "tris": 812476,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -1606,7 +1629,7 @@
      "calls": 210,
      "tris": 812476,
      "tick": 40,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -1624,10 +1647,31 @@
      "needles": 0
     },
     {
-     "calls": 215,
-     "tris": 813454,
+     "calls": 216,
+     "tris": 813104,
      "tick": 55,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 214,
+     "tris": 812664,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1646,9 +1690,9 @@
     },
     {
      "calls": 213,
-     "tris": 813360,
-     "tick": 85,
-     "ruleset": "ninja-roam-3-ci1",
+     "tris": 812662,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1666,10 +1710,10 @@
      "needles": 0
     },
     {
-     "calls": 212,
-     "tris": 813324,
+     "calls": 213,
+     "tris": 812662,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1687,10 +1731,10 @@
      "needles": 0
     },
     {
-     "calls": 213,
-     "tris": 813326,
+     "calls": 214,
+     "tris": 812664,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1731,7 +1775,7 @@
      "calls": 209,
      "tris": 812086,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1752,7 +1796,7 @@
      "calls": 211,
      "tris": 812958,
      "tick": 34,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -1773,7 +1817,7 @@
      "calls": 215,
      "tris": 802395,
      "tick": 38,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -1794,7 +1838,7 @@
      "calls": 215,
      "tris": 802447,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -1815,7 +1859,7 @@
      "calls": 218,
      "tris": 803027,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -1836,7 +1880,7 @@
      "calls": 213,
      "tris": 812864,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1857,7 +1901,7 @@
      "calls": 214,
      "tris": 812864,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -1897,7 +1941,7 @@
      "calls": 209,
      "tris": 818874,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -1918,7 +1962,7 @@
      "calls": 209,
      "tris": 818874,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -1939,7 +1983,7 @@
      "calls": 222,
      "tris": 819258,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -1960,7 +2004,7 @@
      "calls": 220,
      "tris": 819314,
      "tick": 39,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -1981,7 +2025,7 @@
      "calls": 212,
      "tris": 819390,
      "tick": 46,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2002,7 +2046,7 @@
      "calls": 222,
      "tris": 819258,
      "tick": 182,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -2042,7 +2086,7 @@
      "calls": 205,
      "tris": 789916,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2060,10 +2104,10 @@
      "needles": 0
     },
     {
-     "calls": 207,
-     "tris": 790496,
+     "calls": 206,
+     "tris": 789996,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -2081,10 +2125,10 @@
      "needles": 0
     },
     {
-     "calls": 207,
-     "tris": 790496,
+     "calls": 206,
+     "tris": 789996,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -2103,9 +2147,9 @@
     },
     {
      "calls": 210,
-     "tris": 791186,
+     "tris": 790686,
      "tick": 91,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -2124,9 +2168,9 @@
     },
     {
      "calls": 206,
-     "tris": 790828,
+     "tris": 790328,
      "tick": 100,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2144,10 +2188,10 @@
      "needles": 0
     },
     {
-     "calls": 206,
-     "tris": 790380,
+     "calls": 205,
+     "tris": 789880,
      "tick": 240,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -2180,7 +2224,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
-    "+60 ticks",
+    "+61 ticks",
     "with a warning ring"
    ],
    "state": [
@@ -2188,7 +2232,7 @@
      "calls": 205,
      "tris": 789916,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2209,7 +2253,7 @@
      "calls": 206,
      "tris": 790306,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -2230,7 +2274,7 @@
      "calls": 206,
      "tris": 790306,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -2248,10 +2292,10 @@
      "needles": 0
     },
     {
-     "calls": 208,
-     "tris": 790900,
+     "calls": 209,
+     "tris": 790266,
      "tick": 103,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2269,10 +2313,10 @@
      "needles": 0
     },
     {
-     "calls": 208,
-     "tris": 791306,
+     "calls": 209,
+     "tris": 790326,
      "tick": 133,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2290,10 +2334,10 @@
      "needles": 0
     },
     {
-     "calls": 214,
-     "tris": 791284,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 207,
+     "tris": 790040,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2301,7 +2345,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -2311,10 +2355,10 @@
      "needles": 0
     },
     {
-     "calls": 215,
-     "tris": 791286,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 208,
+     "tris": 790042,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2322,7 +2366,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -2355,7 +2399,7 @@
      "calls": 205,
      "tris": 789916,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2376,7 +2420,7 @@
      "calls": 208,
      "tris": 790804,
      "tick": 82,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -2397,7 +2441,7 @@
      "calls": 215,
      "tris": 790881,
      "tick": 86,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -2418,7 +2462,7 @@
      "calls": 215,
      "tris": 790933,
      "tick": 92,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -2439,7 +2483,7 @@
      "calls": 218,
      "tris": 791585,
      "tick": 98,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -2460,7 +2504,7 @@
      "calls": 209,
      "tris": 790688,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2481,7 +2525,7 @@
      "calls": 210,
      "tris": 790690,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -2521,7 +2565,7 @@
      "calls": 141,
      "tris": 213082,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2542,7 +2586,7 @@
      "calls": 148,
      "tris": 213174,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -2563,7 +2607,7 @@
      "calls": 148,
      "tris": 213174,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -2584,7 +2628,7 @@
      "calls": 146,
      "tris": 213210,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -2605,7 +2649,7 @@
      "calls": 142,
      "tris": 213162,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2626,7 +2670,7 @@
      "calls": 148,
      "tris": 213174,
      "tick": 186,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -2666,7 +2710,7 @@
      "calls": 141,
      "tris": 213082,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2684,10 +2728,10 @@
      "needles": 0
     },
     {
-     "calls": 143,
-     "tris": 213450,
+     "calls": 142,
+     "tris": 213162,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -2705,10 +2749,10 @@
      "needles": 0
     },
     {
-     "calls": 143,
-     "tris": 213450,
+     "calls": 142,
+     "tris": 213162,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -2727,9 +2771,9 @@
     },
     {
      "calls": 155,
-     "tris": 213924,
+     "tris": 213636,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -2750,7 +2794,7 @@
      "calls": 144,
      "tris": 213582,
      "tick": 54,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2768,10 +2812,10 @@
      "needles": 0
     },
     {
-     "calls": 143,
-     "tris": 213450,
+     "calls": 142,
+     "tris": 213162,
      "tick": 196,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -2804,6 +2848,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
+    "+61 ticks",
     "+72 ticks",
     "with a warning ring"
    ],
@@ -2812,7 +2857,7 @@
      "calls": 141,
      "tris": 213082,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2833,7 +2878,7 @@
      "calls": 142,
      "tris": 213274,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -2854,7 +2899,7 @@
      "calls": 142,
      "tris": 213274,
      "tick": 40,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -2872,10 +2917,31 @@
      "needles": 0
     },
     {
-     "calls": 146,
-     "tris": 213574,
+     "calls": 147,
+     "tris": 213722,
      "tick": 55,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 146,
+     "tris": 213660,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2894,9 +2960,9 @@
     },
     {
      "calls": 145,
-     "tris": 213608,
-     "tick": 85,
-     "ruleset": "ninja-roam-3-ci1",
+     "tris": 213658,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2914,10 +2980,10 @@
      "needles": 0
     },
     {
-     "calls": 144,
-     "tris": 213606,
+     "calls": 145,
+     "tris": 213658,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2935,10 +3001,10 @@
      "needles": 0
     },
     {
-     "calls": 145,
-     "tris": 213608,
+     "calls": 146,
+     "tris": 213660,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -2979,7 +3045,7 @@
      "calls": 141,
      "tris": 213082,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -3000,7 +3066,7 @@
      "calls": 144,
      "tris": 213970,
      "tick": 34,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -3021,7 +3087,7 @@
      "calls": 151,
      "tris": 214016,
      "tick": 38,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -3042,7 +3108,7 @@
      "calls": 151,
      "tris": 214042,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -3063,7 +3129,7 @@
      "calls": 153,
      "tris": 214184,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -3084,7 +3150,7 @@
      "calls": 144,
      "tris": 213254,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -3105,7 +3171,7 @@
      "calls": 145,
      "tris": 213256,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -3145,7 +3211,7 @@
      "calls": 141,
      "tris": 216476,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3166,7 +3232,7 @@
      "calls": 141,
      "tris": 216476,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -3187,7 +3253,7 @@
      "calls": 154,
      "tris": 216728,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -3208,7 +3274,7 @@
      "calls": 152,
      "tris": 216748,
      "tick": 39,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -3229,7 +3295,7 @@
      "calls": 144,
      "tris": 216718,
      "tick": 46,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3250,7 +3316,7 @@
      "calls": 154,
      "tris": 216728,
      "tick": 182,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -3290,7 +3356,7 @@
      "calls": 141,
      "tris": 218520,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3308,10 +3374,10 @@
      "needles": 0
     },
     {
-     "calls": 143,
-     "tris": 218888,
+     "calls": 142,
+     "tris": 218600,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -3329,10 +3395,10 @@
      "needles": 0
     },
     {
-     "calls": 143,
-     "tris": 218888,
+     "calls": 142,
+     "tris": 218600,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -3351,9 +3417,9 @@
     },
     {
      "calls": 146,
-     "tris": 219200,
+     "tris": 218912,
      "tick": 91,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -3372,9 +3438,9 @@
     },
     {
      "calls": 142,
-     "tris": 218978,
+     "tris": 218690,
      "tick": 100,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3392,10 +3458,10 @@
      "needles": 0
     },
     {
-     "calls": 142,
-     "tris": 218772,
+     "calls": 141,
+     "tris": 218484,
      "tick": 240,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -3428,7 +3494,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
-    "+60 ticks",
+    "+61 ticks",
     "with a warning ring"
    ],
    "state": [
@@ -3436,7 +3502,7 @@
      "calls": 141,
      "tris": 218520,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3457,7 +3523,7 @@
      "calls": 142,
      "tris": 218712,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -3478,7 +3544,7 @@
      "calls": 142,
      "tris": 218712,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -3496,10 +3562,10 @@
      "needles": 0
     },
     {
-     "calls": 143,
-     "tris": 218946,
+     "calls": 144,
+     "tris": 218810,
      "tick": 103,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3517,10 +3583,10 @@
      "needles": 0
     },
     {
-     "calls": 143,
-     "tris": 219042,
+     "calls": 144,
+     "tris": 218810,
      "tick": 133,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3538,10 +3604,10 @@
      "needles": 0
     },
     {
-     "calls": 149,
-     "tris": 219056,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 142,
+     "tris": 218524,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3549,7 +3615,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -3559,10 +3625,10 @@
      "needles": 0
     },
     {
-     "calls": 150,
-     "tris": 219058,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 143,
+     "tris": 218526,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3570,7 +3636,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -3603,7 +3669,7 @@
      "calls": 141,
      "tris": 218520,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3624,7 +3690,7 @@
      "calls": 144,
      "tris": 219408,
      "tick": 82,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -3645,7 +3711,7 @@
      "calls": 151,
      "tris": 219454,
      "tick": 86,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -3666,7 +3732,7 @@
      "calls": 151,
      "tris": 219480,
      "tick": 92,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -3687,7 +3753,7 @@
      "calls": 153,
      "tris": 219620,
      "tick": 98,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -3708,7 +3774,7 @@
      "calls": 144,
      "tris": 218688,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3729,7 +3795,7 @@
      "calls": 145,
      "tris": 218690,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -3769,7 +3835,7 @@
      "calls": 239,
      "tris": 766742,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -3790,7 +3856,7 @@
      "calls": 246,
      "tris": 766834,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -3811,7 +3877,7 @@
      "calls": 246,
      "tris": 766834,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -3832,7 +3898,7 @@
      "calls": 246,
      "tris": 766874,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -3853,7 +3919,7 @@
      "calls": 240,
      "tris": 766822,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -3874,7 +3940,7 @@
      "calls": 246,
      "tris": 766834,
      "tick": 186,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "spin_slash",
      "cls": {
       "kit": "knight",
@@ -3914,7 +3980,7 @@
      "calls": 239,
      "tris": 766742,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -3932,10 +3998,10 @@
      "needles": 0
     },
     {
-     "calls": 241,
-     "tris": 767322,
+     "calls": 240,
+     "tris": 766822,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -3953,10 +4019,10 @@
      "needles": 0
     },
     {
-     "calls": 241,
-     "tris": 767322,
+     "calls": 240,
+     "tris": 766822,
      "tick": 42,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -3975,9 +4041,9 @@
     },
     {
      "calls": 256,
-     "tris": 768493,
+     "tris": 767993,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -3998,7 +4064,7 @@
      "calls": 243,
      "tris": 767756,
      "tick": 54,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4016,10 +4082,10 @@
      "needles": 0
     },
     {
-     "calls": 241,
-     "tris": 767322,
+     "calls": 240,
+     "tris": 766822,
      "tick": 196,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "knight",
@@ -4052,6 +4118,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
+    "+61 ticks",
     "+72 ticks",
     "with a warning ring"
    ],
@@ -4060,7 +4127,7 @@
      "calls": 239,
      "tris": 766742,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4081,7 +4148,7 @@
      "calls": 240,
      "tris": 767132,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -4102,7 +4169,7 @@
      "calls": 240,
      "tris": 767132,
      "tick": 40,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "knight",
@@ -4120,10 +4187,31 @@
      "needles": 0
     },
     {
-     "calls": 245,
-     "tris": 768110,
+     "calls": 246,
+     "tris": 767760,
      "tick": 55,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
+     "act": null,
+     "cls": {
+      "kit": "knight",
+      "wards": 0,
+      "wardMax": 2,
+      "wardLeft": 0,
+      "trailTarget": 0,
+      "trailLeft": 0,
+      "trailReady": false,
+      "trailX": 0,
+      "trailZ": 0,
+      "trailMinM": 1.5
+     },
+     "fields": 1,
+     "needles": 0
+    },
+    {
+     "calls": 244,
+     "tris": 767320,
+     "tick": 85,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4142,9 +4230,9 @@
     },
     {
      "calls": 243,
-     "tris": 768016,
-     "tick": 85,
-     "ruleset": "ninja-roam-3-ci1",
+     "tris": 767318,
+     "tick": 91,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4162,10 +4250,10 @@
      "needles": 0
     },
     {
-     "calls": 242,
-     "tris": 767980,
+     "calls": 243,
+     "tris": 767318,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4183,10 +4271,10 @@
      "needles": 0
     },
     {
-     "calls": 243,
-     "tris": 767982,
+     "calls": 244,
+     "tris": 767320,
      "tick": 102,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4227,7 +4315,7 @@
      "calls": 239,
      "tris": 766742,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4248,7 +4336,7 @@
      "calls": 242,
      "tris": 767630,
      "tick": 34,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -4269,7 +4357,7 @@
      "calls": 248,
      "tris": 766873,
      "tick": 38,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -4290,7 +4378,7 @@
      "calls": 248,
      "tris": 766925,
      "tick": 44,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -4311,7 +4399,7 @@
      "calls": 251,
      "tris": 767505,
      "tick": 50,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "knight",
@@ -4332,7 +4420,7 @@
      "calls": 243,
      "tris": 767520,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4353,7 +4441,7 @@
      "calls": 244,
      "tris": 767520,
      "tick": 70,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "knight",
@@ -4393,7 +4481,7 @@
      "calls": 239,
      "tris": 773530,
      "tick": 30,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4414,7 +4502,7 @@
      "calls": 239,
      "tris": 773530,
      "tick": 33,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -4435,7 +4523,7 @@
      "calls": 252,
      "tris": 773914,
      "tick": 36,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -4456,7 +4544,7 @@
      "calls": 250,
      "tris": 773970,
      "tick": 39,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -4477,7 +4565,7 @@
      "calls": 242,
      "tris": 774046,
      "tick": 46,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4498,7 +4586,7 @@
      "calls": 252,
      "tris": 773914,
      "tick": 182,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "echo_needle",
      "cls": {
       "kit": "ranger",
@@ -4538,7 +4626,7 @@
      "calls": 237,
      "tris": 758390,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4556,10 +4644,10 @@
      "needles": 0
     },
     {
-     "calls": 239,
-     "tris": 758970,
+     "calls": 238,
+     "tris": 758470,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -4577,10 +4665,10 @@
      "needles": 0
     },
     {
-     "calls": 239,
-     "tris": 758970,
+     "calls": 238,
+     "tris": 758470,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -4599,9 +4687,9 @@
     },
     {
      "calls": 242,
-     "tris": 759660,
+     "tris": 759160,
      "tick": 91,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -4620,9 +4708,9 @@
     },
     {
      "calls": 238,
-     "tris": 759302,
+     "tris": 758802,
      "tick": 100,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4640,10 +4728,10 @@
      "needles": 0
     },
     {
-     "calls": 238,
-     "tris": 758854,
+     "calls": 237,
+     "tris": 758354,
      "tick": 240,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "resonant_knot",
      "cls": {
       "kit": "ranger",
@@ -4676,7 +4764,7 @@
     "+10 ticks",
     "+25 ticks",
     "+55 ticks",
-    "+60 ticks",
+    "+61 ticks",
     "with a warning ring"
    ],
    "state": [
@@ -4684,7 +4772,7 @@
      "calls": 237,
      "tris": 758390,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4705,7 +4793,7 @@
      "calls": 238,
      "tris": 758780,
      "tick": 84,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -4726,7 +4814,7 @@
      "calls": 238,
      "tris": 758780,
      "tick": 88,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "chime_storm",
      "cls": {
       "kit": "ranger",
@@ -4744,10 +4832,10 @@
      "needles": 0
     },
     {
-     "calls": 240,
-     "tris": 759374,
+     "calls": 241,
+     "tris": 758740,
      "tick": 103,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4765,10 +4853,10 @@
      "needles": 0
     },
     {
-     "calls": 240,
-     "tris": 759780,
+     "calls": 241,
+     "tris": 758800,
      "tick": 133,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4786,10 +4874,10 @@
      "needles": 0
     },
     {
-     "calls": 246,
-     "tris": 759758,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 239,
+     "tris": 758514,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4797,7 +4885,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -4807,10 +4895,10 @@
      "needles": 0
     },
     {
-     "calls": 247,
-     "tris": 759760,
-     "tick": 138,
-     "ruleset": "ninja-roam-3-ci1",
+     "calls": 240,
+     "tris": 758516,
+     "tick": 139,
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4818,7 +4906,7 @@
       "wardMax": 2,
       "wardLeft": 0,
       "trailTarget": 2,
-      "trailLeft": 23,
+      "trailLeft": 22,
       "trailReady": true,
       "trailX": 0,
       "trailZ": 1.5,
@@ -4851,7 +4939,7 @@
      "calls": 237,
      "tris": 758390,
      "tick": 78,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4872,7 +4960,7 @@
      "calls": 239,
      "tris": 759262,
      "tick": 82,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -4893,7 +4981,7 @@
      "calls": 246,
      "tris": 758529,
      "tick": 86,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -4914,7 +5002,7 @@
      "calls": 246,
      "tris": 758581,
      "tick": 92,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -4935,7 +5023,7 @@
      "calls": 249,
      "tris": 759233,
      "tick": 98,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": "lumen_loom",
      "cls": {
       "kit": "ranger",
@@ -4956,7 +5044,7 @@
      "calls": 241,
      "tris": 759356,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4977,7 +5065,7 @@
      "calls": 242,
      "tris": 759358,
      "tick": 118,
-     "ruleset": "ninja-roam-3-ci1",
+     "ruleset": "ninja-roam-3-ci2",
      "act": null,
      "cls": {
       "kit": "ranger",
@@ -4997,5 +5085,91 @@
    ]
   }
  ],
- "errors": []
+ "errors": [],
+ "labels": [
+  {
+   "name": "label-kit-land",
+   "cls": "knight",
+   "extra": "",
+   "text": "ทดลอง DES-049",
+   "box": [
+    376,
+    3,
+    468,
+    21
+   ],
+   "count": "ตรา 0/2",
+   "ruleset": "ninja-roam-3-ci2"
+  },
+  {
+   "name": "label-old-kit-land",
+   "cls": "mage",
+   "extra": "",
+   "text": "ทดลอง — ชุดสกิลเดิม",
+   "box": [
+    364,
+    3,
+    480,
+    21
+   ],
+   "count": null,
+   "ruleset": "ninja-roam-3-ci2"
+  },
+  {
+   "name": "label-no-leader-land",
+   "cls": "ranger",
+   "extra": "&leader=1",
+   "text": "ทดลอง DES-049 · ชุดทดลองนี้ยังไม่รวมหัวหน้าฝูง",
+   "box": [
+    302,
+    3,
+    542,
+    21
+   ],
+   "count": null,
+   "ruleset": "ninja-roam-3-ci2"
+  },
+  {
+   "name": "label-kit-port",
+   "cls": "knight",
+   "extra": "",
+   "text": "ทดลอง DES-049",
+   "box": [
+    149,
+    3,
+    241,
+    21
+   ],
+   "count": "ตรา 0/2",
+   "ruleset": "ninja-roam-3-ci2"
+  },
+  {
+   "name": "label-old-kit-port",
+   "cls": "mage",
+   "extra": "",
+   "text": "ทดลอง — ชุดสกิลเดิม",
+   "box": [
+    137,
+    3,
+    253,
+    21
+   ],
+   "count": null,
+   "ruleset": "ninja-roam-3-ci2"
+  },
+  {
+   "name": "label-no-leader-port",
+   "cls": "ranger",
+   "extra": "&leader=1",
+   "text": "ทดลอง DES-049 · ชุดทดลองนี้ยังไม่รวมหัวหน้าฝูง",
+   "box": [
+    75,
+    3,
+    315,
+    21
+   ],
+   "count": null,
+   "ruleset": "ninja-roam-3-ci2"
+  }
+ ]
 }

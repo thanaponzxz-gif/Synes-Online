@@ -14,7 +14,9 @@ export interface GoldenResult { digest: string; summary: unknown; ticks: number;
 export function runNinjaCase(c: GoldenCase): GoldenResult {
   const w = createWorld(c.seed, c.variant, c.ruleset) as NinjaWorld;
   let h = 0x811c9dc5, ticks = 0;
+  // the class-identity rulesets (DES-049) also carry the class state; older rulesets have no kit, so their digests stay as recorded
   const state = () => JSON.stringify([
+    ...(w.ciKit ? [w.ci] : []),
     w.actors.map((a) => [a.id, a.kind, a.x, a.z, a.fx, a.fz, a.hp, a.alive, a.active, a.state, a.st, a.atk, a.travel, a.hitDone, a.flinch]),
     w.ps, w.ns, w.tele.map((t) => [t.id, t.owner, t.atk.id, t.shape, t.x, t.z, t.dx, t.dz, t.r, t.w, t.t, t.total]),
     w.pillars.map((p) => p.alive), w.gates, w.bossStarted, w.phase, w.bossNext, w.checkpoint, w.stats, w.finished, w.victory,

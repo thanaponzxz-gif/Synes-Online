@@ -14,7 +14,7 @@ import { World, type Actor, type NinjaActionKind, type SimEvent, type Telegraph 
 import { BTN, AXIS, type TickInput } from './input.ts';
 import { DEFAULT_VARIANT, dodgeCdSeconds, type RunVariant } from './variant.ts';
 import { len, norm, dist, dist2, turnToward } from './math.ts';
-import { NINJA_RULESET, skillAimFor, autoBossFor, classIdFor, type NinjaRuleset } from './ruleset.ts';
+import { NINJA_RULESET, skillAimFor, autoBossFor, classIdFor, classIdRule, type NinjaRuleset } from './ruleset.ts';
 import { rayCircle, segmentCrossesCircle, walkReach } from './ninjaGeom.ts';
 import { NinjaAuto } from './ninjaAuto.ts';
 import { classNumbers, classIdKit, classIdNumbers, classIdField, type ClassNums, type ClassField, type ClassIdKit } from './ninjaClass.ts';
@@ -89,6 +89,8 @@ export class NinjaWorld extends World {
   };
   /** DES-049: the class-identity kit this run plays ('knight' / 'ranger' on a class-identity ruleset, else null = today's kit) */
   readonly ciKit: ClassIdKit | null;
+  /** DES-049 rule version of this run's ruleset (classIdRule): from 2 on, a ranger's basic arrow that hits another enemy clears the mark */
+  readonly ciRule: 0 | 1 | 2;
   /** DES-049 class state (not part of `ns`: the older rulesets' state stays what it was). wards = the knight's ตราปราการ, all gone at
    *  wardUntil; trail = the ranger's ตราเปลี่ยนมุม: the marked enemy, its end tick, the reference point and the tick of the last bonus */
   ci = { wards: 0, wardUntil: 0, trail: null as { target: number; until: number; x: number; z: number; lastAt: number } | null };
@@ -110,6 +112,7 @@ export class NinjaWorld extends World {
     this.weaponPct = loadoutPct(loadout);
     this.skillAim = skillAimFor(ruleset);
     this.ciKit = classIdFor(ruleset) ? classIdKit(variant.combatClass) : null;
+    this.ciRule = classIdRule(ruleset);
     const d41 = autoBossFor(ruleset); // DES-042: more HP, and Auto fights the boss
     this.auto.bossFight = d41;
     const p = this.player;
@@ -922,8 +925,12 @@ export class NinjaWorld extends World {
           this.ci.trail = { target: hit.id, until: now + CI.ranger.trail.lifeTicks, x: n.ox!, z: n.oz!, lastAt: -1e9 };
           this.events.push({ t: 'class-trail', target: hit.id, tick: now, reason: 'set', x: n.ox!, z: n.oz! });
         }
-      } else if (n.step !== undefined) this.deal(n.actionId, 'attack', 0, [hit], (this.C.boltDmg[n.step] ?? this.C.boltDmg[0]) + (owner && n.ox !== undefined ? this.trailBonus(hit, n.ox, n.oz!, now) : 0), false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
-      else {
+      } else if (n.step !== undefined) {
+        // team A review 2026-12-08 row 2 (`ci2` on): a basic arrow that really hit ANOTHER enemy clears the mark at once, before the
+        // hit is dealt. A miss, a pillar / scenery hit, skills 2-3 and the ult move nothing; after the owner fell nothing changes.
+        if (this.ciRule >= 2 && owner && this.ci.trail && this.ci.trail.target !== hit.id) this.dropTrail('moved', now);
+        this.deal(n.actionId, 'attack', 0, [hit], (this.C.boltDmg[n.step] ?? this.C.boltDmg[0]) + (owner && n.ox !== undefined ? this.trailBonus(hit, n.ox, n.oz!, now) : 0), false, owner ? n : null, now); // DES-031: counts as the combo step; no mark
+      } else {
         this.deal(n.actionId, 'echo_needle', 0, [hit], N.needle.dmg, false, owner ? n : null, now);
         if (owner && hit.alive) this.setMark(hit.id, now);
       }

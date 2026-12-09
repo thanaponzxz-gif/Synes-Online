@@ -22,7 +22,7 @@ const A = BTN.ATTACK, D = BTN.DODGE, S1 = BTN.SKILL, S2 = BTN.SKILL2, S3 = BTN.S
 describe('the ruleset', () => {
   it('is a separate world: createWorld gives it, the plain World refuses it', () => {
     expect(NINJA_RULESET).toBe('ninja-roam-1');
-    expect(ALL_RULESETS).toEqual([...RULESETS, 'ninja-roam-1', 'ninja-stage2-1', 'ninja-stage3-1', 'ninja-stage4-1', 'ninja-stage5-1', 'ninja-stage2-2', 'ninja-windleaf-1', 'ninja-roam-2', 'ninja-roam-3', 'ninja-stage2-3', 'ninja-windleaf-2', 'ninja-roam-3-ci1', 'ninja-stage2-3-ci1', 'ninja-windleaf-2-ci1']); // DES-038 added ninja-roam-2 (stage 1 hunt); DES-043 the three pack-leader versions; DES-049 the three class-identity rulesets
+    expect(ALL_RULESETS).toEqual([...RULESETS, 'ninja-roam-1', 'ninja-stage2-1', 'ninja-stage3-1', 'ninja-stage4-1', 'ninja-stage5-1', 'ninja-stage2-2', 'ninja-windleaf-1', 'ninja-roam-2', 'ninja-roam-3', 'ninja-stage2-3', 'ninja-windleaf-2', 'ninja-roam-3-ci1', 'ninja-stage2-3-ci1', 'ninja-windleaf-2-ci1', 'ninja-roam-3-ci2', 'ninja-stage2-3-ci2', 'ninja-windleaf-2-ci2']); // DES-049 trial version ci2 after the three ci1; DES-038 added ninja-roam-2 (stage 1 hunt); DES-043 the three pack-leader versions; DES-049 the three class-identity rulesets
     expect(parseRuleset('ninja-roam-1')).toBe('ninja-roam-1');
     expect(() => new World(1, { ...DEFAULT_VARIANT }, NINJA_RULESET)).toThrow(/createWorld/);
     const w = createWorld(1, { ...DEFAULT_VARIANT }, NINJA_RULESET);

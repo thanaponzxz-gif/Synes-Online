@@ -67,6 +67,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   /** DES-021 §4.2: the look of the body on screen (kaykitFx.ts), read every frame; Seyrin's by default */
   let look: FxLook = LOOKS.seyrin;
   let knot: (Arc & { id: number; start: number; hit: number; cancel: number }) | null = null;
+  let classKit = false; // DES-049: this run plays a class-identity kit (the knight's / the ranger's own slots)
   let loom: (Arc & { id: number; start: number; pulses: number[]; end: number }) | null = null;
   const segs: { x0: number; z0: number; x1: number; z1: number; at: number; n: number }[] = [];
   let segN = 0;
@@ -175,8 +176,9 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
     if (t < k.start) return;
     const hit = k.hit !== Infinity ? k.hit : null;
     if (!hit && (t >= k.cancel || t > k.start + NINJA.knot.end)) { knot = null; return; }
-    // prep: a ring that gathers in to the player, leaves orbiting inward
-    if (!hit || t < hit + 2) {
+    // prep: a ring that gathers in to the player, leaves orbiting inward. Not for a DES-049 class kit (team A review 2026-12-08: round
+    // the knight's red cape it read as a heal; the ranger's slot 2 is one arrow, not a gathered slash)
+    if ((!hit || t < hit + 2) && !classKit) {
       const qn = sat((t - k.start) / NINJA.knot.hit), a = K.gather.alpha * (hit ? sat(1 - (t - hit) / 2) : Math.min(1, qn * 3));
       const gr = still ? K.gather.r1 : K.gather.r0 + (K.gather.r1 - K.gather.r0) * qn;
       ring(k.x, k.z, gr + K.gather.w * 0.6, K.gather.w * 1.4, C.teal, a * 0.55); // darker under-layer: contrast on pale sand
@@ -482,7 +484,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   return {
     blade: () => inner.blade?.() ?? null,
     look: () => inner.look?.() ?? null,
-    onRun(w) { world = w; knot = null; loom = null; cast = null; storm = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; inner.onRun(w); },
+    onRun(w) { world = w; classKit = !!(w as unknown as { classState?: () => unknown }).classState?.(); knot = null; loom = null; cast = null; storm = null; segs.length = 0; needles.clear(); launches.length = 0; impacts.length = 0; inner.onRun(w); },
     afterStep(w, events: readonly SimEvent[]) {
       inner.afterStep(w, events);
       for (const e of events) {

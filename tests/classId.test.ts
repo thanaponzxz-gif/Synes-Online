@@ -1,5 +1,6 @@
 // DES-049 class identity (team A; owner approved 2026-12-07), round 1: the knight's ตราปราการ and the ranger's ตราเปลี่ยนมุม with their
-// own slots 1-3, on the class-identity rulesets only (`ninja-roam-3-ci1`, `ninja-stage2-3-ci1`, `ninja-windleaf-2-ci1`). Tick-exact:
+// own slots 1-3, on the class-identity rulesets only (trial versions `ci1` and `ci2` of `ninja-roam-3-`, `ninja-stage2-3-`,
+// `ninja-windleaf-2-`; the tests play `ci2`, the one ?classid=1 asks for, and name `ci1` where the two differ). Tick-exact:
 // t0 = the tick that accepts a press; "hit at 12" = the step that simulates tick t0 + 12. Every number is NINJA_CLASS_ID's.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -8,7 +9,7 @@ import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import type { Actor, SimEvent, World } from '../shared/sim/world.ts';
 import { BTN, InputLog } from '../shared/sim/input.ts';
 import { DEFAULT_VARIANT, type CombatClass, type RunVariant } from '../shared/sim/variant.ts';
-import { ALL_RULESETS, CLASS_ID_RULESETS, classIdFor, classIdRuleset, stageRuleset, tuningHash, levelFor, skillAimFor, autoBossFor, parseRuleset, isNinja, type Ruleset } from '../shared/sim/ruleset.ts';
+import { ALL_RULESETS, CLASS_ID_RULESETS, CLASS_ID_ENTRY_RULESETS, classIdFor, classIdRule, classIdRuleset, stageRuleset, tuningHash, levelFor, skillAimFor, autoBossFor, parseRuleset, isNinja, type Ruleset } from '../shared/sim/ruleset.ts';
 import { NINJA, NINJA_CLASS_ID, NINJA_DES042, TICK } from '../shared/data/tuning.ts';
 import { NINJA_ENEMIES } from '../shared/data/ninjaStage.ts';
 import { replayRun } from '../shared/rules/validate.ts';
@@ -18,7 +19,7 @@ import { runNinjaCase, type GoldenCase, type GoldenResult } from './ninjaDigest.
 import { runBoss } from './autoBossRun.ts';
 import { Bot } from './bot.ts';
 
-const CI = 'ninja-roam-3-ci1' as Ruleset, BASE = 'ninja-roam-2' as Ruleset;
+const CI = 'ninja-roam-3-ci2' as Ruleset, CI1 = 'ninja-roam-3-ci1' as Ruleset, BASE = 'ninja-roam-2' as Ruleset;
 const K = NINJA_CLASS_ID.knight, R = NINJA_CLASS_ID.ranger;
 const A = BTN.ATTACK, D = BTN.DODGE, S1 = BTN.SKILL, S2 = BTN.SKILL2, S3 = BTN.SKILL3;
 
@@ -39,20 +40,25 @@ function perfect(w: NinjaWorld): Rec[] { const t = w.tick; enemyHit(w, t + 1, 7)
 const move = (w: NinjaWorld, dx: number, dz = 0) => { w.player.x += dx; w.player.z += dz; };
 
 describe('the class-identity rulesets', () => {
-  it('are three new ids on top of their stage rulesets; nothing older is one', () => {
-    expect([...CLASS_ID_RULESETS]).toEqual(['ninja-roam-3-ci1', 'ninja-stage2-3-ci1', 'ninja-windleaf-2-ci1']);
-    expect(CLASS_ID_RULESETS.map(stageRuleset)).toEqual(['ninja-roam-2', 'ninja-stage2-2', 'ninja-windleaf-1']);
+  it('are new ids (trial versions ci1 and ci2) on top of their stage rulesets; nothing older is one; ?classid=1 asks for ci2', () => {
+    expect([...CLASS_ID_RULESETS]).toEqual(['ninja-roam-3-ci1', 'ninja-stage2-3-ci1', 'ninja-windleaf-2-ci1', 'ninja-roam-3-ci2', 'ninja-stage2-3-ci2', 'ninja-windleaf-2-ci2']);
+    expect(CLASS_ID_RULESETS.map(stageRuleset)).toEqual(['ninja-roam-2', 'ninja-stage2-2', 'ninja-windleaf-1', 'ninja-roam-2', 'ninja-stage2-2', 'ninja-windleaf-1']);
+    expect([...CLASS_ID_ENTRY_RULESETS]).toEqual(['ninja-roam-3-ci2', 'ninja-stage2-3-ci2', 'ninja-windleaf-2-ci2']);
+    expect(ALL_RULESETS.map(classIdRule).filter((v) => v > 0)).toEqual([1, 1, 1, 2, 2, 2]);
     for (const r of ALL_RULESETS) { expect(classIdFor(r), r).toBe((CLASS_ID_RULESETS as readonly string[]).includes(r)); if (!classIdFor(r)) expect(stageRuleset(r)).toBe(r); }
     for (const r of CLASS_ID_RULESETS) {
       const b = stageRuleset(r);
-      expect([isNinja(r), parseRuleset(r), classIdRuleset(b), skillAimFor(r), autoBossFor(r)]).toEqual([true, r, r, true, true]);
+      expect([isNinja(r), parseRuleset(r), classIdRuleset(b), skillAimFor(r), autoBossFor(r)]).toEqual([true, r, r.replace('ci1', 'ci2'), true, true]);
       expect(levelFor(r)).toBe(levelFor(b));
       expect(tuningHash(r)).not.toBe(tuningHash(b));
       expect(createWorld(1, undefined, r).constructor).toBe(createWorld(1, undefined, b).constructor); // stage 2 keeps Hymar's sim
       expect((createWorld(1, undefined, r) as World).player.maxHp).toBe(NINJA_DES042.maxHp);
     }
     expect(classIdRuleset('ninja-roam-1' as Ruleset)).toBe('ninja-roam-1');
-    expect(parseRuleset('ninja-roam-3-ci2')).toBeNull(); // an unknown version is rejected, never read as ci1
+    expect(parseRuleset('ninja-roam-3-ci3')).toBeNull(); // an unknown version is rejected, never read as an older one
+    // ci1's hashes are the ones recorded before ci2 existed; ci2 has its own (same numbers, another rule)
+    expect(['ninja-roam-3-ci1', 'ninja-stage2-3-ci1', 'ninja-windleaf-2-ci1'].map((r) => tuningHash(r as Ruleset))).toEqual(['de9ba9aded5b5f49', '97e74537f972f793', '39e57ebb04beb9bf']);
+    expect(new Set(CLASS_ID_RULESETS.map((r) => tuningHash(r))).size).toBe(6);
   });
   it('only the knight and the ranger get a kit there; every other class, and both of them on the stage rulesets, play today\'s numbers', () => {
     for (const c of ['melee', 'mage', 'barbarian', 'rogue', 'rogue_hooded'] as CombatClass[]) { const w = lab(c); expect(w.ciKit, c).toBeNull(); expect(w.C).toEqual(classNumbers(c)); expect(w.classState()).toBeNull(); }
@@ -225,6 +231,50 @@ describe('ranger: ตราเปลี่ยนมุม', () => {
     const f = lab('ranger'); dummy(f, 'puffcap', 0, -3); mark(f);
     enemyHit(f, f.tick + 1, 999);
     expect(trails(until(f, f.tick + 3)).map((x) => x[1])).toEqual(['fall']);
+  });
+  it('ci2 (team A 2026-12-08): a basic arrow that really hits another enemy clears the mark at once; on ci1 the mark stays', () => {
+    const play = (r: Ruleset) => {
+      const w = lab('ranger', r), far = dummy(w, 'puffcap', 0, -5.5);
+      mark(w); expect(w.ci.trail?.target).toBe(far.id);
+      const near = dummy(w, 'thornling', 1.5, 0); // now the lock: the next basic arrow goes to it
+      const a = shot(w, 12), hitAt = of(a, 'hit').find((x) => x.e.byPlayer && x.e.target === near.id)!.tick;
+      return { w, far, near, a, hitAt };
+    };
+    const v2 = play(CI);
+    expect(trails(v2.a)).toEqual([[v2.hitAt, 'moved', v2.far.id]]); // on the tick of the hit, not later
+    expect(dealt(v2.a).map((h) => [h[1], h[2]])).toEqual([[v2.near.id, 6]]); // and no bonus for it
+    expect(v2.w.ci.trail).toBeNull(); expect(v2.w.classState()).toMatchObject({ trailTarget: 0, trailLeft: 0 });
+    // the old target is plain again: a basic arrow on it from a new spot gets nothing until slot 1 marks it anew
+    v2.near.alive = false; v2.near.hp = 0; until(v2.w, v2.w.tick + 30); move(v2.w, 2);
+    expect(dealt(shot(v2.w)).map((h) => [h[1], h[2]])).toEqual([[v2.far.id, 6]]);
+    const v1 = play(CI1);
+    expect(trails(v1.a)).toEqual([]); expect(v1.w.ci.trail?.target).toBe(v1.far.id);
+  });
+  it('ci2: a basic arrow that misses or stops on a pillar moves nothing; a basic arrow on the marked enemy keeps the mark', () => {
+    const w = lab('ranger'), far = dummy(w, 'puffcap', 0, -5.5);
+    mark(w);
+    expect(trails(shot(w))).toEqual([]); expect(w.ci.trail?.target).toBe(far.id); // hit the marked enemy itself
+    w.pillars.push({ ...w.pillars[0], x: w.player.x, z: w.player.z - 2, alive: true });
+    const p = shot(w, 20);
+    expect(of(p, 'needle-despawn').map((x) => x.e.reason)).toEqual(['scene']); expect(dealt(p)).toEqual([]);
+    expect(trails(p)).toEqual([]); expect(w.ci.trail?.target).toBe(far.id);
+    w.pillars.pop(); far.x += 40; // out of reach: the arrow flies out
+    const m = shot(w, 40);
+    expect(dealt(m)).toEqual([]); expect(of(m, 'needle-despawn').map((x) => x.e.reason)).toEqual(['range']);
+    expect(trails(m)).toEqual([]); expect(w.ci.trail?.target).toBe(far.id);
+  });
+  it('ci2: slot 1 on another enemy replaces the mark with a new one of 120 ticks from that hit; slots 2-3 on another enemy move nothing', () => {
+    const w = lab('ranger'), far = dummy(w, 'puffcap', 0, -5.5);
+    mark(w); until(w, R.seal.cdTicks);
+    const near = dummy(w, 'thornling', 1.5, 0, { hp: 5000 });
+    const m2 = mark(w), setAt = of(m2, 'class-trail').find((x) => x.e.reason === 'set')!.tick;
+    expect(trails(m2).map((x) => [x[1], x[2]])).toEqual([['moved', far.id], ['set', near.id]]);
+    expect(w.classState()).toMatchObject({ trailTarget: near.id, trailLeft: setAt + R.trail.lifeTicks - w.tick });
+    far.alive = false; far.hp = 0;
+    const other = dummy(w, 'puffcap', -1.2, 0, { hp: 5000 }); // nearer still: slots 2 and 3 go to it
+    const s = [...step(w, S2), ...until(w, w.tick + 24), ...step(w, S3), ...until(w, w.tick + 24)];
+    expect(dealt(s).some((h) => h[1] === other.id)).toBe(true);
+    expect(trails(s)).toEqual([]); expect(w.ci.trail?.target).toBe(near.id);
   });
   it('slot 2: one arrow on tick 10 (cast ends at 20, cooldown 180) for 36; the first enemy in the line takes it, nothing behind', () => {
     const w = lab('ranger'), front = dummy(w, 'puffcap', 0, -2.5), back = dummy(w, 'puffcap', 0, -4.5);

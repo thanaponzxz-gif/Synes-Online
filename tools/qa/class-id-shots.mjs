@@ -26,18 +26,18 @@ let W = 844, H = 390;
 
 /** frames (ticks after the press) per class and slot: wind-up, each hit, fading */
 const PLAN = {
-  knight: { 1: [3, 6, 12, 20], 2: [6, 12, 14, 24], 3: [6, 10, 25, 55, 72], 4: [4, 8, 14, 20, 40] },
-  ranger: { 1: [3, 6, 9, 16], 2: [6, 10, 13, 22], 3: [6, 10, 25, 55, 60], 4: [4, 8, 14, 20, 40] },
+  knight: { 1: [3, 6, 12, 20], 2: [6, 12, 14, 24], 3: [6, 10, 25, 55, 61, 72], 4: [4, 8, 14, 20, 40] }, // slot 3: the pulses (10 / 25 / 40 / 55), 61 = nothing that reads as damage is left, 72 = the field is gone
+  ranger: { 1: [3, 6, 9, 16], 2: [6, 10, 13, 22], 3: [6, 10, 25, 55, 61], 4: [4, 8, 14, 20, 40] },
 };
 const NAMES = { knight: ['รวบแนว (Line Gather)', 'คมตราปราการ (Bastion Sealcut)', 'เขตยืนหยัด (Holding Ground)', 'ดาวค้ำแนว (Lineward Stars)'], ranger: ['ศรตราทาง (Trailseal Arrow)', 'ศรเจาะช่อง (Opening Arrow)', 'ศรสานพื้น (Groundweave Volley)', 'ดาวตามรอย (Trailfall Stars)'] };
 
-async function open(tier, cls) {
+async function open(tier, cls, extra = '') {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('synes.shake', 'off'); } catch { /* */ } });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => report.errors.push(`${tier} ${cls}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) report.errors.push(`console ${tier} ${cls}: ${m.text()}`); });
-  await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&ult=1&player=${cls}&classid=1`, { waitUntil: 'load' });
+  await page.goto(`${base}?offline&seed=3&q=${tier}&autostart&qafreeze&party=0&ult=1&player=${cls}&classid=1${extra}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synes.world, null, { timeout: 180000 });
   await page.evaluate(() => window.__synesQA.stepTicks(0));
   await page.evaluate((cls) => {
@@ -105,6 +105,20 @@ for (const ori of ['land', 'port']) for (const tier of ['low', 'medium']) for (c
   await ctx.close();
 }
 fs.writeFileSync(path.join(out, 'shots-report.json'), JSON.stringify(report, null, 1) + '\n');
+// the trial labels (team A review 2026-12-08): a class with the kit, a class without it, and both switches (?leader=1 is not in this trial)
+report.labels = [];
+for (const ori of ['land', 'port']) for (const [cls, extra, tag] of [['knight', '', 'kit'], ['mage', '', 'old-kit'], ['ranger', '&leader=1', 'no-leader']]) {
+  [W, H] = ori === 'port' ? [390, 844] : [844, 390];
+  const { ctx, page } = await open('low', cls, extra);
+  await step(page, 40); await page.waitForTimeout(3000); // past the opening card
+  const name = `label-${tag}-${ori}`;
+  await jpg(name, await page.screenshot());
+  const info = await page.evaluate(() => { const g = document.querySelector('#ci-tag'), r = g?.getBoundingClientRect(); return { text: g?.textContent ?? null, box: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] : null, count: document.querySelector('#ci-count')?.textContent ?? null, ruleset: window.__synes.world.ruleset }; });
+  report.labels.push({ name, cls, extra, ...info });
+  console.log(name, JSON.stringify(info));
+  await ctx.close();
+}
+fs.writeFileSync(path.join(out, 'shots-report.json'), JSON.stringify(report, null, 1) + String.fromCharCode(10));
 console.log('errors', report.errors.length, report.errors.slice(0, 5));
 await browser.close(); srv.close();
-process.exit(report.errors.length || report.runs.some((r) => r.state[0].ruleset !== 'ninja-roam-3-ci1') ? 1 : 0);
+process.exit(report.errors.length || report.runs.some((r) => r.state[0].ruleset !== 'ninja-roam-3-ci2') || report.labels.some((l) => !l.text || l.ruleset !== 'ninja-roam-3-ci2') ? 1 : 0);

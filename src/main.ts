@@ -34,7 +34,7 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { ClassIdHud, CLASS_SKILL_NAMES } from './ui/classIdHud.ts';
+import { ClassIdHud, CLASS_SKILL_NAMES, CLASS_TRIAL } from './ui/classIdHud.ts';
 import { rulesetFromQuery, isNinja, packRulesetOf, classIdRuleset, classIdFor, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
@@ -72,7 +72,9 @@ const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true
  *  `simRuleset`. There is no ruleset with both pack leaders and the class kits yet: with both switches, ?classid=1 wins. */
 const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('classid') === '1' && classIdRuleset(ruleset) !== ruleset ? classIdRuleset(ruleset) : NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
 let classHud: { update(w: World, project: (id: number, h: number, out: { x: number; y: number; vis: boolean }) => { x: number; y: number; vis: boolean }): void; onEvents(e: SimEvent[]): void } | null = null;
-if (classIdFor(simRuleset)) classHud = new ClassIdHud((id) => hud.queueHint(id), document.querySelector('#floaters') as HTMLElement); // DES-049: marks by the skill buttons + class tips
+/** team A review 2026-12-08: both ?classid=1 and ?leader=1 were asked for: the class trial runs without the pack leaders, and says so */
+const classNoLeader = classIdFor(simRuleset) && Q.get('leader') === '1';
+if (classIdFor(simRuleset)) classHud = new ClassIdHud((id) => hud.queueHint(id), document.querySelector('#floaters') as HTMLElement, classNoLeader); // DES-049: marks by the skill buttons + class tips
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
@@ -367,6 +369,10 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
         const p = classIdFor(simRuleset) && (p0.id === 'knight' || p0.id === 'ranger') ? { ...p0, skills: CLASS_SKILL_NAMES[p0.id] } : p0; // DES-049: the kit's own skill names (?classid=1)
         const b = document.createElement('b'); b.textContent = p.th;
         info.replaceChildren(b, ` · ${p.weapon} · สกิล ${p.skills[0]} / ${p.skills[1]} / ${p.skills[2]} · อัลติ ${p.skills[3]}`);
+        if (classIdFor(simRuleset)) { // DES-049 trial label (team A review 2026-12-08 row 7): which classes have the new kit, and that the leaders are not in it
+          const tag = document.createElement('span'); tag.className = 'ci-pick-tag'; tag.textContent = p0.id === 'knight' || p0.id === 'ranger' ? CLASS_TRIAL.kit : CLASS_TRIAL.old;
+          info.append(document.createElement('br'), tag, ...(classNoLeader ? [' · ' + CLASS_TRIAL.noLeader] : []));
+        }
         const how = $('#howto-skills'), slot = ['สกิล 1', 'สกิล 2', 'สกิล 3', 'อัลติ'], keys = ['1 / L', '2', '3', '4'];
         how.replaceChildren(...p.skills.flatMap((n, i) => { const t = document.createElement('b'); t.textContent = `${slot[i]} · ${n}`; return [...(i ? [document.createElement('br')] : []), '✧ ', t, `: ${kk.SLOT_TEXT[i]} (${keys[i]})`]; }));
         autoPanel.skillNames(p.skills.slice(0, 3)); hudSkin2?.names(p.skills); dpsMeter?.setNames(p.skills); hudP?.setClass(p.id); // look A: this class's painted skill art
@@ -396,6 +402,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
       if (Q.get('hitfeel') !== '0') seyrin = (await (pre?.hitFeel ?? import('./exp/hitFeel.ts'))).withHitFeel(view, seyrin); // DES-032 stage 1
       if (Q.get('knightsprites') !== '0') seyrin = (await (pre?.knight ?? import('./exp/knightSprites.ts'))).withKnightSprites(view, seyrin); // DES-030 // asset-first layer (Kenney CC0 sprites), owner 2026-12-03
     }
+    if (seyrin && classIdFor(simRuleset) && Q.get('classcue') !== '0') seyrin = (await import('./render/classIdCues.ts')).withClassIdCues(view, seyrin); // DES-049 temporary pictures (team A review 2026-12-08): the real slot 3 area, the ranger's slot 2 hit (?classcue=0 = the older pictures)
     if (seyrin && Q.get('ultfeel') !== '0') seyrin = withUltFeel(view, seyrin); // DES-040 §5: push-in, 70 ms hold, longer shake (not on Low / reduced motion; ?ultfeel=0 = off)
     if (seyrin && Q.get('fireult') !== '0') seyrin = await (await import('./render/fireUltFx.ts')).withFireUlt(view, seyrin); // DES-040 §1 (owner 2026-12-04): the ult is a red fire for every class (?fireult=0 = the older ult pictures)
     // 1c: the card is usable from here; the boss and stage wrappers below go on in the background and the tap waits for them

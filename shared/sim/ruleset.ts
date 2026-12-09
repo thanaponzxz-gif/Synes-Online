@@ -47,21 +47,33 @@ export const NINJA_WINDLEAF_PACK_RULESET = 'ninja-windleaf-2' as const;
 export const NINJA_HUNT_CI_RULESET = 'ninja-roam-3-ci1' as const;
 export const NINJA_STAGE2_FROST_CI_RULESET = 'ninja-stage2-3-ci1' as const;
 export const NINJA_WINDLEAF_CI_RULESET = 'ninja-windleaf-2-ci1' as const;
+/** DES-049 trial version `ci2` (team A review 2026-12-08, row 2): the same kits and numbers as `ci1` with one rule changed: a ranger's
+ *  basic arrow that really hits another enemy clears the mark at once (classIdRule). ?classid=1 asks for these now; `ci1` and its
+ *  replays stay bit-for-bit (tests/classIdCiGolden.test.ts). */
+export const NINJA_HUNT_CI2_RULESET = 'ninja-roam-3-ci2' as const;
+export const NINJA_STAGE2_FROST_CI2_RULESET = 'ninja-stage2-3-ci2' as const;
+export const NINJA_WINDLEAF_CI2_RULESET = 'ninja-windleaf-2-ci2' as const;
 export const NINJA_RULESETS = [NINJA_RULESET, NINJA_STAGE2_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, NINJA_HUNT_RULESET,
   NINJA_HUNT_PACK_RULESET, NINJA_FROST_PACK_RULESET, NINJA_WINDLEAF_PACK_RULESET,
-  NINJA_HUNT_CI_RULESET, NINJA_STAGE2_FROST_CI_RULESET, NINJA_WINDLEAF_CI_RULESET] as const;
+  NINJA_HUNT_CI_RULESET, NINJA_STAGE2_FROST_CI_RULESET, NINJA_WINDLEAF_CI_RULESET,
+  NINJA_HUNT_CI2_RULESET, NINJA_STAGE2_FROST_CI2_RULESET, NINJA_WINDLEAF_CI2_RULESET] as const;
 export type NinjaRuleset = (typeof NINJA_RULESETS)[number];
 export const ALL_RULESETS = [...RULESETS, ...NINJA_RULESETS] as const;
 export type Ruleset = (typeof ALL_RULESETS)[number];
 export const isNinja = (r: Ruleset): r is NinjaRuleset => (NINJA_RULESETS as readonly string[]).includes(r);
 /** DES-049: class-identity ruleset -> the stage ruleset it is built on */
-const CLASS_ID_BASE: Readonly<Record<string, NinjaRuleset>> = { [NINJA_HUNT_CI_RULESET]: NINJA_HUNT_RULESET, [NINJA_STAGE2_FROST_CI_RULESET]: NINJA_STAGE2_FROST_RULESET, [NINJA_WINDLEAF_CI_RULESET]: NINJA_WINDLEAF_RULESET };
-export const CLASS_ID_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_CI_RULESET, NINJA_STAGE2_FROST_CI_RULESET, NINJA_WINDLEAF_CI_RULESET];
+const CLASS_ID_BASE: Readonly<Record<string, NinjaRuleset>> = { [NINJA_HUNT_CI_RULESET]: NINJA_HUNT_RULESET, [NINJA_STAGE2_FROST_CI_RULESET]: NINJA_STAGE2_FROST_RULESET, [NINJA_WINDLEAF_CI_RULESET]: NINJA_WINDLEAF_RULESET,
+  [NINJA_HUNT_CI2_RULESET]: NINJA_HUNT_RULESET, [NINJA_STAGE2_FROST_CI2_RULESET]: NINJA_STAGE2_FROST_RULESET, [NINJA_WINDLEAF_CI2_RULESET]: NINJA_WINDLEAF_RULESET };
+export const CLASS_ID_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_CI_RULESET, NINJA_STAGE2_FROST_CI_RULESET, NINJA_WINDLEAF_CI_RULESET, NINJA_HUNT_CI2_RULESET, NINJA_STAGE2_FROST_CI2_RULESET, NINJA_WINDLEAF_CI2_RULESET];
+/** the class-identity versions ?classid=1 asks for (the newest trial version of each stage) */
+export const CLASS_ID_ENTRY_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_CI2_RULESET, NINJA_STAGE2_FROST_CI2_RULESET, NINJA_WINDLEAF_CI2_RULESET];
+/** the rule version of a class-identity ruleset: 0 = not one, 1 = `ci1`, 2 = `ci2` (a basic arrow that hits another enemy clears the ranger's mark) */
+export const classIdRule = (r: Ruleset): 0 | 1 | 2 => (!Object.hasOwn(CLASS_ID_BASE, r) ? 0 : (CLASS_ID_ENTRY_RULESETS as readonly string[]).includes(r) ? 2 : 1);
 export const classIdFor = (r: Ruleset): boolean => Object.hasOwn(CLASS_ID_BASE, r);
 /** the ruleset that decides the stage (level, boss, pictures, sounds, drops): itself, or for a class-identity ruleset the one it is built on */
 export const stageRuleset = (r: Ruleset): Ruleset => (Object.hasOwn(CLASS_ID_BASE, r) ? CLASS_ID_BASE[r] : r);
 /** the class-identity version of a stage ruleset (?classid=1), or the ruleset itself when it has none */
-export function classIdRuleset(r: Ruleset): Ruleset { for (const k of CLASS_ID_RULESETS) if (CLASS_ID_BASE[k] === r) return k; return r; }
+export function classIdRuleset(r: Ruleset): Ruleset { for (const k of CLASS_ID_ENTRY_RULESETS) if (CLASS_ID_BASE[k] === r) return k; return r; }
 /** DES-040 §3 (owner 2026-12-04): the rulesets whose skills 1-3 and ult go to the locked enemy (NINJA_SKILL_AIM). The rulesets made
  *  before (the golden five: tests/ninjaGolden.test.ts) keep the old rule: skills go where the stick / the facing points. */
 export const SKILL_AIM_RULESETS: readonly NinjaRuleset[] = [NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_WINDLEAF_RULESET, NINJA_HUNT_PACK_RULESET, NINJA_FROST_PACK_RULESET, NINJA_WINDLEAF_PACK_RULESET];
@@ -138,6 +150,7 @@ export function tuningHash(r: Ruleset): string {
   if (autoBossFor(r)) o.des042 = NINJA_DES042; // DES-042: player HP and Auto in the boss fight (a new rule: these hashes change)
   if (packFor(r)) o.leader = NINJA_LEADER; // DES-043: the pack leaders (new rulesets only; the packs and the hunt are in the level)
   if (classIdFor(r)) o.classId = NINJA_CLASS_ID; // DES-049: the knight's and the ranger's own kit (new ids: no older hash changes)
+  if (classIdRule(r) > 1) o.classIdRule = classIdRule(r); // the trial versions after `ci1` name their rule version (ci1's hash stays what it was)
   const s = canon(o);
   return fnv(s, 0x811c9dc5).toString(16).padStart(8, '0') + fnv(s, 0x9e3779b1).toString(16).padStart(8, '0');
 }

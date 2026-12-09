@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import { createWorld } from '../../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../../shared/sim/ninjaWorld.ts';
-import type { Actor } from '../../shared/sim/world.ts';
+import type { SimEvent } from '../../shared/sim/world.ts';
 import { BTN, NO_INPUT, quantize, type TickInput } from '../../shared/sim/input.ts';
 import { packAuto } from '../../shared/sim/auto.ts';
 import { NINJA, NINJA_SKILL_AIM, TICK } from '../../shared/data/tuning.ts';
@@ -23,7 +23,9 @@ import { threatened } from '../../tests/autoBossRun.ts';
 export const POLICY = 'class-id-bot v1';
 const CAP = Math.round(180 / TICK);
 type Mode = 'manual' | 'auto' | 'auto+dodge';
-export interface Run { win: boolean; fightS: number; taken: number; potions: number; perfect: number; pillar: number; dmg: Record<string, number>; bossLeftPct: number }
+/** what a run had on the tick the boss started (DES-049 §5: the same for every class and seed) */
+export interface StartState { tick: number; hp: number; maxHp: number; meter: number; potions: number; weaponPct: number; pillars: number; bossHp: number; px: number; pz: number; bx: number; bz: number }
+export interface Run { win: boolean; fightS: number; taken: number; potions: number; perfect: number; pillar: number; dmg: Record<string, number>; bossLeftPct: number; at: StartState | null }
 
 /** The kit policy on top of the test bot (only while nothing threatens it): the ult when the meter is full and the boss is in reach;
  *  slot 2 in the boss's ✦ window (stunned) or its rest; slot 3 and slot 1 on cooldown when in reach.
@@ -53,17 +55,20 @@ function kitInput(w: NinjaWorld, base: TickInput, t: number, strafe: { dir: numb
   return { mx, mz, b: btn };
 }
 
-export function fight(ruleset: Ruleset, cls: CombatClass, seed: number, mode: Mode, slots: [boolean, boolean, boolean] = [true, true, true]): Run {
+/** `see`: every event of the fight (from the boss start on), for tools/qa/class-id-trace.ts. Reading only: the run is the same with or without it. */
+export function fight(ruleset: Ruleset, cls: CombatClass, seed: number, mode: Mode, slots: [boolean, boolean, boolean] = [true, true, true], see?: (e: SimEvent, w: NinjaWorld) => void): Run {
   const w = createWorld(seed, { dodgeCdTicks: 17, start: 'boss', ...(cls === 'melee' ? {} : { combatClass: cls }) }, ruleset) as NinjaWorld;
   const bot = new Bot(1), strafe = { dir: 1, until: 0 }, auto = packAuto({ enabled: true, kinds: 0, hall: true, radius: 8, skills: slots, keep: false });
-  let start = -1, end = -1, taken0 = 0, pot0 = 0, perf0 = 0, pillar = 0, sent = false, dmg0: Record<string, number> = {};
+  let start = -1, end = -1, taken0 = 0, pot0 = 0, perf0 = 0, pillar = 0, sent = false, dmg0: Record<string, number> = {}, at: StartState | null = null;
   for (let i = 0; i < 60 * 30 + CAP && !w.finished; i++) {
     const think = bot.think(w);
     let inp: TickInput = start < 0 || mode === 'manual' ? kitInput(w, think, i, strafe) : mode === 'auto' ? { ...NO_INPUT } : threatened(w) || (think.b & BTN.POTION) !== 0 ? think : { ...NO_INPUT };
     if (start >= 0 && mode !== 'manual' && !sent) { inp = { ...inp, auto }; sent = true; }
     const before = w.boss.state;
     for (const e of w.step(inp)) {
-      if (e.t === 'boss-start' && start < 0) { start = w.tick; taken0 = w.stats.damageTaken; pot0 = w.stats.potionsUsed; perf0 = w.stats.perfect; dmg0 = { ...w.run.dmg }; }
+      if (e.t === 'boss-start' && start < 0) { start = w.tick; taken0 = w.stats.damageTaken; pot0 = w.stats.potionsUsed; perf0 = w.stats.perfect; dmg0 = { ...w.run.dmg };
+        at = { tick: start, hp: w.player.hp, maxHp: w.player.maxHp, meter: w.ns.meter, potions: w.ns.potions, weaponPct: w.weaponPct, pillars: w.pillars.filter((p) => p.alive).length, bossHp: w.boss.hp, px: w.player.x, pz: w.player.z, bx: w.boss.x, bz: w.boss.z }; }
+      if (start >= 0) see?.(e, w);
       if (e.t === 'player-down' && start >= 0 && end < 0) end = w.tick;
     }
     if (start >= 0 && before === 'charge' && w.boss.state === 'stunned' && w.boss.st > NINJA.bossStunTicks.miss * TICK) pillar++;
@@ -72,7 +77,7 @@ export function fight(ruleset: Ruleset, cls: CombatClass, seed: number, mode: Mo
   const dmg: Record<string, number> = {};
   for (const k of Object.keys(w.run.dmg)) dmg[k] = w.run.dmg[k] - (dmg0[k] ?? 0);
   return { win: w.victory && end < 0, fightS: start < 0 ? NaN : ((end >= 0 ? end : w.tick) - start) * TICK, taken: w.stats.damageTaken - taken0, potions: w.stats.potionsUsed - pot0,
-    perfect: w.stats.perfect - perf0, pillar, dmg, bossLeftPct: Math.round((100 * Math.max(0, w.boss.hp)) / w.boss.maxHp) };
+    perfect: w.stats.perfect - perf0, pillar, dmg, bossLeftPct: Math.round((100 * Math.max(0, w.boss.hp)) / w.boss.maxHp), at };
 }
 
 const pct = (a: number[], q: number) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1) + 0.5))]; };
@@ -87,12 +92,12 @@ function share(runs: Run[], kit: boolean, cls: string): string {
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('tools/qa/class-id-bots.ts')) {
   const arg = (k: string) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
   const N = Number(arg('--seeds') ?? 100), SEEDS = Array.from({ length: N }, (_, i) => i + 1);
-  const CI = 'ninja-roam-3-ci1' as Ruleset, BASE = 'ninja-roam-2' as Ruleset;
+  const CI = 'ninja-roam-3-ci2' as Ruleset, CI1 = 'ninja-roam-3-ci1' as Ruleset, BASE = 'ninja-roam-2' as Ruleset;
   const out: string[] = [];
   const say = (s: string) => { out.push(s); console.log(s); };
   say(`# DES-049 bot table: stage 1 boss (Prismback), ${N} seeds (1-${N}), policy "${POLICY}"`);
   say('');
-  say(`Rulesets: \`${CI}\` (tuning hash \`${tuningHash(CI)}\`) and, for comparison, \`${BASE}\` (\`${tuningHash(BASE)}\`). Made by \`node tools/qa/class-id-bots.ts --seeds ${N}\`. Pure sim: PC only. Android / iPhone: ยังไม่ได้ทดสอบ.`);
+  say(`Rulesets: \`${CI}\` (tuning hash \`${tuningHash(CI)}\`) and, for comparison, ninja-roam-3-ci1 (the version before team A's review of 2026-12-08; same tool and policy, so where a ci2 row differs from its ci1 row the sim differs, not the measuring) and \`${BASE}\` (\`${tuningHash(BASE)}\`). Made by \`node tools/qa/class-id-bots.ts --seeds ${N}\`. Pure sim: PC only. Android / iPhone: ยังไม่ได้ทดสอบ.`);
   say('');
   say('DES-049 §5 targets (targets, not results): win >= 95 %, median fight 68-92 s, median damage taken <= 75, Auto alone 0 wins.');
   say('');
@@ -101,7 +106,7 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('tools/qa/class-id-bots.ts')) 
   say('| class · ruleset | kit | win | fight s median (wins) | P10 | P90 | dmg taken median (before healing) | P10 | P90 | potions avg | perfect avg | pillar hits avg | damage share % basic / 1 / 2 / 3 / U |');
   say('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   const med: Record<string, number> = {};
-  const rows: [CombatClass, Ruleset, boolean][] = [['knight', CI, true], ['ranger', CI, true], ['knight', BASE, false], ['ranger', BASE, false], ['barbarian', CI, false], ['mage', CI, false], ['rogue', CI, false], ['rogue_hooded', CI, false]];
+  const rows: [CombatClass, Ruleset, boolean][] = [['knight', CI, true], ['ranger', CI, true], ['knight', CI1, true], ['ranger', CI1, true], ['knight', BASE, false], ['ranger', BASE, false], ['barbarian', CI, false], ['mage', CI, false], ['rogue', CI, false], ['rogue_hooded', CI, false]];
   for (const [cls, rs, kit] of rows) {
     const R = SEEDS.map((s) => fight(rs, cls, s, 'manual')), W = R.filter((r) => r.win), ft = W.map((r) => r.fightS), tk = R.map((r) => r.taken);
     if (rs === CI) med[cls] = pct(ft, 0.5);
