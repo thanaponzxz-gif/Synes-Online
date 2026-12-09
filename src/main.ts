@@ -337,7 +337,8 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
         if (!Q.has('skin')) Q.set('skin', 'A');
         hud02 = new (await import('./ui/hud02.ts')).Hud02({ guard: (el, w) => titleGuard.covers(el, w),
           autoToggle: (on) => { if (!world) return; sfx.tap(); sendAuto({ ...autoSet, enabled: on }); },
-          autoSettings: () => { if (!world) return; sfx.tap(); autoPanel.render(); autoFromMenu = true; $('#paused').classList.remove('show'); $('#auto-panel').classList.add('show'); } });
+          autoSettings: () => { if (!world) return; sfx.tap(); autoPanel.render(); autoFromMenu = true; $('#paused').classList.remove('show'); $('#auto-panel').classList.add('show'); },
+          project: (x, y, z, out) => view.project(x, y, z, out), teleColor: (t) => view.teleHex(t.id) }); // team A 2026-12-09: warning outlines drawn again over the HUD
       }
       const cur = sk.loadHudSkin(Q); sk.applyHudSkin(cur);
       const sel = $<HTMLSelectElement>('#sel-hudskin');
@@ -859,7 +860,10 @@ addEventListener('online', () => { hud.netChip.textContent = ticket ? 'ออน
 let lastTouchEnd = 0;
 document.addEventListener('touchend', (e) => {
   const now = performance.now(), quick = now - lastTouchEnd < 350; lastTouchEnd = now;
-  if (quick && e.cancelable && (e.target as Element | null)?.closest?.('#hud, #game')) e.preventDefault();
+  // the pause and fullscreen buttons act on click: a tap on them right after another button must still count (team A 2026-12-09: a
+  // pause tap 120 ms after an attack tap was lost); they carry touch-action: manipulation, so a double tap on them cannot zoom either
+  const t = e.target as Element | null;
+  if (quick && e.cancelable && t?.closest?.('#hud, #game') && !t.closest('#btn-pause, #btn-fullscreen')) e.preventDefault();
 }, { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, (e) => e.preventDefault());
