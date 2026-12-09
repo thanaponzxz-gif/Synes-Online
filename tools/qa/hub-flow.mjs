@@ -15,6 +15,8 @@
 //   F. team A review 2026-12-09 (A2 / A4 / A5, ring, camera), both orientations: tags >= 8 px from the HUD and each other in the frame
 //      that lifts the loading screen, by each warp and right after the screen turns; 0 reserved-hue pixels added (spawn, the gold up
 //      close); the town camera settled when the loading screen lifts (also back from the boss road); the defeat card's words.
+//   G. the post-boss gate (lane/owner-fixes-1207, merged): win -> "ไปที่วาป" -> walk into the gate -> route card -> "ไปต่อ" (the next stage in the
+//      same page) / "กลับเมือง" (the town); the end of the demo route; "ผ่านแล้ว" marks; no gate left in the town.
 // LIMITS: Edge + SwiftShader (software GPU) on a PC, not a phone: fps and times are not a phone's. Android / iPhone: not tested.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium } from './pw.mjs';
@@ -22,7 +24,7 @@ import { LAUNCH_ARGS } from './profiles.mjs';
 
 const build = path.resolve(process.argv[2] || 'dist');
 const out = path.resolve(process.argv[3] || 'docs/qa/hub-v01');
-const only = (process.env.HUB_PHASES || 'ABCDEF').toUpperCase();
+const only = (process.env.HUB_PHASES || 'ABCDEFG').toUpperCase();
 fs.mkdirSync(out, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.gltf': 'model/gltf+json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const srv = http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(build, p); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600' }); res.end(fs.readFileSync(f)); });
@@ -363,8 +365,8 @@ if (only.includes('F')) for (const [tag, vp, other] of [['land', LAND, PORT], ['
   // a run, then the defeat card's words (A5), then back to town by the pause menu: the camera from the boss road settles at once
   await walkIn(page, STAGES[0]); await page.tap('.hub-go'); await waitRun(page);
   await page.evaluate(() => window.__synesHub.defeatCard()); await wait(500);
-  const words = await page.evaluate(() => ({ a: document.querySelector('#defeat .primary')?.textContent, sub: document.querySelector('#defeat .hub-btn-sub')?.textContent, b: document.querySelector('#defeat .tohub')?.textContent }));
-  check(`F ${tag}: defeat card "ฟื้นที่จุดพัก" + "เล่นต่อจากจุดพักเดิม" / "กลับเมือง" (A5)`, words.a === 'ฟื้นที่จุดพัก' && words.sub === 'เล่นต่อจากจุดพักเดิม' && words.b === 'กลับเมือง', JSON.stringify(words));
+  const words = await page.evaluate(() => { const r = document.querySelector('#defeat .replay'); return { a: r?.firstChild?.textContent, sub: r?.querySelector('small')?.textContent, b: document.querySelector('#defeat .camp')?.textContent, bShown: !document.querySelector('#defeat .camp')?.hidden }; });
+  check(`F ${tag}: defeat card "ฟื้นที่จุดพัก" + "เล่นต่อจากจุดพักเดิม" / "กลับเมือง" (A5)`, words.a === 'ฟื้นที่จุดพัก' && words.sub === 'เล่นต่อจากจุดพักเดิม' && words.b === 'กลับเมือง' && words.bShown, JSON.stringify(words));
   await shot(page, `F-${tag}-30-defeat.png`, 'the defeat card in the town flow (opened by the QA hook with a sample cause)');
   const cs = await page.evaluate(() => [...document.querySelectorAll('#defeat button')].filter((b) => b.offsetWidth).map((b) => [b.offsetWidth, b.offsetHeight]));
   check(`F ${tag}: defeat card buttons >= 44 px`, cs.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(cs));
@@ -374,6 +376,53 @@ if (only.includes('F')) for (const [tag, vp, other] of [['land', LAND, PORT], ['
   check(`F ${tag}: back from the boss road: the town camera is settled at once (moves < 0.1 m after the load)`, camMoved(f1.cam, c2) < 0.1, `${camMoved(f1.cam, c2).toFixed(3)} m`);
   check(`F ${tag}: back in town: tags >= 8 px at the first frame`, gapOf(f1.r).min >= 7.5, JSON.stringify(gapOf(f1.r)));
   await shot(page, `F-${tag}-31-back.png`, 'back in town from the run (pause menu "กลับเมือง")');
+  await ctx.close();
+}
+
+// ------------------------------------------------------------------ G. the post-boss gate (lane/owner-fixes-1207, merged) joined to the town (team A review A11.4)
+/** the hero walks into the post-boss gate: placed 4.2 m in front of it, "forward" held until the route card opens (as owner-fixes-shots.mjs) */
+async function gateWalk(page) {
+  await page.waitForFunction(() => window.__synes?.state === 'warp', null, { timeout: 30000 });
+  await wait(1200); // (the gate rises in 0.8 s)
+  await page.evaluate(() => { const w = window.__synes.world, b = w.level.boss; w.player.x = b.x; w.player.z = b.z + 4.2; });
+  await page.keyboard.down('KeyW');
+  try { await page.waitForFunction(() => document.querySelector('#warpcard')?.classList.contains('show'), null, { timeout: 15000 }); } finally { await page.keyboard.up('KeyW'); }
+  await wait(400);
+}
+if (only.includes('G')) {
+  const { ctx, page } = await newPage(LAND, '?offline&q=low&start=boss&seed=5');
+  await waitStart(page); await page.tap('#btn-start'); await waitHub(page);
+  const trips0 = (await page.evaluate(() => window.__synesHub.trips())).length;
+  // meadow: win -> the result card's first button is "ไปที่วาป" -> the gate -> the route card -> "ไปต่อ" = the frost lake (in the same page)
+  await walkIn(page, STAGES[0]); await page.tap('.hub-go'); await waitRun(page);
+  const r1 = await winRun(page); check('G: meadow won by the test bot', r1.won, `${r1.ticks} ticks`);
+  check('G: the result card\'s buttons are "ไปที่วาป" / "กลับเมือง"', (await page.evaluate(() => [...document.querySelectorAll('#victory .vbtns button:not([hidden])')].map((b) => b.textContent.trim()).join('/'))) === 'ไปที่วาป/กลับเมือง');
+  await shot(page, 'G-01-meadow-result.png', 'the meadow\'s result card in the town flow');
+  await page.tap('#victory .replay'); await gateWalk(page);
+  const wc = await page.evaluate(() => ({ title: document.querySelector('#warpcard h2')?.textContent, next: document.querySelector('#warpcard .next')?.textContent, back: document.querySelector('#warpcard .back')?.textContent, nextOff: document.querySelector('#warpcard .next')?.disabled }));
+  check('G: the route card at the meadow: "ไปต่อ" (frost lake) / "กลับเมือง"', wc.back === 'กลับเมือง' && /ไปต่อ/.test(wc.next) && /ทะเลสาบ/.test(wc.next) && !wc.nextOff, JSON.stringify(wc));
+  await shot(page, 'G-02-meadow-routecard.png', 'the route card after walking into the meadow\'s gate');
+  await page.tap('#warpcard .next'); await waitRun(page);
+  check('G: "ไปต่อ" opens the frost lake in the same page (no reload)', (await page.evaluate(() => window.__synes.world.ruleset)) === 'ninja-stage2-2' && (await page.evaluate(() => window.__synesHub.trips())).length > trips0);
+  // frost: win -> gate -> "กลับเมือง" = the town, both stages marked
+  const r2 = await winRun(page); check('G: frost lake won by the test bot', r2.won, `${r2.ticks} ticks`);
+  await page.tap('#victory .replay'); await gateWalk(page);
+  await shot(page, 'G-03-frost-routecard.png', 'the route card at the frost lake');
+  await page.tap('#warpcard .back'); await waitHub(page);
+  const h1 = await hubQa(page);
+  check('G: the route card\'s "กลับเมือง" -> the town at the spawn', Math.hypot(h1.x, h1.z - 1.5) < 0.05 && (await state(page)) === 'hub');
+  check('G: the town marks the meadow and the frost lake "ผ่านแล้ว"', h1.cleared.includes('meadow') && h1.cleared.includes('frost'), h1.cleared.join(','));
+  check('G: no gate left standing in the town', !(await page.evaluate(() => !!window.__synes.view.scene.getObjectByName('warp-gate'))));
+  // the wind-leaf forest: the end of the demo route: "ไปต่อ" is off, the way back is "กลับเมือง"
+  await walkIn(page, STAGES[2]); await page.tap('.hub-go'); await waitRun(page);
+  const r3 = await winRun(page); check('G: wind-leaf forest won by the test bot', r3.won, `${r3.ticks} ticks`);
+  await page.tap('#victory .replay'); await gateWalk(page);
+  const we = await page.evaluate(() => ({ next: document.querySelector('#warpcard .next')?.textContent, off: document.querySelector('#warpcard .next')?.disabled, back: document.querySelector('#warpcard .back')?.textContent }));
+  check('G: at the end of the demo route "ไปต่อ" is off ("ครบเส้นทางเดโมแล้ว") and the way back is "กลับเมือง"', we.off === true && /ครบเส้นทางเดโมแล้ว/.test(we.next) && we.back === 'กลับเมือง', JSON.stringify(we));
+  await shot(page, 'G-04-windleaf-routecard.png', 'the end of the demo route');
+  await page.tap('#warpcard .back'); await waitHub(page);
+  const h2 = await hubQa(page); check('G: all three stages marked "ผ่านแล้ว" in the town', ['meadow', 'frost', 'windleaf'].every((k) => h2.cleared.includes(k)), h2.cleared.join(','));
+  await shot(page, 'G-05-town-all-cleared.png', 'the town after the whole demo route');
   await ctx.close();
 }
 

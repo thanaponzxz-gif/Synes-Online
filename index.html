@@ -43,6 +43,7 @@
   <div id="top-right"><span id="net-chip" class="chip">…</span><span id="timer">0:00</span><button id="btn-fullscreen" aria-label="เต็มจอ" aria-pressed="false" hidden></button><button id="btn-pause" aria-label="เปิดเมนูหยุดชั่วคราว"></button></div>
   <div id="hint"></div>
   <div id="banner"></div>
+  <button id="btn-runresult" type="button" hidden>ผลรัน</button>
   <div id="objective" aria-live="polite"></div>
   <div id="floaters"></div>
   <button id="btn-attack" class="act" aria-label="โจมตี"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M27 25 37 7l6-3-1 7-12 20-6 2-6 10-4 1-2-4 7-10-2-4 3-3z" fill="#81eaf9" stroke="#fff0bc" stroke-width="2.4" stroke-linejoin="round"/><path d="m18 25 12 8M24 28 39 8" fill="none" stroke="#ffcc79" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -131,7 +132,7 @@
   <p>⚔ <b>ฟัน</b>: แตะเพื่อฟัน แตะต่อเนื่องเพื่อคอมโบ 3 จังหวะ (J)</p>
   <p>↯ <b>พุ่งหลบ</b>: ระหว่างพุ่งจะไม่โดนโจมตี ถ้าพุ่ง<b>ผ่าน</b>การโจมตีพอดีจะได้ “เพอร์เฟกต์” และตีครั้งถัดไปแรงขึ้น (Space)</p>
   <p id="howto-skills">✧ <b>ระฆังสะท้อน</b>: ทำดาเมจรอบตัวและขัดจังหวะศัตรูที่กำลังชาร์จท่า (L)</p>
-  <p>✚ <b>ยา</b>: ฟื้นพลัง 45 หน่วย มี 2 ขวด และบ่อแสงจะเติมให้ (Q)</p>
+  <p>✚ <b>ยา</b>: ฟื้นพลัง 45 หน่วย มี 2 ขวด เข้าใกล้บ่อเติมยาเพื่อเติมขวดยา (Q)</p>
   <p><b>วงเตือน</b>: <span class="sw o"></span> สีส้ม = ท่าปกติ <span class="sw r"></span> สีแดง = ท่าหนัก ท่าจะออกเมื่อสีเติมเต็มวง ส่วนดาว ✦ บนหัวศัตรูหมายถึงช่วงที่ตีสวนได้</p>
   <button class="close">ปิด</button>
 </div></div>
@@ -168,8 +169,7 @@
   <p class="cause"></p>
   <p class="tip"></p>
   <p class="where"></p>
-  <button class="primary">ลองใหม่</button>
-  <button class="tohub" hidden>กลับเมือง</button><!-- DES-050: back to the hub (src/hub) -->
+  <div class="vbtns"><button class="primary replay">ลองด่านนี้อีกครั้ง</button><button class="camp" hidden>กลับแคมป์</button></div>
 </div></div>
 <!-- BRUSH HERO result card (owner mockup 2026-12-05): torn paper, the hero in ink wash on the left, the title on an ink strip, the
      rank letter in crimson ink. The paper / swash shapes are drawn by src/ui/brushCard.ts; the hero picture is a render of the game's
@@ -189,6 +189,17 @@
   </div>
   <div class="vbtns"><button class="primary replay">เริ่มใหม่</button><button class="camp">กลับแคมป์</button></div>
 </div></div>
+<!-- the post-boss warp (owner 2026-12-07 "เข้าวาปแล้วมีให้เลือกไปต่อหรือกลับเมือง", DES-050 §3; src/stageWarp.ts): the route card the gate
+     opens, and the lumen flash as the hero travels. Words and destinations come from src/stageWarp.ts (warpTo). -->
+<div id="warpcard" class="overlay" role="dialog" aria-modal="true" aria-labelledby="warpcard-title"><div class="card">
+  <button class="close" type="button" aria-label="ปิด">✕</button>
+  <h2 id="warpcard-title">เลือกเส้นทาง</h2>
+  <div class="vbtns"><button class="back camp" type="button">กลับแคมป์</button><button class="next" type="button">ไปต่อ</button></div>
+</div></div>
+<div id="warp-flash" aria-hidden="true"></div>
+<!-- the gate's name plate (follows the gate on screen) and the walk prompt (team A 2026-12-08 §2) -->
+<div id="warp-label" aria-hidden="true"></div>
+<div id="warp-hint" role="status"></div>
 
 <script>
   // start-flow 1d (2026-12-05): the game's code never arrived (connection lost right after this page): after 30 s the start button

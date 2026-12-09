@@ -67,5 +67,6 @@ body.hub-card-open .hub-tag { visibility: hidden !important; }
   padding: 14px 16px; background: rgba(20, 26, 58, 0.94); color: #fff4d6; border: 2px solid rgba(255, 244, 214, 0.4); border-radius: 14px; text-align: center; }
 .hub-fail[hidden] { display: none; }
 .hub-fail-text { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
-/* team A review 2026-12-09 A5: the line under the defeat card's "ฟื้นที่จุดพัก" (the respawn is not a new run) */
-#defeat .hub-btn-sub { margin: -4px 0 10px; font-size: 14px; line-height: 1.3; opacity: 0.85; }
+/* team A review 2026-12-09 A5: the defeat card's "ฟื้นที่จุดพัก" carries its line "เล่นต่อจากจุดพักเดิม" under it (as the warp card's plates do) */
+body #defeat .vbtns button.has-sub { height: auto !important; min-height: max(54px, calc(58 * var(--u, 1px))) !important; padding-top: 4px; padding-bottom: 7px; line-height: 1.15; }
+body #defeat .vbtns button.has-sub small { display: block; font-size: max(14px, calc(14 * var(--u, 1px))); font-weight: 600; opacity: 0.92; margin-top: 1px; line-height: 1.15; }

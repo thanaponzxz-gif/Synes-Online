@@ -228,6 +228,15 @@ export const NINJA_HUNT = { need: 30, respawnTicks: 600, respawnMinDist: 15 } as
  *  cone), the same 24 / 32 / 64 per enemy. Kept out of NINJA so the tuning hash of every older ninja ruleset stays what it was. */
 export const NINJA_SKILL_AIM = { castReach: 4.5, lingerTicks: 45, ultR: 4.5 } as const;
 
+/** The long ult rain (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"; team B in team A's place, ADR-016; DES-041 §8). Only in a
+ *  run whose recorded variant says `ult: 'rain'` (shared/sim/variant.ts), on a skill-aim ruleset: every other run and every old log
+ *  keeps NINJA.loom's three blows. The press lays a rain on the burst point (the locked enemy / round the player), fixed there; it is not
+ *  the caster's action, so a dodge does not stop it (the caster is busy for NINJA.loom.end ticks as before); it ends when he falls.
+ *  `beats` = the ticks after the press a fireball lands; each is one blow on every enemy in the ult's circle (NINJA_SKILL_AIM.ultR),
+ *  `dmg` its base damage. 10 fireballs, one every 11 ticks, the last at 105 ticks = 3.5 s (the middle of the owner's 3-4 s). The sum is
+ *  NINJA.loom's 24 + 32 + 64 = 120, with a heavy last blow (48). Kept out of NINJA so the tuning hash of every ruleset stays what it was. */
+export const NINJA_ULT_RAIN = { beats: [6, 17, 28, 39, 50, 61, 72, 83, 94, 105], dmg: [8, 8, 8, 8, 8, 8, 8, 8, 8, 48] } as const;
+
 /** DES-042 (owner 2026-12-05 "อยากเพิ่มระบบโจมตีอัตโนมัติที่บอสได้" + "เพิ่มเลือดของผู้เล่นหน่อย"; team B in team A's place, ADR-016): on the
  *  rulesets listed in AUTO_BOSS_RULESETS (shared/sim/ruleset.ts) the player starts with `maxHp` instead of NINJA.maxHp, and Auto keeps
  *  running in the boss fight (`autoBoss`: it walks to the boss and attacks it with the combo and skills 1-3; it never walks out of a warning

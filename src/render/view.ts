@@ -22,6 +22,8 @@ import { makeRoamWater, roamScatter, frostScatter, type RoamWater } from './roam
 import { PLAYER, CONE_INNER_R, HYMAR, TICK } from '../../shared/data/tuning.ts';
 import { leaderScale } from './leaderLook.ts';
 import { makeHero, makePuffcap, makeThornling, makePrismback, makeProp, flattenPropMerged, PAL } from './models.ts';
+import { makeHealingPool, type HealingPool } from './healingPool.ts';
+import { isNinja } from '../../shared/sim/ruleset.ts';
 import { disposeSkeletons } from './disposeSkins.ts';
 import { Particles, Rings, telegraphMaterial, blobShadow } from './fx.ts';
 import { TIERS, type QualitySettings } from './quality.ts';
@@ -96,6 +98,8 @@ export class View {
   private occluders: Occluder[] = [];
   private playerMark: Mesh | null = null;
   private springGem: Object3D | null = null;
+  /** the spring as a pool of water (owner 2026-12-07 "Keep, new look": the kit prop read as a warp); ninja stages, ?spring=old = the kit prop */
+  private pool: HealingPool | null = null;
   private flames: Object3D[] = [];
   /** DES-028 §3: the campfire's crossed flames, lantern flames, ground glows, sparks and its one light */
   private fire: SceneFire | null = null;
@@ -739,8 +743,12 @@ export class View {
     else { lantern(-2.4, -6); lantern(2.8, -10); }
     if (!camp2) { put('fence', -4.5, 3.5, 0.3); put('fence', 4.8, 3.2, -0.4); }
     if (!wl) { lantern(6.5, -44); lantern(-0.4, -46); }
-    const spring = inTown(L.spring.x, L.spring.z) ? put('lumen_spring', L.spring.x, L.spring.z) : null;
-    this.springGem = spring?.getObjectByName('gem') ?? null;
+    // the healing pool (main) replaces the lumen spring in the ninja stages; the town (DES-050) builds neither: they stand far from the camp
+    const poolHere = inTown(L.spring.x, L.spring.z);
+    this.pool = poolHere && isNinja(world.ruleset) && this.flags.get('spring') !== 'old' ? makeHealingPool() : null;
+    if (this.pool) { this.pool.group.position.set(L.spring.x, 0, L.spring.z); this.env.add(this.pool.group); this.springGem = null; }
+    else if (poolHere) { const spring = put('lumen_spring', L.spring.x, L.spring.z); this.springGem = spring.getObjectByName('gem') ?? null; }
+    else this.springGem = null;
     if (roam && !this.frost && (!TW || L.obstacles.some((o) => o.kind === 'water' && inTown(o.x, o.z)))) { this.water = makeRoamWater(L, gctx ?? { g, U, V, sx }); if (this.water) this.env.add(this.water.mesh); }
     if (this.v2 && this.water && V2_TIERS[this.q.tier].water && !this.forestHere && !this.windleafHere) this.v2Water = patchWater(this.water.mesh.material as Material); // P-D
     if (this.windleafHere) { // stage 2: cool forest floor, creek + pond beds, crystal glow; the ponds get the clear forest water
@@ -1002,6 +1010,7 @@ export class View {
     this.forestB?.update(this.time); this.forestWater?.update(this.time);
     { const pv = this.actors.get(world.player.id); if (this.windB && pv) this.windB.tick(this.time, pv.root.position.x, pv.root.position.z, Math.max(0, this.atmosW)); if (this.frostB && pv) this.frostB.tick(this.time, pv.root.position.x, pv.root.position.z); }
     if (this.springGem) { this.springGem.position.y = 1.3 + Math.sin(this.time * 2) * 0.12; this.springGem.rotation.y += dt; }
+    this.pool?.update(this.time);
     this.particles.update(dt); this.rings.update(dt);
     this.skillFx?.update(world.tick, alpha, world.ps.cast);
     const pv = this.actors.get(world.player.id);
