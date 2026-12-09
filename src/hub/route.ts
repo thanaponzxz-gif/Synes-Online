@@ -29,13 +29,14 @@ export interface StageRoute {
   /** the warp's own shape (colour is never the only cue): grass blade / snowflake / leaf */
   glyph: 'grass' | 'snow' | 'leaf';
   /** a dark solid edge round the frame and its sign, or null (team A review 2026-12-09 A2: the gold, where it met the trunks behind
-   *  it, blended into the reserved orange band; a #20263D edge keeps it clear) */
+   *  it, blended into the reserved orange band; a #20263D edge keeps it clear. All three warps carry it: the violet sign too nudged a
+   *  trunk pixel that sits just under the mask's limit over it) */
   edge: number | null;
 }
 
 export const STAGES: readonly StageRoute[] = [
-  { key: 'meadow', ruleset: NINJA_HUNT_RULESET, th: 'ทุ่งน้ำค้างแสง', no: 'ด่าน 1', colour: 0x5cf2e6, css: '#5CF2E6', glyph: 'grass', edge: null },
-  { key: 'frost', ruleset: NINJA_STAGE2_FROST_RULESET, th: 'ทะเลสาบผลึกเยือกแข็ง', no: 'ด่าน 2', colour: 0xa78bfa, css: '#A78BFA', glyph: 'snow', edge: null },
+  { key: 'meadow', ruleset: NINJA_HUNT_RULESET, th: 'ทุ่งน้ำค้างแสง', no: 'ด่าน 1', colour: 0x5cf2e6, css: '#5CF2E6', glyph: 'grass', edge: 0x20263d },
+  { key: 'frost', ruleset: NINJA_STAGE2_FROST_RULESET, th: 'ทะเลสาบผลึกเยือกแข็ง', no: 'ด่าน 2', colour: 0xa78bfa, css: '#A78BFA', glyph: 'snow', edge: 0x20263d },
   { key: 'windleaf', ruleset: NINJA_WINDLEAF_RULESET, th: 'ป่าใบลมผลึก', no: '', colour: 0xffc857, css: '#FFC857', glyph: 'leaf', edge: 0x20263d },
 ];
 export const STAGE_KEYS: readonly StageKey[] = STAGES.map((s) => s.key);

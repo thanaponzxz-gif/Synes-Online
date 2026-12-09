@@ -55,7 +55,7 @@ describe('hub warp frames', () => {
     }
     g.dispose();
   });
-  it('team A A2: the gold frame carries a dark #20263D edge in the same mesh (the others none), all round its arch and sign', () => {
+  it('team A A2: every frame carries a dark #20263D edge in the same mesh, all round its arch and sign (the gold one first)', () => {
     const parent = new Group(), g = new HubGates(parent, HUB), [frames] = meshes(parent), edge = new Color(0x20263d);
     const pos = frames.geometry.getAttribute('position'), col = frames.geometry.getAttribute('color');
     for (const s of HUB.warps) {
@@ -65,8 +65,7 @@ describe('hub warp frames', () => {
         const isDark = Math.abs(col.getX(i) - edge.r) + Math.abs(col.getY(i) - edge.g) + Math.abs(col.getZ(i) - edge.b) < 1e-4;
         if (isDark) { dark++; darkTop = Math.max(darkTop, pos.getY(i)); } else top = Math.max(top, pos.getY(i));
       }
-      if (r.edge === null) expect(dark, s.key).toBe(0);
-      else { expect(dark, s.key).toBeGreaterThan(100); expect(darkTop, s.key).toBeGreaterThan(top); } // the sign's edge reaches past its top
+      expect(r.edge, s.key).toBe(0x20263d); expect(dark, s.key).toBeGreaterThan(100); expect(darkTop, s.key).toBeGreaterThan(top); // the sign's edge reaches past its top
     }
     expect(meshes(parent)).toHaveLength(2);
     g.dispose();

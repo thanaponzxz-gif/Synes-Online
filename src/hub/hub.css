@@ -18,7 +18,10 @@ body.hub-on .ptitle { display: none !important; }
 .hub-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 10px 6px;
   background: rgba(16, 22, 48, 0.82); border: 2px solid var(--hub-c); border-radius: 12px; color: #fff4d6; white-space: nowrap;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); will-change: transform, opacity; }
-.hub-tag.last { box-shadow: 0 0 0 3px rgba(255, 244, 214, 0.55), 0 2px 10px rgba(0, 0, 0, 0.45); }
+/* team A review 2026-12-09 A2: every tag has a dark #20263D ring outside its coloured border: the border's gold (and the lumen / violet) meets the trunks behind
+   it through the ring, not directly (a gold-on-brown blend fell in the reserved orange band) */
+.hub-tag { box-shadow: 0 0 0 2px #20263d; }
+.hub-tag.last { box-shadow: 0 0 0 2px #20263d, 0 0 0 5px rgba(255, 244, 214, 0.55), 0 2px 10px rgba(0, 0, 0, 0.45); }
 .hub-tag-short { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 800; }
 .hub-tag-short .hub-tag-sign { width: 18px; height: 18px; }
 .hub-tag-check { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--hub-c); color: #101c28; font-size: 12px; font-weight: 900; }
