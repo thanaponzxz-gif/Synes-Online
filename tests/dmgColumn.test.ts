@@ -4,7 +4,7 @@
 // merge [T, T + 3 ticks), caps attack 3 / hurt 1 / total 1, labels 8 px apart, total centre 80 px above the default row's centre).
 import { describe, it, expect } from 'vitest';
 import {
-  FloatBook, COL, STYLE, colRise, colOpacity, paintOpacity, mergeKey, inMergeWindow, mergeMasks, oldestRead, finalReason, dropReason, gapOf,
+  FloatBook, COL, STYLE, causeOf, colRise, colOpacity, paintOpacity, mergeKey, inMergeWindow, mergeMasks, oldestRead, finalReason, dropReason, gapOf,
   type FIn, type FKind, type Geo, type GlyphBox, type Rect, type Label,
 } from '../src/ui/floatCore.ts';
 
@@ -220,7 +220,8 @@ describe('DES-047 r3 §1-2 spots and areas', () => {
     s2.prot.push({ ...barOverA(), id: 7 }); // another target's bar
     b2.ingest([hit(1, 5)], s2.geo); b2.frame(s2.geo);
     expect(nums(b2)[0].dx).toBe(-80);
-    expect(b2.stats.r2.attack.byCrowd.clear.offA).toEqual({ bar: 1 });
+    expect(b2.stats.r2.attack.byCrowd.clear.offA).toEqual({}); // r5: another target's bar makes the group crowded (c), so it is counted there
+    expect(b2.stats.r2.attack.byCrowd.crowd.offA).toEqual({ bar: 1 });
   });
   it('when every x at lift 0 is refused it tries those x at lift 24 (never 48)', () => {
     const s = one(), b = new FloatBook();
@@ -550,5 +551,145 @@ describe('DES-047 r4 §2 case: 3 monsters walking together', () => {
     }
     expect(minGap).toBeGreaterThanOrEqual(8 - 1e-3);
     expect(b.stats.gap.labels).toBeGreaterThan(0); // they did meet
+  });
+});
+
+describe('DES-047 r5 §1 crowded = a live reserved path, or another target\'s HP bar / box (fixed at spawn, never by the outcome)', () => {
+  it('(b) a player hurt number over this A makes the group crowded, whatever the attack-only rule (a) said', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(PLAYER, { x: 420, y: 200 }); s.anchors.set(1, { x: 440, y: 200 });
+    b.ingest([{ kind: 'hurt', actor: PLAYER, amount: 4, dist: 0, order: 0 }], s.geo); play(b, s.geo, 50);
+    b.ingest([hit(1, 456)], s.geo); b.frame(s.geo);
+    const r = b.stats.r2.attack;
+    expect([r.byCrowd.clear.N, r.byCrowd.crowd.N]).toEqual([0, 1]);
+    expect(b.stats.crowdCause).toEqual({ 'b-hurt': 1 });
+  });
+  it('(b) an attack number another target\'s own A moved sideways blocks this A at its real position (rule (a) looks at its A only)', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 500, y: 200 }); s.anchors.set(2, { x: 420, y: 200 });
+    s.prot.push({ l: 460, r: 540, t: 170, b: 186, k: 'hud#boss' }); // over target 1's A (a HUD panel: it moves the number, it never changes the group): dx −80, x 420
+    b.ingest([hit(1, 5)], s.geo); play(b, s.geo, 50);
+    expect(nums(b)[0].dx).toBe(-80);
+    b.ingest([hit(2, 56)], s.geo); b.frame(s.geo);
+    const r = b.stats.r2.attack;
+    expect([r.byCrowd.clear.N, r.byCrowd.crowd.N]).toEqual([1, 1]);
+    expect(b.stats.crowdCause).toEqual({ 'b-attack': 1 });
+  });
+  it('(b) a hidden label (its owner off screen) still reserves its path: counted with the hidden cause', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 420, y: 200 }); s.anchors.set(2, { x: 430, y: 200 });
+    b.ingest([hit(1, 5)], s.geo); play(b, s.geo, 50);
+    s.anchors.set(1, 2); play(b, s.geo, 50); // target 1 left the screen: its number is held, its path stays reserved
+    expect(nums(b)[0].hide).toBe(true);
+    b.ingest([hit(2, 56)], s.geo); b.frame(s.geo);
+    expect(b.stats.crowdCause['b-hidden']).toBe(1); expect(b.stats.r2.attack.byCrowd.crowd.N).toBe(1);
+  });
+  it('(b) a live gold total on the path counts; one still waiting (no label) does not', () => {
+    const s = screen(), b = new FloatBook();
+    s.anchors.set(1, { x: 420, y: 200 }); s.anchors.set(2, { x: 430, y: 120 }); // target 2's number reaches up into the total's rect
+    b.ingest([press(1, 10, 5, 'lumen_loom')], s.geo, 0); b.frame(s.geo);
+    expect(b.labels.some((l) => l.kind === 'total')).toBe(true);
+    b.ingest([hit(2, 7)], s.geo); b.frame(s.geo);
+    expect(b.stats.crowdCause['b-total']).toBe(1);
+    const s2 = screen(), b2 = new FloatBook();
+    s2.anchors.set(1, { x: 420, y: 200 }); s2.anchors.set(2, { x: 430, y: 120 });
+    s2.prot.push({ l: 0, r: 844, t: 0, b: 390, k: 'hud#all' }); // no room for the total: it waits, it is not a label
+    b2.ingest([press(1, 10, 5, 'lumen_loom')], s2.geo, 0); b2.frame(s2.geo);
+    expect(b2.labels.some((l) => l.kind === 'total')).toBe(false);
+    s2.prot.length = 0;
+    b2.ingest([hit(2, 7)], s2.geo); b2.frame(s2.geo);
+    expect(b2.stats.crowdCause['b-total']).toBeUndefined();
+  });
+  it('(c) another target\'s reserved HP box (+4), bar shown or not, makes it crowded; its own box does not', () => {
+    const box = (id: number): Rect => ({ l: 440 - 22, t: 170, r: 440 + 24, b: 178, id }); // reserved box over A (420, 190)'s path
+    for (const [id, crowded] of [[7, true], [1, false]] as const) {
+      const s = one(), b = new FloatBook();
+      s.geo.reserved = [box(id)];
+      b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+      const r = b.stats.r2.attack;
+      expect([r.byCrowd.crowd.N, r.byCrowd.clear.N]).toEqual(crowded ? [1, 0] : [0, 1]);
+      if (crowded) expect(b.stats.crowdCause).toEqual({ 'c-box': 1 });
+    }
+  });
+  it('HUD, marks and its own bar refuse A but never change the group; the class is fixed before any spot is tried', () => {
+    const s = one(), b = new FloatBook();
+    s.prot.push({ l: 380, r: 460, t: 150, b: 195, k: 'hud#boss' }, { l: 380, r: 460, t: 150, b: 195, k: 'star', id: 7 });
+    b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+    const l = nums(b)[0], r = b.stats.r2.attack;
+    expect(l.dx).not.toBe(0); expect(l.crowd).toBe(false);
+    expect([r.byCrowd.clear.N, r.byCrowd.crowd.N, r.byCrowd.clear.accepted]).toEqual([1, 0, 1]);
+    expect(b.stats.crowdCause).toEqual({});
+  });
+  it('its own target\'s earlier small number is not a crowd (replaced or waited for)', () => {
+    const s = one(), b = new FloatBook();
+    b.ingest([hit(1, 5)], s.geo); play(b, s.geo, 200); // read 180 ms
+    b.ingest([hit(1, 6)], s.geo); b.frame(s.geo);
+    const r = b.stats.r2.attack;
+    expect([r.byCrowd.clear.N, r.byCrowd.crowd.N, r.accepted]).toEqual([2, 0, 2]);
+  });
+  it('the cause names are counted once per group and kind', () => {
+    expect(causeOf('a:group#3')).toEqual(['a-group']); expect(causeOf('a:atk#7')).toEqual(['a-label']);
+    expect(causeOf('b:total#7*')).toEqual(['b-total', 'b-hidden']); expect(causeOf('b:bonus#2')).toEqual(['b-crit']); expect(causeOf('b:part#2')).toEqual(['b-attack']);
+    expect(causeOf('c:bar#2')).toEqual(['c-bar']); expect(causeOf('c:box#2')).toEqual(['c-box']);
+  });
+});
+
+describe('DES-047 r5 §2 per-label trace and one frame count per picture clock', () => {
+  it('an accepted label: spawn, life, first pixel, read run, draw interval, ended by its life within a frame', () => {
+    const s = one(), b = new FloatBook(); b.trace = [];
+    b.ingest([hit(1, 5)], s.geo); play(b, s.geo, 400);
+    expect(b.trace!.length).toBe(1);
+    const t = b.trace![0];
+    expect([t.result, t.kind, t.actor, t.inN, t.crowd, t.spawn, t.life, t.end]).toEqual(['accepted', 'damage', 1, true, false, 0, 300, 'life']);
+    expect(t.uid).toBeGreaterThan(0); expect(Math.abs(t.over!)).toBeLessThan(20);
+    expect([t.readable, t.first !== undefined, t.run! >= 180]).toEqual([true, true, true]);
+    expect(t.iv[0].s).toBe('draw'); expect(t.iv.every((v) => v.ticks <= v.paints)).toBe(true);
+  });
+  it('a dropped group: the final reason, the crowd class and the labels that blocked it', () => {
+    const s = one(), b = new FloatBook(); b.trace = [];
+    b.ingest([hit(1, 5)], s.geo); b.frame(s.geo);
+    b.advance(6 * TICK); b.ingest([hit(1, 6)], s.geo); b.frame(s.geo); // 6 ticks later (outside the merge window): its target's number is not read yet
+    const [a, d] = b.trace!;
+    expect([a.result, d.result, d.uid]).toEqual(['accepted', 'drop:own', null]);
+    expect(d.hit).toBeCloseTo(6 * TICK, 6);
+  });
+  it('a label hidden for the 8 px gap: its hide interval names the label that kept the gap; it still ends with its life', () => {
+    const s = screen(), b = new FloatBook(); b.trace = [];
+    s.anchors.set(1, { x: 300, y: 200 }); s.anchors.set(2, { x: 500, y: 200 });
+    b.ingest([hit(1, 5)], s.geo, 0); b.frame(s.geo);
+    b.advance(TICK); b.ingest([hit(2, 6)], s.geo); b.frame(s.geo);
+    const [l1, l2] = nums(b);
+    play(b, s.geo, 50); s.anchors.set(2, { x: 320, y: 200 }); play(b, s.geo, 100); s.anchors.set(2, { x: 500, y: 200 }); play(b, s.geo, 250);
+    const t2 = b.trace!.find((t) => t.uid === l2.uid)!;
+    const states = t2.iv.map((v) => [v.s, v.why, v.with]);
+    expect(states).toEqual([['draw', '', undefined], ['hide', 'gap', l1.uid], ['draw', '', undefined]]);
+    expect(t2.end).toBe('life'); expect(Math.abs(t2.over!)).toBeLessThan(20);
+    expect(t2.iv.reduce((n, v) => n + v.ticks, 0)).toBeLessThanOrEqual(Math.ceil(300 / (1000 / 60)) + 2); // never drawn or hidden longer than its life
+  });
+  it('a label whose owner leaves the screen: the off-screen frames are counted and the hide interval says why', () => {
+    const s = one(), b = new FloatBook(); b.trace = [];
+    b.ingest([hit(1, 5)], s.geo); play(b, s.geo, 50);
+    s.anchors.set(1, 2); play(b, s.geo, 100); s.anchors.set(1, { x: 420, y: 200 }); play(b, s.geo, 200);
+    const t = b.trace![0];
+    expect(t.offFrames).toBeGreaterThan(0); expect(t.iv.map((v) => v.why)).toEqual(['', 'offscreen', '']);
+  });
+  it('a repaint at the same picture clock is not another frame: the hidden frames and ms count once per label per clock', () => {
+    const run = (repaints: number) => {
+      const s = screen(), b = new FloatBook();
+      s.anchors.set(1, { x: 300, y: 200 }); s.anchors.set(2, { x: 500, y: 200 });
+      b.ingest([hit(1, 5)], s.geo, 0); b.frame(s.geo);
+      b.advance(TICK); b.ingest([hit(2, 6)], s.geo); b.frame(s.geo);
+      const step = 1000 / 30;
+      for (let t = 0; t < 600; t += step) {
+        if (t === 100) s.anchors.set(2, { x: 320, y: 200 }); if (t === 200) s.anchors.set(2, { x: 500, y: 200 });
+        b.advance(step); b.frame(s.geo);
+        for (let k = 0; k < repaints; k++) for (const l of b.labels) b.notePaint(l, l.hide ? 0 : paintOpacity(l, b.age(l), b.reduced), l.col >= 0 ? cover(l) : 0);
+      }
+      return b.stats.gap;
+    };
+    const one1 = run(1), three = run(3);
+    expect(one1.frames).toBeGreaterThan(0);
+    expect([three.frames, three.ms, three.labels, three.back]).toEqual([one1.frames, one1.ms, one1.labels, one1.back]);
+    expect(one1.ms).toBeLessThanOrEqual(300 + 1e-6); // a small number's whole life
   });
 });

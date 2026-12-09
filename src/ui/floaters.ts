@@ -21,6 +21,9 @@ export interface FloatHost {
   actorAnchor?(id: number, out: { x: number; y: number; bar?: number }): 0 | 1 | 2;
   /** DES-047 r2 §1: the screen rect of the actor's ✦ stars when they show (0), else 1 / 2; the body rect then leaves them out */
   actorStars?(id: number, out: Rect): 0 | 1 | 2;
+  /** DES-047 r5 §1(c): the centre x and top y of the actor's reserved HP box (root + camera at the bar's fixed height, bar shown or not);
+   *  false when the actor has no small bar or is not on screen */
+  barBox?(id: number, out: { x: number; y: number }): boolean;
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Thonburi", sans-serif';
@@ -52,7 +55,7 @@ export type TraceEntry =
   | { start: { clock: number; uid: number } }
   | { clear: string }
   | { resync: number }
-  | { c: number; q: FQuality; reduced: boolean; S: number; safe: Rect; prot: Rect[]; actors: Record<number, [0 | 1 | 2, Rect]>; anchors?: Record<number, [0 | 1 | 2, { x: number; y: number }]>; batches: { eventMs: number; list: FIn[] }[] };
+  | { c: number; q: FQuality; reduced: boolean; S: number; safe: Rect; prot: Rect[]; reserved?: Rect[]; actors: Record<number, [0 | 1 | 2, Rect]>; anchors?: Record<number, [0 | 1 | 2, { x: number; y: number }]>; batches: { eventMs: number; list: FIn[] }[] };
 /** QA fixture: an extra protected area, optionally moving one edge outwards by `px` over `ms` of the picture clock from `from` */
 export interface QaBlocker extends Rect { move?: { edge: 't' | 'b'; px: number; ms: number; from: number } }
 interface NumEl { root: HTMLElement; o: HTMLElement; i: HTMLElement; f: HTMLElement; badge: HTMLElement; uid: number; text: string }
@@ -84,6 +87,8 @@ export class Floaters {
   private screenDirty = true;
   private S = 1;
   private prot: Rect[] = [];
+  /** DES-047 r5: the reserved HP boxes (46 × 8) of the live enemies on screen, each with its owner's id (see Geo.reserved) */
+  private reserved: Rect[] = [];
   private teleSeen = new Map<number, { t: Telegraph; until: number }>();
   private world: World | null = null;
   private pt = { x: 0, y: 0, vis: false };
@@ -211,7 +216,7 @@ export class Floaters {
     for (const id of ids) { const r = { l: 0, t: 0, r: 0, b: 0 }; actors[id] = [this.host!.actorRect(id, r), r]; }
     let anchors: Record<number, [0 | 1 | 2, { x: number; y: number }]> | undefined;
     if (this.host!.actorAnchor) { anchors = {}; for (const id of ids) { const p = { x: 0, y: 0 }; anchors[id] = [this.host!.actorAnchor(id, p), p]; } }
-    this.trace!.push({ c: this.book.clock, q: this.book.q, reduced: this.book.reduced, S: this.S, safe: { ...this.safe }, prot: this.prot.map((p) => ({ ...p })), actors, anchors,
+    this.trace!.push({ c: this.book.clock, q: this.book.q, reduced: this.book.reduced, S: this.S, safe: { ...this.safe }, prot: this.prot.map((p) => ({ ...p })), reserved: this.host!.barBox ? this.reserved.map((p) => ({ ...p })) : undefined, actors, anchors,
       batches: due.map((b) => ({ eventMs: b.eventMs, list: b.list.slice() })) });
   }
   /** QA: protected areas for a fixture, added to the real ones every frame until replaced */
@@ -415,6 +420,8 @@ export class Floaters {
       if (this.host!.actorRect(x.id, a) === 0) { const g = tag(grow(a, 6 * S), x.id === w.player.id ? 'player' : 'body'); g.id = x.id; prot.push(g); }
       if (this.host!.actorStars?.(x.id, a) === 0) { const g = tag(grow(a, 4 * S), 'star'); g.id = x.id; prot.push(g); } // r2 §1: ✦ +4, apart from the body
     }
+    this.reserved.length = 0;
+    if (this.host!.barBox) { const bp = { x: 0, y: 0 }; for (const x of w.actors) if (x.id !== w.player.id && x.alive && x.active && this.host!.barBox(x.id, bp)) this.reserved.push({ l: bp.x - 22, t: bp.y, r: bp.x + 24, b: bp.y + 8, id: x.id }); }
     for (const b of bars) { const g = tag(grow(b, 4 * S), 'bar'); g.id = b.id; prot.push(g); } // id: whose bar (QA counters only; every bar still refuses)
     // 3. visible HUD (+8); touch zones without a picture are not reserved
     // QA deep mode only: flush any pending style/layout of the whole page first, so the HUD reads below are timed without it
@@ -468,7 +475,7 @@ export class Floaters {
   private geo(): Geo {
     const box = !this.trace ? this.box : (kind: FKind, text: string, count: number) => (this.boxLog[`${kind}|${this.S.toFixed(3)}|${text}|${count > 1 ? count : 0}`] = this.box(kind, text, count));
     const h = this.host!;
-    return { S: this.S, safe: this.safe, prot: this.prot, actor: (id, out) => h.actorRect(id, out), box, anchor: h.actorAnchor ? (id, out) => h.actorAnchor!(id, out) : undefined };
+    return { S: this.S, safe: this.safe, prot: this.prot, actor: (id, out) => h.actorRect(id, out), box, anchor: h.actorAnchor ? (id, out) => h.actorAnchor!(id, out) : undefined, reserved: h.barBox ? this.reserved : undefined };
   }
 
   // ------------------------------------------------------------------ per frame
@@ -501,7 +508,7 @@ export class Floaters {
       else { pathPoints(l.kind, l.s, S, q, R, this.path); bezier(this.path, u, this.bz); }
       const sc = col && l.kind !== 'total' ? 1 : scaleOf(l, book.clock, q, R); // a total pops again on every number (DES-040 §4)
       let op = paintOpacity(l, age, R);
-      if (l.hide) { op = 0; if (!l.gapHid) book.stats.heldFrames++; } // DES-047 §5: a warning too close to project / r4 §2: under 8 px from a kept number: not painted this frame
+      if (l.hide) op = 0; // DES-047 §5: a warning too close to project / r4 §2: under 8 px from a kept number: not painted this frame
       const x = l.ax + this.bz.x, y = l.ay + this.bz.y;
       if (el.text !== l.text) { el.text = l.text; this.fill(el, l); }
       el.root.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${sc.toFixed(3)})`;
@@ -509,7 +516,6 @@ export class Floaters {
       if (col) { // DES-047 §5: a body / HUD / bar that moved over it hides only those pixels (even-odd holes, element-local px)
         const clip = l.mask.length && op > 0 ? maskPath(l.mask, x, y, sc) : '';
         if (el.root.style.clipPath !== clip) el.root.style.clipPath = clip;
-        if (clip) book.stats.maskedFrames++;
         // r2 §3: a masked frame is drawn but not readable; a mask over the whole painted rect draws no pixel at all
         const s = l.screen, full = clip && l.mask.some((m) => m.l <= s.l + 0.5 && m.t <= s.t + 0.5 && m.r >= s.r - 0.5 && m.b >= s.b - 0.5);
         book.notePaint(l, op, !clip ? 0 : full ? 2 : 1);

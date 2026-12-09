@@ -72,6 +72,32 @@ function mergeReport(hits) {
   return { hits: hits.length, keys: by.size, withSrc: hits.filter((h) => h.src !== null).length, sameKeyGapsInTicks: gaps, pairsInside3Ticks: pairs, mergedHits: merged, sample };
 }
 
+/** r5 §2: what the per-label trace says: results, the never-seen labels, labels hidden longer than their life, labels that ended late, gap
+ *  hides with their partners, what refused A (by kind), the dropped groups and their blockers */
+function traceReport(trace, style) {
+  const recs = trace.map((t) => ({ font: style, ...t }));
+  const results = {};
+  for (const t of recs) results[t.result] = (results[t.result] ?? 0) + 1;
+  const labels = recs.filter((t) => t.uid !== null), ended = labels.filter((t) => t.end !== undefined && !t.end.startsWith('clear'));
+  const ticksOf = (t, st) => t.iv.filter((v) => v.s === st).reduce((n, v) => n + v.ticks, 0);
+  const paintsOf = (t, st) => t.iv.filter((v) => v.s === st).reduce((n, v) => n + v.paints, 0);
+  const lifeTicks = (t) => Math.ceil((t.life ?? 300) / TICK);
+  const compact = (t) => ({ id: t.id, uid: t.uid, font: t.font, kind: t.kind, actor: t.actor, hit: Math.round(t.hit), spawn: t.spawn !== undefined ? Math.round(t.spawn) : null, expire: t.expire !== undefined ? Math.round(t.expire) : null,
+    life: t.life ?? null, over: t.over !== undefined ? Math.round(t.over) : null, inN: t.inN, crowd: t.crowd, crowdWhy: t.crowdWhy, dx: t.dx ?? null, lift: t.lift ?? null, offA: t.offA ?? null, offWho: t.offWho ?? null,
+    first: t.first !== undefined ? Math.round(t.first) : null, readable: t.readable ?? null, run: t.run !== undefined ? Math.round(t.run) : null, offFrames: t.offFrames, goneFrames: t.goneFrames, end: t.end ?? null,
+    iv: t.iv.map((v) => ({ s: v.s, why: v.why, with: v.with ?? null, from: Math.round(v.from), to: Math.round(v.to), ticks: v.ticks, paints: v.paints })) });
+  const unseen = ended.filter((t) => t.kind !== 'total' && t.first === undefined).map(compact);
+  const longHidden = ended.filter((t) => ticksOf(t, 'hide') > lifeTicks(t) + 2).map(compact);
+  const outlived = ended.filter((t) => t.over !== undefined && t.over > 2 * TICK + 1).map(compact);
+  const gapHid = labels.filter((t) => t.iv.some((v) => v.why === 'gap')).map((t) => ({ ...compact(t), partners: [...new Set(t.iv.filter((v) => v.why === 'gap').map((v) => { const p = labels.find((o) => o.uid === v.with); return p ? p.uid + '(' + p.kind + ')' : String(v.with); }))], hideTicks: ticksOf(t, 'hide'), hidePaints: paintsOf(t, 'hide') }));
+  const offWho = {};
+  for (const t of labels) if (t.offWho) { const k = (t.crowd ? 'crowd:' : 'clear:') + t.offWho.replace(/#\d+/g, '').replace(/\*$/, ''); offWho[k] = (offWho[k] ?? 0) + 1; }
+  const dropped = recs.filter((t) => t.uid === null && t.result.startsWith('drop:') && t.inN).map((t) => ({ id: t.id, kind: t.kind, actor: t.actor, hit: Math.round(t.hit), result: t.result, crowd: t.crowd, crowdWhy: t.crowdWhy, blockers: t.blockers ?? [] }));
+  let repaintMax = 0; for (const t of labels) for (const v of t.iv) repaintMax = Math.max(repaintMax, v.paints / Math.max(1, v.ticks));
+  const pairIdx = {};
+  return { records: recs.length, labels: labels.length, results, unseen, longHidden, outlived, gapHid, offWho, dropped, repaintMax: +repaintMax.toFixed(2), maxHideTicks: Math.max(0, ...ended.map((t) => ticksOf(t, 'hide'))), lifeTicks: lifeTicks({ life: 300 }), _: pairIdx };
+}
+
 try {
   for (const [orient, vw, vh] of [['land', 844, 390], ['port', 390, 844]]) for (const style of styleArg.split(',')) {
     const key = `${orient}-${style}`, clip = clipKeys.has(key);
@@ -81,7 +107,7 @@ try {
     await page.goto(`${base}?offline&offlinevault=0&autostart&bot=1&botskills=1&qa&qafreeze&q=low&seed=4&dmgnum=${style}&nc=${Date.now()}`);
     await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synesQA?.stepTicks, null, { timeout: 240000 });
     await page.evaluate(() => document.fonts?.ready);
-    await page.evaluate(() => window.__synesQA.floatHits?.(true));
+    await page.evaluate(() => { window.__synesQA.floatHits?.(true); window.__synesQA.floatLabelTrace?.(true); });
     const clipDir = path.join(out, `clip-${tag}-${key}`); if (clip) fs.mkdirSync(clipDir, { recursive: true });
     const seen = new Set(), firstX = new Map(), overSamples = [], perSec = [], shots = [], clipFrames = [], cases = {}, maskSrc = {}, wasHidden = new Set();
     let warnOverlapFrames = 0, frames = 0, visSum = 0, visMax = 0, atkMax = 0, maskedLabelFrames = 0, numOverlapFrames = 0, minGap = Infinity;
@@ -151,7 +177,7 @@ try {
         await page.screenshot({ path: f }); shots.push(path.basename(f));
       }
     }
-    const { hits, ...stats } = await page.evaluate(() => { const rep = window.__synesQA.floaters(); return { r2: rep.r2, tot: rep.tot, maskBy: rep.maskBy, replaced: rep.replaced, lift: rep.lift, created: rep.created, dropCap: rep.dropCap, dropPlace: rep.dropPlace, merged: rep.merged, ringCut: rep.ringCut, maskedFrames: rep.maskedFrames, heldFrames: rep.heldFrames, why: rep.why, aUp: rep.aUp, gap: rep.gap, runs: rep.runs, hits: window.__synesQA.floatHits?.() ?? [] }; });
+    const { hits, ...stats } = await page.evaluate(() => { const rep = window.__synesQA.floaters(); return { r2: rep.r2, tot: rep.tot, maskBy: rep.maskBy, replaced: rep.replaced, lift: rep.lift, created: rep.created, dropCap: rep.dropCap, dropPlace: rep.dropPlace, merged: rep.merged, ringCut: rep.ringCut, maskedFrames: rep.maskedFrames, heldFrames: rep.heldFrames, why: rep.why, aUp: rep.aUp, gap: rep.gap, runs: rep.runs, crowdCause: rep.crowdCause, hits: window.__synesQA.floatHits?.() ?? [] }; });
     const acc = {};
     // r3 §4: quota reasons (cap / own: its target's number not read yet / unseen) are drops but not "no room"; every other final reason is
     const QUOTA = ['cap', 'own', 'rows', 'unseen'];
@@ -186,6 +212,10 @@ try {
     acc.runs = Object.fromEntries(Object.entries(stats.runs ?? {}).map(([k, v]) => [k, { ...v, min: v.n ? v.min : null, avgMs: v.n ? +(v.sum / v.n).toFixed(1) : null }]));
     acc.caps = capMax;
     acc.finalDropReasons = Object.fromEntries(sides.map((k) => [k, acc[k].reasons]));
+    acc.crowdCause = stats.crowdCause ?? {};
+    const traceRaw = await page.evaluate(() => window.__synesQA.floatLabelTrace?.() ?? []);
+    const trace = traceReport(traceRaw, style);
+    fs.writeFileSync(path.join(out, `${tag}-${key}-trace.json`), JSON.stringify(traceRaw.map((t) => ({ font: style, ...t })), null, 0));
     acc.pass = {
       readable95: sides.every((k) => acc[k].readablePct === null || acc[k].readablePct >= 95),
       drops20: sides.every((k) => acc[k].drops <= acc[k].allowedDrops),
@@ -199,10 +229,12 @@ try {
     acc.passAll = Object.values(acc.pass).every(Boolean);
     let clipInfo = null;
     if (clip && clipFrames.length) { clipInfo = await encode(clipFrames, vw, vh, path.join(out, `${tag}-${key}.webm`)); fs.rmSync(clipDir, { recursive: true, force: true }); }
-    result[key] = { stats, acceptance: acc, merge: mergeReport(hits), frames, visAvg: +(visSum / Math.max(1, frames)).toFixed(2), visMax, attackMax: atkMax, warnOverlapFrames, numOverlapFrames, minGapPx: Number.isFinite(minGap) ? +minGap.toFixed(2) : null, overSamples, maskedLabelFrames, labelsSeen: seen.size, cases,
+    result[key] = { stats, acceptance: acc, merge: mergeReport(hits), trace, frames, visAvg: +(visSum / Math.max(1, frames)).toFixed(2), visMax, attackMax: atkMax, warnOverlapFrames, numOverlapFrames, minGapPx: Number.isFinite(minGap) ? +minGap.toFixed(2) : null, overSamples, maskedLabelFrames, labelsSeen: seen.size, cases,
       perSec: perSec.filter(Boolean).map((r) => ({ sec: r.sec, made: r.made, visMax: r.visMax, visAvg: +(r.visSum / r.n).toFixed(2) })), shots, clip: clipInfo, errors };
     await ctx.close();
     fs.writeFileSync(path.join(out, `${tag}-metrics.json`), JSON.stringify(result, null, 1)); // after each set, so a stopped run keeps what it has
   }
 } finally { await browser.close(); }
 for (const [k, v] of Object.entries(result)) console.log(tag, k, JSON.stringify({ frames: v.frames, visAvg: v.visAvg, visMax: v.visMax, attackMax: v.attackMax, warnOverlapFrames: v.warnOverlapFrames, numOverlapFrames: v.numOverlapFrames, minGapPx: v.minGapPx, atA: v.acceptance.atA, bounds: v.acceptance.bounds, attack: v.acceptance.attack, hurt: v.acceptance.hurt, tot: v.acceptance.tot, aUp: v.acceptance.aUp, offA: v.acceptance.offA, gap: v.acceptance.gap, runs: v.acceptance.runs, caps: v.acceptance.caps, pass: v.acceptance.pass, passAll: v.acceptance.passAll, cases: Object.keys(v.cases), merge: { hits: v.merge.hits, withSrc: v.merge.withSrc, pairs: v.merge.pairsInside3Ticks, merged: v.merge.mergedHits }, clip: v.clip, errors: v.errors.length }));
+// r5 §2: the per-label trace in one line per set (the full records are in <tag>-<set>-trace.json, the detail in the metrics file)
+for (const [k, v] of Object.entries(result)) console.log(tag, k, 'TRACE', JSON.stringify({ results: v.trace.results, unseen: v.trace.unseen.length, longHidden: v.trace.longHidden.length, outlived: v.trace.outlived.length, maxHideTicks: v.trace.maxHideTicks, repaintMax: v.trace.repaintMax, gapHid: v.trace.gapHid.length, crowdCause: v.acceptance.crowdCause, offWho: v.trace.offWho, dropped: v.trace.dropped.length }));

@@ -183,7 +183,14 @@ const anchorWithBar = (id: number, out: { x: number; y: number; bar?: number }) 
   if (h !== null && view.actorBarTop(id, h, barPt).vis) out.bar = barPt.y;
   return st;
 };
-hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out), actorAnchor: (id, out) => anchorWithBar(id, out), actorStars: (id, out) => view.actorStars(id, out) }, tierName); // DES-008 + DES-047 anchor + r2 ✦ rect
+// DES-047 r5 §1(c): the centre x and top y of an actor's reserved HP box (same height and camera as the anchor's), for the crowd class
+const barBoxOf = (id: number, out: { x: number; y: number }) => {
+  const a = world?.actors.find((x) => x.id === id), h = a ? hpBarHeight(a.kind) : null;
+  if (h === null || !view.actorBarTop(id, h, barPt).vis) return false;
+  out.x = barPt.x; out.y = barPt.y;
+  return true;
+};
+hud.setFloatHost({ actorRect: (id, out) => view.actorRect(id, out), project: (x, y, z, out) => view.project(x, y, z, out), actorAnchor: (id, out) => anchorWithBar(id, out), actorStars: (id, out) => view.actorStars(id, out), barBox: (id, out) => barBoxOf(id, out) }, tierName); // DES-008 + DES-047 anchor + r2 ✦ rect
 
 let world: World | null = null;
 let log = new InputLog();
@@ -234,6 +241,8 @@ const qaLog: { t: number; e: string }[] = [];
   floatClear() { hud.floaters.clear(); },
   /** QA only (DES-047 r2 §3 merge check): start (true) / stop (false) the log of every column hit; no argument = read it */
   floatHits(on?: boolean) { if (on !== undefined) hud.floaters.book.hitLog = on ? [] : null; return hud.floaters.book.hitLog; },
+  /** QA only (DES-047 r5 §2): start (true) / stop (false) the per-group label trace (hit → accepted / drop, draw / hide intervals with their partner, end); no argument = read it */
+  floatLabelTrace(on?: boolean) { if (on !== undefined) hud.floaters.book.trace = on ? [] : null; return hud.floaters.book.trace; },
   /** QA, with the sim frozen: let the game's own frame loop run the damage-number clock in real time (the scene and HUD timers hold) */
   floatLive(on: boolean) { qaFloatLive = !!on; },
   floatPaintState() { return hud.floaters.paintState(); },

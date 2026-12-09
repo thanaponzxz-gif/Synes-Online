@@ -44,6 +44,7 @@ function run(trace, boxes) {
       box: (kind, text, count) => { const k = boxKey(kind, f.S, text, count); if (k in boxes) return boxes[k]; missing.add(k); return null; },
       // DES-047: the anchors the live host gave (a host without actorAnchor: the core takes the body rect's top centre itself)
       anchor: f.anchors ? (id, out) => { const a = f.anchors[id]; if (!a) return 1; if (a[0] === 0) Object.assign(out, a[1]); return a[0]; } : undefined,
+      reserved: f.reserved, // DES-047 r5 §1(c): the reserved HP boxes the live host gave
     };
     book.frame(geo);
     if (f.batches.length) { for (const b of f.batches) book.ingest(b.list, geo, b.eventMs); book.frame(geo); }

@@ -273,6 +273,14 @@ export function paintOpacity(l: { kind: FKind; life: number }, age: number, redu
 /** r3 §2: protected areas that neither refuse nor mask a column label: every body (the player too) and its own target's ✦ */
 /** r4 §2: the gap between two rects (negative = they overlap) and the order numbers keep their place in */
 export const gapOf = (a: Rect, b: Rect) => Math.max(a.l - b.r, b.l - a.r, a.t - b.b, b.t - a.b);
+/** DES-047 r5 §1: the counted causes of one crowd reason string ('a:group#3' → 'a-group', 'b:total#7*' → 'b-total' + 'b-hidden', 'c:bar#2' → 'c-bar') */
+export function causeOf(w: string): string[] {
+  const i = w.indexOf(':'), k = w.slice(0, i), kind = w.slice(i + 1).split('#')[0], hid = w.endsWith('*');
+  if (k === 'a') return [kind === 'group' ? 'a-group' : 'a-label'];
+  if (k === 'c') return [kind === 'bar' ? 'c-bar' : 'c-box'];
+  const c = kind === 'hurt' ? 'b-hurt' : kind === 'total' ? 'b-total' : kind === 'bonus' ? 'b-crit' : 'b-attack';
+  return hid ? [c, 'b-hidden'] : [c];
+}
 const keepRank = (k: FKind) => (k === 'hurt' ? 0 : k === 'total' ? 1 : 2);
 export const keepOrder = (a: Label, b: Label) => keepRank(a.kind) - keepRank(b.kind) || a.born - b.born || a.actor - b.actor || a.uid - b.uid;
 export const passes = (p: Rect, actor: number) => p.k === 'body' || p.k === 'player' || (p.k === 'star' && p.id === actor);
@@ -353,6 +361,22 @@ export interface Label {
   /** r4: how far A rose above envelope − 10 for its target's HP bar (px, at spawn); hidden this frame for the 8 px gap (§2), hidden in some
    *  frame of its life, hidden since its last drawn frame; its longest unbroken readable run (ms) */
   aUp?: number; gapHid?: boolean; hidEver?: boolean; hidOpen?: boolean; runMax?: number;
+  /** r5 QA: why it is not drawn this frame ('gap' + the label that kept the 8 px, 'offscreen', 'warn-near'), the picture clock of its last counted
+   *  frame of each frame counter (one count per label per clock: a repaint at the same clock is not a new frame), and its trace record */
+  hideWhy?: string; hideWith?: number; gapAt?: number; heldAt?: number; maskAt?: number; maskKAt?: number; tr?: TraceRec;
+}
+/** DES-047 r5 §2 (QA only, off in the game): one stretch of a label's life that was drawn ('draw') or not ('hide': why, and the label that
+ *  kept it hidden for the gap); from / to = the picture clock of its first / last painted frame, ticks = distinct clocks, paints = repaints */
+export interface TraceIv { from: number; to: number; s: 'draw' | 'hide'; why: string; with?: number; ticks: number; paints: number }
+/** DES-047 r5 §2: one hit group, from the hit to the end of its label (or its final drop): result 'accepted' / 'drop:<reason>', the crowd
+ *  class and what made it crowded ('a:group#actor', 'a:atk#uid', 'b:<kind>#uid' ('*' = hidden), 'c:bar#id', 'c:box#id'), where it started and
+ *  what refused A (offA / offWho), spawn / life / expiry (`over` = ms past its life when it ended), first pixel, readable, its longest read run,
+ *  frames its owner was off screen / gone, every draw / hide interval and how it ended */
+export interface TraceRec {
+  id: number; uid: number | null; kind: FKind; actor: number; hit: number; decided: number; inN: boolean; crowd: boolean; crowdWhy: string[];
+  result: string; blockers?: number[]; dx?: number; lift?: number; offA?: string; offWho?: string; aUp?: number;
+  spawn?: number; life?: number; expire?: number; end?: string; over?: number; first?: number; readable?: boolean; run?: number;
+  offFrames: number; goneFrames: number; offAt?: number; goneAt?: number; iv: TraceIv[];
 }
 export type R2Side = 'attack' | 'hurt';
 /** DES-047 r3 §3: one crowd class of hit groups: N, accepted, drops by final reason, shown (first drawn pixel) and where it started */
@@ -399,6 +423,9 @@ export interface Geo {
   /** DES-047 §2: the top centre of an actor's cached body envelope (no ✦, VFX, swinging cloth or hit pop) on screen, same states as
    *  actor(); without it the top centre of the body rect is used */
   anchor?(id: number, out: Anchor): 0 | 1 | 2;
+  /** DES-047 r5 §1(c): the reserved HP box (46 × 8, from the root + camera at the bar's fixed height, whether the bar shows or not) of every
+   *  enemy on screen that has a small bar, ungrown, each with its owner's `id` */
+  reserved?: readonly Rect[];
 }
 
 /** counters kept per kind and in total. A "group" asking for a new label ends as created, dropCap or dropPlace; a created label ends
@@ -431,6 +458,9 @@ export interface FStats extends KindStats {
   tot: TotCount; maskBy: Record<string, number>;
   /** DES-047 r4: A raised for HP bars (accepted column numbers), the 8 px gap hiding (§2) and the longest unbroken read run of ended labels */
   aUp: AUpCount; gap: GapCount; runs: Record<'attack' | 'hurt' | 'total', RunCount>;
+  /** DES-047 r5 §1: groups counted in N that were crowded, by what made them so (each group once per cause: 'a-group', 'a-label', 'b-attack',
+   *  'b-crit', 'b-hurt', 'b-total', 'b-hidden' (a hidden label among them), 'c-bar' (a drawn bar), 'c-box' (a reserved box)) */
+  crowdCause: Record<string, number>;
 }
 /** r4 §1: accepted column numbers, how many had A raised for an HP bar, the sum and the most it rose (px) */
 export interface AUpCount { n: number; raised: number; sum: number; max: number }
@@ -441,7 +471,7 @@ export interface GapCount { frames: number; ms: number; labels: number; back: nu
 export interface RunCount { n: number; lt180: number; sum: number; min: number; max: number }
 const zeroRun = (): RunCount => ({ n: 0, lt180: 0, sum: 0, min: Infinity, max: 0 });
 export const zeroStats = (): FStats => ({ ...zeroKind(), invalid: 0, why: {}, retireWhy: {}, clearWhy: {}, byKind: {}, lift: {}, ringCut: 0, maskedFrames: 0, heldFrames: 0, r2: { attack: zeroR2(), hurt: zeroR2() }, tot: zeroTot(), maskBy: {},
-  aUp: { n: 0, raised: 0, sum: 0, max: 0 }, gap: { frames: 0, ms: 0, labels: 0, back: 0, underRead: 0, pairs: 0, byPair: {} }, runs: { attack: zeroRun(), hurt: zeroRun(), total: zeroRun() } });
+  aUp: { n: 0, raised: 0, sum: 0, max: 0 }, gap: { frames: 0, ms: 0, labels: 0, back: 0, underRead: 0, pairs: 0, byPair: {} }, runs: { attack: zeroRun(), hurt: zeroRun(), total: zeroRun() }, crowdCause: {} });
 /** DES-047 r2 §3: one final drop reason per group, from a refusal string ('-40,24:prot:hud#boss' / '48:prot:hud#boss' → 'hud') */
 export function dropReason(why: string): string {
   const w = why.replace(/^-?\d+(,-?\d+)?:/, '');
@@ -502,6 +532,11 @@ export class FloatBook {
   private cols = new Map<number, { x: number; y: number; off: boolean }>(); // off: its owner is off screen this frame (r2 §4: drawing paused)
   /** r3 §3: the crowd class of each new hit group of the batch being placed, decided before any of them is accepted or dropped */
   private crowdNow = new Map<string, boolean>();
+  /** r5: what made each of those groups crowded (the causes, see TraceRec.crowdWhy) */
+  private crowdWhy = new Map<string, string[]>();
+  /** QA only (null in the game): the r5 §2 per-group trace */
+  trace: TraceRec[] | null = null;
+  private traceId = 0;
   /** DES-047 §3: merge groups by mergeKey: the time of their first hit and their label (null = that group was not shown) */
   private groups = new Map<string, { born: number; label: Label | null }>();
   /** DES-047 §6: the last anchor seen on screen per actor (a target that dies keeps its spot) */
@@ -518,7 +553,7 @@ export class FloatBook {
   age(l: Label) { return Math.max(0, this.clock - l.born); }
   clear(why = 'clear') {
     for (const l of this.labels) { if (l.alive) this.stats.clearWhy[why] = (this.stats.clearWhy[why] ?? 0) + 1; this.retire(l, 'clear', why); }
-    this.labels = []; this.seq.clear(); this.lastSpark.clear(); this.totals.clear(); this.cols.clear(); this.groups.clear(); this.lastA.clear(); this.gapPairs.clear();
+    this.labels = []; this.seq.clear(); this.lastSpark.clear(); this.totals.clear(); this.cols.clear(); this.groups.clear(); this.lastA.clear(); this.gapPairs.clear(); this.crowdWhy.clear();
   }
   sparksLive(at = this.clock) { let n = 0; for (const l of this.labels) if (l.alive && l.spark && at - l.born < SPARK.life) n++; return n; }
 
@@ -526,6 +561,7 @@ export class FloatBook {
   private retire(l: Label, cause: Cause, why = '') {
     if (!l.alive) return;
     l.alive = false;
+    if (l.tr) { const t = l.tr; t.expire = this.clock; t.end = cause + (why ? ':' + why : ''); t.life = l.life; t.over = cause === 'life' ? this.clock - (l.born + l.life) : undefined; t.first = l.shownAt >= 0 ? l.shownAt : undefined; t.readable = l.readable; t.run = l.runMax ?? 0; }
     if (cause === 'life') this.count('retiredLife', l.kind);
     else if (cause === 'replaced') this.count('replaced', l.kind);
     else if (cause === 'clear') this.count('cleared', l.kind);
@@ -556,6 +592,26 @@ export class FloatBook {
     }
     this.onRetire(l, cause, why);
   }
+  /** r5 §2 (QA only): a new trace record for one hit group */
+  private trNew(kind: FKind, actor: number, hit: number, inN: boolean, crowd: boolean, crowdWhy: readonly string[]): TraceRec | null {
+    if (!this.trace) return null;
+    const rec: TraceRec = { id: ++this.traceId, uid: null, kind, actor, hit, decided: this.clock, inN, crowd, crowdWhy: [...crowdWhy], result: 'pending', offFrames: 0, goneFrames: 0, iv: [] };
+    this.trace.push(rec);
+    return rec;
+  }
+  /** r5 §2: this painted frame of a label as one more tick of its current draw / hide interval (a new interval when the state, the reason or the partner changes) */
+  private trFrame(l: Label, opacity: number, cover: 0 | 1 | 2) {
+    const rec = l.tr!, ms = (l.maskK ?? []).join('+');
+    let st: 'draw' | 'hide', why = '', w: number | undefined;
+    if (l.gapHid) { st = 'hide'; why = 'gap'; w = l.hideWith; }
+    else if (l.hide) { st = 'hide'; why = l.hideWhy ?? 'held'; }
+    else if (!(opacity > 0)) { st = 'hide'; why = 'faded'; }
+    else if (cover === 2) { st = 'hide'; why = 'masked-all:' + ms; }
+    else { st = 'draw'; why = cover === 1 ? 'masked-part:' + ms : ''; }
+    const last = rec.iv[rec.iv.length - 1];
+    if (last && last.s === st && last.why === why && last.with === w) { if (last.to !== this.clock) last.ticks++; last.to = this.clock; last.paints++; }
+    else if (rec.iv.length < 400) rec.iv.push({ from: this.clock, to: this.clock, s: st, why, with: w, ticks: 1, paints: 1 });
+  }
   private compact() {
     this.labels = this.labels.filter((l) => l.alive);
     for (const id of this.cols.keys()) if (!this.labels.some((l) => l.col === id)) this.cols.delete(id); // an empty column unlocks its lift
@@ -570,13 +626,16 @@ export class FloatBook {
    *  cover (DES-047 r2 §3): 0 = no mask on it, 1 = part of it masked, 2 = all of it masked (no pixel drawn). Readable needs every glyph
    *  unmasked; a fully masked frame is not a drawn frame. */
   notePaint(l: Label, opacity: number, cover: 0 | 1 | 2 = 0) {
-    if (l.alive && l.col >= 0) { // r4 §2 counters, once per painted frame
+    if (l.alive && l.col >= 0) { // r4 §2 counters; r5: one count per label per picture clock (a repaint at the same clock is not a new frame)
       const g = this.stats.gap;
       if (l.gapHid) {
-        g.frames++; g.ms += Math.max(0, this.clock - this.prevClock);
+        if (l.gapAt !== this.clock) { l.gapAt = this.clock; g.frames++; g.ms += Math.max(0, this.clock - this.prevClock); }
         if (!l.hidEver) { l.hidEver = true; g.labels++; if (!l.readable) g.underRead++; }
         l.hidOpen = true;
       } else if (l.hidOpen && opacity > 0) { l.hidOpen = false; g.back++; }
+      if (l.hide && !l.gapHid && l.heldAt !== this.clock) { l.heldAt = this.clock; this.stats.heldFrames++; } // held unpainted (warning too close / owner off screen)
+      if (cover > 0 && opacity > 0 && l.maskAt !== this.clock) { l.maskAt = this.clock; this.stats.maskedFrames++; } // drawn with a mask over some or all of it
+      if (l.tr) this.trFrame(l, opacity, cover);
     }
     if (!l.alive || !(opacity > 0) || cover === 2) { l.since = -1; return; }
     if (l.shownAt < 0) {
@@ -593,7 +652,7 @@ export class FloatBook {
     // a gap = the clock stepped past a frame in which this label was not painted
     const gap = l.paintedAt !== this.clock && l.paintedAt !== this.prevClock;
     l.paintedAt = this.clock;
-    if (cover > 0 && l.maskK) for (const k of l.maskK) this.stats.maskBy[k] = (this.stats.maskBy[k] ?? 0) + 1; // r3: mask source per painted frame
+    if (cover > 0 && l.maskK && l.maskKAt !== this.clock) { l.maskKAt = this.clock; for (const k of l.maskK) this.stats.maskBy[k] = (this.stats.maskBy[k] ?? 0) + 1; } // r3: mask source per painted frame (r5: once per clock)
     if (opacity < READ_OPACITY - TOL || cover > 0) { l.since = -1; return; }
     if (l.since < 0 || gap) l.since = this.clock;
     l.runMax = Math.max(l.runMax ?? 0, this.clock - l.since); // r4: the longest unbroken readable run so far
@@ -707,7 +766,7 @@ export class FloatBook {
    *  (lift 0, dx 0, padded 4 so 8 px apart) meets that of another target's new group this tick, or the rest of the path at A of another
    *  target's live attack number; its own target's labels are not a crowd (one small number per target: replaced or waited for) */
   private classify(list: readonly FIn[], geo: Geo, at: number) {
-    this.crowdNow.clear();
+    this.crowdNow.clear(); this.crowdWhy.clear();
     const mine: { key: string; actor: number; r: Rect }[] = [];
     for (const e of list) {
       const key = mergeKey(e), g = this.groups.get(key);
@@ -717,12 +776,28 @@ export class FloatBook {
       const box = geo.box(e.kind, labelText(e.kind, e.amount), 1);
       if (box) mine.push({ key, actor: e.actor, r: this.sweep({ box, born: this.clock } as Label, this.tmpP, 0, 0, COL.pad) });
     }
-    const live: { actor: number; r: Rect }[] = [];
+    // r5 §1: crowded when its path box at the new A (padded 4: 8 px apart) meets, as before, (a) the path at A of another target's live attack
+    // number or another target's new group of this tick, or (b) the rest of the path, at its real dx / lift / scale, of ANY live label that
+    // reserves space (small number, crit, player hurt, gold total; hidden ones too; a total still waiting has no label), or (c) another
+    // target's HP bar (drawn, +4) or reserved box (+4); the group's own target's small number is not a crowd (replaced or waited for), the
+    // label itself and expired ones are not live. HUD, own HP, marks and warnings stay no-go zones but never change the group.
+    const live: { actor: number; uid: number; r: Rect }[] = [], real: { actor: number; uid: number; kind: FKind; hid: boolean; r: Rect }[] = [];
     for (const l of this.labels) {
-      if (!l.alive || l.col < 0 || !isAttack(l.kind)) continue;
-      const c = this.cols.get(l.col); if (c) live.push({ actor: l.col, r: this.sweep(l, c, 0, 0, COL.pad) });
+      if (!l.alive || l.col < 0) continue;
+      const c = this.cols.get(l.col); if (!c) continue;
+      if (isAttack(l.kind)) live.push({ actor: l.col, uid: l.uid, r: this.sweep(l, c, 0, 0, COL.pad) });
+      real.push({ actor: l.col, uid: l.uid, kind: l.kind, hid: l.hide || !!l.gapHid, r: this.keepOut(l, COL.pad) });
     }
-    for (const m of mine) this.crowdNow.set(m.key, mine.some((o) => o.actor !== m.actor && hits(m.r, o.r)) || live.some((o) => o.actor !== m.actor && hits(m.r, o.r)));
+    const hitsE = (a: Rect, b: Rect) => hits(grow(a, -EPS), b); // exactly 8 px apart touches, it does not cross
+    for (const m of mine) {
+      const why: string[] = [];
+      for (const o of mine) if (o.actor !== m.actor && hits(m.r, o.r) && !why.includes(`a:group#${o.actor}`)) why.push(`a:group#${o.actor}`);
+      for (const o of live) if (o.actor !== m.actor && hits(m.r, o.r)) why.push(`a:atk#${o.uid}`);
+      for (const o of real) if ((o.actor !== m.actor || o.kind === 'total') && hitsE(m.r, o.r)) why.push(`b:${o.kind}#${o.uid}${o.hid ? '*' : ''}`);
+      for (const p of geo.prot) if (p.k === 'bar' && p.id !== m.actor && hitsE(m.r, p)) why.push(`c:bar#${p.id}`);
+      for (const b of geo.reserved ?? []) if (b.id !== m.actor && hitsE(m.r, grow(b, 4 * geo.S))) why.push(`c:box#${b.id}`);
+      this.crowdNow.set(m.key, why.length > 0); this.crowdWhy.set(m.key, why);
+    }
   }
 
   /** DES-047 r4 §2: ≥ 8 px between drawn numbers on every frame (their real glyph + stroke + shadow boxes, a total at its pop scale),
@@ -735,7 +810,7 @@ export class FloatBook {
     for (const l of this.labels.filter((x) => x.alive && x.col >= 0 && !x.hide).sort(keepOrder)) {
       const k = kept.find((o) => gapOf(l.screen, o.screen) < COL.gapMin - EPS);
       if (!k) { kept.push(l); continue; }
-      l.gapHid = true; l.hide = true;
+      l.gapHid = true; l.hide = true; l.hideWhy = 'gap'; l.hideWith = k.uid;
       const key = `${k.uid}>${l.uid}`;
       if (!this.gapPairs.has(key)) { this.gapPairs.add(key); const g = this.stats.gap, kk = `${k.kind}>${l.kind}`; g.pairs++; g.byPair[kk] = (g.byPair[kk] ?? 0) + 1; }
     }
@@ -750,10 +825,12 @@ export class FloatBook {
     const st = this.anchorOf(geo, e.actor, this.tmpP);
     const A = { x: this.tmpP.x, y: this.tmpP.y }, up = this.tmpP.up ?? 0;
     const inN = st === 0 && A.x >= geo.safe.l && A.x <= geo.safe.r && A.y >= geo.safe.t && A.y <= geo.safe.b;
-    const crowd = this.crowdNow.get(mergeKey(e)) ?? false, cls = r2.byCrowd[crowd ? 'crowd' : 'clear'];
+    const crowd = this.crowdNow.get(mergeKey(e)) ?? false, cls = r2.byCrowd[crowd ? 'crowd' : 'clear'], cwhy = this.crowdWhy.get(mergeKey(e)) ?? [];
     if (inN) { r2.N++; cls.N++; }
+    if (inN && crowd) { const seen = new Set<string>(); for (const w of cwhy) for (const c of causeOf(w)) if (!seen.has(c)) { seen.add(c); this.stats.crowdCause[c] = (this.stats.crowdCause[c] ?? 0) + 1; } }
+    const rec = this.trNew(e.kind, e.actor, at, inN, crowd, cwhy);
     const fin = (reason: string) => { if (inN) { r2.drop[reason] = (r2.drop[reason] ?? 0) + 1; cls.drop[reason] = (cls.drop[reason] ?? 0) + 1; } }; // one final reason per group
-    const drop = (key: 'dropCap' | 'dropPlace', why: string, reason: string) => { fin(reason); this.count(key, e.kind); this.stats.why[why] = (this.stats.why[why] ?? 0) + 1; report(key === 'dropCap' ? 'cap' : why === 'offscreen' || why === 'gone' || why === 'tooWide' ? why as Attempt['result'] : 'none', { why: [why] }); return null; };
+    const drop = (key: 'dropCap' | 'dropPlace', why: string, reason: string) => { fin(reason); if (rec) rec.result = 'drop:' + reason; this.count(key, e.kind); this.stats.why[why] = (this.stats.why[why] ?? 0) + 1; report(key === 'dropCap' ? 'cap' : why === 'offscreen' || why === 'gone' || why === 'tooWide' ? why as Attempt['result'] : 'none', { why: [why] }); return null; };
     const live = this.labels.filter((l) => l.alive);
     // one small number per target: a new one takes the old one's place only once that one has been fully readable 180 ms, else it is dropped
     const own = live.find((l) => l.col === e.actor && l.kind !== 'total') ?? null;
@@ -773,7 +850,7 @@ export class FloatBook {
     const text = labelText(e.kind, e.amount), box = geo.box(e.kind, text, 1);
     if (!box) return drop('dropPlace', 'tooWide', 'tooWide');
     const probe = { box, born: this.clock } as Label, why: string[] = [];
-    let offA = ''; // QA only: what refused A (the first spot) in the last search
+    let offA = '', offWho = ''; // QA only: what refused A (the first spot) in the last search, and which label / area it was
     // every spot in order: its whole rise against the safe edge, the protected areas and the rest of every other label's path (8 px apart)
     const seek = (gone: readonly Label[]): { dx: number; lift: number; r: Rect } | Set<Label> => {
       why.length = 0;
@@ -783,6 +860,12 @@ export class FloatBook {
         const bad = this.colRefusal(r, geo, rects, e.actor);
         if (!bad) return { dx, lift, r };
         if (!why.length) offA = bad === 'prot:bar' && geo.prot.some((p) => p.k === 'bar' && p.id === e.actor && hits(r, p)) ? 'bar-own' : bad.replace(/^prot:/, '');
+        if (!why.length && this.trace) { // r5 QA: who refused A
+          const rr = grow(r, -EPS);
+          if (bad === 'label') { const i = rects.findIndex((o) => hits(rr, o)); offWho = i >= 0 ? `label#${others[i].uid}(${others[i].kind}${others[i].hide ? '*' : ''})` : 'label'; }
+          else if (bad.startsWith('prot:')) { const p = geo.prot.find((q) => hits(rr, q) && !passes(q, e.actor)); offWho = p ? `${p.k ?? '?'}#${p.id ?? ''}` : bad; }
+          else offWho = bad;
+        }
         why.push(`${dx},${lift}:${bad}`);
         if (bad === 'label') others.forEach((l, i) => { if (hits(r, rects[i])) block.add(l); });
       }
@@ -795,6 +878,7 @@ export class FloatBook {
     }
     if (got instanceof Set) {
       fin(finalReason(why));
+      if (rec) { rec.result = 'drop:' + finalReason(why); rec.blockers = [...got].map((l) => l.uid); }
       this.count('dropPlace', e.kind);
       for (const w of why) this.stats.why[w] = (this.stats.why[w] ?? 0) + 1;
       this.dropLog.push({ t: at, kind: e.kind, actor: e.actor, a: { l: A.x, t: A.y, r: A.x, b: A.y }, R: { w: box.w, h: box.h }, why: [...why] });
@@ -811,6 +895,7 @@ export class FloatBook {
       painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: e.src, popAt: at,
       col: e.actor, lift, mask: [], hide: false, inN: inN ? side : undefined, dx, crowd, aUp: up };
     this.labels.push(made);
+    if (rec) { rec.uid = made.uid; rec.result = 'accepted'; rec.dx = dx; rec.lift = lift; rec.aUp = up; rec.spawn = at; rec.life = made.life; if (dx !== 0 || lift !== 0) { rec.offA = offA; rec.offWho = offWho; } made.tr = rec; }
     this.count('created', e.kind);
     if (inN) {
       r2.accepted++; cls.accepted++; if (dx !== 0 || lift !== 0) cls.offA[offA] = (cls.offA[offA] ?? 0) + 1;
@@ -863,6 +948,8 @@ export class FloatBook {
       fw: 0, fh: 0, ox: 0, oy: A.y - cy, dy: 0, painted: false, readable: false, since: -1, paintedAt: -1, shownAt: -1, src: T.src, popAt: born,
       col: actor, lift: 0, mask: [], hide: false, dx };
     this.labels.push(made); this.count('created', 'total');
+    const trec = this.trNew('total', actor, T.due >= 0 ? T.due : at, false, false, []);
+    if (trec) { trec.uid = made.uid; trec.result = 'accepted'; trec.dx = dx; trec.spawn = born; trec.life = made.life; made.tr = trec; }
     T.label = made; T.reshow = false; T.safeSince = -1; T.shown = true;
     this.onAttempt?.({ t: born, kind: 'total', actor, n: 1, S: geo.S, safe: { ...geo.safe }, a: null, w: box.w, h: box.h, blocks: [], result: 'col', R: { ...r }, uid: made.uid, lift: 0, why: [] });
   }
@@ -952,6 +1039,10 @@ export class FloatBook {
     for (const [id, c] of this.cols) {
       const st = this.anchorOf(geo, id, this.tmpP);
       c.off = st === 2;
+      if (this.trace && st !== 0) for (const l of this.labels) { // r5 QA: frames its owner was off screen / gone (once per picture clock)
+        const t = l.alive && l.col === id ? l.tr : undefined; if (!t) continue;
+        if (st === 2 && t.offAt !== this.clock) { t.offAt = this.clock; t.offFrames++; } else if (st === 1 && t.goneAt !== this.clock) { t.goneAt = this.clock; t.goneFrames++; }
+      }
       if (st === 0) { c.x = this.tmpP.x; c.y = this.tmpP.y; }
       else if (st === 2) for (const l of this.labels) if (l.alive && l.kind === 'total' && l.col === id) { // §6: a total whose target left the screen: shown again over the player
         const T = l.src !== undefined ? this.totals.get(l.src) : undefined;
@@ -973,9 +1064,9 @@ export class FloatBook {
         const bottom = c.y - l.lift - colRise(this.age(l), this.reduced); // its locked dx / lift from the current A, straight up
         r = colRect(l.box, c.x + l.dx, bottom);
         l.ax = c.x + l.dx; l.ay = (r.t + r.b) / 2;
-        if (c.off) { l.hide = true; l.mask = []; l.maskK = undefined; l.offSeen = true; continue; } // r2 §4: owner off screen: not drawn, life runs on
+        if (c.off) { l.hide = true; l.hideWhy = 'offscreen'; l.hideWith = undefined; l.mask = []; l.maskK = undefined; l.offSeen = true; continue; } // r2 §4: owner off screen: not drawn, life runs on
       }
-      l.hide = near;
+      l.hide = near; l.hideWhy = near ? 'warn-near' : undefined; l.hideWith = undefined;
       const warn = !near && geo.prot.find((p) => p.k === 'warn' && hits(r, p));
       if (warn) { // §5: the one cut in flight: the label ends now (a total keeps its sum and comes back later)
         this.stats.ringCut++;
