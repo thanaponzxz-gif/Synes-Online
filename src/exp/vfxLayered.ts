@@ -82,7 +82,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   // Every stroke / fill / curve of the batch takes the colour, the peak alpha and the line width of its role (hue + original width +
   // height: strokeRole / fillRole). Widths are CSS px turned into metres with the live camera (view.fr.mPerPx): a soft ring's half-width is
   // its visible line width, a curve's strip is twice its half-width. Never wider than before, never a new triangle; same batch, normal blending.
-  const FR = view.fr, FRC = {} as Record<RingRole, V3>;
+  const FR = view.fr ?? { level: 0, mPerPx: 0.0256 }, FRC = {} as Record<RingRole, V3>;
   for (const k of Object.keys(FR_RINGS) as RingRole[]) FRC[k] = rgb(FR_RINGS[k].hex);
   const frHue = (c: V3): FrHue | null => (c === C.lumen ? 'lumen' : c === C.violet ? 'violet' : c === C.teal ? 'teal' : c === C.hi ? 'hi' : c === C.orchid ? 'orchid' : c === C.gold ? 'gold' : c === C.blossom ? 'blossom' : null);
   const frStroke = (c: V3, w: number, y: number, a: number, strip: boolean) => {
