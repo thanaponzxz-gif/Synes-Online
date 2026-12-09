@@ -1,7 +1,7 @@
 {
  "build": "dist-seyrin",
  "seed": 3,
- "generatedAt": "2026-12-08T20:35:20.767Z",
+ "generatedAt": "2026-12-09T08:53:42.006Z",
  "note": "Edge + SwiftShader on a PC, not a phone. Android / iPhone: not tested",
  "runs": [
   {
@@ -5136,9 +5136,9 @@
    "text": "ทดลอง DES-049",
    "box": [
     149,
-    3,
+    114,
     241,
-    21
+    132
    ],
    "count": "ตรา 0/2",
    "ruleset": "ninja-roam-3-ci2"
@@ -5150,9 +5150,9 @@
    "text": "ทดลอง — ชุดสกิลเดิม",
    "box": [
     137,
-    3,
+    114,
     253,
-    21
+    132
    ],
    "count": null,
    "ruleset": "ninja-roam-3-ci2"
@@ -5164,9 +5164,9 @@
    "text": "ทดลอง DES-049 · ชุดทดลองนี้ยังไม่รวมหัวหน้าฝูง",
    "box": [
     75,
-    3,
+    114,
     315,
-    21
+    132
    ],
    "count": null,
    "ruleset": "ninja-roam-3-ci2"
