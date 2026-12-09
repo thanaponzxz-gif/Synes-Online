@@ -88,27 +88,37 @@ async function sizes(page) {
   });
 }
 /** pixels in the reserved hues that the hub ADDS: the same frozen frame with the hub's frames / tags shown and hidden; also the stage's
- *  own (inherited) count, so it can be traced to its source */
+ *  own (inherited) count, so it can be traced to its source.
+ *  `added` = reserved with the hub on, not with it off, AND the colour really changed (sum |delta| > 12 over R, G, B); a pixel that is
+ *  the same colour either way to within rounding (2 levels apart, straddling the 39 deg cut-off) is counted apart as `straddle`, not hidden.
+ *  `inTag` = how many of the added pixels lie on a name tag (its box +- 4 px), `onFrames` = the rest (the 3D frames / anything else). */
 async function reservedAdded(page, name) {
   await page.evaluate(() => window.__synesQA.freeze()); await wait(400);
   const on = await shot(page, name, 'reserved-hue check (hub additions shown)');
+  const tagBoxes = await page.evaluate(() => window.__synesHub.rects()?.tags ?? []);
   await page.evaluate(() => window.__synesHub.adds(false)); await wait(400);
   const offF = path.join(out, name.replace('.png', '-without-hub.png')); await page.screenshot({ path: offF });
   await page.evaluate(() => { window.__synesHub.adds(true); window.__synesQA.unfreeze(); });
   const [a, b] = [fs.readFileSync(on).toString('base64'), fs.readFileSync(offF).toString('base64')];
-  return page.evaluate(async ([da, db]) => {
+  return page.evaluate(async ([da, db, tags]) => {
     const img = async (d) => { const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + d)).blob()); const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d'); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, bmp.width, bmp.height); };
     const A = await img(da), B = await img(db);
     const res = (px, i) => { const r = px[i] / 255, gg = px[i + 1] / 255, bb = px[i + 2] / 255, mx = Math.max(r, gg, bb), mn = Math.min(r, gg, bb), dl = mx - mn; if (mx < 0.5 || dl / mx < 0.6) return false;
       let h = mx === r ? ((gg - bb) / dl) % 6 : mx === gg ? (bb - r) / dl + 2 : (r - gg) / dl + 4; h *= 60; if (h < 0) h += 360; const near = (x) => Math.min(Math.abs(h - x), 360 - Math.abs(h - x)) <= 15; return near(24) || near(350); };
-    let added = 0, inherited = 0, box = null;
+    let added = 0, straddle = 0, inherited = 0, inTag = 0, box = null; const pts = [];
     for (let i = 0; i < A.data.length; i += 4) {
       const ra = res(A.data, i), rb = res(B.data, i);
       if (rb) inherited++;
-      if (ra && !rb) { added++; const p = i / 4, x = p % A.width, y = Math.floor(p / A.width); box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y]; }
+      if (ra && !rb) {
+        const d = Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]);
+        if (d <= 12) { straddle++; continue; }
+        added++; const p = i / 4, x = p % A.width, y = Math.floor(p / A.width); box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
+        if (tags.some((t) => x >= t.l - 4 && x <= t.r + 4 && y >= t.t - 4 && y <= t.b + 4)) inTag++;
+        if (pts.length < 12) pts.push([x, y, A.data[i], A.data[i + 1], A.data[i + 2]]);
+      }
     }
-    return { added, addedBox: box, inherited };
-  }, [a, b]);
+    return { added, addedBox: box, inherited, straddle, inTag, onFrames: added - inTag, pts };
+  }, [a, b, tagBoxes]);
 }
 /** reserved hues: the owner's rule (bossfx tools): hue within 15 deg of #FF7A1A (24 deg) or #FF3355 (350 deg), S >= 0.6, V >= 0.5 */
 /** the frozen sim, the bot playing, stepped until the result card (or a limit) */
