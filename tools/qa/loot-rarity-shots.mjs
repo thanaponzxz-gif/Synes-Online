@@ -12,12 +12,14 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
 import { LAUNCH_ARGS } from './profiles.mjs';
+import { JOB_ARG, watchdog } from './guard.mjs';
 
 const [base = 'http://127.0.0.1:8137', out = 'qa-output/loot-rarity'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const CARD_ONLY = process.argv.includes('--card-only'); // re-shoot the result card only (the field pouch shots stay as they are)
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const browser = await chromium.launch({ args: LAUNCH_ARGS, ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
+const stopWatchdog = watchdog(11 * 60_000, 'loot-rarity-shots'); // a hung page may not hold the heavylock
+const browser = await chromium.launch({ args: [...LAUNCH_ARGS, JOB_ARG], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const report = { base, shots: [], layout: {}, drops: {}, composite: {}, errors: [] };
 const W = (rarity, plus, classId = 'knight') => ({ k: 'wpn', classId, rarity, ...(plus ? { plus } : {}) });
 // §8 mixed haul: 2 materials, 3 junk, weapons of every tier (one at +6 to prove the label; a run's drops are +0 today), part in the mailbox
@@ -203,4 +205,5 @@ const bad = Object.entries(report.layout).filter(([k, v]) => v.smallTaps.length 
   || (k.startsWith('selected') && (!v.selected || v.selected.underStatButton || v.selected.overOtherSlot)) || (k.startsWith('picked') && (!v.panel || v.panel.nameCut))
   || (verified.some((p) => k.startsWith(p)) && !/เข้ากระเป๋า|ปลายทาง/.test(v.pin.map((p) => p.text).join(' '))));
 console.log(report.errors.length ? 'page errors: ' + report.errors.length : 'no page errors', bad.length ? 'LAYOUT ISSUES: ' + bad.map(([k]) => k).join(', ') : 'layout ok', 'composite', JSON.stringify(report.composite));
+stopWatchdog();
 process.exitCode = report.errors.length || bad.length ? 1 : 0;
