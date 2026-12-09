@@ -1,0 +1,1 @@
+import{ar as A,aE as _,aF as o,aG as r,aH as N,aI as F,al as R,aJ as S}from"./index-DhfrmwG8.js";function U(E,T=A,a=_,n=null){return a===o||a===r?new N(E,T,a,n):S(a)?new F(E,T,a,n):new R(E,T,a)}export{U as createWorld};
