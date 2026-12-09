@@ -136,7 +136,7 @@ if (want('interact')) {
   I.hiddenHit = await page.evaluate(() => { const ids = ['btn-skill3', 'btn-skill2', 'btn-skill', 'btn-attack']; return ids.map((id) => { const el = document.getElementById(id); return getComputedStyle(el).display === 'none'; }); });
   I.ringMatchesSim = await page.evaluate(() => { const s = window.__synes.world.auto.s; return { text: document.querySelector('.h2-ring-auto').textContent, enabled: s.enabled, skills: s.skills }; });
   I.ringTap = { tapped: await tap('#btn-h2-ring') }; Object.assign(I.ringTap, await st());
-  // Auto off / on from the pause menu (interim place of the bottom bar's switch), then the ring follows the sim
+  // Auto off / on from the pause menu (the switch's home in HUD-02, owner 2026-12-09), then the ring follows the sim
   // the pause button acts on click: wait out the game's 350 ms double-tap guard first, then let the click land
   await page.waitForTimeout(450); await tap('#btn-pause'); await page.waitForTimeout(200); I.pauseRow = await page.evaluate(() => ({ menu: document.querySelector('#paused').classList.contains('show'), row: getComputedStyle(document.querySelector('#h2-row-auto')).display, checked: document.querySelector('#h2-chk-auto').checked, disabled: document.querySelector('#h2-chk-auto').disabled,
     inView: ['#h2-row-auto', '#h2-btn-autoset'].map((sel) => { const r = document.querySelector(sel).getBoundingClientRect(), c = document.querySelector('#paused .card').getBoundingClientRect(); return r.height > 0 && r.top >= Math.max(0, c.top) && r.bottom <= Math.min(innerHeight, c.bottom); }) }));

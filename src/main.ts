@@ -301,7 +301,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
       const [{ HudPrismatic }, sk, { HudPortrait }] = await (pre?.prism ?? Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')]));
       const hp = new HudPrismatic(); hp.guard = (el, w) => titleGuard.covers(el, w); hudP = hp; hudPortrait = new HudPortrait();
-      if (Q.get('hud') === '02') { // HUD-02 portrait pilot: drawn on look A; the Auto switch + settings move into the pause menu (interim)
+      if (Q.get('hud') === '02') { // HUD-02 portrait pilot: drawn on look A; the Auto switch + settings live in the pause menu (owner 2026-12-09)
         if (!Q.has('skin')) Q.set('skin', 'A');
         hud02 = new (await import('./ui/hud02.ts')).Hud02({ guard: (el, w) => titleGuard.covers(el, w),
           autoToggle: (on) => { if (!world) return; sfx.tap(); sendAuto({ ...autoSet, enabled: on }); },

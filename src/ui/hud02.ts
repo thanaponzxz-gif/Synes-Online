@@ -4,7 +4,7 @@
 // What it adds (DOM + CSS, never the sim): the framed hero portrait is a button that shows / hides the left skill rail; the rail
 // (skill 3, skill 2, skill 1, attack: the game's own buttons, ids and input) on a gold / crystal frame; when hidden, one ring above the
 // stick that says which skills Auto really uses ("AUTO 1·2", read from the sim) and opens the rail; the quest pill folds; the Auto
-// switch + settings move from the bottom bar into the pause menu (interim, see the HANDOFF: the owner picks where they go).
+// switch + settings move from the bottom bar into the pause menu (the owner's pick 2026-12-09: their permanent place).
 // The face in the frame is the game's own render of the picked hero (hudSkin3.ts), never a picture cut from the concept image.
 // Frames = separate SVG pieces in public/assets/ui/hud02 (team B vector work, no external art).
 import './hud02.css';
@@ -92,7 +92,7 @@ export class Hud02 {
     this.quest = document.querySelector('#objective'); this.boss = document.querySelector('#boss');
     this.questHit = make('<button id="btn-h2-quest" type="button" class="h2-quest-hit"></button>');
     hud.append(this.questHit);
-    // 5. interim Auto access in the pause menu (the bottom AUTO bar is not in the golden image)
+    // 5. Auto access in the pause menu (the bottom AUTO bar is not in the golden image; owner 2026-12-09: the pause menu is its home)
     this.rowAuto = make('<label id="h2-row-auto" class="h2-row-auto"><span>ตีอัตโนมัติ <small class="h2-auto-why"></small></span><input type="checkbox" id="h2-chk-auto" class="tg" role="switch"></label>');
     this.chkAuto = this.rowAuto.querySelector('input')!;
     this.btnAutoSet = make('<button id="h2-btn-autoset" type="button" class="h2-btn-autoset">ตั้งค่าตีอัตโนมัติ</button>');

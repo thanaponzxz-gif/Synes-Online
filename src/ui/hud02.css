@@ -6,7 +6,7 @@
    safe edge, bottom items stand on the bottom safe edge. Never the reserved warning orange / red. */
 .h2-dring, .h2-face, .h2-rail, .h2-ring, .h2-quest-hit, .h2-row-auto, .h2-btn-autoset { display: none; }
 /* the pause menu's own label / button rules (.overlay label = flex) are stronger than the line above: landscape keeps the bottom AUTO bar,
-   so the two interim pause-menu Auto rows stay hidden there (independent QA 2026-12-08: they leaked into the landscape menu) */
+   so the two pause-menu Auto rows stay hidden there (independent QA 2026-12-08: they leaked into the landscape menu) */
 #paused .h2-row-auto, #paused .h2-btn-autoset { display: none; }
 
 @media (orientation: portrait) {
@@ -159,7 +159,7 @@
   body.hud3.skinP.hud02 #hud #stick-base { left: calc(var(--sl) + 68 * var(--q)); top: calc(100% - var(--sb) - 87 * var(--q)); width: calc(100 * var(--q)); height: calc(100 * var(--q)); }
   body.hud3.skinP.hud02 #hud #btn-potion { left: calc(var(--sl) + 150 * var(--q)); right: auto; bottom: calc(var(--sb) + 16 * var(--q)); width: calc(78 * var(--q)); height: max(44px, calc(40 * var(--q))); }
 
-  /* ---- the bottom AUTO bar is not in the golden image: its switch + settings are in the pause menu (interim, owner to pick);
+  /* ---- the bottom AUTO bar is not in the golden image: its switch + settings are in the pause menu (owner 2026-12-09: their permanent place);
      the bar's note ("ออโต้หยุดเดิน: ...") still shows, above the potion row ---- */
   body.hud3.skinP.hud02 #hud #auto-bar { left: calc(var(--sl) + 128 * var(--q)); bottom: calc(var(--sb) + 244 * var(--q)); }
   body.hud3.skinP.hud02 #hud #auto-bar > button { display: none; }
