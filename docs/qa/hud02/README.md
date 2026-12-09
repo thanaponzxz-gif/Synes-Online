@@ -1,6 +1,6 @@
 # HUD-02 portrait pilot (`?hud=02`): ผลตรวจ
 
-> สาย `lane/hud02-portrait` · ทีม B (Claude Opus 5.5) · 2026-12-08/09 · **ยังไม่ push / merge / deploy (รอเจ้าของอนุมัติ)**
+> สาย `lane/hud02-portrait` · ทีม B (Claude Opus 5.5) · 2026-12-08/09 · **เจ้าของอนุมัติ 2026-12-09: ขึ้น `/seyrin/` แบบเลือกเปิด `?hud=02` (ไม่ใช่ค่าเริ่มต้นแนวตั้ง)** · PM merge เข้า main และขึ้นหน้าเว็บเป็นผู้ดำเนินการ
 > ภาพอ้างอิง (ดีไซน์ = ภาพของเจ้าของ): `C:/SYNES_ASSETS/reference/hud-02-portrait-2026-12-08/hud-02-show-hide.webp`
 > ภาพเต็มทุกขนาดอยู่นอก repo: `C:/SYNES_ASSETS/_work/hud02/r4/` (รอบสุดท้าย) · `r1/`–`r3/` (รอบก่อนแก้) · QA อิสระ `C:/SYNES_ASSETS/_work/hud02/qa-indep/`
 
