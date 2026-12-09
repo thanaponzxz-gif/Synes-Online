@@ -4,6 +4,7 @@
 // the hollow's potion reward, the new boss and the forest look are later steps. Every number here is a team B placeholder.
 // Shape ids camp / clearing / approach / arenaEntry / arena and the group name `clearing` are the ones the sim and Auto look up.
 import type { LevelDef } from './level.ts';
+import { packLevel } from './packs.ts';
 
 export const NINJA_STAGE2_LEVEL: LevelDef = {
   id: 'windleaf-forest-graybox',
@@ -110,3 +111,15 @@ export const NINJA_STAGE2_FROST_LEVEL: LevelDef = {
     return { ...o };
   }),
 };
+
+/** DES-043 §2 (team A, owner "Approve DES-043" 2026-12-07; ruleset `ninja-stage2-3`): the frost lake in six packs of 1 เห็ดเกราะน้ำแข็ง
+ *  leader + 2: the trail's six in two packs, the clearing's eight + 1 new puffcap in three, the hollow's two + 1 new puffcap in one.
+ *  18 monsters, 6 leaders; groups and the clearing gate unchanged. */
+export const NINJA_STAGE2_FROST_PACK_LEVEL: LevelDef = packLevel(NINJA_STAGE2_FROST_LEVEL, [
+  { lead: 'frostcrown', members: [{ g: 'trail', i: 0 }, { g: 'trail', i: 1 }, { g: 'trail', i: 2 }] },
+  { lead: 'frostcrown', members: [{ g: 'trail', i: 3 }, { g: 'trail', i: 4 }, { g: 'trail', i: 5 }] },
+  { lead: 'frostcrown', members: [{ g: 'clearing', i: 0 }, { g: 'clearing', i: 1 }, { g: 'clearing', i: 2 }] },
+  { lead: 'frostcrown', members: [{ g: 'clearing', i: 3 }, { g: 'clearing', i: 4 }, { g: 'clearing', i: 5 }] },
+  { lead: 'frostcrown', members: [{ g: 'clearing', i: 6 }, { g: 'clearing', i: 7 }, { fill: 'clearing' }] },
+  { lead: 'frostcrown', members: [{ g: 'hollow', i: 0 }, { g: 'hollow', i: 1 }, { fill: 'hollow' }] },
+], 'puffcap');

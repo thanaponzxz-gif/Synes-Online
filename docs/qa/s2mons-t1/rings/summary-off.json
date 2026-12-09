@@ -1,0 +1,692 @@
+{
+  "method": "scene-graph/fade + sampled triangles + HUD rectangles",
+  "seconds": 90,
+  "stepTicks": 6,
+  "results": [
+    {
+      "stage": "2",
+      "start": "field",
+      "tier": "low",
+      "orientation": "landscape",
+      "framesChecked": 115,
+      "warningFrames": 115,
+      "coveredRingFrames": 58,
+      "coveredPlayerFrames": 14,
+      "unmeasurableFrames": 0,
+      "offenders": {
+        "ring:warning-19-rush/player-marker/later-transparent-geometry": 3,
+        "player/crystal_cluster_geo_1/unfaded-geometry": 1,
+        "ring:warning-20-rush/player-marker/later-transparent-geometry": 1,
+        "ring:warning-21-hop/player-marker/later-transparent-geometry": 4,
+        "ring:warning-24-shard_storm/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-24-shard_storm/HUD:btn-skill2/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-skill2/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-skill3/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-22-shard_storm/player-marker/later-transparent-geometry": 1,
+        "ring:warning-30-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "player/rock-burst-sprites/unfaded-geometry": 9,
+        "ring:warning-32-glacier_slam/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-32-glacier_slam/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-32-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "ring:warning-36-shard_storm/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-36-shard_storm/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-37-shard_storm/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-37-shard_storm/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-37-shard_storm/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-38-ice_lances/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-40-ice_lances/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-38-ice_lances/player-marker/later-transparent-geometry": 3,
+        "ring:warning-39-ice_lances/player-marker/later-transparent-geometry": 3,
+        "ring:warning-40-ice_lances/player-marker/later-transparent-geometry": 1,
+        "ring:warning-41-ice_prison/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-41-ice_prison/player-marker/later-transparent-geometry": 4,
+        "ring:warning-41-ice_prison/HUD:btn-skill2/opaque-control": 1,
+        "player/hymar-fx-shards[36]/unfaded-geometry": 2,
+        "player/hymar-fx-shards[24]/unfaded-geometry": 2,
+        "ring:warning-42-ice_lances/HUD:stick-base/opaque-control": 4,
+        "ring:warning-44-ice_lances/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-42-ice_lances/player-marker/later-transparent-geometry": 4,
+        "ring:warning-45-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-46-ice_starfall/player-marker/later-transparent-geometry": 1,
+        "ring:warning-47-ice_starfall/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-47-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-48-ice_starfall/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-48-ice_starfall/player-marker/later-transparent-geometry": 1,
+        "ring:warning-49-ice_starfall/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-49-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-51-heart_avalanche/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-51-heart_avalanche/HUD:btn-skill2/opaque-control": 2,
+        "ring:warning-51-heart_avalanche/HUD:btn-skill3/opaque-control": 3,
+        "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control": 11,
+        "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry": 6,
+        "player/prismback-18/unfaded-geometry": 1
+      },
+      "errors": [],
+      "status": "FAIL",
+      "warningSamples": 109447,
+      "playerSamples": 700,
+      "actualRuleset": "ninja-stage2-2",
+      "worstOffenders": [
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control",
+          "frames": 11
+        },
+        {
+          "object": "player/rock-burst-sprites/unfaded-geometry",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry",
+          "frames": 6
+        },
+        {
+          "object": "ring:warning-30-glacier_slam/player-marker/later-transparent-geometry",
+          "frames": 5
+        },
+        {
+          "object": "ring:warning-32-glacier_slam/player-marker/later-transparent-geometry",
+          "frames": 5
+        },
+        {
+          "object": "ring:warning-21-hop/player-marker/later-transparent-geometry",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-41-ice_prison/player-marker/later-transparent-geometry",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-42-ice_lances/HUD:stick-base/opaque-control",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-42-ice_lances/player-marker/later-transparent-geometry",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-19-rush/player-marker/later-transparent-geometry",
+          "frames": 3
+        },
+        {
+          "object": "ring:warning-38-ice_lances/player-marker/later-transparent-geometry",
+          "frames": 3
+        },
+        {
+          "object": "ring:warning-39-ice_lances/player-marker/later-transparent-geometry",
+          "frames": 3
+        }
+      ]
+    },
+    {
+      "stage": "2",
+      "start": "field",
+      "tier": "low",
+      "orientation": "portrait",
+      "framesChecked": 115,
+      "warningFrames": 115,
+      "coveredRingFrames": 97,
+      "coveredPlayerFrames": 14,
+      "unmeasurableFrames": 0,
+      "offenders": {
+        "ring:warning-19-rush/Mesh#1712/later-transparent-geometry": 1,
+        "ring:warning-19-rush/player-marker/later-transparent-geometry": 3,
+        "player/crystal_cluster_geo_1/unfaded-geometry": 1,
+        "ring:warning-20-rush/player-marker/later-transparent-geometry": 1,
+        "ring:warning-21-hop/player-marker/later-transparent-geometry": 4,
+        "ring:warning-23-shard_storm/HUD:btn-ult/opaque-control": 2,
+        "ring:warning-23-shard_storm/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-23-shard_storm/HUD:btn-skill2/opaque-control": 2,
+        "ring:warning-23-shard_storm/HUD:btn-skill3/opaque-control": 2,
+        "ring:warning-23-shard_storm/HUD:stick-base/opaque-control": 7,
+        "ring:warning-24-shard_storm/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-24-shard_storm/HUD:btn-ult/opaque-control": 2,
+        "ring:warning-24-shard_storm/HUD:stick-base/opaque-control": 9,
+        "ring:warning-24-shard_storm/HUD:btn-skill3/opaque-control": 2,
+        "ring:warning-24-shard_storm/HUD:btn-dodge/opaque-control": 2,
+        "ring:warning-24-shard_storm/HUD:btn-attack/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:stick-base/opaque-control": 3,
+        "ring:warning-25-shard_storm/HUD:btn-dodge/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-potion/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-auto/opaque-control": 3,
+        "ring:warning-25-shard_storm/HUD:btn-auto-set/opaque-control": 3,
+        "ring:warning-22-shard_storm/player-marker/later-transparent-geometry": 3,
+        "ring:warning-24-shard_storm/HUD:btn-auto/opaque-control": 7,
+        "ring:warning-24-shard_storm/HUD:btn-auto-set/opaque-control": 7,
+        "ring:warning-27-shard_storm/HUD:stick-base/opaque-control": 7,
+        "ring:warning-28-shard_storm/HUD:stick-base/opaque-control": 9,
+        "ring:warning-28-shard_storm/HUD:btn-auto/opaque-control": 9,
+        "ring:warning-28-shard_storm/HUD:btn-auto-set/opaque-control": 9,
+        "ring:warning-30-glacier_slam/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-30-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "ring:warning-31-glacier_spikes/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:stick-base/opaque-control": 5,
+        "ring:warning-31-glacier_spikes/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:btn-attack/opaque-control": 1,
+        "player/rock-burst-sprites/unfaded-geometry": 9,
+        "ring:warning-32-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "ring:warning-33-glacier_spikes/HUD:stick-base/opaque-control": 5,
+        "ring:warning-35-shard_storm/HUD:stick-base/opaque-control": 7,
+        "ring:warning-36-shard_storm/HUD:stick-base/opaque-control": 9,
+        "ring:warning-36-shard_storm/HUD:btn-auto/opaque-control": 9,
+        "ring:warning-36-shard_storm/HUD:btn-auto-set/opaque-control": 9,
+        "ring:warning-38-ice_lances/HUD:btn-attack/opaque-control": 1,
+        "ring:warning-38-ice_lances/HUD:btn-auto/opaque-control": 4,
+        "ring:warning-39-ice_lances/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-39-ice_lances/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-39-ice_lances/HUD:stick-base/opaque-control": 4,
+        "ring:warning-40-ice_lances/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-40-ice_lances/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-40-ice_lances/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-38-ice_lances/player-marker/later-transparent-geometry": 3,
+        "ring:warning-40-ice_lances/player-marker/later-transparent-geometry": 2,
+        "ring:warning-39-ice_lances/player-marker/later-transparent-geometry": 1,
+        "ring:warning-38-ice_lances/HUD:btn-auto-set/opaque-control": 1,
+        "ring:warning-41-ice_prison/player-marker/later-transparent-geometry": 4,
+        "ring:warning-41-ice_prison/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-41-ice_prison/HUD:stick-base/opaque-control": 5,
+        "player/hymar-fx-shards[36]/unfaded-geometry": 2,
+        "ring:warning-41-ice_prison/HUD:btn-auto/opaque-control": 2,
+        "player/hymar-fx-shards[24]/unfaded-geometry": 2,
+        "ring:warning-44-ice_lances/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-44-ice_lances/HUD:btn-skill2/opaque-control": 2,
+        "ring:warning-44-ice_lances/HUD:stick-base/opaque-control": 4,
+        "ring:warning-42-ice_lances/player-marker/later-transparent-geometry": 4,
+        "ring:warning-45-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-46-ice_starfall/player-marker/later-transparent-geometry": 2,
+        "ring:warning-47-ice_starfall/player-marker/later-transparent-geometry": 2,
+        "ring:warning-48-ice_starfall/player-marker/later-transparent-geometry": 1,
+        "ring:warning-49-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-51-heart_avalanche/HUD:stick-base/opaque-control": 16,
+        "ring:warning-51-heart_avalanche/HUD:btn-auto/opaque-control": 16,
+        "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control": 16,
+        "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry": 15,
+        "player/prismback-18/unfaded-geometry": 1
+      },
+      "errors": [],
+      "status": "FAIL",
+      "warningSamples": 277442,
+      "playerSamples": 694,
+      "actualRuleset": "ninja-stage2-2",
+      "worstOffenders": [
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:stick-base/opaque-control",
+          "frames": 16
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:btn-auto/opaque-control",
+          "frames": 16
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control",
+          "frames": 16
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry",
+          "frames": 15
+        },
+        {
+          "object": "ring:warning-24-shard_storm/HUD:stick-base/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-28-shard_storm/HUD:stick-base/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-28-shard_storm/HUD:btn-auto/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-28-shard_storm/HUD:btn-auto-set/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "player/rock-burst-sprites/unfaded-geometry",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-36-shard_storm/HUD:stick-base/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-36-shard_storm/HUD:btn-auto/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-36-shard_storm/HUD:btn-auto-set/opaque-control",
+          "frames": 9
+        }
+      ]
+    },
+    {
+      "stage": "2",
+      "start": "field",
+      "tier": "medium",
+      "orientation": "landscape",
+      "framesChecked": 115,
+      "warningFrames": 115,
+      "coveredRingFrames": 57,
+      "coveredPlayerFrames": 16,
+      "unmeasurableFrames": 0,
+      "offenders": {
+        "ring:warning-19-rush/player-marker/later-transparent-geometry": 3,
+        "player/crystal_cluster_geo_1/unfaded-geometry": 1,
+        "ring:warning-20-rush/player-marker/later-transparent-geometry": 1,
+        "ring:warning-21-hop/player-marker/later-transparent-geometry": 4,
+        "ring:warning-24-shard_storm/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-24-shard_storm/HUD:btn-skill2/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-skill2/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-skill3/opaque-control": 2,
+        "ring:warning-25-shard_storm/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-22-shard_storm/player-marker/later-transparent-geometry": 1,
+        "player/knight-sprite/unfaded-geometry": 1,
+        "ring:warning-30-glacier_slam/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-30-glacier_slam/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-30-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "player/rock-burst-sprites/unfaded-geometry": 9,
+        "player/rock-burst-rocks[4]/unfaded-geometry": 1,
+        "player/rock-burst-bits[0]/unfaded-geometry": 1,
+        "ring:warning-32-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "player/rock-burst-rocks[5]/unfaded-geometry": 1,
+        "player/rock-burst-bits[9]/unfaded-geometry": 1,
+        "player/rock-burst-bits[12]/unfaded-geometry": 1,
+        "ring:warning-38-ice_lances/player-marker/later-transparent-geometry": 3,
+        "ring:warning-39-ice_lances/player-marker/later-transparent-geometry": 3,
+        "ring:warning-40-ice_lances/player-marker/later-transparent-geometry": 1,
+        "ring:warning-41-ice_prison/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-41-ice_prison/player-marker/later-transparent-geometry": 4,
+        "ring:warning-41-ice_prison/HUD:btn-skill2/opaque-control": 1,
+        "player/hymar-fx-shards[36]/unfaded-geometry": 2,
+        "player/hymar-fx-shards[24]/unfaded-geometry": 2,
+        "ring:warning-42-ice_lances/HUD:stick-base/opaque-control": 4,
+        "ring:warning-44-ice_lances/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-42-ice_lances/player-marker/later-transparent-geometry": 4,
+        "ring:warning-45-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-46-ice_starfall/player-marker/later-transparent-geometry": 1,
+        "ring:warning-47-ice_starfall/HUD:btn-skill/opaque-control": 2,
+        "ring:warning-47-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-48-ice_starfall/HUD:btn-skill/opaque-control": 3,
+        "ring:warning-48-ice_starfall/player-marker/later-transparent-geometry": 1,
+        "ring:warning-49-ice_starfall/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-49-ice_starfall/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-49-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control": 11,
+        "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry": 6,
+        "player/prismback-18/unfaded-geometry": 1,
+        "ring:warning-51-heart_avalanche/HUD:btn-skill3/opaque-control": 1
+      },
+      "errors": [],
+      "status": "FAIL",
+      "warningSamples": 109447,
+      "playerSamples": 700,
+      "actualRuleset": "ninja-stage2-2",
+      "worstOffenders": [
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control",
+          "frames": 11
+        },
+        {
+          "object": "player/rock-burst-sprites/unfaded-geometry",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry",
+          "frames": 6
+        },
+        {
+          "object": "ring:warning-30-glacier_slam/player-marker/later-transparent-geometry",
+          "frames": 5
+        },
+        {
+          "object": "ring:warning-32-glacier_slam/player-marker/later-transparent-geometry",
+          "frames": 5
+        },
+        {
+          "object": "ring:warning-21-hop/player-marker/later-transparent-geometry",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-41-ice_prison/player-marker/later-transparent-geometry",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-42-ice_lances/HUD:stick-base/opaque-control",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-42-ice_lances/player-marker/later-transparent-geometry",
+          "frames": 4
+        },
+        {
+          "object": "ring:warning-19-rush/player-marker/later-transparent-geometry",
+          "frames": 3
+        },
+        {
+          "object": "ring:warning-38-ice_lances/player-marker/later-transparent-geometry",
+          "frames": 3
+        },
+        {
+          "object": "ring:warning-39-ice_lances/player-marker/later-transparent-geometry",
+          "frames": 3
+        }
+      ]
+    },
+    {
+      "stage": "2",
+      "start": "field",
+      "tier": "medium",
+      "orientation": "portrait",
+      "framesChecked": 115,
+      "warningFrames": 115,
+      "coveredRingFrames": 97,
+      "coveredPlayerFrames": 16,
+      "unmeasurableFrames": 0,
+      "offenders": {
+        "ring:warning-19-rush/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-19-rush/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-19-rush/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-19-rush/Mesh#1726/later-transparent-geometry": 1,
+        "ring:warning-19-rush/player-marker/later-transparent-geometry": 3,
+        "player/crystal_cluster_geo_1/unfaded-geometry": 1,
+        "ring:warning-20-rush/player-marker/later-transparent-geometry": 1,
+        "ring:warning-21-hop/player-marker/later-transparent-geometry": 4,
+        "ring:warning-23-shard_storm/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-23-shard_storm/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-23-shard_storm/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-23-shard_storm/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-24-shard_storm/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-24-shard_storm/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-24-shard_storm/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-24-shard_storm/HUD:stick-base/opaque-control": 9,
+        "ring:warning-24-shard_storm/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-24-shard_storm/HUD:btn-attack/opaque-control": 1,
+        "ring:warning-25-shard_storm/HUD:stick-base/opaque-control": 3,
+        "ring:warning-25-shard_storm/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-25-shard_storm/HUD:btn-potion/opaque-control": 1,
+        "ring:warning-25-shard_storm/HUD:btn-auto/opaque-control": 3,
+        "ring:warning-25-shard_storm/HUD:btn-auto-set/opaque-control": 3,
+        "ring:warning-22-shard_storm/player-marker/later-transparent-geometry": 3,
+        "ring:warning-23-shard_storm/HUD:stick-base/opaque-control": 6,
+        "ring:warning-24-shard_storm/HUD:btn-auto/opaque-control": 7,
+        "ring:warning-24-shard_storm/HUD:btn-auto-set/opaque-control": 7,
+        "ring:warning-26-shard_storm/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-26-shard_storm/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-26-shard_storm/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-26-shard_storm/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-27-shard_storm/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-27-shard_storm/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-27-shard_storm/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-27-shard_storm/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-27-shard_storm/HUD:stick-base/opaque-control": 7,
+        "ring:warning-27-shard_storm/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-27-shard_storm/HUD:btn-attack/opaque-control": 1,
+        "ring:warning-28-shard_storm/HUD:stick-base/opaque-control": 9,
+        "ring:warning-28-shard_storm/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-28-shard_storm/HUD:btn-attack/opaque-control": 1,
+        "ring:warning-28-shard_storm/HUD:btn-potion/opaque-control": 1,
+        "ring:warning-28-shard_storm/HUD:btn-auto/opaque-control": 9,
+        "ring:warning-28-shard_storm/HUD:btn-auto-set/opaque-control": 9,
+        "player/knight-sprite/unfaded-geometry": 1,
+        "ring:warning-30-glacier_slam/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-30-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "ring:warning-31-glacier_spikes/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:stick-base/opaque-control": 5,
+        "ring:warning-31-glacier_spikes/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-31-glacier_spikes/HUD:btn-attack/opaque-control": 1,
+        "player/rock-burst-sprites/unfaded-geometry": 9,
+        "player/rock-burst-bits[0]/unfaded-geometry": 1,
+        "ring:warning-32-glacier_slam/player-marker/later-transparent-geometry": 5,
+        "ring:warning-33-glacier_spikes/HUD:stick-base/opaque-control": 5,
+        "player/rock-burst-rocks[5]/unfaded-geometry": 1,
+        "player/rock-burst-bits[9]/unfaded-geometry": 1,
+        "player/rock-burst-bits[12]/unfaded-geometry": 1,
+        "ring:warning-35-shard_storm/HUD:stick-base/opaque-control": 7,
+        "ring:warning-36-shard_storm/HUD:stick-base/opaque-control": 9,
+        "ring:warning-36-shard_storm/HUD:btn-auto/opaque-control": 9,
+        "ring:warning-36-shard_storm/HUD:btn-auto-set/opaque-control": 9,
+        "ring:warning-38-ice_lances/HUD:btn-attack/opaque-control": 1,
+        "ring:warning-38-ice_lances/HUD:btn-auto/opaque-control": 4,
+        "ring:warning-39-ice_lances/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-39-ice_lances/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-39-ice_lances/HUD:stick-base/opaque-control": 4,
+        "ring:warning-40-ice_lances/HUD:btn-ult/opaque-control": 1,
+        "ring:warning-40-ice_lances/HUD:btn-skill3/opaque-control": 1,
+        "ring:warning-40-ice_lances/HUD:btn-dodge/opaque-control": 1,
+        "ring:warning-38-ice_lances/player-marker/later-transparent-geometry": 3,
+        "ring:warning-40-ice_lances/player-marker/later-transparent-geometry": 2,
+        "ring:warning-39-ice_lances/player-marker/later-transparent-geometry": 1,
+        "ring:warning-38-ice_lances/HUD:btn-auto-set/opaque-control": 1,
+        "ring:warning-41-ice_prison/HUD:btn-skill/opaque-control": 1,
+        "ring:warning-41-ice_prison/HUD:btn-skill2/opaque-control": 1,
+        "ring:warning-41-ice_prison/player-marker/later-transparent-geometry": 4,
+        "ring:warning-41-ice_prison/HUD:btn-skill3/opaque-control": 2,
+        "ring:warning-41-ice_prison/HUD:stick-base/opaque-control": 5,
+        "ring:warning-41-ice_prison/HUD:btn-attack/opaque-control": 1,
+        "player/hymar-fx-shards[36]/unfaded-geometry": 2,
+        "ring:warning-41-ice_prison/HUD:btn-auto/opaque-control": 2,
+        "player/hymar-fx-shards[24]/unfaded-geometry": 2,
+        "ring:warning-44-ice_lances/HUD:stick-base/opaque-control": 4,
+        "ring:warning-42-ice_lances/player-marker/later-transparent-geometry": 4,
+        "ring:warning-45-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-46-ice_starfall/player-marker/later-transparent-geometry": 2,
+        "ring:warning-47-ice_starfall/player-marker/later-transparent-geometry": 2,
+        "ring:warning-48-ice_starfall/player-marker/later-transparent-geometry": 1,
+        "ring:warning-49-ice_starfall/player-marker/later-transparent-geometry": 3,
+        "ring:warning-51-heart_avalanche/HUD:stick-base/opaque-control": 16,
+        "ring:warning-51-heart_avalanche/HUD:btn-auto/opaque-control": 16,
+        "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control": 16,
+        "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry": 15,
+        "player/prismback-18/unfaded-geometry": 1
+      },
+      "errors": [],
+      "status": "FAIL",
+      "warningSamples": 277573,
+      "playerSamples": 694,
+      "actualRuleset": "ninja-stage2-2",
+      "worstOffenders": [
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:stick-base/opaque-control",
+          "frames": 16
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:btn-auto/opaque-control",
+          "frames": 16
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/HUD:btn-auto-set/opaque-control",
+          "frames": 16
+        },
+        {
+          "object": "ring:warning-51-heart_avalanche/player-marker/later-transparent-geometry",
+          "frames": 15
+        },
+        {
+          "object": "ring:warning-24-shard_storm/HUD:stick-base/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-28-shard_storm/HUD:stick-base/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-28-shard_storm/HUD:btn-auto/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-28-shard_storm/HUD:btn-auto-set/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "player/rock-burst-sprites/unfaded-geometry",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-36-shard_storm/HUD:stick-base/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-36-shard_storm/HUD:btn-auto/opaque-control",
+          "frames": 9
+        },
+        {
+          "object": "ring:warning-36-shard_storm/HUD:btn-auto-set/opaque-control",
+          "frames": 9
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "2-field-low-landscape",
+      "file": "2-field-low-landscape-276.png",
+      "tick": 276,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 433.66585966059745,
+          "y": 230.34455331154405
+        }
+      ]
+    },
+    {
+      "name": "2-field-low-landscape",
+      "file": "2-field-low-landscape-282.png",
+      "tick": 282,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 408.16741997242394,
+          "y": 247.91062996803592
+        }
+      ]
+    },
+    {
+      "name": "2-field-low-portrait",
+      "file": "2-field-low-portrait-276.png",
+      "tick": 276,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "Mesh#1712",
+          "reason": "later-transparent-geometry",
+          "x": 179.24824949189173,
+          "y": 451.23351800302686
+        },
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 221.2482494918916,
+          "y": 529.2335180030269
+        }
+      ]
+    },
+    {
+      "name": "2-field-low-portrait",
+      "file": "2-field-low-portrait-282.png",
+      "tick": 282,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 181.3494270879466,
+          "y": 522.5350039698151
+        }
+      ]
+    },
+    {
+      "name": "2-field-medium-landscape",
+      "file": "2-field-medium-landscape-276.png",
+      "tick": 276,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 433.66585966059745,
+          "y": 230.63026759725832
+        }
+      ]
+    },
+    {
+      "name": "2-field-medium-landscape",
+      "file": "2-field-medium-landscape-282.png",
+      "tick": 282,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 408.16741997242394,
+          "y": 247.91062996803592
+        }
+      ]
+    },
+    {
+      "name": "2-field-medium-portrait",
+      "file": "2-field-medium-portrait-276.png",
+      "tick": 276,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "HUD:btn-ult",
+          "reason": "opaque-control",
+          "x": 365.2482494918917,
+          "y": 643.4763751458838
+        },
+        {
+          "target": "ring:warning-19-rush",
+          "object": "HUD:btn-skill3",
+          "reason": "opaque-control",
+          "x": 287.2482494918917,
+          "y": 679.4763751458838
+        },
+        {
+          "target": "ring:warning-19-rush",
+          "object": "HUD:btn-dodge",
+          "reason": "opaque-control",
+          "x": 341.2482494918917,
+          "y": 745.4763751458838
+        },
+        {
+          "target": "ring:warning-19-rush",
+          "object": "Mesh#1726",
+          "reason": "later-transparent-geometry",
+          "x": 179.24824949189173,
+          "y": 451.476375145884
+        },
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 221.2482494918916,
+          "y": 529.476375145884
+        }
+      ]
+    },
+    {
+      "name": "2-field-medium-portrait",
+      "file": "2-field-medium-portrait-282.png",
+      "tick": 282,
+      "failures": [
+        {
+          "target": "ring:warning-19-rush",
+          "object": "player-marker",
+          "reason": "later-transparent-geometry",
+          "x": 181.3494270879466,
+          "y": 522.5350039698151
+        }
+      ]
+    }
+  ]
+}

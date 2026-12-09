@@ -74,7 +74,7 @@ const followers = new Set<(e: FireImpact) => void>();
 export function onMeteorImpact(fn: (e: FireImpact) => void): () => void { followers.add(fn); return () => { followers.delete(fn); }; }
 /** the classes whose ult is the fire (DES-040 §1: the knight first, then the same style for every class) */
 export const FIRE_ULT_CLASSES = ['knight', 'barbarian', 'ranger', 'rogue', 'rogue_hooded', 'mage'] as const;
-export const FIRE_FX = { order: 6, inTele: 0.15, nearTell: 0.3, tellPad: 0.8 } as const;
+export const FIRE_FX = { order: 6, inTele: 0.15, nearTell: 0.3, tellPad: 0.8, /** the field's lines stop this far (m) outside a warning */ ringPad: 0.25 } as const;
 
 class FireBatch {
   readonly mesh: Mesh; private pos: Float32Array; private uv: Float32Array; private col: Float32Array; private geo = new BufferGeometry(); n = 0; private cap: number;
@@ -163,16 +163,22 @@ export async function withFireUlt(view: View, inner: SeyrinHero, opt: { fx45?: b
   const marks = new MarkBatch(view, 1600), q: number[] = new Array(12).fill(0), FD = FIRE_ULT.field;
   const lc = (hex: number) => lin(hex);
   /** a band between radii r0 and r1 round (x, z), on the ground */
+  /** team A (review 2026-12-08, the long rain): the field's lines are not drawn where they pass under a warning, so a warning's own
+   *  see-through fill never tints a golden line toward the warning colours (0 near-warning pixels added by the field) and the warning's
+   *  edge and area stay clean */
+  const underWarn = (x: number, z: number): boolean => { const w = world; if (!w) return false; for (const t of w.tele) if (w.insideTele(t, x, z, FIRE_FX.ringPad)) return true; return false; };
   const band = (x: number, z: number, r0: number, r1: number, hex: number, a: number, seg = 96) => {
     const [r, g, b] = lc(hex); markG = fxLayers.group();
     for (let i = 0; i < seg; i++) {
       const t0 = (i / seg) * Math.PI * 2, t1 = ((i + 1) / seg) * Math.PI * 2, c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+      if (underWarn(x + c0 * r1, z + s0 * r1) || underWarn(x + c1 * r1, z + s1 * r1)) continue;
       q[0] = x + c0 * r0; q[1] = 0.05; q[2] = z + s0 * r0; q[3] = x + c0 * r1; q[4] = 0.05; q[5] = z + s0 * r1; q[6] = x + c1 * r1; q[7] = 0.05; q[8] = z + s1 * r1; q[9] = x + c1 * r0; q[10] = 0.05; q[11] = z + s1 * r0;
       marks.quad(q, r, g, b, a);
     }
   };
   /** a line segment on the ground, w wide */
   const seg = (x0: number, z0: number, x1: number, z1: number, w: number, hex: number, a: number) => {
+    if (underWarn(x0, z0) || underWarn(x1, z1)) return;
     markG = fxLayers.group();
     const [r, g, b] = lc(hex), dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * (w / 2), nz = (dx / l) * (w / 2);
     q[0] = x0 - nx; q[1] = 0.05; q[2] = z0 - nz; q[3] = x1 - nx; q[4] = 0.05; q[5] = z1 - nz; q[6] = x1 + nx; q[7] = 0.05; q[8] = z1 + nz; q[9] = x0 + nx; q[10] = 0.05; q[11] = z0 + nz;

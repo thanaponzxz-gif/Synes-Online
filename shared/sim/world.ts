@@ -1,6 +1,6 @@
 // Synes Online — deterministic gameplay simulation (runs identically on client and server).
 // Rules: no engine/DOM imports, no Math.random/Date, no trig. Fixed tick = 1/30 s.
-import { PLAYER, TICK, SKILLS, CONE_INNER_R, type AttackDef, type EnemyKind, type EnemyTable } from '../data/tuning.ts';
+import { PLAYER, TICK, SKILLS, CONE_INNER_R, type AttackDef, type EnemyKind, type EnemyTable, type LeaderType } from '../data/tuning.ts';
 import { type LevelDef, type Shape } from '../data/level.ts';
 import { Rng } from './rng.ts';
 import { BTN, AXIS, type TickInput } from './input.ts';
@@ -21,7 +21,7 @@ export interface HitSource {
 }
 
 export type SimEvent =
-  | ({ t: 'hit'; target: number; amount: number; x: number; z: number; crit: boolean; byPlayer: boolean } & Partial<HitSource>)
+  | ({ t: 'hit'; target: number; amount: number; x: number; z: number; crit: boolean; byPlayer: boolean; /** DES-041 §8 the long ult rain: how many beats its ult has */ beats?: number } & Partial<HitSource>)
   /** dodgeId: ninja-roam-1 only */
   | { t: 'perfect'; x: number; z: number; dodgeId?: number }
   | { t: 'telegraph'; id: number }
@@ -54,13 +54,13 @@ export type SimEvent =
   | { t: 'auto-off'; reason: 'boss' | 'down' }
   | { t: 'checkpoint'; id: string } | { t: 'victory' }
   // ---- ninja-roam-1 (DES-007 §8.3): payloads are sim values; ticks are the sim tick the thing happened on
-  | { t: 'action-start'; id: number; kind: NinjaActionKind; step: number; startTick: number; x: number; z: number; fx: number; fz: number; /** DES-040 §3: skill 3 aimed at a locked enemy: where its circle will be laid */ tx?: number; tz?: number }
+  | { t: 'action-start'; id: number; kind: NinjaActionKind; step: number; startTick: number; x: number; z: number; fx: number; fz: number; /** DES-040 §3: skill 3 aimed at a locked enemy: where its circle will be laid */ tx?: number; tz?: number; /** DES-041 §8 the long ult rain: the ticks after startTick its fireballs land (a dodge does not cancel them) */ beats?: readonly number[] }
   | { t: 'action-cancel'; id: number; kind: NinjaActionKind; tick: number }
   /** a damage moment of an action, sent even when it hits nothing (x,z = origin; shadow_thread: the walked segment x,z -> ex,ez) */
   /** skill 2 chime_storm: its magic circle appeared (centre x,z, radius r) / is gone */
   | { t: 'field-spawn'; id: number; actionId: number; tick: number; x: number; z: number; r: number }
   | { t: 'field-end'; id: number; tick: number; reason: 'time' | 'respawn' }
-  | { t: 'attack-pulse'; actionId: number; kind: NinjaActionKind; pulseIndex: number; tick: number; x: number; z: number; fx: number; fz: number; ex?: number; ez?: number; /** DES-040 §3: the ult as a burst all round (x, z), this radius (skill-aim rulesets only) */ ring?: number }
+  | { t: 'attack-pulse'; actionId: number; kind: NinjaActionKind; pulseIndex: number; tick: number; x: number; z: number; fx: number; fz: number; ex?: number; ez?: number; /** DES-040 §3: the ult as a burst all round (x, z), this radius (skill-aim rulesets only) */ ring?: number; /** DES-041 §8 the long ult rain: how many beats this ult has (pulseIndex beats - 1 = its last, heavy one) */ beats?: number }
   /** bolt: the mage's basic attack (DES-031), with its combo step; absent = the old needle */
   | { t: 'needle-spawn'; id: number; actionId: number; tick: number; x: number; z: number; dx: number; dz: number; bolt?: true; step?: number }
   | { t: 'needle-move'; id: number; x: number; z: number }
@@ -81,6 +81,10 @@ export interface Telegraph {
   ri?: number; gap?: { dx: number; dz: number; cos: number }; safe?: { x: number; z: number; r: number }[]; group?: number;
   /** DES-023 S6: the ice prison's exit gaps, as the point in the middle of each gap on the wall line (outside the warned disc) */
   exits?: { x: number; z: number }[];
+  /** DES-043 pack leaders (PACK_RULESETS only; absent everywhere else): `tk` = the tick the owner resolves it on (updateTelegraphs
+   *  leaves it alone; its owner keeps `t` exact in whole ticks and removes it on that tick); `ci` = the radius of the all-round disc of a
+   *  cone (absent = CONE_INNER_R; 0 = a pure cone); `red` = it is drawn #FF3355 once this many ticks or fewer are left */
+  tk?: number; ci?: number; red?: number;
 }
 
 export interface Actor {
@@ -89,6 +93,9 @@ export interface Actor {
   group: string; sx: number; sz: number; // spawn
   tx: number; tz: number; ox: number; oz: number; dx: number; dz: number; travel: number;
   hitDone: boolean; atk: string; lastAtk: string; repeat: number; flinch: number; deadT: number;
+  /** DES-043 (PACK_RULESETS only; absent everywhere else): the actor's pack (shared/data/packs.ts) and, on a leader, its leader type.
+   *  A leader keeps its base kind (puffcap / thornling: its picture and drop table are the minion's) with NINJA_LEADER's numbers. */
+  pack?: number; lead?: LeaderType;
 }
 
 /** Active skill cast. tick = ticks elapsed since the start tick (0 on the start tick). Position/direction are locked at start. */
@@ -691,7 +698,7 @@ export class World {
     if (t.shape === 'cone') {
       const d = len(dx, dz);
       if (d > t.r + pad) return false;
-      if (d < CONE_INNER_R) return true;
+      if (d < (t.ci ?? CONE_INNER_R)) return true;
       return (dx * t.dx + dz * t.dz) / d >= t.cos;
     }
     const along = dx * t.dx + dz * t.dz;

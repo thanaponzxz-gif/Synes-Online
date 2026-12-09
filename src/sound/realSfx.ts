@@ -58,7 +58,10 @@ export class CueMapper {
           else if (e.kind === 'resonant_knot') out.push(...knotCues(who, e.x, e.z));
           else if (e.kind === 'chime_storm' && who === 'ranger' && tick - this.lastStormPulse >= 6) { this.lastStormPulse = tick; out.push({ id: 'arrow', gain: 0.5, rate: 1.1, x: e.x, z: e.z }); } // arrow rain lands
           else if (e.kind === 'lumen_loom') {
-            if (e.pulseIndex >= 2) out.push({ id: 'ult_final', gain: 1, x: e.x, z: e.z }, { id: 'fire_tail', gain: 1, delay: 0.3, x: e.x, z: e.z });
+            if (e.beats !== undefined) { // DES-041 §8 the long rain: the heavy sound only on the last blow; the others a lighter impact, softer and softer-pitched in turn
+              if (e.pulseIndex >= e.beats - 1) out.push({ id: 'ult_final', gain: 1, x: e.x, z: e.z }, { id: 'fire_tail', gain: 1, delay: 0.3, x: e.x, z: e.z });
+              else out.push({ id: 'ult_hit', gain: e.pulseIndex % 2 ? 0.45 : 0.55, rate: [1.08, 0.95, 1.02][e.pulseIndex % 3], x: e.x, z: e.z });
+            } else if (e.pulseIndex >= 2) out.push({ id: 'ult_final', gain: 1, x: e.x, z: e.z }, { id: 'fire_tail', gain: 1, delay: 0.3, x: e.x, z: e.z });
             else out.push({ id: 'ult_hit', gain: e.pulseIndex ? 0.85 : 0.7, rate: e.pulseIndex ? 0.95 : 1.08, x: e.x, z: e.z });
           }
           break;

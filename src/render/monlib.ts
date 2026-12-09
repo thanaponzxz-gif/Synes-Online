@@ -93,8 +93,15 @@ async function loadOne(loader: GLTFLoader, base: string, f: string): Promise<Spe
 }
 export const monlibSpecies = () => species.map((s) => s.name);
 
+/** what view.ts / puppetCull.ts drive: a library picture (MonlibPuppet) or a stage-2 trial model (s2mons.ts S2Puppet) */
+export interface LibPuppet {
+  readonly model: Group; readonly species: string; readonly extent: number;
+  update(alive: boolean, st: string, flash: number, dt: number, animate?: boolean): void;
+  catchUp(): void;
+}
+
 /** One animated copy, driven by the enemy states the view already reads. */
-export class MonlibPuppet {
+export class MonlibPuppet implements LibPuppet {
   readonly model = new Group();
   readonly species: string;
   /** the model's largest size in metres (its feet at the actor's position): puppetCull.ts tests this much around it against the view */

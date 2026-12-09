@@ -228,9 +228,59 @@ export const NINJA_HUNT = { need: 30, respawnTicks: 600, respawnMinDist: 15 } as
  *  cone), the same 24 / 32 / 64 per enemy. Kept out of NINJA so the tuning hash of every older ninja ruleset stays what it was. */
 export const NINJA_SKILL_AIM = { castReach: 4.5, lingerTicks: 45, ultR: 4.5 } as const;
 
+/** The long ult rain (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"; team B in team A's place, ADR-016; DES-041 §8). Only in a
+ *  run whose recorded variant says `ult: 'rain'` (shared/sim/variant.ts), on a skill-aim ruleset: every other run and every old log
+ *  keeps NINJA.loom's three blows. The press lays a rain on the burst point (the locked enemy / round the player), fixed there; it is not
+ *  the caster's action, so a dodge does not stop it (the caster is busy for NINJA.loom.end ticks as before); it ends when he falls.
+ *  `beats` = the ticks after the press a fireball lands; each is one blow on every enemy in the ult's circle (NINJA_SKILL_AIM.ultR),
+ *  `dmg` its base damage. 10 fireballs, one every 11 ticks, the last at 105 ticks = 3.5 s (the middle of the owner's 3-4 s). The sum is
+ *  NINJA.loom's 24 + 32 + 64 = 120, with a heavy last blow (48). Kept out of NINJA so the tuning hash of every ruleset stays what it was. */
+export const NINJA_ULT_RAIN = { beats: [6, 17, 28, 39, 50, 61, 72, 83, 94, 105], dmg: [8, 8, 8, 8, 8, 8, 8, 8, 8, 48] } as const;
+
 /** DES-042 (owner 2026-12-05 "อยากเพิ่มระบบโจมตีอัตโนมัติที่บอสได้" + "เพิ่มเลือดของผู้เล่นหน่อย"; team B in team A's place, ADR-016): on the
  *  rulesets listed in AUTO_BOSS_RULESETS (shared/sim/ruleset.ts) the player starts with `maxHp` instead of NINJA.maxHp, and Auto keeps
  *  running in the boss fight (`autoBoss`: it walks to the boss and attacks it with the combo and skills 1-3; it never walks out of a warning
  *  and never dodges, so every boss move stays the player's to dodge; shared/sim/ninjaAuto.ts). Kept out of NINJA so the tuning hash of
  *  every older ninja ruleset stays what it was. */
 export const NINJA_DES042 = { maxHp: 150, autoBoss: true } as const;
+
+/** DES-043 pack leaders (team A design, owner "Approve DES-043" 2026-12-07). Only the rulesets in PACK_RULESETS (shared/sim/ruleset.ts:
+ *  ninja-roam-3, ninja-stage2-3, ninja-windleaf-2) read this; it is kept out of NINJA so every older ruleset keeps its tuning hash.
+ *  Ticks at 30 Hz, counted from the round's start tick (= 0); distances in m; "centre" = the player's centre, no player radius added.
+ *  · packs (§2): any member within `wakeM` of the player (a clearing guard only once the clearing is triggered) wakes its whole pack;
+ *    a member that chases more than `leashM` from the pack's anchor (the leader's spot) turns the whole pack home; a pack that is home
+ *    and out of the fight for `resetTicks` is healed to full (no reward). Stage 1 (hunt): a pack stands up again only as a whole, the
+ *    hunt's respawn ticks after its last member fell, once the player is respawnMinDist from all three spots (NINJA_HUNT).
+ *  · basic (§3, every type): a slow sweep with a ring (the exception to DES-034): starts when the player is within `startR`, a cone of
+ *    radius `r` and half-angle acos(cosHalf) locked at tick 0, ring [0, hit), one hit on tick `hit`, rest (hit, end), no walking.
+ *  · skill (§4): one per type instead of hop / rush, before the basic when the player is within `skillStartR` and it is ready;
+ *    ready again `skillCdTicks` after its tick 0 (ready on the first aggro). Ring [0, hit), one hit on `hit`, punish (hit, end).
+ *  · rings: they share NINJA.mob.gapTicks / ringCap with the minions; a ring holds its slot from tick 0 to the hit; the ring turns from
+ *    #FF7A1A to #FF3355 for its last `redTicks` ticks. Requests wait in a queue by request tick, then actor id.
+ *  · render only (§5 amendment, owner 2026-12-07 "ตัวเดิมเพิ่มขนาดไปก่อน"): the leader is its minion's own model drawn `heightMul` as tall
+ *    (48 px vs 32 px at 844x390, default camera); hit radius and rings are the sim's (`radius`, the shapes), never the picture's.
+ *  · layout (§2): the leader keeps its spawn (the anchor), the other two stand at `offsets` from it; anchors >= `anchorGapM` apart.
+ *  Thai names / tips of the moves are team B wording for team A's review. */
+export type LeaderType = 'crowncap' | 'fangleaf' | 'frostcrown';
+export interface LeaderSkill { id: string; nameTh: string; shape: 'circle' | 'cone'; /** circle centre: on the leader or on the player's spot at tick 0 */ at: 'self' | 'player'; r: number; cosHalf?: number; hit: number; end: number; dmg: number; tipTh: string; }
+export interface LeaderDef { base: 'puffcap' | 'thornling'; nameTh: string; maxHp: number; speed: number; radius: number; basicDmg: number; skill: LeaderSkill; }
+export const NINJA_LEADER = {
+  wakeM: 7, leashM: 10, resetTicks: 90, arriveM: 0.1,
+  skillStartR: 3, skillCdTicks: 240, redTicks: 6,
+  basic: { id: 'lead_sweep', nameTh: 'กวาดช้า', startR: 2.2, r: 2.2, cosHalf: 0.5, hit: 30, end: 67,
+    tipTh: 'วงพัดหน้าหัวหน้าฝูง ให้ก้าวออกด้านข้างหรืออ้อมไปด้านหลัง หรือกด ↯ ตอนวงเป็นสีแดง แล้วตีสวนตอนมันพัก ✦' },
+  heightMul: 1.5,
+  offsets: [[-1.8, 1.2], [1.8, 1.2]] as readonly (readonly [number, number])[],
+  anchorGapM: 8,
+  types: {
+    crowncap: { base: 'puffcap', nameTh: 'เห็ดมงกุฎ', maxHp: 144, speed: 1.76, radius: 0.75, basicDmg: 9,
+      skill: { id: 'spore_slam', nameTh: 'ทุบสปอร์', shape: 'circle', at: 'self', r: 3, hit: 36, end: 82, dmg: 21,
+        tipTh: 'วงกลมรอบตัวเห็ดมงกุฎ ให้วิ่งออกนอกวงหรือกด ↯ ตอนวงเป็นสีแดง แล้วตีสวนตอนมันพัก ✦' } },
+    fangleaf: { base: 'thornling', nameTh: 'หนามเขี้ยว', maxHp: 144, speed: 2.4, radius: 0.7, basicDmg: 12,
+      skill: { id: 'blade_sweep', nameTh: 'กวาดใบมีด', shape: 'cone', at: 'self', r: 3.6, cosHalf: 0.5, hit: 36, end: 82, dmg: 24,
+        tipTh: 'วงพัดกว้างหน้าหนามเขี้ยว ให้อ้อมไปด้านหลังหรือออกด้านข้าง แล้วตีสวนตอนมันพัก ✦' } },
+    frostcrown: { base: 'puffcap', nameTh: 'เห็ดเกราะน้ำแข็ง', maxHp: 144, speed: 1.76, radius: 0.75, basicDmg: 9,
+      skill: { id: 'flake_slam', nameTh: 'กระแทกเกล็ด', shape: 'circle', at: 'player', r: 2.4, hit: 42, end: 88, dmg: 21,
+        tipTh: 'วงกลมตกตรงจุดที่คุณยืน ให้เดินออกจากวงก่อนวงหมดเวลา แล้วตีสวนตอนมันพัก ✦' } },
+  } as Record<LeaderType, LeaderDef>,
+} as const;

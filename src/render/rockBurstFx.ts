@@ -20,6 +20,7 @@ import type { View } from './view.ts';
 import { isRuleset, skillAimFor } from '../../shared/sim/ruleset.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { Facing } from './vfxskill.ts';
+import { ultBlow } from './ultBeat.ts';
 import { flattenProp, kitHas } from './models.ts';
 import { fxAtlas } from './fxAtlas.ts';
 import { fxBusy, fxLayers, TIER } from './fxBusy.ts';
@@ -225,7 +226,7 @@ export async function withRockBurst(view: View, inner: SeyrinHero | null, o: Roc
     for (const e of events) {
       if (e.t === 'attack-pulse') {
         // DES-045 B18 (team A 2026-12-09): under the fire ult the rock keeps its pieces but adds no sprite layer (the fire's crack, no duplicate)
-        const specs = playerBursts(look(), e, true, ultRing), quiet = fx45 && e.kind === 'lumen_loom' && fireUltLook(look());
+        const specs = playerBursts(look(), e.beats === undefined ? e : { ...e, pulseIndex: ultBlow(e.pulseIndex, e.beats) }, true, ultRing), quiet = fx45 && e.kind === 'lumen_loom' && fireUltLook(look());
         fire(quiet ? specs.map((s) => ({ ...s, sprites: false })) : specs, now, `skill:${look() ?? 'knight'}:${e.kind}:${e.pulseIndex}`);
       }
       else if (e.t === 'field-spawn') fire(fieldBursts(look(), e.x, e.z), now, `field:${look() ?? 'knight'}`);

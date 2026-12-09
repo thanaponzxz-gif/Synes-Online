@@ -3,6 +3,7 @@
 // The brief gives a length per tone and "attack 5 ms / release 30 ms"; here the length is the whole tone, both ramps inside it
 // (so the 20 ms gap of the eaten mark is real silence). Team A can correct this reading (DES-009 §10.15).
 import type { SimEvent } from '../../shared/sim/world.ts';
+import { ultBlow } from '../render/ultBeat.ts';
 
 export const TONE = { type: 'triangle', gain: 0.12, attackMs: 5, releaseMs: 30 } as const;
 export interface Tone { hz: number; ms: number; delayMs: number; }
@@ -37,7 +38,7 @@ export function ninjaTones(events: readonly SimEvent[], skip?: ReadonlySet<strin
     else if (e.t === 'attack-pulse' && e.kind === 'spin_slash') out.push({ hz: e.pulseIndex ? 987.77 : 783.99, ms: 70, delayMs: 0 });
     else if (e.t === 'mark-consume') out.push({ hz: 660, ms: 40, delayMs: 0 }, { hz: 880, ms: 40, delayMs: 60 });
     else if (e.t === 'perfect') out.push({ hz: 1174.66, ms: 100, delayMs: 0 });
-    else if (e.t === 'attack-pulse' && e.kind === 'lumen_loom' && LOOM_HZ[e.pulseIndex]) out.push({ hz: LOOM_HZ[e.pulseIndex], ms: 80, delayMs: 0 });
+    else if (e.t === 'attack-pulse' && e.kind === 'lumen_loom' && LOOM_HZ[ultBlow(e.pulseIndex, e.beats)]) out.push({ hz: LOOM_HZ[ultBlow(e.pulseIndex, e.beats)], ms: 80, delayMs: 0 });
   }
   return all;
 }

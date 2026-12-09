@@ -153,7 +153,7 @@ export class FxV2Core {
           if (dup) break;
           const h = this.slot(this.hits, 'at');
           const sw = kind === 'attack' ? this.byId(this.swings, e.sourceActionId ?? -1) : null, step = sw?.step ?? 0;
-          const lp = kind === 'lumen_loom' && e.pulseIndex === NINJA.loom.hits.length - 1;
+          const lp = kind === 'lumen_loom' && e.pulseIndex === (e.beats ?? NINJA.loom.hits.length) - 1;
           const L = kind === 'attack' ? HIT_LOOKS['attack' + step] : HIT_LOOKS[lp ? 'lumen_loom_last' : kind] ?? HIT_LOOKS.shadow_thread;
           h.on = true; h.at = this.now; h.target = e.target; h.x = e.x; h.z = e.z; h.kind = e.sourceActionId ?? 0; h.step = step; h.crit = !!e.crit; h.seed = this.seedN++;
           Object.assign(h.P, { scale: L.scale, sparks: L.sparks, crit: !!e.crit, finisher: (kind === 'attack' && step === 2) || kind === 'resonant_knot' || lp, seed: h.seed, cap: L.cap, life: L.life, gLife: L.gLife, gscale: L.gscale, spikes: L.spikes });

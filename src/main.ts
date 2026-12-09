@@ -34,7 +34,7 @@ import { LootUi } from './ui/vault.ts';
 import { rewardHtml } from './rewardText.ts';
 import { offlineFarm } from './offlineVault.ts';
 import { variantFromQuery } from '../shared/sim/variant.ts';
-import { rulesetFromQuery, isNinja, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
+import { rulesetFromQuery, isNinja, skillAimFor, packRulesetOf, NINJA_RULESET, NINJA_HUNT_RULESET, NINJA_STAGE2_FROST_RULESET, NINJA_STAGE3_RULESET, NINJA_STAGE4_RULESET, NINJA_STAGE5_RULESET, NINJA_WINDLEAF_RULESET } from '../shared/sim/ruleset.ts';
 import { ninjaQaAllowed } from './seyrin/gate.ts';
 import { bossPictureFor } from './boss/profile.ts';
 import type { SeyrinHero } from './seyrin/ninjaHero.ts';
@@ -43,6 +43,10 @@ import { AutoBar, AutoPanel } from './ui/autoPanel.ts';
 import { AUTO_KINDS, autoShown, defaultAuto, packAuto, type AutoSettings } from '../shared/sim/auto.ts';
 import { dist } from '../shared/sim/math.ts';
 import { numberClockInput } from './ui/numberClock.ts';
+import { hasWarp, warpTo, warpText, warpSpot, warpUrl, arrivedByWarp, withoutWarp, WarpTrigger, type WarpCardText } from './stageWarp.ts';
+import { installInkVars } from './ui/brushCard.ts';
+import { playWarpWhoosh } from './sound/warpWhoosh.ts';
+import type { TickInput } from '../shared/sim/input.ts';
 
 // flags: ?debug / ?bot etc. locally; artifact hosting only passes a plain #name, so mirror a few as hashes
 declare const __BUILD__: string;
@@ -63,7 +67,12 @@ let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }):
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
 let hudPortrait: { update(w: World, stage?: View): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_WINDLEAF_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : Q.get('hunt') === '0' ? NINJA_RULESET : NINJA_HUNT_RULESET) : rulesetFromQuery(Q); // DES-038: stage 1 = ninja-roam-2 (forest groups, 30 kills open the way); ?hunt=0 = the old ninja-roam-1 // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
+/** DES-043 pack leaders (team A, owner "Approve DES-043" 2026-12-07): ?leader=1 plays stage 1 / 2 / the wind-leaf forest on their leader
+ *  rulesets (ninja-roam-3 / ninja-stage2-3 / ninja-windleaf-2). `ruleset` stays the stage's own: pictures, sounds and tone are the stage's;
+ *  the sim, the server run and the trial vault use `simRuleset`. Not the default yet (lane/pack-leader handoff in docs/HANDOFF.md). */
+const simRuleset = NINJA_OK && isNinja(ruleset) && Q.get('leader') === '1' ? packRulesetOf(ruleset) : ruleset;
 const FREE_ULT = NINJA_OK && isNinja(ruleset) && Q.get('ult') === '1'; // DES-028 par.4 (owner 2026-12-03): the ult is earned by fighting; ?ult=1 = always full (QA shots only)
+const WARP_ARRIVAL = NINJA_OK && arrivedByWarp(Q); // owner 2026-12-07: this stage was opened by the stage 1 warp gate (stageWarp.ts)
 const NINJA_METER_MAX = 100; // NINJA.meter.max in shared/data/tuning.ts (not imported: the public bundle keeps the ninja numbers in their lazy chunk)
 const variant = variantFromQuery(Q);
 /** DES-031: the mage look fights with the bolt (set by the character pick below) */
@@ -186,7 +195,7 @@ function finishCurrent(): Promise<any> {
 lootUi.inRun = () => state === 'playing' || state === 'paused' || !runClosed;
 lootUi.onBlocked = (t) => hud.showBanner(t, 1.6);
 (window as any).__synesLoot = lootUi;
-let state: 'menu' | 'playing' | 'paused' | 'done' = 'menu';
+let state: 'menu' | 'playing' | 'paused' | 'done' | 'warp' = 'menu'; // 'warp': the run is over, the hero walks to the stage 2 gate (stageWarp.ts)
 let acc = 0, last = performance.now();
 let bot: Bot | null = null;
 let qaFloatLive = false; // QA: with the sim frozen, the damage-number clock runs on the real frame time (paint evidence)
@@ -234,6 +243,13 @@ function monlibLoad() {
     if (!ok) monlibReady = null; // nothing came (offline?): the next run asks again
     return { lib, ok };
   }, (err) => { monlibReady = null; throw err; }));
+}
+/** T1 trial (owner 2026-12-07 "อนุมัติ", docs/ASSETS.md): ?s2mons=1 on the frost lake draws its common enemies with the owner's
+ *  stage-2 models (golem = puffcap, yeti = thornling; render only, src/render/s2mons.ts). Off by default; other stages never load it. */
+const S2MONS = ruleset === NINJA_STAGE2_FROST_RULESET && Q.get('s2mons') === '1';
+let s2Ready: Promise<typeof import('./render/s2mons.ts') | null> | null = null;
+function s2Load() {
+  return (s2Ready ??= import('./render/s2mons.ts').then(async (m) => ((await m.loadS2Mons()) ? m : ((s2Ready = null), null)), () => ((s2Ready = null), null)));
 }
 /** 1d: a load that failed or stalls ends on the start button of the same card (short text, no new screen): a tap reloads the page */
 let bootFailed = false, starting = false;
@@ -310,7 +326,7 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
   }
   if (NINJA_OK && isNinja(ruleset)) { // dev playtest / the public Seyrin test page: Seyrin's P1 file from the private inbox, else the placeholder
     btn.disabled = true; btn.textContent = 'กำลังโหลด…'; // until the hero slot and its wrappers exist (a tap before that started a round without them)
-    const say = (await (pre?.qa ?? import('./seyrin/ninjaQa.ts'))).attachNinjaQa(input, $('#btn-ult'));
+    const say = (await (pre?.qa ?? import('./seyrin/ninjaQa.ts'))).attachNinjaQa(input, $('#btn-ult'), () => world); // the world: the ult tap is held until the sim takes it (owner 2026-12-07)
     if (!hudSkin2 && Q.get('hud') === '2') { document.body.classList.add('hud2'); hudSkin2 = new (await import('./ui/hudSkin2.ts')).HudSkin2(); } // ?hud=2 = the bronze DES-013 skin, ?hud=1 = the DES-002 buttons (before/after)
     else if (!hudSkin2 && Q.get('hud') !== '1') { document.body.classList.add('hud3'); hudSkin2 = new (await (pre?.hud3 ?? import('./ui/hudSkin3.ts'))).HudSkin3(); } // DES-027 bold ink + cream HUD (owner 2026-12-03), the default
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
@@ -402,13 +418,24 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     })();
     bootRest.catch((err) => { if (!starting) showRetry(err); }); // (a tap already waiting reports it itself)
     if (Q.get('monlib') !== '0') void monlibLoad().catch(() => { /* newRun asks again */ }); // 1b
+    if (S2MONS && Q.get('monlib') !== '0') void s2Load(); // T1 trial models load with the library ones
   }
   clearTimeout(stall);
   bootReady = true; (lane as import('./sound/lane.ts').SoundLane | null)?.prefetch(); // the start button is ready: now the real combat sounds may load (131 KB)
-  if (Q.has('bot') || Q.has('autostart')) void startGame();
+  if (Q.has('bot') || Q.has('autostart') || WARP_ARRIVAL) void startGame(); // WARP_ARRIVAL: this stage was opened by the warp gate
 })().catch((err) => showRetry(err)); // 1d: a chunk or file that could not load no longer leaves "กำลังโหลด…" forever
 
 $('#btn-start').addEventListener('click', () => { if (bootFailed) { location.reload(); return; } void startGame(); });
+// owner 2026-12-07: opened by the stage 1 warp gate (WARP_ARRIVAL, set at the top). The new page starts at once; it cannot keep the
+// sound or the full screen by itself (both need a touch on this page), so the first touch brings them back. A reload after this
+// shows the title card again.
+if (WARP_ARRIVAL) {
+  try { history.replaceState(history.state, '', withoutWarp(location.href)); } catch { /* file:// */ }
+  addEventListener('pointerdown', () => {
+    sfx.unlock();
+    if (matchMedia('(pointer: coarse)').matches) void (document.documentElement as any).requestFullscreen?.({ navigationUI: 'hide' })?.then(() => (screen.orientation as any)?.lock?.(heldOrientation()))?.catch(() => { /* iOS Safari / in-app browsers */ });
+  }, { once: true, capture: true });
+}
 
 async function startGame() {
   if (starting) return; // 1d: one start: a second tap during the fullscreen switch started a second run
@@ -444,17 +471,21 @@ async function startGame() {
 }
 
 async function newRun() {
+  warpClear();
   let prev: any = null;
   if ((ticket?.loot || offRun) && !runClosed) prev = await finishCurrent(); // DES-037 par.B: leaving a farming run closes it: the monsters that died still count (ADR-027: the offline trial too)
   lootUi.close();
   dpsMeter?.reset();
   variant.combatClass = pickedMage() ? 'mage' : pickedKnight() ? 'knight' : pickedClass(); // DES-035: the knight's slot 1 pulls // DES-031: fixed for the run; the server whitelists it
+  // DES-041 §8 (owner 2026-12-08 "ปรับอันติลูกไฟ ให้ตกเพิ่ม นานกว่านี้ ซัก 3-4 วิ"): the ult is the long rain wherever it goes to the locked enemy;
+  // recorded in the run's variant so the server replays it (`?ultrain=0` = the three blows, for comparing)
+  if (skillAimFor(ruleset) && Q.get('ultrain') !== '0') variant.ult = 'rain'; else delete variant.ult;
   finishing = null;
-  ticket = await net.start(variant, ruleset);
+  ticket = await net.start(variant, simRuleset);
   const seed = ticket?.seed ?? (Q.has('seed') ? +Q.get('seed')! : (Math.random() * 2 ** 32) >>> 0);
   const dense = Q.has('dense') ? +Q.get('dense')! : 0; // DES-036 par.A: the 6 base enemies are the stage; ?dense=N stays a test mode
   // ADR-027: no server -> a stage 1 run with a class is a trial farming run kept in this browser (the same rules; never sent anywhere)
-  const off = !ticket && net.offline && offlineFarm(ruleset, variant, dense) ? net.offline.startRun(variant, ruleset, seed) : null;
+  const off = !ticket && net.offline && offlineFarm(simRuleset, variant, dense) ? net.offline.startRun(variant, simRuleset, seed) : null;
   offRun = off ? { runId: off.runId, pct: off.pct } : null;
   runClosed = !ticket?.loot && !offRun;
   ($('#btn-endrun') as HTMLButtonElement).hidden = !ticket?.loot && !offRun;
@@ -462,7 +493,7 @@ async function newRun() {
   // the new world stays local until its level is built: the frame loop must never draw or step a world whose level is not there yet
   // (the awaits below load the monster pictures: first run = 'reading update' every frame while they load; restart = the new world
   // stepped on the old level, its inputs pushed into the old log)
-  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, ruleset, ticket?.loadout ?? off?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run (ADR-027: the trial vault's)
+  const w = NINJA_OK && isNinja(ruleset) ? (await import('../shared/sim/createWorld.ts')).createWorld(seed, variant, simRuleset, ticket?.loadout ?? off?.loadout ?? null) : new World(seed, variant, ruleset); // DES-037: the weapon the server fixed for this run (ADR-027: the trial vault's)
   // REQ-015 (owner 2026-11-30 "ใส่มอนกับสกิลเข้าเกมเลย"): Seyrin's offline runs get the monster pairs by default (level 2); ?dense=0 = the 6 original
   // enemies, ?dense=1|3 = fewer / more. Never on an online run (no ticket check passes), so no recorded result comes from it.
   // stage 2 (?stage=2, DES-017) has its own spawns: no extra pairs by default there, but the same library pictures
@@ -475,7 +506,10 @@ async function newRun() {
       const lib = got?.lib, ok = got?.ok ?? 0;
       // DES-023 §2: on the frost lake only the library monsters that suit it (white / blue / violet; no red)
       const only = lib && ruleset === NINJA_STAGE2_FROST_RULESET ? lib.FROST_SPECIES : undefined;
-      view.monlibPick = lib && ok ? (id, r, group, kind) => lib.makeMonlib(id, r, group, kind, only) : null;
+      const libPick = lib && ok ? (id: number, r: number, group?: string, kind?: string) => lib.makeMonlib(id, r, group, kind, only) : null;
+      // T1 trial: the owner's stage-2 models for the kinds they draw (a missing file keeps the library picture of that kind)
+      const s2 = S2MONS ? await Promise.race([s2Load(), new Promise<null>((r) => setTimeout(() => r(null), 45000))]) : null;
+      view.monlibPick = s2 ? (id, r, group, kind, a) => (a && s2.makeS2Puppet(kind ?? '', r, a)) || (libPick?.(id, r, group, kind) ?? null) : libPick;
     }
   } // EXPERIMENT REQ-015: offline only, off by default
   if (title2?.loadingVisible) { title2.report('world', 1); title2.report('level', 0.15); await nextPaint(); } // v2: the % on screen before the level build
@@ -538,20 +572,27 @@ function frame(now: number) {
     }
     if (steps === 8) acc = 0; // spiral-of-death guard on very slow frames
   }
+  if (state === 'warp' && warp) { // the walk to the stage 2 gate: the sim's clock, no log (stageWarp.ts)
+    acc += dt;
+    for (let k = 0; acc >= TICK && k < 8; k++) { warpTick(); acc -= TICK; }
+    if (acc >= TICK) acc = 0;
+    warp.gate.update(dt, view.camera, world.player.x, world.player.z);
+  }
   // frozen (QA): draw the exact end state of the last tick and let no wall-clock time pass in the effects
   // DES-040 §4: the ult's heavy blow stops the picture's clock 70 ms (bodies, mixers and particles get dt 0; the sim above keeps stepping).
   // Every frame of play is still drawn: skipping the draw let the browser show an empty WebGL buffer (a blank flash) on the post-processed tiers.
   // 1e: the result card (state 'done': the sim has stopped) is drawn once like the pause menu, not 30-60 times a second
   if (stillFrame.shouldDraw((state === 'paused' || state === 'done') && !qaFrozen && Q.get('cull') !== '0', `${canvas.width}x${canvas.height}`)) {
-    renderFrame(state === 'playing' && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
+    renderFrame((state === 'playing' || state === 'warp') && !qaFrozen ? Math.min(1, acc / TICK) : 1, state === 'paused' || qaFrozen || holding(now) ? 0 : dt);
     drawnSize = `${canvas.width}x${canvas.height}`;
   }
+  if (state === 'warp') warpLabelPlace(dt); // the gate's name follows it on screen (team A 2026-12-08 §2, 2026-12-09 A7)
   if (!input.autoPending) autoSet.enabled = world.auto.s.enabled; // the sim may have switched it off (boss area, defeat)
   autoBar.update(autoSet.enabled, autoShown(world), autoNote(world)); // DES-042: shown in the boss fight too where Auto fights the boss
   const numbersLive = qaFloatLive && qaFrozen && state === 'playing';
   if (numbersLive) hud.floaters.qaAdvance(dt * 1000);
   hud.update(world, numbersLive ? 0 : dt, (id, h, out) => view.actorScreenPos(id, h, out),
-    numberClockInput({ state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
+    numberClockInput({ state: state === 'warp' ? 'done' : state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
   hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
@@ -591,7 +632,7 @@ function handleEvents(evts: SimEvent[]) {
       case 'gate': sfx.gate(); break;
       case 'player-down':
         sfx.defeat();
-        setTimeout(() => hud.showDefeat(e.cause, world!.checkpoint.id === 'spring', () => { input.press('retry'); sfx.tap(); }), 700);
+        setTimeout(() => hud.showDefeat(e.cause, world!.checkpoint.id === 'spring', () => { input.press('retry'); sfx.tap(); }, NINJA_OK && isNinja(ruleset) ? toCamp : undefined), 700); // team A 2026-12-08: + "กลับแคมป์"
         if (bot) setTimeout(() => $('#defeat').classList.remove('show'), 1200);
         break;
       case 'victory': onVictory(); break;
@@ -606,13 +647,131 @@ async function onVictory() {
   const w = world!;
   objBox.hide();
   // DES-036 par.C: the result card at once (no wait for a fall clip); "กลับแคมป์" = back to the title card, where the character is picked
-  hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, offline: !ticket });
+  const gate = NINJA_OK && hasWarp(ruleset); // owner 2026-12-07 + DES-050 §3: the gate stands behind the card; "ไปที่วาป" replaces "เริ่มใหม่"
+  hud.showVictory(w, () => newRun(), { onCamp: toCamp, classTh: runClassTh, classId: runClassId, names: runNames, offline: !ticket, ...(gate ? { warp: { label: warpText(ruleset, hubOn()).button, go: () => void startWarp() } } : {}) });
+  if (gate) void raiseWarp(w);
   if (!ticket && !offRun) return;
   const loot = !!ticket?.loot || !!offRun, res = await finishCurrent();
   setTimeout(() => showResultOf(res), loot ? 200 : 1500);
 }
 /** "กลับแคมป์": back to the title card, after the server closed a farming run (its items are given before the page reloads) */
 function toCamp() { void finishCurrent().finally(() => location.reload()); }
+
+// ------------------------------------------------------------------ the post-boss warp (owner 2026-12-07, DES-050 §3-§4, src/stageWarp.ts)
+// The run is over and closed (finishCurrent took the log when the boss fell): from here the finished world is only the picture's. The
+// hero walks with the stick through the sim's own movePlayer (pillars, walls), never logged or sent; nothing else in it moves.
+// Walking into the gate opens the route card (#warpcard): "ไปต่อ · <next stage>" / back; with the hub (lane/camp-hub sets
+// window.__synesHub) both travel in-page through the 'synes-travel' event, without it by a new page / the camp.
+let warp: { gate: import('./render/warpGate.ts').WarpGate; spot: { x: number; z: number }; going: boolean; trig: WarpTrigger; txt: WarpCardText } | null = null;
+const hubOn = () => !!(window as unknown as { __synesHub?: boolean }).__synesHub;
+/** DES-050 §3: the gate stands behind the result card from the moment the boss fell (risen at once: the card is a still frame) */
+async function raiseWarp(w: World) {
+  if (warp || !hasWarp(ruleset)) return;
+  const { WarpGate } = await import('./render/warpGate.ts');
+  if (world !== w || warp) return; // a new run started while it loaded
+  const spot = warpSpot(w.level), txt = warpText(ruleset, hubOn());
+  warp = { gate: new WarpGate(view.scene, spot.x, spot.z, txt.colour, txt.mark), spot, going: false, trig: new WarpTrigger(w.player.x, w.player.z, spot), txt };
+  warp.gate.update(10, view.camera); stillFrame.invalidate();
+}
+async function startWarp() {
+  const w = world!;
+  if (!NINJA_OK || !hasWarp(ruleset)) return;
+  sfx.tap();
+  await raiseWarp(w);
+  if (!warp) return;
+  const ns = (w as unknown as { ns?: { action: unknown; fields?: { id: number }[]; needles?: unknown[] } }).ns;
+  if (ns) { // the run is over and closed: the finished world is the picture's now
+    ns.action = null; // the blow that felled the boss may still be "running": the legs are free now
+    // a skill circle still alive at the win never gets its end from a stopped sim: end it for the pictures at once (reason 'respawn' =
+    // the effect layers drop it now, as on a reset; 'time' would leave the knight's circle, cast on the boss = under the gate, 3 s more)
+    const ends: SimEvent[] = (ns.fields ?? []).map((f) => ({ t: 'field-end', id: f.id, tick: w.tick, reason: 'respawn' }));
+    ns.fields = []; ns.needles = [];
+    (w as unknown as { mirror?(now: number): void }).mirror?.(w.tick);
+    if (ends.length) { view.onEvents(ends, w); seyrin?.afterStep(w, ends); }
+  }
+  (w as unknown as { postRunWalk?: boolean }).postRunWalk = true; // src/seyrin/animPlan.ts: the stance after the victory clip walks again
+  document.body.classList.add('warping'); runResultBtn.hidden = false;
+  state = 'warp'; acc = 0; last = performance.now();
+  warpLabelShow(warp.txt); // team A 2026-12-08 §2: the gate's name is there from the moment the result card closes
+  // ... and the walk prompt, bottom centre, for 2.5 s; it wraps only between its phrases (at most 2 lines, never inside a word)
+  warpHint.replaceChildren(...warp.txt.walkHint.split(' ').flatMap((p, i) => [...(i ? [' '] : []), Object.assign(document.createElement('span'), { textContent: p })]));
+  warpHint.classList.add('on');
+  clearTimeout(warpHintTimer); warpHintTimer = setTimeout(() => warpHint.classList.remove('on'), 2500);
+}
+// the gate's name plate (DOM: >= 14 px, 0 draw calls): 8 px above the frame, kept under the HUD (+8 px) and inside the safe area
+const warpLabel = $('#warp-label'), warpHint = $('#warp-hint');
+let warpHintTimer: ReturnType<typeof setTimeout> | undefined;
+function warpLabelShow(t: WarpCardText) { // the town tag's look (A7): the sign in the destination's colour + the name, that colour's border
+  const sign = document.createElement('i'); sign.className = `warp-sign g-${t.mark}`;
+  warpLabel.replaceChildren(sign, t.plate);
+  warpLabel.style.setProperty('--warp-c', ['#5CF2E6', '#A78BFA', '#FFC857'][['lumen', 'violet', 'gold'].indexOf(t.colour)]);
+  warpLabel.classList.add('on'); warpLabelFade = 1;
+}
+const labelAt = { x: 0, y: 0, vis: false }, heroFoot = { x: 0, y: 0, vis: false }, heroHead = { x: 0, y: 0, vis: false };
+let warpLabelFade = 1;
+/** each drawn frame while walking: the tag follows the gate (its bottom at the anchor over the sign), kept under the HUD (+8 px) and
+ *  inside the safe area; hidden while the route card is open; faded to 0.28 while it covers the hero (as the town's tags) */
+function warpLabelPlace(dt: number) {
+  const g = warp; if (!g || state !== 'warp' || !warpLabel.classList.contains('on')) return;
+  view.project(g.gate.x, g.gate.tagY, g.gate.z, labelAt);
+  const r = warpLabel.getBoundingClientRect(), safe = safeBox();
+  let hudBottom = safe.top; for (const s of ['#top-left', '#top-right']) { const b = document.querySelector(s)?.getBoundingClientRect(); if (b && b.height) hudBottom = Math.max(hudBottom, b.bottom); }
+  const half = r.width / 2, x = Math.min(safe.right - 4 - half, Math.max(safe.left + 4 + half, labelAt.x));
+  const y = Math.min(safe.bottom - 4, Math.max(hudBottom + 8 + r.height, labelAt.y)); // the tag's bottom edge
+  warpLabel.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  warpLabel.style.visibility = labelAt.vis && !warpCard.classList.contains('show') ? 'visible' : 'hidden';
+  const p = world!.player; view.project(p.x, 0, p.z, heroFoot); view.project(p.x, 1.8, p.z, heroHead);
+  const hw = Math.max(12, (heroFoot.y - heroHead.y) * 0.3), l = x - half, t = y - r.height;
+  const over = l < heroFoot.x + hw && l + r.width > heroFoot.x - hw && t < heroFoot.y && y > heroHead.y;
+  warpLabelFade += Math.sign((over ? 0.28 : 1) - warpLabelFade) * Math.min(Math.abs((over ? 0.28 : 1) - warpLabelFade), dt * 5);
+  warpLabel.style.opacity = warpLabelFade.toFixed(2);
+}
+/** the safe area in CSS px (env() insets are only known by laying something out with them) */
+let safeProbe: HTMLElement | null = null;
+function safeBox(): DOMRect {
+  if (!safeProbe) { safeProbe = document.createElement('div'); safeProbe.style.cssText = 'position:fixed;left:var(--sl);right:var(--sr);top:var(--st);bottom:var(--sb);visibility:hidden;pointer-events:none'; document.body.append(safeProbe); }
+  return safeProbe.getBoundingClientRect();
+}
+function warpLabelHide() { warpLabel.classList.remove('on'); warpHint.classList.remove('on'); clearTimeout(warpHintTimer); }
+const warpCard = $('#warpcard'), runResultBtn = $<HTMLButtonElement>('#btn-runresult');
+function warpTick() {
+  const w = world!, g = warp!, open = warpCard.classList.contains('show');
+  view.beforeTick();
+  const i = input.sample(), stick: TickInput = g.going || open ? { mx: 0, mz: 0, b: 0 } : { mx: i.mx, mz: i.mz, b: 0 };
+  (w as unknown as { movePlayer(i: TickInput, now: number): void }).movePlayer(stick, w.tick);
+  w.tick++;
+  seyrin?.afterStep(w, []);
+  if (!g.going && g.trig.step(w.player.x, w.player.z, g.gate.ready, open)) openWarpCard(g.txt);
+}
+function openWarpCard(t: WarpCardText) {
+  installInkVars(); input.releaseAll(); // (no sound: walking in is not a tap, team A 2026-12-08 §2)
+  warpHint.classList.remove('on'); clearTimeout(warpHintTimer); // the walk prompt goes when the route card opens
+  warpCard.querySelector('h2')!.textContent = t.title;
+  const next = warpCard.querySelector('.next') as HTMLButtonElement, back = warpCard.querySelector('.back') as HTMLButtonElement;
+  next.replaceChildren(t.nextShort, Object.assign(document.createElement('small'), { textContent: t.nextSub })); next.setAttribute('aria-label', t.nextOff ? `${t.next} (${t.nextOff})` : t.next);
+  next.disabled = !!t.nextOff; next.onclick = () => { warpCard.classList.remove('show'); void warpGo('next'); };
+  back.textContent = t.back; back.onclick = () => { warpCard.classList.remove('show'); void warpGo('back'); };
+  warpCard.classList.add('show');
+}
+async function warpGo(way: 'next' | 'back') {
+  const g = warp!, to = way === 'next' ? warpTo(ruleset) : null;
+  if (way === 'next' && !to) return;
+  sfx.tap(); g.going = true;
+  if (way === 'back' && !hubOn()) { toCamp(); return; } // no town yet: the camp (the result card's own "กลับแคมป์")
+  g.gate.enter(); $('#warp-flash').classList.add('on'); warpLabelHide();
+  playWarpWhoosh(sfx); // team A 2026-12-08 §5 row 8: the travel sound, once, only now (a confirmed trip)
+  await Promise.all([finishCurrent().catch(() => null), new Promise((r) => setTimeout(r, 650))]); // the run is closed before anything goes
+  if (hubOn()) { dispatchEvent(new CustomEvent('synes-travel', { detail: { to: to ?? 'hub' } })); warpClear(); return; } // DES-050: in-page
+  location.assign(warpUrl(location.href, runClassId, to!));
+}
+/** the pause button or "ผลรัน" while walking: back to the result card (the gate stays) */
+function warpBack() {
+  if (state !== 'warp' || warp?.going) return;
+  state = 'done'; document.body.classList.remove('warping'); runResultBtn.hidden = true; input.releaseAll(); warpCard.classList.remove('show'); warpLabelHide();
+  $('#victory').classList.add('show'); stillFrame.invalidate();
+}
+runResultBtn.addEventListener('click', () => { sfx.tap(); warpBack(); });
+function warpClear() { warp?.gate.dispose(); warp = null; document.body.classList.remove('warping'); runResultBtn.hidden = true; $('#warp-flash').classList.remove('on'); warpCard.classList.remove('show'); warpLabelHide(); }
 /** DES-037 par.B: "จบการสำรวจ" in the pause menu: the server replays the run so far; items for the monsters that really died */
 async function endExploration() {
   if ((!ticket?.loot && !offRun) || !world || state !== 'paused') return;
@@ -633,7 +792,7 @@ function resume() {
   for (const s of ['#paused', '#resume-tap', '#howto', '#credits', '#auto-panel']) $(s).classList.remove('show');
   if (state === 'paused') { state = 'playing'; last = performance.now(); acc = 0; sfx.resume(); }
 }
-$('#btn-pause').addEventListener('click', () => { sfx.tap(); pause('menu'); });
+$('#btn-pause').addEventListener('click', () => { sfx.tap(); if (state === 'warp') warpBack(); else pause('menu'); });
 $('#btn-resume').addEventListener('click', resume);
 { // DES-030: shake strength off / light / full, remembered
   { // DES-035 par.C: the live damage panel (off by default; ?dps=1 turns it on for a shot)

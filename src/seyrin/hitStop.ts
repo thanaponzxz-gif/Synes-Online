@@ -7,6 +7,7 @@
 import type { SimEvent } from '../../shared/sim/world.ts';
 import { NINJA } from '../../shared/data/tuning.ts';
 import { FEEL_LOW } from './fx45.ts';
+import { ultBlow } from '../render/ultBeat.ts';
 
 const HEAVY = NINJA.loom.hits.length - 1;
 
@@ -16,7 +17,7 @@ export function holdOf(e: SimEvent): number {
   const k = e.sourceActionKind, H = FEEL_LOW.hold;
   if (k === 'attack') return H.basic;
   if (k === 'spin_slash' || k === 'resonant_knot' || k === 'chime_storm') return H.skill;
-  if (k === 'lumen_loom') return (e.pulseIndex ?? 0) >= HEAVY ? H.ultLast : 0;
+  if (k === 'lumen_loom') return ultBlow(e.pulseIndex ?? 0, e.beats) >= HEAVY ? H.ultLast : 0; // the long rain (DES-041 §8): its last beat only
   return 0;
 }
 
