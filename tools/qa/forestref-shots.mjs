@@ -90,6 +90,13 @@ const addWarn = (page, kind, dz = -2.6) => page.evaluate(([kind, dz]) => { const
 const clearWarn = (page) => page.evaluate(() => { window.__synes.world.tele.length = 0; });
 const press = (page, id) => page.evaluate((i) => { const el = document.getElementById(i); el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch' })); el?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'touch' })); return !!el; }, id);
 
+/** one summary.json per folder: rows of earlier calls into the same folder are kept (a row with the same tag is replaced) */
+function writeSummary() {
+  const f = path.join(out, 'summary.json');
+  let prior = []; try { prior = JSON.parse(fs.readFileSync(f, 'utf8')).report; } catch { /* first call */ }
+  const mine = new Set(report.map((r) => r.tag));
+  fs.writeFileSync(f, JSON.stringify({ tool: 'tools/qa/forestref-shots.mjs', note: 'Edge + SwiftShader, not a phone; colours approximate, fps not measured', report: [...prior.filter((r) => !mine.has(r.tag)), ...report] }, null, 1));
+}
 const blank = await browser.newPage();
 for (const tier of tiersArg.split(',')) for (const o of orientArg.split(',')) for (const tok of levelsArg.split(',')) {
   const L = parseInt(tok, 10), repeat = /r$/.test(tok);
@@ -156,6 +163,6 @@ for (const tier of tiersArg.split(',')) for (const o of orientArg.split(',')) fo
   report.push(row);
   const f = row.frames, r = (n, k) => row.rings[n]?.[k]?.contrast?.p05 ?? '-';
   console.log(`${tag}: calls idle ${f.idle?.calls} stack90 ${f.stack90?.calls} boss ${f.boss?.calls} | tris ${f.idle?.tris}/${f.stack90?.tris} | lights ${f.idle?.lights} passes ${f.idle?.passes} | warn-o ${r('warn-o', 'orange')} warn-r ${r('warn-r', 'red')} boss o ${r('boss', 'orange')} r ${r('boss', 'red')} | errors ${errors.length} (${((Date.now() - t0) / 1000) | 0}s)`);
-  fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify({ tool: 'tools/qa/forestref-shots.mjs', note: 'Edge + SwiftShader, not a phone; colours approximate, fps not measured', report }, null, 1));
+  writeSummary();
 }
 await browser.close(); srv.close();
