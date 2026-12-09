@@ -7,7 +7,8 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2340; color: var(--ink); touch-action: none; overscroll-behavior: none;
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Thonburi", sans-serif; }
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: var(--ui-font, system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Thonburi", sans-serif); }
+/* --ui-font: the Thai UI font, Kanit by default (owner picked A, 2026-12-07; src/ui/uiFont.ts sets it); unset (?font=system or no JS yet) = the system stack above */
 canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .hidden { display: none !important; }
@@ -789,7 +790,7 @@ body.hud3.skinP .ptitle.brush.covered { opacity: 0.25; }
 body.hud3 #victory { background: radial-gradient(ellipse at 50% 50%, rgba(8, 10, 22, 0.55), rgba(4, 6, 14, 0.82)); }
 body.hud3:has(#victory.show) #hud { visibility: hidden; } /* mockup 12: only the dimmed scene behind the card (no HUD; the bag button stays); browsers without :has() keep the HUD */
 body.hud3 #victory .card { --pk: #15110E; position: relative; width: calc(800 * var(--u)); max-width: 98vw; height: auto; max-height: none; padding: 0; margin: 0; overflow: visible;
-  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--pk); text-align: left; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-size: calc(15 * var(--u)); font-weight: 600;
+  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--pk); text-align: left; font-family: var(--ui-font, system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif); font-size: calc(15 * var(--u)); font-weight: 600;
   display: grid; grid-template-columns: calc(196 * var(--u)) minmax(0, 1fr) calc(172 * var(--u));
   grid-template-rows: calc(66 * var(--u)) calc(30 * var(--u)) calc(66 * var(--u)) minmax(calc(84 * var(--u)), auto) auto calc(56 * var(--u));
   grid-template-areas: "fig head head" "fig meta rank" "fig stats rank" "fig slots rank" "fig reward rinfo" "fig btns btns"; }

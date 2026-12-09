@@ -47,6 +47,7 @@ import { hasWarp, warpTo, warpText, warpSpot, warpUrl, arrivedByWarp, withoutWar
 import { installInkVars } from './ui/brushCard.ts';
 import { playWarpWhoosh } from './sound/warpWhoosh.ts';
 import type { TickInput } from '../shared/sim/input.ts';
+import { applyUiFont } from './ui/uiFont.ts';
 
 // flags: ?debug / ?bot etc. locally; artifact hosting only passes a plain #name, so mirror a few as hashes
 declare const __BUILD__: string;
@@ -58,6 +59,8 @@ const NINJA_OK = import.meta.env.DEV || __SEYRIN_PUBLIC__; // false in the norma
   const b = document.querySelector<HTMLButtonElement>('#btn-start'); if (b?.onclick) { b.onclick = null; b.disabled = true; b.textContent = 'กำลังโหลด…'; }
 }
 const Q = new URLSearchParams(location.search);
+// owner 2026-12-07 picked A Kanit: the UI font (src/ui/uiFont.ts) is Kanit unless ?font=system (old stack, nothing fetched) or ?font=b|c. Never awaited.
+(window as any).__uiFont = applyUiFont(Q, import.meta.env.BASE_URL);
 // ?combo=A|B|C, ?combo=1 = old combat-1 (default combat-2 = owner pick A); ?ruleset=ninja-roam-1 = dev server on this machine only
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
