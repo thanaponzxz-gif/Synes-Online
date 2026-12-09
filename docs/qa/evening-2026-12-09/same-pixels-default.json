@@ -1,0 +1,1502 @@
+{
+ "tool": "tools/qa/ring-same-pixels.mjs",
+ "note": "[before, evening] on pixels that are ring pixels in both frames; 3D only (HUD hidden); check = team A B1 limits 2026-12-09",
+ "rows": [
+  {
+   "tag": "s1-low-land",
+   "frame": "boss",
+   "box": [
+    271,
+    88,
+    581,
+    326
+   ],
+   "orange": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   },
+   "red": {
+    "both": 3922,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.149,
+     1.149
+    ],
+    "median": [
+     2.43,
+     2.43
+    ],
+    "dRGBp05": [
+     127.264,
+     127.264
+    ],
+    "groundL": [
+     0.0712,
+     0.0712
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   }
+  },
+  {
+   "tag": "s1-low-land",
+   "frame": "arenaedge",
+   "box": [
+    271,
+    88,
+    581,
+    326
+   ],
+   "orange": {
+    "both": 1,
+    "onlyBefore": 1,
+    "onlyEvening": 0,
+    "p05": [
+     1.339,
+     1.243
+    ],
+    "median": [
+     1.339,
+     1.243
+    ],
+    "dRGBp05": [
+     98.565,
+     99.207
+    ],
+    "groundL": [
+     0.3183,
+     0.2758
+    ],
+    "check": {
+     "p05Drop": 0.096,
+     "p05Allowed": "<= 0.03 and <= 3 %",
+     "p05": "FAIL",
+     "median": "FAIL",
+     "dRGBp05": "pass",
+     "lostNet": -1
+    }
+   },
+   "red": {
+    "both": 4133,
+    "onlyBefore": 32,
+    "onlyEvening": 1,
+    "p05": [
+     1.191,
+     1.157
+    ],
+    "median": [
+     2.213,
+     2.358
+    ],
+    "dRGBp05": [
+     117.175,
+     120.358
+    ],
+    "groundL": [
+     0.0954,
+     0.0871
+    ],
+    "check": {
+     "p05Drop": 0.034,
+     "p05Allowed": "<= 0.03 and <= 3 %",
+     "p05": "FAIL",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": -31
+    }
+   }
+  },
+  {
+   "tag": "s1-low-port",
+   "frame": "boss",
+   "box": [
+    6,
+    280,
+    389,
+    570
+   ],
+   "orange": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   },
+   "red": {
+    "both": 6257,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.195,
+     1.195
+    ],
+    "median": [
+     2.394,
+     2.394
+    ],
+    "dRGBp05": [
+     127.134,
+     127.134
+    ],
+    "groundL": [
+     0.0757,
+     0.0757
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   }
+  },
+  {
+   "tag": "s1-low-port",
+   "frame": "arenaedge",
+   "box": [
+    6,
+    280,
+    389,
+    570
+   ],
+   "orange": {
+    "both": 2,
+    "onlyBefore": 4,
+    "onlyEvening": 0,
+    "p05": [
+     1.339,
+     1.262
+    ],
+    "median": [
+     1.35,
+     1.267
+    ],
+    "dRGBp05": [
+     83.863,
+     84.297
+    ],
+    "groundL": [
+     0.3289,
+     0.2872
+    ],
+    "check": {
+     "p05Drop": 0.077,
+     "p05Allowed": "<= 0.03 and <= 3 %",
+     "p05": "FAIL",
+     "median": "FAIL",
+     "dRGBp05": "pass",
+     "lostNet": -4
+    }
+   },
+   "red": {
+    "both": 6591,
+    "onlyBefore": 46,
+    "onlyEvening": 6,
+    "p05": [
+     1.252,
+     1.222
+    ],
+    "median": [
+     2.23,
+     2.381
+    ],
+    "dRGBp05": [
+     118.954,
+     121.696
+    ],
+    "groundL": [
+     0.0987,
+     0.0907
+    ],
+    "check": {
+     "p05Drop": 0.03,
+     "p05Allowed": "<= 0.03 and <= 3 %",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": -40
+    }
+   }
+  },
+  {
+   "tag": "s1-medium-land",
+   "frame": "boss",
+   "box": [
+    271,
+    88,
+    581,
+    326
+   ],
+   "orange": {
+    "both": 2,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.01,
+     1.01
+    ],
+    "median": [
+     1.079,
+     1.079
+    ],
+    "dRGBp05": [
+     103.412,
+     103.412
+    ],
+    "groundL": [
+     0.2072,
+     0.2072
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 4819,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.296,
+     1.296
+    ],
+    "median": [
+     2.747,
+     2.747
+    ],
+    "dRGBp05": [
+     134.321,
+     134.321
+    ],
+    "groundL": [
+     0.0684,
+     0.0684
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   }
+  },
+  {
+   "tag": "s1-medium-land",
+   "frame": "arenaedge",
+   "box": [
+    271,
+    88,
+    581,
+    326
+   ],
+   "orange": {
+    "both": 7,
+    "onlyBefore": 3,
+    "onlyEvening": 0,
+    "p05": [
+     1.039,
+     1.002
+    ],
+    "median": [
+     1.077,
+     1.087
+    ],
+    "dRGBp05": [
+     76.538,
+     80.212
+    ],
+    "groundL": [
+     0.3052,
+     0.2694
+    ],
+    "check": {
+     "p05Drop": 0.037,
+     "p05Allowed": "no drop",
+     "p05": "FAIL",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": -3
+    }
+   },
+   "red": {
+    "both": 4928,
+    "onlyBefore": 41,
+    "onlyEvening": 20,
+    "p05": [
+     1.385,
+     1.384
+    ],
+    "median": [
+     2.199,
+     2.341
+    ],
+    "dRGBp05": [
+     123.162,
+     124.856
+    ],
+    "groundL": [
+     0.095,
+     0.0864
+    ],
+    "check": {
+     "p05Drop": 0.001,
+     "p05Allowed": "no drop",
+     "p05": "FAIL",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": -21
+    }
+   }
+  },
+  {
+   "tag": "s1-medium-port",
+   "frame": "boss",
+   "box": [
+    6,
+    280,
+    389,
+    570
+   ],
+   "orange": {
+    "both": 7,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.017,
+     1.017
+    ],
+    "median": [
+     1.054,
+     1.054
+    ],
+    "dRGBp05": [
+     72.201,
+     72.201
+    ],
+    "groundL": [
+     0.2303,
+     0.2303
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 7728,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.402,
+     1.402
+    ],
+    "median": [
+     2.653,
+     2.653
+    ],
+    "dRGBp05": [
+     132.476,
+     132.476
+    ],
+    "groundL": [
+     0.0715,
+     0.0715
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   }
+  },
+  {
+   "tag": "s1-medium-port",
+   "frame": "arenaedge",
+   "box": [
+    6,
+    280,
+    389,
+    570
+   ],
+   "orange": {
+    "both": 15,
+    "onlyBefore": 5,
+    "onlyEvening": 0,
+    "p05": [
+     1.056,
+     1.019
+    ],
+    "median": [
+     1.159,
+     1.105
+    ],
+    "dRGBp05": [
+     66.641,
+     66.648
+    ],
+    "groundL": [
+     0.3246,
+     0.2867
+    ],
+    "check": {
+     "p05Drop": 0.037,
+     "p05Allowed": "no drop",
+     "p05": "FAIL",
+     "median": "FAIL",
+     "dRGBp05": "pass",
+     "lostNet": -5
+    }
+   },
+   "red": {
+    "both": 7851,
+    "onlyBefore": 108,
+    "onlyEvening": 41,
+    "p05": [
+     1.416,
+     1.441
+    ],
+    "median": [
+     2.222,
+     2.361
+    ],
+    "dRGBp05": [
+     123.077,
+     124.535
+    ],
+    "groundL": [
+     0.096,
+     0.0879
+    ],
+    "check": {
+     "p05Drop": -0.025,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": -67
+    }
+   }
+  },
+  {
+   "tag": "s2-low-land",
+   "frame": "boss",
+   "box": [
+    322,
+    183,
+    519,
+    340
+   ],
+   "orange": {
+    "both": 1198,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.163,
+     1.163
+    ],
+    "median": [
+     1.407,
+     1.407
+    ],
+    "dRGBp05": [
+     141.17,
+     141.17
+    ],
+    "groundL": [
+     0.4581,
+     0.4581
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "s2-low-land",
+   "frame": "arenaedge",
+   "box": [
+    322,
+    183,
+    519,
+    340
+   ],
+   "orange": {
+    "both": 1227,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.076,
+     1.107
+    ],
+    "median": [
+     1.366,
+     1.368
+    ],
+    "dRGBp05": [
+     141.506,
+     141.404
+    ],
+    "groundL": [
+     0.4775,
+     0.4698
+    ],
+    "check": {
+     "p05Drop": -0.031,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "FAIL",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "s2-low-port",
+   "frame": "boss",
+   "box": [
+    73,
+    402,
+    311,
+    586
+   ],
+   "orange": {
+    "both": 1781,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.179,
+     1.179
+    ],
+    "median": [
+     1.619,
+     1.619
+    ],
+    "dRGBp05": [
+     146.397,
+     146.397
+    ],
+    "groundL": [
+     0.4921,
+     0.4921
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "s2-low-port",
+   "frame": "arenaedge",
+   "box": [
+    73,
+    402,
+    311,
+    586
+   ],
+   "orange": {
+    "both": 1825,
+    "onlyBefore": 0,
+    "onlyEvening": 2,
+    "p05": [
+     1.089,
+     1.127
+    ],
+    "median": [
+     1.643,
+     1.632
+    ],
+    "dRGBp05": [
+     146.079,
+     145.479
+    ],
+    "groundL": [
+     0.5096,
+     0.503
+    ],
+    "check": {
+     "p05Drop": -0.038,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "FAIL",
+     "dRGBp05": "FAIL",
+     "lostNet": 2
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "s2-medium-land",
+   "frame": "boss",
+   "box": [
+    322,
+    183,
+    519,
+    340
+   ],
+   "orange": {
+    "both": 1215,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.069,
+     1.069
+    ],
+    "median": [
+     1.629,
+     1.629
+    ],
+    "dRGBp05": [
+     138.033,
+     138.033
+    ],
+    "groundL": [
+     0.4811,
+     0.4811
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "s2-medium-land",
+   "frame": "arenaedge",
+   "box": [
+    322,
+    183,
+    519,
+    340
+   ],
+   "orange": {
+    "both": 1205,
+    "onlyBefore": 1,
+    "onlyEvening": 9,
+    "p05": [
+     1.007,
+     1.015
+    ],
+    "median": [
+     1.594,
+     1.569
+    ],
+    "dRGBp05": [
+     140.911,
+     142.429
+    ],
+    "groundL": [
+     0.5242,
+     0.516
+    ],
+    "check": {
+     "p05Drop": -0.008,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "FAIL",
+     "dRGBp05": "pass",
+     "lostNet": 8
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "s2-medium-port",
+   "frame": "boss",
+   "box": [
+    73,
+    403,
+    311,
+    586
+   ],
+   "orange": {
+    "both": 1801,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.078,
+     1.078
+    ],
+    "median": [
+     1.895,
+     1.895
+    ],
+    "dRGBp05": [
+     140.72,
+     140.72
+    ],
+    "groundL": [
+     0.5232,
+     0.5232
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "s2-medium-port",
+   "frame": "arenaedge",
+   "box": [
+    73,
+    403,
+    311,
+    586
+   ],
+   "orange": {
+    "both": 1787,
+    "onlyBefore": 2,
+    "onlyEvening": 7,
+    "p05": [
+     1.009,
+     1.022
+    ],
+    "median": [
+     1.921,
+     1.908
+    ],
+    "dRGBp05": [
+     143.951,
+     145.341
+    ],
+    "groundL": [
+     0.5646,
+     0.5577
+    ],
+    "check": {
+     "p05Drop": -0.013,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "FAIL",
+     "dRGBp05": "pass",
+     "lostNet": 5
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "swindleaf-low-land",
+   "frame": "boss",
+   "box": [
+    257,
+    184,
+    588,
+    347
+   ],
+   "orange": {
+    "both": 2939,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.032,
+     1.032
+    ],
+    "median": [
+     3.635,
+     3.635
+    ],
+    "dRGBp05": [
+     148.657,
+     148.657
+    ],
+    "groundL": [
+     0.1037,
+     0.1037
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "swindleaf-low-land",
+   "frame": "arenaedge",
+   "box": [
+    257,
+    185,
+    588,
+    347
+   ],
+   "orange": {
+    "both": 2897,
+    "onlyBefore": 0,
+    "onlyEvening": 4,
+    "p05": [
+     1.012,
+     1.015
+    ],
+    "median": [
+     2.967,
+     3.024
+    ],
+    "dRGBp05": [
+     146.062,
+     145.746
+    ],
+    "groundL": [
+     0.1233,
+     0.1212
+    ],
+    "check": {
+     "p05Drop": -0.003,
+     "p05Allowed": "<= 0.006 and <= 1 %",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "FAIL",
+     "lostNet": 4
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "swindleaf-low-port",
+   "frame": "boss",
+   "box": [
+    0,
+    404,
+    389,
+    594
+   ],
+   "orange": {
+    "both": 4382,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.054,
+     1.054
+    ],
+    "median": [
+     3.72,
+     3.72
+    ],
+    "dRGBp05": [
+     148.398,
+     148.398
+    ],
+    "groundL": [
+     0.0813,
+     0.0813
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "swindleaf-low-port",
+   "frame": "arenaedge",
+   "box": [
+    0,
+    404,
+    389,
+    594
+   ],
+   "orange": {
+    "both": 4324,
+    "onlyBefore": 0,
+    "onlyEvening": 3,
+    "p05": [
+     1.037,
+     1.036
+    ],
+    "median": [
+     3.016,
+     3.072
+    ],
+    "dRGBp05": [
+     145.832,
+     145.245
+    ],
+    "groundL": [
+     0.1002,
+     0.0982
+    ],
+    "check": {
+     "p05Drop": 0.001,
+     "p05Allowed": "<= 0.006 and <= 1 %",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "FAIL",
+     "lostNet": 3
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "swindleaf-medium-land",
+   "frame": "boss",
+   "box": [
+    257,
+    185,
+    588,
+    347
+   ],
+   "orange": {
+    "both": 3439,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.294,
+     1.294
+    ],
+    "median": [
+     3.574,
+     3.574
+    ],
+    "dRGBp05": [
+     152.699,
+     152.699
+    ],
+    "groundL": [
+     0.1206,
+     0.1206
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 1,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.972,
+     1.972
+    ],
+    "median": [
+     1.972,
+     1.972
+    ],
+    "dRGBp05": [
+     128.351,
+     128.351
+    ],
+    "groundL": [
+     0.0785,
+     0.0785
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   }
+  },
+  {
+   "tag": "swindleaf-medium-land",
+   "frame": "arenaedge",
+   "box": [
+    257,
+    185,
+    588,
+    347
+   ],
+   "orange": {
+    "both": 3427,
+    "onlyBefore": 2,
+    "onlyEvening": 1,
+    "p05": [
+     1.28,
+     1.28
+    ],
+    "median": [
+     2.887,
+     2.932
+    ],
+    "dRGBp05": [
+     146.489,
+     145.705
+    ],
+    "groundL": [
+     0.1389,
+     0.1371
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "<= 0.006 and <= 1 %",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "FAIL",
+     "lostNet": -1
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "swindleaf-medium-port",
+   "frame": "boss",
+   "box": [
+    0,
+    404,
+    389,
+    594
+   ],
+   "orange": {
+    "both": 5119,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     1.314,
+     1.314
+    ],
+    "median": [
+     3.648,
+     3.648
+    ],
+    "dRGBp05": [
+     152.378,
+     152.378
+    ],
+    "groundL": [
+     0.089,
+     0.089
+    ],
+    "check": {
+     "p05Drop": 0,
+     "p05Allowed": "no drop",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "pass",
+     "lostNet": 0
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 0,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "tag": "swindleaf-medium-port",
+   "frame": "arenaedge",
+   "box": [
+    0,
+    404,
+    389,
+    594
+   ],
+   "orange": {
+    "both": 5090,
+    "onlyBefore": 3,
+    "onlyEvening": 2,
+    "p05": [
+     1.307,
+     1.309
+    ],
+    "median": [
+     2.964,
+     3.019
+    ],
+    "dRGBp05": [
+     147.204,
+     146.363
+    ],
+    "groundL": [
+     0.1066,
+     0.1047
+    ],
+    "check": {
+     "p05Drop": -0.002,
+     "p05Allowed": "<= 0.006 and <= 1 %",
+     "p05": "pass",
+     "median": "pass",
+     "dRGBp05": "FAIL",
+     "lostNet": -1
+    }
+   },
+   "red": {
+    "both": 0,
+    "onlyBefore": 0,
+    "onlyEvening": 1,
+    "p05": [
+     null,
+     null
+    ],
+    "median": [
+     null,
+     null
+    ],
+    "dRGBp05": [
+     null,
+     null
+    ],
+    "groundL": [
+     null,
+     null
+    ]
+   }
+  }
+ ]
+}
