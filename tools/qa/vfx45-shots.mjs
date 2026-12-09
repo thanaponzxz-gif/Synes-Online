@@ -15,7 +15,7 @@
 // Parts: main (before / after per effect, a per-tick ult sweep: bloom 0 while any ult layer shows), classes (every class, B1: basic +1,
 // skill 1 T+6, skill 2 T+14 / +18, named before / after on landscape, a sheet with the class names hidden per config, 1:1 crops over
 // black / white with only the VFX drawn), heavy (the knight at the boss: skill 3's field, a rock burst, the boss winding up a warning,
-// the ult, every tick from the press to T+48), feel. The hint / banner / loot toast are hidden in every frame (same HUD before / after).
+// the ult, every tick from the press to T+48, the long rain to its last beat +50), feel. The hint / banner / loot toast are hidden in every frame (same HUD before / after).
 // The heaviest frame is reported, not the average. The screen shake is off in the frames (it moves the whole picture); the Low feel
 // (hit-stop, shake px, reduced motion, shake menu) is read from the game's own QA snapshot in --part feel.
 // LIMITS: Edge + SwiftShader on a PC, not a phone: calls / triangles / bytes / coverage transfer, frame times do not.
@@ -141,7 +141,7 @@ const step = (page, n, draw = true) => page.evaluate(([n, draw]) => {
     w.player.hp = w.player.maxHp;
     for (const a of w.actors) if (a.kind !== 'player' && a.alive && a.st > 1e8) { a.state = 'recover'; a.hp = Math.max(a.hp, 50000); }
     window.__synesQA.stepTicks(1, false);
-    evs.push({ tick: w.tick, ev: (w.events ?? []).map((e) => ({ t: e.t, kind: e.kind ?? e.sourceActionKind, by: e.byPlayer, target: e.target, pulse: e.pulseIndex })) });
+    evs.push({ tick: w.tick, ev: (w.events ?? []).map((e) => ({ t: e.t, kind: e.kind ?? e.sourceActionKind, by: e.byPlayer, target: e.target, pulse: e.pulseIndex, beats: e.beats })) });
   }
   if (draw) window.__synesQA.stepTicks(0);
   return evs;
@@ -207,6 +207,17 @@ const keep = (cfg, mode, effect, label, f) => { const { png, ...rest } = f; repo
 async function untilHit(page, max) { for (let i = 0; i < max; i++) { const [st] = await step(page, 1, false); if (st.ev.some((e) => e.t === 'hit' && e.by)) return st; } return null; }
 /** the first step whose events match */
 const find = (evs, fn) => evs.find((s) => s.ev.some(fn));
+/** the ult's moments, ticks after the press: the classic three blows (6 / 12 / 18) keep team A's list (T+4 ... T+48); the long rain
+ *  (DES-041 §8, main 097be8a: 10 beats to T+105) adds its first beat, every 02-look beat, the big last one, +0.73 s and +48 after it;
+ *  the sweep runs to 2 ticks past the last moment */
+function ultMoments(beats) {
+  if (!Array.isArray(beats) || beats.length <= 3) return { want: new Map([[4, 'T+4 in the air'], [6, 'T+6'], [12, 'T+12'], [18, 'T+18'], [22, '+0.73s'], [24, 'T+24'], [48, 'T+48']]), end: 48 };
+  const last = beats[beats.length - 1], want = new Map([[4, 'T+4 in the air']]);
+  beats.forEach((h, i) => { if (i === 0 || i % 3 === 2 || i === beats.length - 1) want.set(h + 2, `beat ${i + 1}/${beats.length} T+${h + 2}`); });
+  want.set(last + 22, `last +0.73s T+${last + 22}`); want.set(last + 48, `T+${last + 48}`);
+  return { want, end: last + 50 };
+}
+const beatsOf = (s) => s?.ev.find((e) => e.t === 'action-start' && e.kind === 'lumen_loom')?.beats;
 
 // ---- the main set: every effect at its moments, before and after, per config. One page per mode for the skills + the monster's blow
 // (they follow each other with time to fade between), one for the stage-1 rock bursts (sand, then grass), one for the frost lake (snow).
@@ -255,14 +266,14 @@ async function mainSet(cfg) {
       // the ult (DES-041 rain + DES-045 ult row): in the air, the three blows, +0.73 s, T+24, T+48 (all gone); the bloom hold read each time
       await page.keyboard.press('4'); evs = await step(page, 3, false);
       s = find(evs, (e) => e.t === 'action-start' && e.kind === 'lumen_loom');
-      if (s) { // every tick from the press to T+48: what the fire draws and whether the bloom is held; frames at the listed moments
-        const want = new Map([[4, 'T+4 in the air'], [6, 'T+6'], [12, 'T+12'], [18, 'T+18'], [22, '+0.73s'], [24, 'T+24'], [48, 'T+48']]), sweep = [];
-        for (let k = 1; k <= 48; k++) {
+      if (s) { // every tick from the press to the end (T+48; the long rain: its last beat +50): what the fire draws and whether the bloom is held; frames at the listed moments
+        const { want, end } = ultMoments(beatsOf(s)), sweep = [];
+        for (let k = 1; k <= end; k++) {
           await stepTo(page, s.tick + k);
           sweep.push({ k, ...(await page.evaluate(() => ({ fire: window.__fireUlt?.count() ?? 0, hold: window.__fireUlt?.bloomHold?.() ?? null }))) });
           if (want.has(k)) await add('ult', want.get(k), await frame(page));
         }
-        report.frames.push({ cfg, mode, effect: 'ult-sweep', sweep, fireWithoutBloomHold: sweep.filter((x) => x.fire > 0 && x.hold !== true).map((x) => x.k), lastFire: Math.max(0, ...sweep.filter((x) => x.fire > 0).map((x) => x.k)) });
+        report.frames.push({ cfg, mode, effect: 'ult-sweep', beats: beatsOf(s) ?? null, sweep, fireWithoutBloomHold: sweep.filter((x) => x.fire > 0 && x.hold !== true).map((x) => x.k), lastFire: Math.max(0, ...sweep.filter((x) => x.fire > 0).map((x) => x.k)) });
       }
       else report.errors.push(`${cfg} ${mode}: no ult`);
       await step(page, 30);
@@ -355,7 +366,7 @@ async function classSet() {
   }
 }
 
-// ---- §6 item 3: the heavy scene, every tick from the press to T+48: the knight at the boss with skill 3's field down, a rock burst on the
+// ---- §6 item 3: the heavy scene, every tick from the press to T+48 (the long rain: its last beat +50): the knight at the boss with skill 3's field down, a rock burst on the
 // lock, the boss winding up a warning, the ult. Per tick: the most layers on one pixel (all VFX), pixels over 4, the game grid's count,
 // the fire's quads and refusals, the bloom hold; frames at T+4 / 6 / 12 / 18 / +0.73 s / 24 / 48 and the heaviest one's heatmap.
 async function heavySet(cfg) {
@@ -376,19 +387,20 @@ async function heavySet(cfg) {
   if (found < 0) { report.errors.push(`heavy ${cfg}: no boss warning`); await ctx.close(); return; }
   await page.evaluate(() => { const w = window.__synes.world, b = w.boss; window.__rockBurst?.test({ x: b.x, z: b.z + b.r + 0.6, r: 1.6, crystal: 0.3 }); });
   await page.keyboard.press('4');
-  const want = new Map([[4, 'T+4'], [6, 'T+6'], [12, 'T+12'], [18, 'T+18'], [22, '+0.73s'], [24, 'T+24'], [48, 'T+48']]), ticks = [], frames = [];
-  for (let k = 1; k <= 48; k++) {
+  let { want, end } = ultMoments(null), beats = null; const ticks = [], frames = [];
+  for (let k = 1; k <= end; k++) {
     const r = await page.evaluate((re) => {
       const w = window.__synes.world, b = w.boss, p = w.player; p.hp = p.maxHp; p.x = b.x; p.z = b.z + b.r + 3;
       window.__synesQA.stepTicks(1, false); window.__synesQA.stepTicks(0);
       const c = window.__vfxCover(re), nf = window.__ninjaFx?.snapshot(), fu = window.__fireUlt;
-      return { tick: w.tick, maxLayers: c.maxLayers, over4: c.over4, coverage: +c.coverage.toFixed(4), grid: nf?.layersGrid ?? null, dropped: nf?.dropped ?? null, fire: fu?.count() ?? 0, fireRefused: fu?.refused?.() ?? null, bloomHold: fu?.bloomHold?.() ?? null, warnings: w.tele.length, windup: w.actors.filter((a) => a.alive && a.state === 'windup').length, fields: (w.ns?.fields ?? w.fields)?.length ?? null };
+      return { tick: w.tick, maxLayers: c.maxLayers, over4: c.over4, coverage: +c.coverage.toFixed(4), grid: nf?.layersGrid ?? null, dropped: nf?.dropped ?? null, fire: fu?.count() ?? 0, fireRefused: fu?.refused?.() ?? null, bloomHold: fu?.bloomHold?.() ?? null, warnings: w.tele.length, windup: w.actors.filter((a) => a.alive && a.state === 'windup').length, fields: (w.ns?.fields ?? w.fields)?.length ?? null, beats: (w.events ?? []).find((e) => e.t === 'action-start' && e.kind === 'lumen_loom')?.beats ?? null };
     }, VFX_RE);
-    ticks.push({ k, ...r });
+    if (r.beats && !beats) { beats = r.beats; ({ want, end } = ultMoments(beats)); }
+    delete r.beats; ticks.push({ k, ...r });
     if (want.has(k)) { const f = await frame(page); frames.push(keep(cfg, 'heavy', 'heavy', want.get(k), f)); await heat(cfg, 'heavy', 'heavy', want.get(k), f); }
     else if (r.maxLayers > (heaviest[`${cfg}|heavy`]?.max ?? -1)) { const f = await frame(page); await heat(cfg, 'heavy', 'heavy', `T+${k}`, f); }
   }
-  report.heavy = report.heavy ?? []; report.heavy.push({ cfg, pressAfterWarningTick: found, maxLayers: Math.max(...ticks.map((t) => t.maxLayers)), ticksOver4: ticks.filter((t) => t.maxLayers > 4).map((t) => t.k),
+  report.heavy = report.heavy ?? []; report.heavy.push({ cfg, pressAfterWarningTick: found, beats, maxLayers: Math.max(...ticks.map((t) => t.maxLayers)), ticksOver4: ticks.filter((t) => t.maxLayers > 4).map((t) => t.k),
     fireWithoutBloomHold: ticks.filter((t) => t.fire > 0 && t.bloomHold !== true).map((t) => t.k), ticks });
   await sheet(`heavy-${cfg}`, `DES-045 §6.3 heavy scene · ${cfg} · knight at the boss: field + rock burst + boss warning + ult`, [{ label: 'after', frames }], ...(cfg.endsWith('port') ? [390, 844] : [844, 390]));
   await ctx.close();

@@ -73,6 +73,9 @@ describe('DES-045 §5 Low hit-stop', () => {
     for (const k of ['spin_slash', 'resonant_knot', 'chime_storm']) expect(holdOf(hit(k, 1))).toBe(2);
     expect(holdOf(hit('lumen_loom', 1, { pulseIndex: 0 }))).toBe(0);
     expect(holdOf(hit('lumen_loom', 1, { pulseIndex: NINJA.loom.hits.length - 1 }))).toBe(2);
+    // DES-041 §8 the long rain (10 beats): only its last beat holds, not beats 2..8 (they are past the classic heavy index)
+    for (let i = 0; i < 9; i++) expect(holdOf(hit('lumen_loom', 1, { pulseIndex: i, beats: 10 })), `beat ${i}`).toBe(0);
+    expect(holdOf(hit('lumen_loom', 1, { pulseIndex: 9, beats: 10 }))).toBe(2);
     expect(holdOf({ ...hit('attack', 1), byPlayer: false } as SimEvent)).toBe(0);
   });
   it('holds the player clock at the hit tick, then the real time again (nothing shifted later)', () => {

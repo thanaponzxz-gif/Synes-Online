@@ -6,30 +6,30 @@ import { createWorld } from '../shared/sim/createWorld.ts';
 import type { NinjaWorld } from '../shared/sim/ninjaWorld.ts';
 import type { SimEvent } from '../shared/sim/world.ts';
 import { quantize, BTN } from '../shared/sim/input.ts';
-import { DEFAULT_VARIANT } from '../shared/sim/variant.ts';
-import { NINJA } from '../shared/data/tuning.ts';
+import { DEFAULT_VARIANT, type RunVariant } from '../shared/sim/variant.ts';
+import { NINJA, NINJA_ULT_RAIN } from '../shared/data/tuning.ts';
 import type { Ruleset } from '../shared/sim/ruleset.ts';
 
 /** one ult of the knight on stage 1 (the locked puffcap 2 m ahead), the sim's own events */
-function ultEvents(): SimEvent[] {
-  const w = createWorld(3, { ...DEFAULT_VARIANT, combatClass: 'knight' }, 'ninja-roam-2' as Ruleset) as NinjaWorld, p = w.player;
+function ultEvents(variant: RunVariant = { ...DEFAULT_VARIANT, combatClass: 'knight' }, ticks = NINJA.loom.end + 2): SimEvent[] {
+  const w = createWorld(3, variant, 'ninja-roam-2' as Ruleset) as NinjaWorld, p = w.player;
   for (const a of w.actors) if (a.kind !== 'player') { a.alive = false; a.hp = 0; }
   p.fx = 0; p.fz = -1;
   const mobs = w.actors.filter((a) => a.kind === 'puffcap');
   [[0, -2], [1.6, -3], [-1.6, -3]].forEach(([dx, dz], i) => Object.assign(mobs[i], { alive: true, hp: 9999, maxHp: 9999, x: p.x + dx, z: p.z + dz, state: 'recover', st: 1e9, active: true, flinch: 0 }));
   (w as unknown as { setMeter(v: number): void }).setMeter(100);
   const ev: SimEvent[] = [];
-  for (let i = 0; i < NINJA.loom.end + 2; i++) { ev.push(...w.step(quantize(0, 0, i === 0 ? BTN.ULT : 0))); w.player.hp = w.player.maxHp; }
+  for (let i = 0; i < ticks; i++) { ev.push(...w.step(quantize(0, 0, i === 0 ? BTN.ULT : 0))); w.player.hp = w.player.maxHp; }
   return ev;
 }
 const tickOf = (e: SimEvent) => ('tick' in e && typeof e.tick === 'number' ? e.tick : e.t === 'action-start' ? e.startTick : -1);
-function play(ev: SimEvent[], low: boolean, fx45: boolean) {
+function play(ev: SimEvent[], low: boolean, fx45: boolean, horizon = 80) {
   const core = new FireUltCore(low); core.fx45 = fx45;
   const byTick = new Map<number, SimEvent[]>(); let tick = 0;
   for (const e of ev) { const t = tickOf(e); if (t >= 0) tick = t; (byTick.get(tick) ?? byTick.set(tick, []).get(tick)!).push(e); }
   const start = (ev.find((e) => e.t === 'action-start' && e.kind === 'lumen_loom') as { startTick: number }).startTick;
   const frames: { t: number; s: FireSprite[] }[] = [];
-  for (let t = 0; t < start + 80; t++) { core.observe(byTick.get(t) ?? []); frames.push({ t, s: core.frame(t + 0.5, low).map((x) => ({ ...x })) }); }
+  for (let t = 0; t < start + horizon; t++) { core.observe(byTick.get(t) ?? []); frames.push({ t, s: core.frame(t + 0.5, low).map((x) => ({ ...x })) }); }
   return { frames, start };
 }
 const EV = ultEvents();
@@ -116,5 +116,42 @@ describe('DES-045 ult row (fx45)', () => {
     const { frames } = play(EV, true, false), all = frames.flatMap((f) => f.s);
     expect(all.some((s) => s.tag === 'spark' && s.cell === 'flash')).toBe(true);
     expect(all.some((s) => s.minPx !== undefined)).toBe(false);
+  });
+});
+
+// DES-041 §8 (owner 2026-12-08, merged on main 097be8a): the long rain, 10 beats over 3.5 s, one meteor per beat (every 3rd the 02 look,
+// the last the big 03). Team A's B18 rules hold for it the same: one quad per piece, at most 2 silhouettes over a spot, the caps.
+describe('DES-045 B18 on the long rain (10 beats)', () => {
+  const RAIN = ultEvents({ ...DEFAULT_VARIANT, combatClass: 'knight', ult: 'rain' }, NINJA_ULT_RAIN.beats[NINJA_ULT_RAIN.beats.length - 1] + 4);
+  const LAST = NINJA_ULT_RAIN.beats[NINJA_ULT_RAIN.beats.length - 1], H = LAST + 60;
+  it('the sim really rains: 10 blows', () => {
+    expect(RAIN.filter((e) => e.t === 'attack-pulse' && e.kind === 'lumen_loom').length).toBe(NINJA_ULT_RAIN.beats.length);
+  });
+  it('Low within 72 quads, Medium within 160, every frame; a meteor in the air is one quad', () => {
+    for (const low of [true, false]) for (const f of play(RAIN, low, true, H).frames) {
+      expect(f.s.length).toBeLessThanOrEqual(low ? FIRE_ULT.cap.low : FIRE_ULT.cap.medium);
+      const air = f.s.filter((s) => s.tag === 'meteor');
+      for (const s of air) { expect(s.cell).toBe('proj'); expect(s.lk).toBe(0); }
+      expect(new Set(air.map((s) => s.n)).size).toBe(air.length);
+    }
+  });
+  it('at most 2 silhouettes over one spot; every quad has its tier; the column only on the last beat', () => {
+    const want: Record<string, number[]> = { meteor: [0], ball: [0], burn: [0], pillar: [0], crack: [2], spark: [4], ember: [4], smoke: [5], flash: [1, 3] };
+    for (const low of [true, false]) {
+      const { frames, start } = play(RAIN, low, true, H);
+      for (const f of frames) {
+        const spots = new Map<string, number>();
+        for (const s of f.s) {
+          expect(want[s.tag], s.tag).toContain(s.lk);
+          if (s.lk === 0 && s.tag !== 'meteor') { const k = `${s.x.toFixed(3)},${s.z.toFixed(3)}`; spots.set(k, (spots.get(k) ?? 0) + 1); }
+          if (s.tag === 'pillar') expect(f.t).toBeGreaterThanOrEqual(start + LAST);
+        }
+        for (const [k, n] of spots) expect(n, `t ${f.t} spot ${k}`).toBeLessThanOrEqual(2);
+      }
+      expect(frames.some((f) => f.s.some((s) => s.tag === 'pillar'))).toBe(true);
+    }
+  });
+  it('every layer is gone 48 ticks after the last beat', () => {
+    for (const low of [true, false]) { const { frames, start } = play(RAIN, low, true, H); expect(frames.find((f) => f.t === start + LAST + 48)!.s.length).toBe(0); }
   });
 });
