@@ -141,7 +141,7 @@ const step = (page, n, draw = true) => page.evaluate(([n, draw]) => {
     w.player.hp = w.player.maxHp;
     for (const a of w.actors) if (a.kind !== 'player' && a.alive && a.st > 1e8) { a.state = 'recover'; a.hp = Math.max(a.hp, 50000); }
     window.__synesQA.stepTicks(1, false);
-    evs.push({ tick: w.tick, ev: (w.events ?? []).map((e) => ({ t: e.t, kind: e.kind ?? e.sourceActionKind, by: e.byPlayer, target: e.target, pulse: e.pulseIndex, beats: e.beats })) });
+    evs.push({ tick: w.tick, ev: (w.events ?? []).map((e) => ({ t: e.t, kind: e.kind ?? e.sourceActionKind, by: e.byPlayer, target: e.target, pulse: e.pulseIndex, beats: e.beats, step: e.step })) });
   }
   if (draw) window.__synesQA.stepTicks(0);
   return evs;
@@ -163,7 +163,7 @@ async function frame(page) {
 /** B9 / §6 item 2: the heaviest frame per (config, mode) and its per-pixel layer map, for the heatmap */
 const pageOf = new WeakMap(), heaviest = {};
 async function heat(cfg, mode, effect, label, f) {
-  const k = `${cfg}|${mode}`, page = pageOf.get(f);
+  const k = `${cfg}|${mode}${String(effect).startsWith('heavy-') || String(effect).startsWith('c3-') ? '|' + effect : ''}`, page = pageOf.get(f);
   if (!page || (heaviest[k] && heaviest[k].max >= f.cover.maxLayers)) return;
   const c = await page.evaluate((re) => window.__vfxCover(re, true), VFX_RE);
   heaviest[k] = { cfg, mode, effect, label, max: c.maxLayers, over4: c.over4, at: c.maxAt, map: c.map, W: c.W, H: c.H, png: f.png };
@@ -180,7 +180,7 @@ async function writeHeat(h) {
     return c.toDataURL('image/png');
   }, [h.png.toString('base64'), h.map, h.W, h.H, `layers per pixel · ${h.cfg} ${h.mode} · heaviest: ${h.effect} ${h.label} · max ${h.max} · pixels over 4: ${h.over4} · 1 blue 2 cyan 3 green 4 yellow 5+ magenta`]);
   await pg.close();
-  fs.writeFileSync(path.join(out, `heat-${h.cfg}-${h.mode}.png`), Buffer.from(url.split(',')[1], 'base64'));
+  fs.writeFileSync(path.join(out, `heat-${h.cfg}-${h.mode}${String(h.effect).startsWith('heavy-') || String(h.effect).startsWith('c3-') ? '-' + h.effect : ''}.png`), Buffer.from(url.split(',')[1], 'base64'));
 }
 /** a sheet: one row per mode, one column per moment, every frame at its real size (1:1, no scaling) */
 async function sheet(name, title, rows, W, H) {
@@ -314,8 +314,8 @@ async function mainSet(cfg) {
 // drawn over black and over white (atlas edges).
 const CLASSES = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'rogue_hooded'];
 const LETTERS = ['D', 'A', 'F', 'C', 'E', 'B']; // knight D, barbarian A, mage F, ranger C, rogue E, rogue_hooded B
-async function isolated(page, bg) { // only the VFX meshes over a plain background, the canvas only (no HUD), a 1:1 crop round the player
-  return page.evaluate(async ([re, bg]) => {
+async function isolated(page, bg, cw0 = 360, ch0 = 240, ahead = 1.6, marker = false) { // only the VFX meshes over a plain background, the canvas only (no HUD), a 1:1 crop round the player
+  return page.evaluate(async ([re, bg, cw0, ch0, ahead, marker]) => {
     const v = window.__synes.view, w = window.__synes.world, sc = v.scene, R = new RegExp(re), hid = [];
     sc.traverse((o) => { if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.visible && !R.test(o.name)) { o.visible = false; hid.push(o); } });
     let Col = null; sc.traverse((o) => { if (!Col && o.material?.color?.isColor) Col = o.material.color.constructor; });
@@ -324,12 +324,16 @@ async function isolated(page, bg) { // only the VFX meshes over a plain backgrou
     v.render(w, 1, 0);
     const url = v.renderer.domElement.toDataURL('image/png');
     for (const o of hid) o.visible = true; sc.background = bgWas; sc.fog = fogWas; v.renderer.setClearColor(cc, ca); v.render(w, 1, 0);
-    const p = w.player, o = { x: 0, y: 0, vis: false }; v.project(p.x, 1, p.z - 1.6, o);
+    const p = w.player, o = { x: 0, y: 0, vis: false }, me = { x: 0, y: 0, vis: false }; v.project(p.x, 1, p.z - ahead, o); v.project(p.x, 0, p.z, me);
     const im = new Image(); im.src = url; await im.decode();
-    const k = im.width / innerWidth, cw = 360, ch = 240, c = document.createElement('canvas'); c.width = cw; c.height = ch;
-    c.getContext('2d').drawImage(im, (o.x - cw / 2) * k, (o.y - ch / 2) * k, cw * k, ch * k, 0, 0, cw, ch);
+    const k = im.width / innerWidth, cw = cw0, ch = ch0, c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
+    x.drawImage(im, (o.x - cw / 2) * k, (o.y - ch / 2) * k, cw * k, ch * k, 0, 0, cw, ch);
+    if (marker) { // where the player stands (grey ring) and which way the attack goes (up the screen), class-neutral
+      const mx = me.x - (o.x - cw / 2), my = me.y - (o.y - ch / 2); x.strokeStyle = '#888'; x.lineWidth = 2; x.beginPath(); x.arc(mx, my, 7, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.moveTo(mx, my - 12); x.lineTo(mx, my - 26); x.moveTo(mx - 5, my - 21); x.lineTo(mx, my - 26); x.lineTo(mx + 5, my - 21); x.stroke();
+    }
     return c.toDataURL('image/png').split(',')[1];
-  }, [VFX_RE, bg]);
+  }, [VFX_RE, bg, cw0, ch0, ahead, marker]);
 }
 async function classSet() {
   report.classKey = Object.fromEntries(CLASSES.map((c, i) => [LETTERS[i], c]));
@@ -366,11 +370,183 @@ async function classSet() {
   }
 }
 
+// ---- team A 2026-12-09, the three other classes (REVIEW-teamA-2026-12-09-vfx-silhouettes-3-classes.md §5). The skill 2 hit tick comes from the
+// sim's own pulse event (the rogue's ruleset hits at T+10). Every frame is the same seed / input / camera / HUD / tick before and after.
+const C3 = ['barbarian', 'rogue', 'rogue_hooded'];
+const BASIC_H = { barbarian: 6, rogue: 4, rogue_hooded: 5 }; // step 0's hit tick after the action start (§1), for a miss
+/** step tick by tick (no draw) until `fn` matches an event of a step, at most `max` ticks; returns that step or null */
+async function until(page, max, fn) { for (let i = 0; i < max; i++) { const [st] = await step(page, 1, false); if (st.ev.some(fn)) return st; } return null; }
+/** the four slots at the frames where their main shape shows (§3: H+1 / pulse+1), plus r3's moments (basic +1, skill 1 T+6, skill 2 T+14,
+ *  B1 r3 classes report) in the same schedule as r3's class run; `shot(slot, label)` takes the frame */
+async function fourSlots(page, shot, r3 = true) {
+  await page.keyboard.press('j'); const h = await untilHit(page, 18);
+  if (h) { await stepTo(page, h.tick + 1); await shot('basic', 'basic H+1'); } else await shot('basic', 'basic (no hit)');
+  await step(page, 40);
+  await page.keyboard.press('1'); let evs = await step(page, 3, false), s = find(evs, (e) => e.t === 'action-start' && e.kind === 'spin_slash');
+  if (s) { if (r3) { await stepTo(page, s.tick + 6); await shot('skill1-r3', 'skill 1 T+6'); } await stepTo(page, s.tick + 7); await shot('skill1', 'skill 1 T+7 (H1+1)'); await step(page, r3 ? 39 : 40); } else await step(page, 40);
+  await page.keyboard.press('2'); evs = await step(page, 3, false); s = find(evs, (e) => e.t === 'action-start' && e.kind === 'resonant_knot');
+  if (s) {
+    let p = find(evs, (e) => e.t === 'attack-pulse' && e.kind === 'resonant_knot') ?? await until(page, 30, (e) => e.t === 'attack-pulse' && e.kind === 'resonant_knot');
+    const H = p ? p.tick - s.tick : 14, marks = [[H + 1, 'skill2', `skill 2 T+${H + 1} (H+1)`]]; if (r3 && H + 1 !== 14) marks.push([14, 'skill2-r3', 'skill 2 T+14']); marks.sort((a, b) => a[0] - b[0]);
+    for (const [k, slot, label] of marks) { await stepTo(page, s.tick + k); await shot(slot, label); }
+    await stepTo(page, s.tick + 54);
+  } else await step(page, 40);
+  await page.keyboard.press('3'); const p3 = await until(page, 150, (e) => e.t === 'attack-pulse' && e.kind === 'chime_storm');
+  if (p3) { await stepTo(page, p3.tick + 1); await shot('skill3', 'skill 3 P1+1'); } else await shot('skill3', 'skill 3 (no pulse)');
+}
+/** §5 "12 slots": per class and config, sand (the camp, in front of the player) and grass (6.5 m north) on stage 1, snow on stage 2;
+ *  before / after; a sheet per class and config (rows = surface x mode, columns = the four slots at H+1) */
+async function c3Surfaces(cfg) {
+  for (const cls of C3) {
+    const rows = []; let dims = null;
+    for (const [q, list] of [['', ['sand', 'grass']], ['&stage=2', ['snow']]]) for (const mode of ['before', 'after']) {
+      const { ctx, page, W, H } = await open(cfg, mode, `&player=${cls}${q}`); dims = [W, H];
+      for (const surface of list) {
+        const frames = [];
+        if (surface === 'grass') { await page.evaluate(() => { const p = window.__synes.world.player; p.z -= 6.5; }); await step(page, 140); }
+        await stage(page); await step(page, 30);
+        const shot = async (slot, label) => { const f = await frame(page); const k = keep(cfg, mode, `c3-${cls}-${surface}`, label, f); if (!slot.endsWith('-r3')) frames.push(k); await heat(cfg, mode, `c3-${cls}`, `${surface} ${label}`, f); };
+        await fourSlots(page, shot, surface === 'sand');
+        rows.push({ label: `${surface} ${mode}`, frames });
+      }
+      await ctx.close();
+    }
+    rows.sort((a, b) => (a.label < b.label ? -1 : 1));
+    if (rows.length && rows.every((r) => r.frames.length === 4)) await sheet(`c3-${cls}-${cfg}`, `DES-045 B1 · ${cls} · ${cfg} · seed 3 · basic H+1, skill 1 H1+1, skill 2 H+1, skill 3 P1+1 · sand / grass / snow · before (fx45=0) / after`, rows, dims[0], dims[1]);
+    else report.errors.push(`c3 ${cls} ${cfg}: rows ${rows.map((r) => r.frames.length).join('/')}`);
+  }
+}
+/** a deterministic shuffle (the key goes to report.json) */
+const shuffled = (n, seed) => { const a = [...Array(n).keys()]; let x = seed >>> 0; for (let i = n - 1; i > 0; i--) { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** §3 / §5: the hidden-name test, all six classes x four slots, only the VFX (models and weapons hidden) at 1:1 over black, a grey ring
+ *  where the player stands and an arrow the way the attack goes; shuffled tiles NN.png (colour) and NN-bw.png, a colour sheet and a B/W
+ *  sheet per config; the key in report.json blindKey. On the landscape configs also the three classes' pieces over white (atlas edges). */
+async function c3Blind() {
+  report.blindKey = {};
+  const CW = 420, CH = 280;
+  for (const cfg of opt('blind', 'low-land,low06-land,medium-land').split(',')) {
+    const tiles = [];
+    for (const cls of CLASSES) {
+      const { ctx, page } = await open(cfg, 'after', `&player=${cls}`);
+      await stage(page); await step(page, 30);
+      const shot = async (slot) => {
+        if (slot.endsWith('-r3')) return;
+        await step(page, 0); const ahead = slot === 'skill3' ? 0 : 1.4; tiles.push({ cls, slot, b64: await isolated(page, 0x000000, CW, CH, ahead, true) });
+        if (C3.includes(cls) && cfg.endsWith('land')) fs.writeFileSync(path.join(out, `crop-${cls}-${slot}-${cfg}-white.png`), Buffer.from(await isolated(page, 0xffffff, CW, CH, ahead, true), 'base64'));
+      };
+      await fourSlots(page, shot, false);
+      await ctx.close();
+    }
+    const order = shuffled(tiles.length, 4519 + cfg.length * 77), dir = path.join(out, 'blind', cfg); fs.mkdirSync(dir, { recursive: true });
+    report.blindKey[cfg] = {};
+    const named = order.map((ti, n) => { const id = String(n + 1).padStart(2, '0'); report.blindKey[cfg][id] = `${tiles[ti].cls} ${tiles[ti].slot}`; return { id, b64: tiles[ti].b64 }; });
+    for (const bw of [false, true]) {
+      const pg = await browser.newPage({ viewport: { width: 400, height: 300 } });
+      const res = await pg.evaluate(async ([tiles, CW, CH, bw, title]) => {
+        const cols = 6, pad = 22, c = document.createElement('canvas'); c.width = cols * (CW + 6); c.height = 30 + Math.ceil(tiles.length / cols) * (CH + pad); const x = c.getContext('2d');
+        x.fillStyle = '#14181f'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.font = 'bold 15px sans-serif'; x.fillText(title, 8, 20);
+        const one = [];
+        for (let i = 0; i < tiles.length; i++) {
+          const im = new Image(); im.src = 'data:image/png;base64,' + tiles[i].b64; await im.decode();
+          const t = document.createElement('canvas'); t.width = CW; t.height = CH; const tx = t.getContext('2d'); if (bw) tx.filter = 'grayscale(1)'; tx.drawImage(im, 0, 0);
+          one.push(t.toDataURL('image/png').split(',')[1]);
+          const cx = (i % cols) * (CW + 6), cy = 30 + Math.floor(i / cols) * (CH + pad);
+          x.drawImage(t, cx, cy + pad - 4); x.fillStyle = '#ddd'; x.font = 'bold 13px sans-serif'; x.fillText('#' + tiles[i].id, cx + 4, cy + 13);
+        }
+        return { sheet: c.toDataURL('image/jpeg', 0.92).split(',')[1], one };
+      }, [named, CW, CH, bw, `DES-045 B1 hidden-name test · ${cfg} · which class and which slot? VFX only (models hidden), 1:1, ${bw ? 'black and white' : 'colour'} · grey ring = the player, arrow = attack way · key: report.json blindKey`]);
+      await pg.close();
+      fs.writeFileSync(path.join(out, `blind-${cfg}${bw ? '-bw' : ''}.jpg`), Buffer.from(res.sheet, 'base64'));
+      res.one.forEach((b, i) => fs.writeFileSync(path.join(dir, `${named[i].id}${bw ? '-bw' : ''}.png`), Buffer.from(b, 'base64')));
+    }
+    console.log(`blind ${cfg} done`);
+  }
+}
+/** §5 timing frames (low-land, after): basic steps 0..2 at H / H+1 / H+4 (the hooded's kick too), skill 1 T+6 / +7 / +9 / +12 / +13 / +15,
+ *  skill 2 H-? (barbarian / hooded T+14 / 15 / 18 / 22, rogue T+10 / 11 / 14 / 18), skill 3 S / P1+1 / Plast+1 / E+6; then a miss of every
+ *  slot (no monster in reach), skill 2 with its target dead before the hit, skill 2 cancelled by a dodge at T+5 */
+async function c3Timing() {
+  const cfg = opt('timing', 'low-land');
+  for (const cls of C3) {
+    const { ctx, page, W, H: Hh } = await open(cfg, 'after', `&player=${cls}`), rows = [];
+    let cur = null; const row = (label) => { cur = { label, frames: [] }; rows.push(cur); };
+    const shot = async (label) => { await step(page, 0); const f = await frame(page); cur.frames.push(keep(cfg, 'timing', `c3t-${cls}`, label, f)); };
+    await stage(page); await step(page, 30);
+    // basic, all three steps: attack pressed every 3 ticks until step 2 has started
+    row('basic steps 0-2: H / H+1 / H+4');
+    const plan = new Map(), planned = new Set(); let saw2 = false, stp = 0;
+    for (let i = 0; i < 90; i++) {
+      if (!saw2 && i % 3 === 0) await page.keyboard.press('j');
+      const [st] = await step(page, 1, false);
+      for (const e of st.ev) if (e.t === 'action-start' && e.kind === 'attack') { stp = e.step ?? 0; if (stp === 2) saw2 = true; }
+      if (!planned.has(stp) && st.ev.some((e) => e.t === 'hit' && e.by && e.kind === 'attack')) { planned.add(stp); for (const [k, l] of [[0, 'H'], [1, 'H+1'], [4, 'H+4']]) plan.set(st.tick + k, `step ${stp} ${l}`); }
+      if (plan.has(st.tick)) await shot(plan.get(st.tick));
+      if (planned.size >= 3 && st.tick >= Math.max(...plan.keys())) break;
+    }
+    report.frames.push({ cfg, mode: 'timing', effect: `c3t-${cls}-basic`, steps: [...planned] });
+    await step(page, 60);
+    row('skill 1: T+6 / +7 / +9 / +12 / +13 / +15');
+    await page.keyboard.press('1'); let evs = await step(page, 3, false), s = find(evs, (e) => e.t === 'action-start' && e.kind === 'spin_slash');
+    if (s) for (const k of [6, 7, 9, 12, 13, 15]) { await stepTo(page, s.tick + k); await shot(`T+${k}`); }
+    await step(page, 60);
+    row('skill 2: H / H+1 / +4 / +8 from the start (barbarian, hooded T+14; rogue T+10)');
+    await page.keyboard.press('2'); evs = await step(page, 3, false); s = find(evs, (e) => e.t === 'action-start' && e.kind === 'resonant_knot');
+    if (s) { const ks = cls === 'rogue' ? [10, 11, 14, 18] : [14, 15, 18, 22]; for (const k of ks) { await stepTo(page, s.tick + k); await shot(`T+${k}`); } }
+    await step(page, 40);
+    row('skill 3: S / P1+1 / Plast+1 / E+6');
+    await page.keyboard.press('3');
+    let S = null, P1 = null, Pl = null, E = null;
+    for (let i = 0; i < 200 && E === null; i++) {
+      const [st] = await step(page, 1, false);
+      if (st.ev.some((e) => e.t === 'field-spawn') && S === null) { S = st.tick; await shot('S'); }
+      if (st.ev.some((e) => e.t === 'attack-pulse' && e.kind === 'chime_storm')) { Pl = st.tick; if (P1 === null) { P1 = st.tick; await step(page, 1, false); await shot('P1+1'); } }
+      if (st.ev.some((e) => e.t === 'field-end')) E = st.tick;
+    }
+    report.frames.push({ cfg, mode: 'timing', effect: `c3t-${cls}-field`, S, P1, Plast: Pl, E });
+    if (E !== null) { await stepTo(page, E + 6); await shot('E+6'); }
+    await step(page, 140);
+    // misses: every monster far away
+    row('misses: basic H+1 / skill 1 T+7 / skill 2 H+1 / skill 3 P1+1');
+    await page.evaluate(() => { const w = window.__synes.world, p = w.player; for (const a of w.actors) if (a !== p && a.kind !== 'player') { a.x = p.x + 40; a.z = p.z + 40; a.active = false; } });
+    await step(page, 140);
+    await page.keyboard.press('j'); evs = await step(page, 2, false); s = find(evs, (e) => e.t === 'action-start' && e.kind === 'attack');
+    if (s) { await stepTo(page, s.tick + BASIC_H[cls] + 1); await shot('basic miss H+1'); }
+    await step(page, 40);
+    await page.keyboard.press('1'); evs = await step(page, 3, false); s = find(evs, (e) => e.t === 'action-start' && e.kind === 'spin_slash');
+    if (s) { await stepTo(page, s.tick + 7); await shot('skill 1 miss T+7'); }
+    await step(page, 140);
+    await page.keyboard.press('2'); evs = await step(page, 3, false); s = find(evs, (e) => e.t === 'action-start' && e.kind === 'resonant_knot');
+    if (s) { const p = find(evs, (e) => e.t === 'attack-pulse' && e.kind === 'resonant_knot') ?? await until(page, 30, (e) => e.t === 'attack-pulse' && e.kind === 'resonant_knot'); if (p) { await stepTo(page, p.tick + 1); await shot('skill 2 miss H+1'); } }
+    await step(page, 140);
+    await page.keyboard.press('3'); const pm = await until(page, 150, (e) => e.t === 'attack-pulse' && e.kind === 'chime_storm');
+    if (pm) { await stepTo(page, pm.tick + 1); await shot('skill 3 miss P1+1'); }
+    await step(page, 200);
+    // skill 2 with its target dead one tick before the hit; skill 2 cancelled by a dodge at T+5
+    row('skill 2: target dead before the hit (H+1) / cancelled by a dodge at T+5 (T+15)');
+    await stage(page, [[0, -2.2]]); await step(page, 10);
+    await page.keyboard.press('2'); evs = await step(page, 1, false); s = find(evs, (e) => e.t === 'action-start' && e.kind === 'resonant_knot');
+    if (s) {
+      const Hk = cls === 'rogue' ? 10 : 14; await stepTo(page, s.tick + Hk - 1);
+      await page.evaluate(() => { const w = window.__synes.world, p = w.player; const a = w.actors.find((x) => x !== p && x.alive && Math.hypot(x.x - p.x, x.z - p.z) < 3); if (a) { a.hp = 0; a.alive = false; } });
+      await stepTo(page, s.tick + Hk + 1); await shot('dead target H+1');
+    }
+    await step(page, 260); await stage(page, [[0, -2.2]]); await step(page, 10);
+    await page.keyboard.press('2'); evs = await step(page, 1, false); s = find(evs, (e) => e.t === 'action-start' && e.kind === 'resonant_knot');
+    if (s) {
+      await stepTo(page, s.tick + 5); await page.keyboard.press('k'); const ev2 = await step(page, 10, false);
+      report.frames.push({ cfg, mode: 'timing', effect: `c3t-${cls}-cancel`, cancelled: ev2.some((x) => x.ev.some((e) => e.t === 'action-cancel' && e.kind === 'resonant_knot')), pulsed: ev2.some((x) => x.ev.some((e) => e.t === 'attack-pulse' && e.kind === 'resonant_knot')) });
+      await step(page, 0); await shot('dodge at T+5: T+15');
+    }
+    for (const r of rows) if (r.frames.length) await sheet(`c3-timing-${cls}-${r.label.split(':')[0].replace(/[^a-z0-9]+/gi, '-')}`, `DES-045 B1 timing · ${cls} · ${cfg} · ${r.label}`, [r], W, Hh);
+    await ctx.close();
+  }
+}
+
 // ---- §6 item 3: the heavy scene, every tick from the press to T+48 (the long rain: its last beat +50): the knight at the boss with skill 3's field down, a rock burst on the
 // lock, the boss winding up a warning, the ult. Per tick: the most layers on one pixel (all VFX), pixels over 4, the game grid's count,
 // the fire's quads and refusals, the bloom hold; frames at T+4 / 6 / 12 / 18 / +0.73 s / 24 / 48 and the heaviest one's heatmap.
-async function heavySet(cfg) {
-  const { ctx, page } = await open(cfg, 'after', '&player=knight&start=boss&ultfeel=0');
+async function heavySet(cfg, cls = 'knight') {
+  const { ctx, page } = await open(cfg, 'after', `&player=${cls}&start=boss&ultfeel=0`);
   const ok = await page.evaluate(() => {
     const Q = window.__synesQA, w = window.__synes.world, b = w.boss;
     const put = () => { const p = w.player; p.hp = p.maxHp; p.x = b.x; p.z = b.z + b.r + 3; p.fx = 0; p.fz = -1; };
@@ -397,12 +573,13 @@ async function heavySet(cfg) {
     }, VFX_RE);
     if (r.beats && !beats) { beats = r.beats; ({ want, end } = ultMoments(beats)); }
     delete r.beats; ticks.push({ k, ...r });
-    if (want.has(k)) { const f = await frame(page); frames.push(keep(cfg, 'heavy', 'heavy', want.get(k), f)); await heat(cfg, 'heavy', 'heavy', want.get(k), f); }
-    else if (r.maxLayers > (heaviest[`${cfg}|heavy`]?.max ?? -1)) { const f = await frame(page); await heat(cfg, 'heavy', 'heavy', `T+${k}`, f); }
+    const hk = cls === 'knight' ? 'heavy' : `heavy-${cls}`, hkey = cls === 'knight' ? `${cfg}|heavy` : `${cfg}|heavy|${hk}`;
+    if (want.has(k)) { const f = await frame(page); frames.push(keep(cfg, 'heavy', hk, want.get(k), f)); await heat(cfg, 'heavy', hk, want.get(k), f); }
+    else if (r.maxLayers > (heaviest[hkey]?.max ?? -1)) { const f = await frame(page); await heat(cfg, 'heavy', hk, `T+${k}`, f); }
   }
-  report.heavy = report.heavy ?? []; report.heavy.push({ cfg, pressAfterWarningTick: found, beats, maxLayers: Math.max(...ticks.map((t) => t.maxLayers)), ticksOver4: ticks.filter((t) => t.maxLayers > 4).map((t) => t.k),
+  report.heavy = report.heavy ?? []; report.heavy.push({ cfg, cls, pressAfterWarningTick: found, beats, maxLayers: Math.max(...ticks.map((t) => t.maxLayers)), ticksOver4: ticks.filter((t) => t.maxLayers > 4).map((t) => t.k),
     fireWithoutBloomHold: ticks.filter((t) => t.fire > 0 && t.bloomHold !== true).map((t) => t.k), ticks });
-  await sheet(`heavy-${cfg}`, `DES-045 §6.3 heavy scene · ${cfg} · knight at the boss: field + rock burst + boss warning + ult`, [{ label: 'after', frames }], ...(cfg.endsWith('port') ? [390, 844] : [844, 390]));
+  await sheet(`heavy-${cls === 'knight' ? '' : cls + '-'}${cfg}`, `DES-045 heavy scene · ${cfg} · ${cls} at the boss: skill 3 field + rock burst + boss warning + ult`, [{ label: 'after', frames }], ...(cfg.endsWith('port') ? [390, 844] : [844, 390]));
   await ctx.close();
 }
 
@@ -438,7 +615,10 @@ try {
   if (PARTS.includes('feel')) { await feelSet(); console.log('feel done'); }
   if (PARTS.includes('main')) for (const cfg of CONFIGS) { await mainSet(cfg); console.log(`main ${cfg} done`); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
   if (PARTS.includes('classes')) { await classSet(); console.log('classes done'); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
-  if (PARTS.includes('heavy')) for (const cfg of opt('heavy', 'low-land,medium-land,low-port,medium-port,high-land').split(',')) { await heavySet(cfg); console.log(`heavy ${cfg} done`); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
+  if (PARTS.includes('heavy')) for (const cls of opt('heavycls', 'knight').split(',')) for (const cfg of opt('heavy', 'low-land,medium-land,low-port,medium-port,high-land').split(',')) { await heavySet(cfg, cls); console.log(`heavy ${cls} ${cfg} done`); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
+  if (PARTS.includes('c3surf')) for (const cfg of CONFIGS) { await c3Surfaces(cfg); console.log(`c3 surfaces ${cfg} done`); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
+  if (PARTS.includes('c3blind')) { await c3Blind(); console.log('c3 blind done'); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
+  if (PARTS.includes('c3timing')) { await c3Timing(); console.log('c3 timing done'); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1)); }
 } catch (e) { report.errors.push('run: ' + (e?.stack || e)); console.error(e); }
 finally {
   // the budget: the heaviest frame per (config, mode) and the after - before change on the same moment
