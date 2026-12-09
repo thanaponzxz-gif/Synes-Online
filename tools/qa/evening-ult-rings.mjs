@@ -24,8 +24,9 @@ const base = `http://127.0.0.1:${srv.address().port}/`;
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const ORIENT = { land: [844, 390], port: [390, 844] };
-/** ticks after the ult press (30 Hz): the ult's blows land on 6 / 12 / 18 (DES-040 / DES-041), so frames just before and after each */
-const AT = [1, 4, 6, 7, 10, 12, 13, 16, 18, 19, 22, 26];
+/** ticks after the ult press (30 Hz). The long rain (DES-041 §8, the default now; main 097be8a): ten fireballs, one every 11 ticks from tick 6 to 105, so
+ *  frames just before / after the first three landings (6, 17, 28) and in between; the loop stops when the boss warning ends */
+const AT = [1, 4, 7, 12, 17, 18, 23, 28, 29, 34, 39, 45];
 const t0 = Date.now(), runs = [];
 const hud = (page, show) => page.evaluate((on) => { let s = document.getElementById('qa-nohud'); if (on) { s?.remove(); return; } if (!s) { s = document.createElement('style'); s.id = 'qa-nohud'; s.textContent = 'body > :not(#game) { visibility: hidden !important; }'; document.head.append(s); } }, show);
 const teles = (page, show) => page.evaluate((on) => { for (const t of window.__synes.view.teles.values()) t.m.visible = on; }, show);
