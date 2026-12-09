@@ -1,0 +1,170 @@
+/* ---------- HUD-02 portrait pilot (owner 2026-12-08: his golden image "แสดง" / "ซ่อน" is the design). Loaded only with ?hud=02
+   (src/ui/hud02.ts). Every visible rule is inside the portrait query and under body.hud3.skinP.hud02 (HUD look A): landscape, look B
+   and the default portrait HUD are untouched. Same buttons, ids, input and hit boxes (>= 44 px) as the current HUD; only places and
+   pictures change. --q = one px of the golden image (its phone screen measured at 390 wide): the safe width / 390, smaller on short
+   screens so the header, the rail and the bottom row never meet ((visible height - safe areas) / 750). Top items hang from the top
+   safe edge, bottom items stand on the bottom safe edge. Never the reserved warning orange / red. */
+.h2-dring, .h2-face, .h2-rail, .h2-ring, .h2-quest-hit, .h2-row-auto, .h2-btn-autoset { display: none; }
+/* the pause menu's own label / button rules (.overlay label = flex) are stronger than the line above: landscape keeps the bottom AUTO bar,
+   so the two pause-menu Auto rows stay hidden there (independent QA 2026-12-08: they leaked into the landscape menu) */
+#paused .h2-row-auto, #paused .h2-btn-autoset { display: none; }
+
+@media (orientation: portrait) {
+  body.hud3.skinP.hud02 { --q: min(var(--u), (var(--h2vh, 100vh) - var(--st) - var(--sb)) / 750);
+    --h2ring: conic-gradient(from 200deg, #FFF4CC, #E8BE5A 14%, #A06E22 30%, #F6D98A 46%, #C28A2E 62%, #FFF1BE 78%, #D7A548 90%, #FFF4CC); }
+
+  /* ---- header: framed portrait (the rail switch), name + level, HP; settings + fullscreen at the right ---- */
+  body.hud3.skinP.hud02 #hud #top-left { left: calc(var(--sl) + 2 * var(--q)); top: calc(var(--st) + 2 * var(--q)); width: calc(280 * var(--q)); height: calc(124 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #top-left .face { left: calc(18 * var(--q)); top: calc(26 * var(--q)); width: calc(80 * var(--q)); height: calc(80 * var(--q)); box-shadow: none; background: #0A121E; }
+  body.hud3.skinP.hud02 #hud #top-left .pgem { display: none; }
+  body.hud3.skinP.hud02 #hud .h2-face { display: block; position: absolute; z-index: 3; left: 0; top: 0; width: calc(116 * var(--q)); height: calc(124 * var(--q)); margin: 0; padding: 0; border: 0; border-radius: 0;
+    background: url('/assets/ui/hud02/ui_hud02_portrait_frame_v01.svg') center / 100% 100% no-repeat; pointer-events: auto; touch-action: none; cursor: pointer; }
+  body.hud3.skinP.hud02 #hud .h2-face .h2-chev { position: absolute; left: calc(46 * var(--q)); top: calc(104 * var(--q)); width: calc(24 * var(--q)); height: calc(16 * var(--q));
+    background: url('/assets/ui/hud02/ui_hud02_chevron_v01.svg') center / contain no-repeat; transition: transform 0.15s; }
+  body.hud3.skinP.hud02.h2-hidden #hud .h2-face .h2-chev { transform: rotate(180deg); }
+  body.hud3.skinP.hud02 #hud .h2-face:active { filter: brightness(1.15); }
+  body.hud3.skinP.hud02 #hud .h2-face:focus-visible { outline: 3px solid #A78BFA; outline-offset: -6px; border-radius: 50%; }
+  body.hud3.skinP.hud02 #hud .who { left: calc(122 * var(--q)); top: calc(32 * var(--q)); width: calc(160 * var(--q)); height: calc(24 * var(--q)); line-height: calc(24 * var(--q)); font-size: max(15px, calc(19 * var(--q))); }
+  body.hud3.skinP.hud02 #hud .bar.hp { left: calc(120 * var(--q)); top: calc(61 * var(--q)); width: calc(154 * var(--q)); height: calc(21 * var(--q)); }
+  /* the review-build REVIEW chip sits under the bars, so the hero's name keeps its place beside Lv on narrow phones (reviewLabel hides the name when the row is full) */
+  body.hud3.skinP.hud02 #hud .who [data-review-status] { position: absolute; left: 0; top: calc(64 * var(--q)); height: max(16px, calc(17 * var(--q))) !important; line-height: max(13px, calc(14 * var(--q))) !important;
+    font-size: max(10px, calc(11 * var(--q))) !important; padding: 0 calc(5 * var(--q)) !important; }
+  body.hud3.skinP.hud02 #hud #hp-text { font-size: max(13px, calc(15 * var(--q))); }
+  body.hud3.skinP.hud02 #hud #exp-bar:not([hidden]) { left: calc(122 * var(--q)); top: calc(86 * var(--q)); width: calc(150 * var(--q)); height: calc(6 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #lv-chip:not([hidden]) { background: linear-gradient(#FFE27A, #F2C64E 55%, #D9A532); border-color: #2A1A08; }
+  body.hud3.skinP.hud02 #hud #top-right { right: calc(var(--sr) + 8 * var(--q)); top: calc(var(--st) + 30 * var(--q)); gap: calc(4 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #btn-pause, body.hud3.skinP.hud02 #hud #btn-fullscreen { --gh: max(44px, calc(44 * var(--q))); margin: 0; }
+  /* the bag (DES-037, farming runs) is not in the golden image: kept reachable under the two round buttons (its landscape place) */
+  /* its top follows the real height of the buttons above (44 px at least): on a short phone with a notch (--q < 0.88) a fixed 80q put it on the fullscreen button */
+  body.hud3.skinP.hud02 #btn-bag { left: auto; right: calc(var(--sr) + 8 * var(--q)); top: calc(var(--st) + 36 * var(--q) + max(44px, calc(44 * var(--q)))); bottom: auto; }
+
+  /* ---- quest pill at the left edge under the portrait; it folds to its "!" (tap target laid over it by hud02.ts) ---- */
+  body.hud3.skinP.hud02 #hud #objective, body.hud3.skinP.hud02 #hud #objective.aside { left: calc(var(--sl) + 4 * var(--q)); top: calc(var(--st) + 126 * var(--q)); transform: none;
+    width: max-content; min-width: calc(230 * var(--q)); max-width: calc(100vw - var(--sl) - var(--sr) - 64 * var(--q)); min-height: calc(34 * var(--q));
+    padding: calc(5 * var(--q)) calc(36 * var(--q)) calc(5 * var(--q)) calc(44 * var(--q)); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: max(14px, calc(17 * var(--q))); line-height: calc(24 * var(--q)); border-radius: 99px; transition: opacity 0.12s, min-width 0.15s; }
+  body.hud3.skinP.hud02 #hud #objective::before { left: calc(11 * var(--q)); width: calc(24 * var(--q)); height: calc(24 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #objective::after { right: calc(14 * var(--q)); width: calc(10 * var(--q)); height: calc(10 * var(--q)); transition: transform 0.15s; }
+  body.hud3.skinP.hud02 #hud #objective.h2-fold { min-width: 0; width: calc(80 * var(--q)); padding: 0; font-size: 0; }
+  body.hud3.skinP.hud02 #hud #objective.h2-fold::after { transform: translateY(-50%) rotate(-45deg); } /* points right: tap to open */
+  body.hud3.skinP.hud02 #hud .h2-quest-hit { display: block; position: absolute; z-index: 4; margin: 0; padding: 0; border: 0; background: none; border-radius: 99px; pointer-events: auto; touch-action: none; cursor: pointer; }
+  body.hud3.skinP.hud02 #hud .h2-quest-hit[hidden] { display: none; }
+  body.hud3.skinP.hud02 #hud .h2-quest-hit:focus-visible { outline: 3px solid #A78BFA; outline-offset: 2px; }
+  /* the boss bar takes the row under the header; the quest, banner, live damage and kill note step down under it */
+  body.hud3.skinP.hud02 #hud #boss { left: calc(var(--sl) + 4 * var(--q)); top: calc(var(--st) + 130 * var(--q)); width: calc(100vw - var(--sl) - var(--sr) - 8 * var(--q)); }
+  /* the bar's box follows --q like the quest under it (the portrait rule sizes it by the width): on a short screen a 48u bar reached into the quest pill */
+  body.hud3.skinP.hud02 #hud #boss { height: calc(48 * var(--q)); padding: calc(4 * var(--q)) calc(12 * var(--q)) calc(4 * var(--q)) calc(58 * var(--q)); column-gap: calc(8 * var(--q)); row-gap: calc(3 * var(--q)); }
+  body.hud3.skinP.hud02 #hud :is(#boss-name, #boss-hp) { line-height: calc(18 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss .bar.boss { height: calc(11 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss .bicon { left: calc(6 * var(--q)); width: calc(40 * var(--q)); height: calc(40 * var(--q)); }
+  /* boss fight: under ~0.93q the right column has no room for the bag above the bar, so while the bar shows the bag sits at the right end of
+     the quest row on every phone (one place to learn; clear of the centred banner and live-damage chip). body.h2-boss is set by hud02.ts */
+  body.hud3.skinP.hud02.h2-boss #btn-bag { top: calc(var(--st) + 184 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss:not(.show) { transform: translateY(calc(-190 * var(--q) - var(--st))); }
+  body.hud3.skinP.hud02 #hud #boss.show ~ #objective { top: calc(var(--st) + 184 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #dps-mini { top: calc(var(--st) + 168 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss.show ~ #dps-mini { top: calc(var(--st) + 224 * var(--q)); }
+  /* the banner is placed by its centre (translate -50%): keep its top edge under the quest pill */
+  body.hud3.skinP.hud02 #hud #banner { top: calc(var(--st) + 190 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #boss.show ~ #banner { top: calc(var(--st) + 246 * var(--q)); }
+  body.hud3.skinP.hud02 #loot-toast { top: calc(var(--st) + 168 * var(--q)); }
+
+  /* ---- the left rail (state "แสดง"): skill 3, skill 2, skill 1, attack on the gold / crystal frame; it stands on the bottom edge
+     with its lowest button near the collapsed ring's height, clear of the stick ---- */
+  body.hud3.skinP.hud02 #hud .h2-rail { display: block; position: absolute; left: calc(var(--sl) + 2 * var(--q)); bottom: calc(var(--sb) + 159 * var(--q)); width: calc(116 * var(--q)); height: calc(370 * var(--q));
+    background: url('/assets/ui/hud02/ui_hud02_rail_frame_v01.svg') center / 100% 100% no-repeat; pointer-events: auto; touch-action: none; transition: opacity 0.15s; }
+  body.hud3.skinP.hud02 #hud .h2-rail.seethru { opacity: 0.22; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) { left: calc(var(--sl) + 21 * var(--q)); right: auto; width: max(44px, calc(62 * var(--q))); height: max(44px, calc(62 * var(--q)));
+    border-radius: 50%; background: none; box-shadow: none; }
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-skill3 { bottom: calc(var(--sb) + 422 * var(--q)); }
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-skill2 { bottom: calc(var(--sb) + 352 * var(--q)); --glass: radial-gradient(circle at 50% 34%, #3C9CCB, #145173 52%, #071D2E 100%); }
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-skill { bottom: calc(var(--sb) + 281 * var(--q)); --glass: radial-gradient(circle at 50% 34%, #8A5FE0, #43248A 52%, #160A34 100%); }
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-attack { bottom: calc(var(--sb) + 206 * var(--q)); }
+  body.hud3.skinP.hud02.h2-hidden #hud :is(.h2-rail, .act.h2r) { display: none; }
+  /* one thin gold ring for every round button of HUD-02 (the attack loses its painted DES-013 frame here so the four rail buttons
+     match); --glass = the coloured glass inside it (skills 1 and 2 show their number on it, as the golden image) */
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) .pframe, body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge) .pframe { inset: auto; left: 50%; top: 50%; width: 104%; height: 104%; transform: translate(-50%, -50%); border-radius: 50%; filter: none;
+    background: radial-gradient(circle closest-side, transparent 0 86%, #2A1A08 86.5% 88%, rgba(255, 246, 214, 0.9) 88.6%, transparent 90.5%, transparent 95.5%, rgba(42, 26, 8, 0.85) 98.4%), var(--h2ring);
+    box-shadow: 0 0 0 1.5px #2A1A08, 0 3px 5px rgba(0, 0, 0, 0.55);
+    /* ring only: the gold layer under the transparent centre filled the whole disc and hid the coloured glass (skills 1 / 2 read gold, not blue / violet) */
+    -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 86.5%); mask: radial-gradient(circle closest-side, transparent 86%, #000 86.5%); }
+  /* the glass is the first layer inside the button (z 0 in tree order; -1 could drop it behind the button) */
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack)::before, body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge)::before { content: ''; display: block; position: absolute; z-index: 0; left: 6%; top: 6%; width: 88%; height: 88%; transform: none; border-radius: 50%;
+    background: var(--glass, radial-gradient(circle at 50% 34%, #23405C, #0B1828 60%, #050B14)); filter: none; opacity: 1; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) :is(.pgm, .parc, .aring), body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge) :is(.pgm, .parc, .aring) { display: none; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) .pico { left: 9%; top: 9%; width: 82%; height: 82%; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack) :is(.cdnum, .aring) { inset: 0; left: 0; top: 0; width: 100%; height: 100%; transform: none; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack).cooling::after { inset: 9%; left: 9%; top: 9%; width: 82%; height: 82%; transform: none; border-radius: 50%; }
+  /* skills 1 and 2: the big number on the glass (their painted art is not drawn here); the cooldown shade + count cover it */
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill, #btn-skill2) .pico { display: none; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill, #btn-skill2) .slot { display: flex; position: absolute; z-index: 1; inset: 0; left: 0; right: 0; top: 0; bottom: 0; transform: none; margin: 0; padding: 0 0 calc(8 * var(--q));
+    align-items: center; justify-content: center; min-width: 0; width: auto; height: auto; background: none; border: 0; box-shadow: none; border-radius: 50%;
+    color: #fff; font-size: max(24px, calc(34 * var(--q))); font-weight: 900; line-height: 1; -webkit-text-stroke: 1px rgba(8, 14, 30, 0.6); transition: opacity 0.1s; }
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-skill2 .slot { text-shadow: 0 0 6px rgba(92, 242, 230, 0.95), 0 2px 2px rgba(0, 0, 0, 0.7); }
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-skill .slot { text-shadow: 0 0 6px rgba(196, 168, 255, 0.95), 0 2px 2px rgba(0, 0, 0, 0.7); }
+  /* while a skill cools, its own number stays readable over the shade and the countdown moves to a small chip at the top-right:
+     a centred count read as the skill's number (skill 1 with 3 s left showed a big "3") */
+  body.hud3.skinP.hud02 #hud .act.h2r.cooling:is(#btn-skill, #btn-skill2) .slot { z-index: 3; opacity: 0.6; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill) .cdnum { inset: auto; left: auto; top: calc(-4 * var(--q)); right: calc(-6 * var(--q)); width: max(22px, calc(26 * var(--q))); height: max(22px, calc(26 * var(--q)));
+    box-sizing: border-box; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2A2A33, #08080C 80%); border: 1.5px solid #FFC857; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    font-size: max(12px, calc(15 * var(--q))); line-height: 1; text-shadow: none; z-index: 6; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill) .cdnum:empty { display: none; }
+  /* skill 3: its art + a dark round number badge at the bottom (the golden image) */
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-skill3 .slot { display: flex; position: absolute; z-index: 4; left: 50%; right: auto; top: auto; bottom: calc(5 * var(--q)); transform: translateX(-50%);
+    width: calc(20 * var(--q)); min-width: 0; height: calc(20 * var(--q)); padding: 0; align-items: center; justify-content: center; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #2A2A33, #08080C 80%); border: 1px solid rgba(255, 241, 196, 0.55); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    color: #fff; font-size: max(12px, calc(14 * var(--q))); font-weight: 900; line-height: 1; }
+  /* when Auto may use skill 3 (ninja stages: slots 1-3) its AUTO pill takes the bottom, so the number badge moves to the top-left corner (the cooldown chip has the top-right) */
+  body.hud3.skinP.hud02 #hud .act.h2r#btn-skill3[data-auto]:not([data-auto=""]) .slot { top: calc(-4 * var(--q)); bottom: auto; left: calc(-6 * var(--q)); transform: none; }
+  /* the AUTO pill under a skill Auto may use (the state comes from the sim: on / using it now / resting / Auto off) */
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack)[data-auto]:not([data-auto=""]) .atag { display: block; position: absolute; z-index: 5; left: 50%; right: auto; top: auto; bottom: calc(-3 * var(--q)); transform: translateX(-50%);
+    min-width: calc(48 * var(--q)); height: calc(18 * var(--q)); padding: 0 calc(5 * var(--q)); box-sizing: border-box; border-radius: 99px;
+    background: linear-gradient(180deg, #B8FFF6, #45D9CB 52%, #1C9E92); color: #04262B; border: 1.5px solid #E9FFFC; box-shadow: 0 0 0 1px #08343A, 0 0 6px rgba(92, 242, 230, 0.75);
+    font-size: max(10px, calc(12 * var(--q))); font-weight: 900; line-height: calc(15 * var(--q)); letter-spacing: 0.02em; text-align: center; white-space: nowrap; text-shadow: none; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack)[data-auto="use"] .atag { background: linear-gradient(180deg, #FFF3C4, #FFD76A 55%, #E0A93A); color: #2A1A08; border-color: #FFF6D2; box-shadow: 0 0 0 1px #2A1A08, 0 0 7px rgba(255, 200, 87, 0.8); }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack)[data-auto="pause"] .atag { background: linear-gradient(180deg, #E4DAFF, #A78BFA 55%, #6E54C8); color: #140A30; border-color: #F1ECFF; box-shadow: 0 0 0 1px #140A30; }
+  body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack)[data-auto="off"] .atag { background: linear-gradient(180deg, #6B7888, #3B4A58); color: #E8EDF2; border-color: #9AA7B4; box-shadow: 0 0 0 1px #101C28; }
+
+  /* ---- the collapsed ring (state "ซ่อน"): the same gold / crystal set, the attack art, what Auto really uses; a tap opens the rail ---- */
+  body.hud3.skinP.hud02.h2-hidden #hud .h2-ring { display: block; position: absolute; left: calc(var(--sl) + 6 * var(--q)); bottom: calc(var(--sb) + 147 * var(--q)); width: calc(98 * var(--q)); height: calc(120 * var(--q));
+    margin: 0; padding: 0; border: 0; border-radius: 0; background: url('/assets/ui/hud02/ui_hud02_ring_frame_v01.svg') center / 100% 100% no-repeat; pointer-events: auto; touch-action: none; cursor: pointer; transition: opacity 0.15s; }
+  body.hud3.skinP.hud02 #hud .h2-ring:active { filter: brightness(1.15); transform: translateY(1px); }
+  body.hud3.skinP.hud02 #hud .h2-ring:focus-visible { outline: 3px solid #A78BFA; outline-offset: -6px; border-radius: 50%; }
+  body.hud3.skinP.hud02 #hud .h2-ring .h2-ring-ico { position: absolute; left: calc(27 * var(--q)); top: calc(42 * var(--q)); width: calc(44 * var(--q)); height: calc(44 * var(--q)); border-radius: 50%; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+  body.hud3.skinP.hud02 #hud .h2-ring .h2-ring-ico:not([src]) { visibility: hidden; }
+  body.hud3.skinP.hud02 #hud .h2-ring .h2-ring-auto { position: absolute; left: 50%; top: calc(86 * var(--q)); transform: translateX(-50%); height: calc(21 * var(--q)); padding: 0 calc(8 * var(--q)); box-sizing: border-box; border-radius: 99px;
+    background: linear-gradient(180deg, #B8FFF6, #45D9CB 52%, #1C9E92); color: #04262B; border: 1.5px solid #E9FFFC; box-shadow: 0 0 0 1px #08343A, 0 0 7px rgba(92, 242, 230, 0.75);
+    font-size: max(11px, calc(13 * var(--q))); font-weight: 900; line-height: calc(18 * var(--q)); letter-spacing: 0.02em; white-space: nowrap; pointer-events: none; }
+  body.hud3.skinP.hud02 #hud .h2-ring[data-auto="pause"] .h2-ring-auto { background: linear-gradient(180deg, #E4DAFF, #A78BFA 55%, #6E54C8); color: #140A30; border-color: #F1ECFF; box-shadow: 0 0 0 1px #140A30; }
+  body.hud3.skinP.hud02 #hud .h2-ring[data-auto="off"] .h2-ring-auto { background: linear-gradient(180deg, #6B7888, #3B4A58); color: #E8EDF2; border-color: #9AA7B4; box-shadow: 0 0 0 1px #101C28; }
+  body.hud3.skinP.hud02 #hud .h2-ring.seethru { opacity: 0.3; }
+
+  /* ---- right: ULT above the dodge (both pressed by hand), ULT on violet glass, the dodge a big double gold ring ---- */
+  body.hud3.skinP.hud02 #hud #btn-ult { left: auto; right: calc(var(--sr) + 14 * var(--q)); bottom: calc(var(--sb) + 139 * var(--q)); width: calc(96 * var(--q)); height: calc(96 * var(--q));
+    --glass: radial-gradient(circle at 50% 30%, #9A6BF0, #4C2596 50%, #1A0A3A 100%); }
+  body.hud3.skinP.hud02 #hud #btn-ult .pico { left: 22%; top: 12%; width: 56%; height: 56%; }
+  body.hud3.skinP.hud02 #hud #btn-ult .ulab { left: 50%; top: auto; bottom: calc(15 * var(--q)); transform: translateX(-50%); height: auto; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none;
+    color: #fff; font-size: max(15px, calc(21 * var(--q))); font-weight: 900; letter-spacing: 0.02em; text-shadow: 0 1px 2px #000, 0 0 6px rgba(167, 139, 250, 0.9); }
+  body.hud3.skinP.hud02 #hud #btn-ult.ready .ulab { color: #FFF1BE; border: 0; box-shadow: none; }
+  body.hud3.skinP.hud02 #hud #btn-ult .marc { inset: -9%; }
+  body.hud3.skinP.hud02 #hud #btn-dodge { left: auto; right: calc(var(--sr) + 10 * var(--q)); bottom: calc(var(--sb) + 6 * var(--q)); width: calc(122 * var(--q)); height: calc(122 * var(--q));
+    --glass: radial-gradient(circle at 50% 34%, #1F6B78, #0C3440 55%, #05141C 100%); }
+  body.hud3.skinP.hud02 #hud #btn-dodge .h2-dring { display: block; position: absolute; z-index: -2; inset: -7%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle closest-side, transparent 0 89%, #2A1A08 89.5% 91%, transparent 91.5%), var(--h2ring); box-shadow: 0 0 0 1.5px #2A1A08, 0 4px 6px rgba(0, 0, 0, 0.55);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 87%); mask: radial-gradient(circle closest-side, transparent 86%, #000 87%); transition: opacity 0.1s; }
+  body.hud3.skinP.hud02 #hud #btn-dodge .pico { left: 14%; top: 14%; width: 72%; height: 72%; }
+  body.hud3.skinP.hud02 #hud #btn-dodge.seethru .h2-dring, body.hud3.skinP.hud02 #hud .act.h2r:is(#btn-skill3, #btn-skill2, #btn-skill, #btn-attack).seethru::before, body.hud3.skinP.hud02 #hud .act:is(#btn-ult, #btn-dodge).seethru::before { opacity: 0.14; }
+
+  /* ---- bottom left: the glass stick (its gems stay), the potion pill in the middle ---- */
+  body.hud3.skinP.hud02 #hud #stick-base { left: calc(var(--sl) + 68 * var(--q)); top: calc(100% - var(--sb) - 87 * var(--q)); width: calc(100 * var(--q)); height: calc(100 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #btn-potion { left: calc(var(--sl) + 150 * var(--q)); right: auto; bottom: calc(var(--sb) + 16 * var(--q)); width: calc(78 * var(--q)); height: max(44px, calc(40 * var(--q))); }
+
+  /* ---- the bottom AUTO bar is not in the golden image: its switch + settings are in the pause menu (owner 2026-12-09: their permanent place);
+     the bar's note ("ออโต้หยุดเดิน: ...") still shows, above the potion row ---- */
+  body.hud3.skinP.hud02 #hud #auto-bar { left: calc(var(--sl) + 128 * var(--q)); bottom: calc(var(--sb) + 244 * var(--q)); }
+  body.hud3.skinP.hud02 #hud #auto-bar > button { display: none; }
+  body.hud3.skinP.hud02 #hud #auto-hold { white-space: normal; width: max-content; max-width: calc(100vw - var(--sl) - var(--sr) - 140 * var(--q)); }
+  body.hud3.skinP.hud02 #paused .h2-row-auto { display: flex; }
+  body.hud3.skinP.hud02 #paused .h2-btn-autoset { display: block; }
+  body.hud3.skinP.hud02 #paused .h2-row-auto small { font-size: 12px; opacity: 0.75; }
+}

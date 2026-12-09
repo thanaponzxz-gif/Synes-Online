@@ -15,7 +15,10 @@ const METER_MAX = 100; // NINJA.meter.max (not imported: the public bundle keeps
  *  KayKit weapons, stand-ins), v02+ = Codex painted to the design and reviewed by Team A slot by slot */
 export const ART_VERSION: Readonly<Record<string, string | Readonly<Record<string, string>>>> = {
   knight: { atk: 'v04', s1: 'v04', s2: 'v05', s3: 'v05', ult: 'v04' }, // Team A: colour, skill 1, ult accepted at v04; skills 2-3 redone
-  barbarian: 'v01', mage: 'v01', ranger: 'v01', rogue: 'v01', rogue_hooded: 'v01',
+  // Codex-painted sets in the knight style (owner 'Use them' 2026-12-09); ranger skill 1 and hooded skill 3 redrawn bolder as v03
+  barbarian: 'v02', mage: 'v02', rogue: 'v02',
+  ranger: { atk: 'v02', s1: 'v03', s2: 'v02', s3: 'v02', ult: 'v02' },
+  rogue_hooded: { atk: 'v02', s1: 'v02', s2: 'v02', s3: 'v03', ult: 'v02' },
 };
 const versionOf = (cls: string, key: string): string => { const v = ART_VERSION[cls]; return typeof v === 'string' ? v : v?.[key] ?? 'v01'; };
 export const skillIconUrl = (cls: string, key: string, base = '/'): string => {

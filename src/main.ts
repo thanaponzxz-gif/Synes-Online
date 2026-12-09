@@ -47,6 +47,7 @@ import { hasWarp, warpTo, warpText, warpSpot, warpUrl, arrivedByWarp, withoutWar
 import { installInkVars } from './ui/brushCard.ts';
 import { playWarpWhoosh } from './sound/warpWhoosh.ts';
 import type { TickInput } from '../shared/sim/input.ts';
+import { applyUiFont } from './ui/uiFont.ts';
 
 // flags: ?debug / ?bot etc. locally; artifact hosting only passes a plain #name, so mirror a few as hashes
 declare const __BUILD__: string;
@@ -58,6 +59,8 @@ const NINJA_OK = import.meta.env.DEV || __SEYRIN_PUBLIC__; // false in the norma
   const b = document.querySelector<HTMLButtonElement>('#btn-start'); if (b?.onclick) { b.onclick = null; b.disabled = true; b.textContent = 'กำลังโหลด…'; }
 }
 const Q = new URLSearchParams(location.search);
+// owner 2026-12-07 picked A Kanit: the UI font (src/ui/uiFont.ts) is Kanit unless ?font=system (old stack, nothing fetched) or ?font=b|c. Never awaited.
+(window as any).__uiFont = applyUiFont(Q, import.meta.env.BASE_URL);
 // ?combo=A|B|C, ?combo=1 = old combat-1 (default combat-2 = owner pick A); ?ruleset=ninja-roam-1 = dev server on this machine only
 let seyrin: SeyrinHero | null = null; // dev playtest only (never set in a published build)
 let heroReady: (() => Promise<void>) | null = null; // the title-card character pick (ninja rulesets only); startGame waits for its body
@@ -66,6 +69,7 @@ let bossFx: { onEvents(evts: SimEvent[], w: World): void } | null = null; // W2-
 let hudSkin2: { update(w: World, stage?: { renderer: unknown; scene: unknown }): void; names(s: readonly [string, string, string, string]): void } | null = null; // DES-013 step A (Seyrin review page only)
 let hudP: { update(w: World): void; setClass(cls: string): void } | null = null; // HUD look A "Prismatic" layer (owner 2026-12-03); look B = Bold Toon
 let hudPortrait: { update(w: World, stage?: View): void } | null = null; // portrait play (owner 2026-12-04): boss bar picture + HP numbers, both HUD looks
+let hud02: import('./ui/hud02.ts').Hud02 | null = null; // HUD-02 portrait pilot (owner 2026-12-08): ?hud=02 only, portrait + look A
 const ruleset = __SEYRIN_PUBLIC__ || (import.meta.env.DEV && ninjaQaAllowed(true, location.hostname, Q, __SEYRIN_LAN__)) ? (Q.get('stage') === '2' ? NINJA_STAGE2_FROST_RULESET : Q.get('stage') === 'windleaf' ? NINJA_WINDLEAF_RULESET : Q.get('stage') === '3' ? NINJA_STAGE3_RULESET : Q.get('stage') === '4' ? NINJA_STAGE4_RULESET : Q.get('stage') === '5' ? NINJA_STAGE5_RULESET : Q.get('hunt') === '0' ? NINJA_RULESET : NINJA_HUNT_RULESET) : rulesetFromQuery(Q); // DES-038: stage 1 = ninja-roam-2 (forest groups, 30 kills open the way); ?hunt=0 = the old ninja-roam-1 // owner 2026-12-04: ?stage=2 = stage 2 frost lake (DES-023), ?stage=windleaf = the windleaf forest (DES-017 graybox, the owner's stage 3; its number waits for the owner)
 /** DES-043 pack leaders (team A, owner "Approve DES-043" 2026-12-07): ?leader=1 plays stage 1 / 2 / the wind-leaf forest on their leader
  *  rulesets (ninja-roam-3 / ninja-stage2-3 / ninja-windleaf-2). `ruleset` stays the stage's own: pictures, sounds and tone are the stage's;
@@ -146,7 +150,8 @@ const nearKinds = () => { let m = 0; if (world) for (const e of world.actors) { 
 const autoPanel = new AutoPanel($('#auto-panel'), () => autoSet, sendAuto, nearKinds);
 $('#btn-auto').addEventListener('click', () => { if (state !== 'playing' || !world) return; sfx.tap(); sendAuto({ ...autoSet, enabled: !autoSet.enabled }); });
 $('#btn-auto-set').addEventListener('click', () => { if (state !== 'playing' || !world) return; sfx.tap(); autoPanel.render(); pause('auto'); });
-$('#btn-auto-close').addEventListener('click', () => { sfx.tap(); resume(); });
+let autoFromMenu = false; // HUD-02: the Auto panel opened from the pause menu goes back to that menu when closed
+$('#btn-auto-close').addEventListener('click', () => { sfx.tap(); if (autoFromMenu && state === 'paused') { autoFromMenu = false; $('#auto-panel').classList.remove('show'); $('#paused').classList.add('show'); return; } resume(); });
 
 let pref: QualityPref = loadPref();
 let tierName = pref === 'auto' ? guessTier() : pref;
@@ -339,6 +344,12 @@ const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => { /* awaited (a
     if (document.body.classList.contains('hud3')) { // owner 2026-12-03: HUD looks A (Prismatic, default) / B (Bold Toon), picked in the pause menu
       const [{ HudPrismatic }, sk, { HudPortrait }] = await (pre?.prism ?? Promise.all([import('./ui/hudPrismatic.ts'), import('./ui/hudSkins.ts'), import('./ui/hudPortrait.ts')]));
       const hp = new HudPrismatic(); hp.guard = (el, w) => titleGuard.covers(el, w); hudP = hp; hudPortrait = new HudPortrait();
+      if (Q.get('hud') === '02') { // HUD-02 portrait pilot: drawn on look A; the Auto switch + settings live in the pause menu (owner 2026-12-09)
+        if (!Q.has('skin')) Q.set('skin', 'A');
+        hud02 = new (await import('./ui/hud02.ts')).Hud02({ guard: (el, w) => titleGuard.covers(el, w),
+          autoToggle: (on) => { if (!world) return; sfx.tap(); sendAuto({ ...autoSet, enabled: on }); },
+          autoSettings: () => { if (!world) return; sfx.tap(); autoPanel.render(); autoFromMenu = true; $('#paused').classList.remove('show'); $('#auto-panel').classList.add('show'); } });
+      }
       const cur = sk.loadHudSkin(Q); sk.applyHudSkin(cur);
       const sel = $<HTMLSelectElement>('#sel-hudskin');
       sel.replaceChildren(...sk.HUD_SKINS.map((d) => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.th; return o; }));
@@ -600,7 +611,7 @@ function frame(now: number) {
     numberClockInput({ state: state === 'warp' ? 'done' : state, qaFrozen, hidden: document.hidden, acc, tick: TICK }, dt));
   if (state === 'playing') { btnFade.update(world); objBox.update(world); } else objBox.hide();
   lootUi.update(state === 'playing' ? world : null, state === 'paused' ? 0 : dt);
-  hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view);
+  hudSkin2?.update(world, view); hudP?.update(world); hudPortrait?.update(world, view); hud02?.update(world);
   if (!perf.firstPlayFrameMs && state === 'playing') { perf.firstPlayFrameMs = performance.now(); title2?.firstFrame(); } // v2: the loading screen goes once this frame is on screen
   if (Q.has('debug')) {
     const info = view.renderer.info, mem = (performance as any).memory;
@@ -794,6 +805,7 @@ function pause(reason: 'menu' | 'hidden' | 'auto') {
   $(reason === 'menu' ? '#paused' : reason === 'auto' ? '#auto-panel' : '#resume-tap').classList.add('show');
 }
 function resume() {
+  autoFromMenu = false;
   for (const s of ['#paused', '#resume-tap', '#howto', '#credits', '#auto-panel']) $(s).classList.remove('show');
   if (state === 'paused') { state = 'playing'; last = performance.now(); acc = 0; sfx.resume(); }
 }
