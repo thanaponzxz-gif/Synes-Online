@@ -13,6 +13,10 @@
 // exposure / light + fog values (summary.json). Warning frames also get the pair "rings hidden" at the same effects time (View.time),
 // the input of tools/qa/forestref-rings.mjs (ring contrast on the same pixels, B0 vs level).
 //   node tools/qa/forestref-shots.mjs <build dir> <out dir> [levels=0,1,2,3,4] [tiers=low,medium] [orients=port,land] [dsf=1] [scenes=all]
+// Env: SHOTS_EXTRA = a query string added to every URL of level >= 1 (the QA sweep: `&frhemid=-0.08&frsun=3.4`), SHOTS_TAG = a suffix of the tags
+// (`-h08`), GROUNDMASK=1 = at the idle frame also write <tag>-groundmask.bin (one byte per CSS px: 1 = ground-plane point on the trail core, sdf < -1 m,
+// 2 = open ground, sdf > 2 m, 0 = the rest; the ray of every pixel is cast on y = 0 and the level's own path SDF asked: a world-position mask that
+// does not depend on any picture, for forestref-targets.mjs). A level token `0r` = a second B0 (the determinism / measurement-noise check).
 // Edge + SwiftShader (not a phone: sizes and layout match a phone, colours roughly, fps not). Run it through
 // C:/SYNES_ASSETS/_locks/heavylock.mjs and set NODE_PATH to the Codex runtime's node_modules (L-027).
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
@@ -29,6 +33,7 @@ const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
 const ORIENT = { land: [844, 390], port: [390, 844] };
 const DSF = Number(dsfArg) || 1;
+const EXTRA = process.env.SHOTS_EXTRA || '', TAGX = process.env.SHOTS_TAG || '', GROUNDMASK = process.env.GROUNDMASK === '1';
 const wantScene = (n) => scenesArg === 'all' || scenesArg.split(',').includes(n);
 const report = []; const t0 = Date.now();
 const LEVEL_NAME = ['B0', 'A1', 'A2', 'A3', 'A4'];
@@ -53,7 +58,9 @@ async function snap(page, file) { await page.waitForTimeout(150); return page.sc
 const spots = (page) => page.evaluate(() => { const v = window.__synes.view, W = window.__synes.world, pv = v.actors.get(W.player.id); let hero = null;
   const pj = (x, y, z) => { const p = pv.root.position.clone().set(x, y, z).project(v.camera); return [Math.round((p.x + 1) / 2 * innerWidth), Math.round((1 - p.y) / 2 * innerHeight)]; };
   if (pv) hero = pj(pv.root.position.x, pv.root.position.y + 1, pv.root.position.z);
-  return { time: +v.time.toFixed(4), tick: W.tick, hero, warn: W.tele.map((t) => ({ id: t.id, atk: t.atk.id, at: pj(t.x, 0, t.z), r: t.r })) }; });
+  return { time: +v.time.toFixed(4), tick: W.tick, hero, warn: W.tele.map((t) => ({ id: t.id, atk: t.atk.id, shape: t.shape, at: pj(t.x, 0, t.z), r: t.r,
+    // a circle's line axis in CSS px (the edge band of the warning shader is d = .95 .. 1.0 of the radius, full alpha from .97): the mask the ring check uses, from the geometry and the camera, not from any picture
+    axis: t.shape === 'circle' ? Array.from({ length: 180 }, (_, i) => { const a = (i / 180) * Math.PI * 2; return pj(t.x + Math.cos(a) * t.r * 0.985, 0.06, t.z + Math.sin(a) * t.r * 0.985); }) : null })) }; });
 
 /** ring core pixels and their contrast against the same pixel with the rings hidden (runs in a blank page: PNG -> canvas -> pixels) */
 async function ringContrast(pg, withPng, withoutPng) {
@@ -84,13 +91,14 @@ const clearWarn = (page) => page.evaluate(() => { window.__synes.world.tele.leng
 const press = (page, id) => page.evaluate((i) => { const el = document.getElementById(i); el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch' })); el?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'touch' })); return !!el; }, id);
 
 const blank = await browser.newPage();
-for (const tier of tiersArg.split(',')) for (const o of orientArg.split(',')) for (const L of levelsArg.split(',').map(Number)) {
-  const [w, h] = ORIENT[o], tag = `${tier}-${o}-${LEVEL_NAME[L]}`;
+for (const tier of tiersArg.split(',')) for (const o of orientArg.split(',')) for (const tok of levelsArg.split(',')) {
+  const L = parseInt(tok, 10), repeat = /r$/.test(tok);
+  const [w, h] = ORIENT[o], tag = `${tier}-${o}-${LEVEL_NAME[L]}${repeat ? 'r' : ''}${L ? TAGX : ''}`;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: DSF, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('synes.player', 'knight'); localStorage.removeItem('synes.hudskin'); localStorage.removeItem('synes.hud02.rail'); } catch {} });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  const url = `${base}?offline&q=${tier}&autostart&qafreeze&seed=3&fps=60${o === 'port' ? '&hud=02' : ''}${L ? `&forestref=${L}` : ''}`;
-  const row = { tag, tier, orient: o, level: LEVEL_NAME[L], url: url.replace(base, '/'), viewport: [w, h], dsf: DSF, errors, frames: {}, state: {}, rings: {} };
+  const url = `${base}?offline&q=${tier}&autostart&qafreeze&seed=3&fps=60${o === 'port' ? '&hud=02' : ''}${L ? `&forestref=${L}${EXTRA}` : ''}`;
+  const row = { tag, tier, orient: o, level: LEVEL_NAME[L] + (repeat ? 'r' : ''), extra: L ? EXTRA : '', url: url.replace(base, '/'), viewport: [w, h], dsf: DSF, errors, frames: {}, state: {}, rings: {} };
   try {
     await page.goto(url);
     await page.waitForFunction(() => window.__synes?.state === 'playing' && window.__synesQA, null, { timeout: 240000 });
@@ -106,6 +114,24 @@ for (const tier of tiersArg.split(',')) for (const o of orientArg.split(',')) fo
     };
     await page.evaluate(() => window.__synesQA.stepTicks(20));
     await grab('idle');
+    row.camera = await page.evaluate(() => { const c = window.__synes.view.camera; return { pos: c.position.toArray().map((x) => +x.toFixed(4)), quat: c.quaternion.toArray().map((x) => +x.toFixed(5)), fov: c.fov, aspect: +c.aspect.toFixed(4) }; });
+    if (GROUNDMASK) {
+      const b64 = await page.evaluate(() => {
+        const v = window.__synes.view, c = v.camera, W = innerWidth, H = innerHeight, out = new Uint8Array(W * H), me = c.matrixWorld.elements, pi = c.projectionMatrixInverse.elements, P = window.__synes.world.player;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const nx = (2 * (x + 0.5)) / W - 1, ny = 1 - (2 * (y + 0.5)) / H;
+          // view-space point on the far plane, then the world direction
+          const vx = pi[0] * nx + pi[4] * ny + pi[8] * 1 + pi[12], vy = pi[1] * nx + pi[5] * ny + pi[9] * 1 + pi[13], vz = pi[2] * nx + pi[6] * ny + pi[10] * 1 + pi[14], vw = pi[3] * nx + pi[7] * ny + pi[11] * 1 + pi[15];
+          const px = vx / vw, py = vy / vw, pz = vz / vw, dx = me[0] * px + me[4] * py + me[8] * pz, dy = me[1] * px + me[5] * py + me[9] * pz, dz = me[2] * px + me[6] * py + me[10] * pz;
+          if (dy >= -1e-6) continue;
+          const t = -me[13] / dy; if (t <= 0 || t > 80) continue;
+          const wx = me[12] + dx * t, wz = me[14] + dz * t; if (Math.hypot(wx - P.x, wz - P.z) > 18) continue;
+          const d = v.pathSDF(wx, wz); out[y * W + x] = d < -1 ? 1 : d > 2 ? 2 : 0;
+        }
+        let s = ''; const CH = 0x8000; for (let i = 0; i < out.length; i += CH) s += String.fromCharCode.apply(null, out.subarray(i, i + CH)); return btoa(s);
+      });
+      fs.writeFileSync(path.join(out, `${tag}-groundmask.bin`), Buffer.from(b64, 'base64'));
+    }
     await press(page, 'btn-skill2'); await page.evaluate(() => window.__synesQA.stepTicks(40));
     await grab('ring');
     await page.evaluate(() => { const c = document.querySelector('#h2-chk-auto'); if (c) { c.checked = true; c.dispatchEvent(new Event('change')); } else document.querySelector('#btn-auto')?.click(); });

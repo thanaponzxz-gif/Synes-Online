@@ -11,7 +11,8 @@ const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge
 const browser = await chromium.launch(fs.existsSync(edge) ? { executablePath: edge } : {});
 const b64 = (f) => (fs.existsSync(f) ? fs.readFileSync(f).toString('base64') : null);
 const refB64 = fs.existsSync(ref) ? b64(ref) : null, refMime = ref.endsWith('.webp') ? 'image/webp' : 'image/png';
-const LV = ['B0', 'A1', 'A2', 'A3', 'A4'], SCENES = scenesArg.split(',');
+// round 2: the owner's sheet is reference | B0 | A3 | A4 (OWNER_LEVELS), the ladder B0 / A1 / A2 / A3 (LADDER_LEVELS); both can be changed by env
+const LV = (process.env.LADDER_LEVELS || 'B0,A1,A2,A3').split(','), OWN = (process.env.OWNER_LEVELS || 'B0,A3,A4').split(','), SCENES = scenesArg.split(',');
 const CAP = { idle: 'idle (nothing cast)', ring: 'one own ring', stack30: 'Auto +30 ticks', stack60: 'all own skills stacked (Auto +60)', stack90: 'Auto +90 ticks', 'warn-o': 'orange warning', 'warn-r': 'red warning', 'warn-ult': 'red warning + ult', blend: 'arena blend (weight ~.5)', 'blend-warn': 'arena blend + warning', boss: 'boss arena centre + warning' };
 const pg = await browser.newPage({ viewport: { width: 1800, height: 1000 } });
 async function sheet(file, title, cols, rows) {
@@ -25,18 +26,18 @@ for (const tier of tiersArg.split(',')) {
   // the reference scene crop (the right-hand panel of the owner's mockup: the scene between the quest bar and the bottom controls)
   const refCell = refB64 ? { img: `data:${refMime};base64,${refB64}`, h: H, cap: 'owner reference (scene crop)', crop: true } : { text: '(reference missing)' };
   const owner = []; // reference | B0 | A4 per scene
-  for (const sc of SCENES) { const a = img('B0', sc), d = img('A4', sc); if (!a || !d) continue; owner.push([{ ...refCell, cap: refCell.cap }, { img: a, h: H, cap: `B0 · ${CAP[sc] ?? sc}` }, { img: d, h: H, cap: `A4 · ${CAP[sc] ?? sc}` }]); }
+  for (const sc of SCENES) { const imgs = OWN.map((lv) => img(lv, sc)); if (imgs.some((x) => !x)) continue; owner.push([{ ...refCell, cap: refCell.cap }, ...imgs.map((d, i) => ({ img: d, h: H, cap: `${OWN[i]} · ${CAP[sc] ?? sc}` }))]); }
   if (owner.length) {
     // crop the reference to the scene of the right panel inside the page (canvas), once per cell
     await pg.setContent('<html><body></body></html>');
     let refCrop = null;
     if (refB64) refCrop = await pg.evaluate(async ([src, h]) => { const im = new Image(); im.src = src; await im.decode(); const sx = 640, sy = 415, sw = 545, sh = 775, c = document.createElement('canvas'); c.width = sw; c.height = sh; c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); return c.toDataURL('image/png'); }, [`data:${refMime};base64,${refB64}`, H]);
     for (const r of owner) if (refCrop) r[0] = { img: refCrop, h: H, cap: 'owner reference (scene crop of the mockup, right panel)' };
-    await sheet(path.join(out, `sheet-owner-${tier}-${orient}.png`), `forest-ref-A · ${tier} · ${orient} 390x844 · reference | B0 (now) | A4 (all four steps)`, ['reference', 'B0', 'A4'], owner);
+    await sheet(path.join(out, `sheet-owner-${tier}-${orient}.png`), `forest-ref-A · ${tier} · ${orient} 390x844 · reference | ${OWN.join(' | ')}`, ['reference', ...OWN], owner);
   }
   const ladder = [];
   for (const sc of SCENES) { const cells = LV.map((lv) => { const d = img(lv, sc); return d ? { img: d, h: 520, cap: `${lv} · ${CAP[sc] ?? sc}` } : { text: `${lv} missing` }; }); ladder.push(cells); }
-  if (ladder.length) await sheet(path.join(out, `sheet-ladder-${tier}-${orient}.png`), `forest-ref-A · ${tier} · ${orient} · the ladder B0 / A1 / A2 / A3 / A4`, LV, ladder);
+  if (ladder.length) await sheet(path.join(out, `sheet-ladder-${tier}-${orient}.png`), `forest-ref-A · ${tier} · ${orient} · the ladder ${LV.join(" / ")}`, LV, ladder);
 }
 await browser.close();
 console.log('sheets in', out);
