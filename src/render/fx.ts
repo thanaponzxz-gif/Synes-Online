@@ -61,6 +61,11 @@ export class Rings {
     this.scene.add(holder);
     this.items.push({ m: holder as unknown as Mesh, t: 0, dur: 0.16, from: 1, to: 1.08, op: 0.4 });
   }
+  /** forest-ref-A4: is a pooled ring in one of the given colours (the warning hexes) still on screen? Read only. */
+  hasColour(a: number, b: number): boolean {
+    for (const it of this.items) { const m = (it.m as Mesh).material as MeshBasicMaterial | undefined; if (m && m.color) { const h = m.color.getHex(); if (h === a || h === b) return true; } }
+    return false;
+  }
   update(dt: number) {
     this.items = this.items.filter((it) => {
       it.t += dt; const k = Math.min(1, it.t / it.dur);

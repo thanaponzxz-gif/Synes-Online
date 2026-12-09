@@ -16,6 +16,7 @@ import {
   MeshBasicMaterial, LinearMipmapLinearFilter, TextureLoader, type Texture, type Material, PCFShadowMap, NeutralToneMapping, Shape as TShape, ShapeGeometry, RingGeometry, ShaderMaterial,
   BufferGeometry,
 } from 'three';
+import { Frustum as FrFrustum, Sphere as FrSphere, Matrix4 as FrMat4 } from 'three';
 import type { World, Actor, Telegraph, SimEvent } from '../../shared/sim/world.ts';
 import { LEVEL, type LevelDef, type Shape } from '../../shared/data/level.ts';
 import { makeRoamWater, roamScatter, frostScatter, type RoamWater } from './roam.ts';
@@ -40,6 +41,7 @@ import { patchGroundDark } from './groundDark.ts';
 import { envArtFromQuery, envTone, paintGround, bakeContactShadows, paintUnderTrees, patchGroundDetail, buildGrass, instanceTint, propDims, prng, paintProf, type Caster, type GroundCtx, type GrassField } from './envArt.ts';
 import { lookFromQuery, highCamFromQuery, LOOK, LOOK_TIERS, PORTRAIT_CAM, DEFAULT_CAM, WIDE, WIDE_CAM } from './look.ts';
 import { PostChain } from './post.ts';
+import { forestRefFromQuery, forestRefTone, FR_SCENE, FR_RINGS, mPerCssPx, VigGate, VigOverlay, type ForestRefLive } from './forestRef.ts';
 import { PuppetCuller } from './puppetCull.ts';
 import { InstanceCuller } from './instanceCull.ts';
 import { bakeCards, buildCards, FarFade, CARD_KINDS, CARD_PX, type CardAtlas, type BakeLight } from './impostor.ts';
@@ -51,6 +53,7 @@ import { lookV2Tone, isV2Tone, V2, V2_TIERS, makeBackdrop, makeFieldShafts, patc
 
 const TELE_NORMAL = 0xff7a1a, TELE_HEAVY = 0xff3355;
 const LOOK_SUN = new Vector3(...LOOK.sun);
+const FR_SUN = new Vector3(...FR_SCENE.sunOffset); // forest-ref-A1: the one source of the field sun's offset
 const HEAVY = new Set(['slam', 'charge']);
 const BOUNDS = { x0: -34, x1: 34, z0: -100, z1: 16 };
 
@@ -122,6 +125,11 @@ export class View {
   /** proof week (look.ts): real sun shadows at Medium/High, bloom + grade, high 3/4 camera. `?look=0` = all off */
   readonly look = lookFromQuery(this.flags);
   private post: PostChain | null = null;
+  /** forest-ref-A (forestRef.ts): `?forestref=1..4`, 0 = off (the default; also off with `?look=0` and with the evening preset) */
+  readonly forestRef = this.look ? forestRefFromQuery(this.flags) : 0;
+  /** the live values the VFX modules read (the palette's line widths follow the camera: metres per CSS px) */
+  readonly fr: ForestRefLive = { level: this.forestRef, mPerPx: 0.0256 };
+  private frGate = new VigGate(); private frOverlay: VigOverlay | null = null; private frTone: Tone | null = null; private frTier = '';
   private get v2() { return this.lookV2 && isV2Tone(this.tone); }
   private v2Sky: Backdrop | null = null;
   private v2Shafts: Shafts | null = null;
@@ -152,7 +160,7 @@ export class View {
   atmosW = 0;
   private sunOffset = new Vector3().copy(this.fieldSun());
   /** look: a lower warm sun from the front right, so every caster drops a visible shadow up-left */
-  private fieldSun() { return this.look ? LOOK_SUN : this.envArt?.sun ?? BASE_SUN_OFFSET; }
+  private fieldSun() { return this.forestRef >= 1 ? FR_SUN : this.look ? LOOK_SUN : this.envArt?.sun ?? BASE_SUN_OFFSET; }
   env = new Group();
   /** level being drawn (set by buildLevel from world.level; the path-only level until then) */
   private L: LevelDef = LEVEL;
@@ -243,6 +251,7 @@ export class View {
       this.sun.shadow.radius = lt.shadowRadius; this.sun.shadow.blurSamples = 8; this.sun.shadow.normalBias = 0.02;
       this.post?.dispose(); this.post = lt.post && this.flags.get('post') !== '0' ? new PostChain(this.renderer, this.scene, this.camera, lt.msaa, this.q.tier === 'high') : null;
     }
+    if (this.forestRef && this.frTone && this.frTier !== q.tier) this.applyTone(this.frTone); // forest-ref-A1: the hemi intensity is per tier
     this.resize();
   }
   setPixelRatio(r: number) { this.pixelRatio = Math.min(r, this.q.maxPixelRatio); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); }
@@ -262,9 +271,11 @@ export class View {
   }
 
   applyTone(t: Tone) {
+    this.frTone = t; this.frTier = this.q.tier;
     if (this.opening) t = openingTone(t, this.opening);
     if (this.envArt) t = envTone(t);
     if (this.lookV2) t = lookV2Tone(t);
+    if (this.forestRef) t = forestRefTone(t, this.forestRef, this.q.tier); // forest-ref-A1 / A3 (dewlight only; the last writer, exposure untouched)
     this.tone = t;
     this.scene.background = new Color(t.fog);
     this.scene.fog = new Fog(t.fog, t.fogNear, t.fogFar);
@@ -947,6 +958,35 @@ export class View {
     }
   }
 
+  /** forest-ref-A per frame (the live metres per CSS px, the hero / target ring look, the Medium grade + vignette or the Low overlay).
+   *  Render only; reads the world's warnings and writes nothing back. */
+  private updateForestRef(world: World, dt: number) {
+    const f = this.fr, L = f.level;
+    f.mPerPx = mPerCssPx(this.camera.position.distanceTo(this.viewTarget), this.camera.fov, window.innerHeight);
+    if (L >= 2) { // A2: the hero's ring and the gold target ring take the palette (the warning rings are not touched)
+      const hm = this.playerMark?.material as ShaderMaterial | undefined;
+      if (hm?.uniforms?.uCore) { hm.uniforms.uA.value = FR_RINGS.player.a; hm.uniforms.uCore.value = Math.min(hm.uniforms.uCore.value, (FR_RINGS.player.px / 2) * f.mPerPx); }
+      this.targetRing?.setLook({ opacity: FR_RINGS.target.a, width: FR_RINGS.target.px * f.mPerPx });
+    }
+    if (L < 3) return;
+    const field = 1 - Math.max(0, this.atmosW); // 1 in the meadow, 0 in the boss arena (the arena keeps the old grade and no new vignette)
+    const vig = L >= 4 ? this.frGate.update(dt, this.frWarnOnScreen(world)) : 1;
+    if (this.post) { this.frOverlay?.set(0); this.post.setForestRef(L, field, vig); } // Medium / High: inside the grade pass
+    else if (L >= 4) (this.frOverlay ??= new VigOverlay(this.renderer.domElement)).set(field * vig); // Low: one CSS overlay, no WebGL pass
+  }
+  private frMat = new FrMat4(); private frFrustum = new FrFrustum(); private frSphere = new FrSphere();
+  /** a warning ring is on screen: a pooled ring in a warning colour is still alive, or a live telegraph's area meets the view */
+  private frWarnOnScreen(world: World): boolean {
+    if (this.rings?.hasColour(TELE_NORMAL, TELE_HEAVY)) return true;
+    if (!world.tele.length) return false;
+    this.camera.updateMatrixWorld();
+    this.frFrustum.setFromProjectionMatrix(this.frMat.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    for (const t of world.tele) { this.frSphere.center.set(t.x, 0, t.z); this.frSphere.radius = Math.max(t.r, t.w, 0.5); if (this.frFrustum.intersectsSphere(this.frSphere)) return true; }
+    return false;
+  }
+  /** QA: the forest-ref state (level, metres per CSS px, the vignette gate, where the vignette is drawn) */
+  frInfo() { return { level: this.forestRef, mPerPx: this.fr.mPerPx, gate: this.frGate.k, where: this.post ? 'grade' : this.frOverlay ? 'css' : 'none', hemiI: this.hemi.intensity, sunI: this.sun.intensity, fog: [this.scene.fog ? (this.scene.fog as Fog).near : 0, this.scene.fog ? (this.scene.fog as Fog).far : 0] }; }
+
   // ------------------------------------------------------------------ per-frame
   render(world: World, alpha: number, dt: number) {
     this.time += dt;
@@ -1025,6 +1065,7 @@ export class View {
     if (this.envArt) this.updateEnvArt(world);
     this.updateOccluders(world, dt);
     this.preDraw?.(world, alpha, dt); // W2-G `?bossfx=v2` only (exp/bossFxV2.ts); null otherwise
+    if (this.forestRef) this.updateForestRef(world, dt);
     const fr0 = this.firstRenderT0 < 0 ? performance.now() : 0;
     if (this.post) { // info counts the whole chain for the frame (the scene pass + the post passes), as the single render did
       const info = this.renderer.info; info.autoReset = false; info.reset();

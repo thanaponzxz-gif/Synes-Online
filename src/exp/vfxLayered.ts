@@ -21,6 +21,7 @@ import { FxBuf, Facing, star } from '../render/vfxskill.ts';
 import type { SeyrinHero } from '../seyrin/ninjaHero.ts';
 import { NINJA } from '../../shared/data/tuning.ts';
 import { LOOKS, lookOf, grandLook, fireUltLook, ground, type FxLook, type Hue } from './kaykitFx.ts';
+import { FR_RINGS, strokeRole, fillRole, type FrHue, type RingRole } from '../render/forestRef.ts';
 
 type V3 = [number, number, number];
 type C4 = [number, number, number, number];
@@ -77,10 +78,23 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   let storm: { id: number; x: number; z: number; at: number; end: number; pulses: number[] } | null = null;
   const last = { tris: 0 };
 
+  // ---------- forest-ref-A2 (forestRef.ts, team A's ring palette; `?forestref=2` and up, off otherwise) ----------
+  // Every stroke / fill / curve of the batch takes the colour, the peak alpha and the line width of its role (hue + original width +
+  // height: strokeRole / fillRole). Widths are CSS px turned into metres with the live camera (view.fr.mPerPx): a soft ring's half-width is
+  // its visible line width, a curve's strip is twice its half-width. Never wider than before, never a new triangle; same batch, normal blending.
+  const FR = view.fr, FRC = {} as Record<RingRole, V3>;
+  for (const k of Object.keys(FR_RINGS) as RingRole[]) FRC[k] = rgb(FR_RINGS[k].hex);
+  const frHue = (c: V3): FrHue | null => (c === C.lumen ? 'lumen' : c === C.violet ? 'violet' : c === C.teal ? 'teal' : c === C.hi ? 'hi' : c === C.orchid ? 'orchid' : c === C.gold ? 'gold' : c === C.blossom ? 'blossom' : null);
+  const frStroke = (c: V3, w: number, y: number, a: number, strip: boolean) => {
+    const role = strokeRole(frHue(c), w, y), R = FR_RINGS[role];
+    return { c: FRC[role], w: Math.min(w, (strip ? 0.5 : 1) * R.px * FR.mPerPx), a: Math.min(a, R.a / GAIN) }; // col() multiplies by GAIN
+  };
+
   // ---------- drawing helpers (all into the one batch) ----------
   const q = (a: V3, b: V3, c: V3, d: V3, ca: C4, cb: C4, cc: C4, cd: C4) => buf.quad(a, b, c, d, ca, cb, cc, cd);
   /** flat ring on the ground, soft on both edges */
   const ring = (x: number, z: number, r: number, w: number, c: V3, a: number, y = 0.05, n = low ? 24 : 40) => {
+    if (FR.level >= 2) ({ c, w, a } = frStroke(c, w, y, a, false));
     if (a <= 0.01 || r <= 0) return;
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
@@ -91,6 +105,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   };
   /** soft filled disc on the ground: colour cc / alpha ac at the centre, ce / ae at the rim, then a short fade outside */
   const disc = (x: number, z: number, r: number, cc: V3, ac: number, ce: V3, ae: number, y = 0.03, n = 32) => {
+    if (FR.level >= 2) { const f = fillRole(frHue(ce)), A = FR_RINGS[f].a / GAIN; cc = ce = FRC[f]; ac = Math.min(ac, A); ae = Math.min(ae, A); }
     if (low || Math.max(ac, ae) <= 0.01 || r <= 0) return; // Low: no big translucent fills (fill-rate on small phones)
     const C0 = col(cc, ac), E = col(ce, ae), O = col(ce, 0), ro = r * 1.12, P: V3 = [x, y, z];
     for (let i = 0; i < n; i++) {
@@ -101,6 +116,7 @@ export function withLayeredFx(view: View, inner: SeyrinHero): SeyrinHero {
   };
   /** closed polar curve r(th) on the ground as a thin line */
   const polar = (x: number, z: number, rot: number, w: number, c: V3, a: number, rf: (th: number) => number, n = 72, y = 0.06) => {
+    if (FR.level >= 2) ({ c, w, a } = frStroke(c, Math.min(w, 0.05), y, a, true)); // a curve is an inner pattern line
     if (a <= 0.01) return;
     if (low) n = Math.ceil(n / 2);
     for (let i = 0; i < n; i++) {

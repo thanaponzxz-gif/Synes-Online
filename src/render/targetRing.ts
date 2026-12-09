@@ -34,7 +34,7 @@ export function ringFor(w: { aimTargetId?: () => number; skillAim?: boolean; ski
 }
 
 /** an open ring (gap centred on local +Z) plus a chevron outside the gap pointing at +Z, flat on the ground, for one radius */
-export function ringGeometry(radius: number, R = TARGET_RING): BufferGeometry {
+export function ringGeometry(radius: number, R: { width: number; gapHalf: number; chevLen: number; chevHalf: number } = TARGET_RING): BufferGeometry {
   const pos: number[] = [], seg = 56, w = R.width / 2, a0 = R.gapHalf, a1 = Math.PI * 2 - R.gapHalf;
   // angle measured from +Z toward +X
   const p = (a: number, r: number): [number, number, number] => [Math.sin(a) * r, 0, Math.cos(a) * r];
@@ -63,6 +63,8 @@ export class TargetRing {
   readonly mesh: Mesh;
   private mat: MeshBasicMaterial;
   private geos = new Map<number, BufferGeometry>();
+  /** forest-ref-A2 (forestRef.ts FR_RINGS.target): opacity and line width (m) put in by the view each frame; null = the values above */
+  private fr: { opacity: number; width: number } | null = null;
   private id = 0; private alpha = 0; private t = 0;
   private x = 0; private z = 0; private r = 0; private yaw = 0;
   constructor() {
@@ -71,9 +73,15 @@ export class TargetRing {
     this.mesh.renderOrder = 9; // under the warnings (10) and the player (11-13): a warning always draws over it
     this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.name = 'target-ring';
   }
+  /** forest-ref-A2: gold #FFC857 at `opacity`, `widthM` wide (2 CSS px); null = back to the default look. A new width rebuilds the cached rings. */
+  setLook(fr: { opacity: number; width: number } | null) {
+    const w0 = this.fr?.width ?? TARGET_RING.width, w1 = fr?.width ?? TARGET_RING.width;
+    this.fr = fr;
+    if (Math.abs(w1 - w0) > 0.002) { for (const g of this.geos.values()) g.dispose(); this.geos.clear(); this.r = 0; }
+  }
   private geo(r: number) {
     const key = Math.round(r * 100) / 100;
-    let g = this.geos.get(key); if (!g) { g = ringGeometry(key); this.geos.set(key, g); }
+    let g = this.geos.get(key); if (!g) { g = ringGeometry(key, this.fr ? { ...TARGET_RING, width: this.fr.width } : TARGET_RING); this.geos.set(key, g); }
     return g;
   }
   /** `id` = the enemy to mark (0 = none); `at` = its drawn position and body radius; (px, pz) = the player's drawn position */
@@ -99,7 +107,7 @@ export class TargetRing {
     if (!on) { this.id = 0; return; }
     const s = 1 + Math.sin(this.t * Math.PI * 2 * TARGET_RING.breathHz) * TARGET_RING.breathAmp;
     this.mesh.position.set(this.x, TARGET_RING.y, this.z); this.mesh.rotation.set(0, this.yaw, 0); this.mesh.scale.set(s, 1, s);
-    this.mat.opacity = TARGET_RING.opacity * this.alpha;
+    this.mat.opacity = (this.fr ? this.fr.opacity : TARGET_RING.opacity) * this.alpha;
   }
   dispose() { this.mesh.removeFromParent(); for (const g of this.geos.values()) g.dispose(); this.mat.dispose(); }
 }
