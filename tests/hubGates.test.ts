@@ -85,9 +85,10 @@ describe('hub warp frames', () => {
     const css = readFileSync(new URL('../src/hub/hub.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     const rule = /\.hub-tag \{([^}]*)\}/.exec(css)![1];
     expect(rule).toMatch(/border:\s*2px solid #20263d/i);
-    expect(rule).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--hub-c\)/);
+    // the coloured ring, with a 1 px dark line under its inner edge: both of its edges meet #20263D, not the see-through plate
+    expect(rule).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--hub-c\),\s*inset 0 0 0 3px #20263d/i);
     expect(rule).not.toMatch(/border:[^;]*var\(--hub-c\)/);
-    expect(/\.hub-tag\.last \{([^}]*)\}/.exec(css)![1]).toMatch(/inset 0 0 0 2px var\(--hub-c\)/);
+    expect(/\.hub-tag\.last \{([^}]*)\}/.exec(css)![1]).toMatch(/inset 0 0 0 2px var\(--hub-c\),\s*inset 0 0 0 3px #20263d/i);
   });
   it('the hub sources never name a reserved warning colour', () => {
     const dir = new URL('../src/hub/', import.meta.url);
