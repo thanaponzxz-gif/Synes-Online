@@ -3,6 +3,7 @@
 // the vault gains exactly that, and a lost reply / a re-check / reopening the result / a reload adds nothing. The "?" pouches on screen
 // have no say in it. Server runs go through the real HTTP server; the trial vault (ADR-027) uses the same rules.
 import { describe, it, expect, afterEach } from 'vitest';
+import crypto from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type http from 'node:http';
 import { makeServer } from '../server/index.ts';
@@ -28,7 +29,7 @@ const tally = (list: readonly Got[]) => { const t: Record<string, number> = {}; 
 /** everything the player holds: bag stacks + mailed stacks + every weapon (bag, mail or equipped) */
 const holdings = (v: Vault) => tally([
   ...(v.bag.filter((s) => s && s.k !== 'wpn') as unknown as Got[]),
-  ...(v.mail.filter((m) => m.k !== 'wpn') as unknown as Got[]),
+  ...(v.mail.map((m) => m.item).filter((i) => i.k !== 'wpn') as unknown as Got[]),
   ...Object.values(v.weapons).map((w) => ({ k: 'wpn', classId: w.classId, rarity: w.rarity })),
 ]);
 const gained = (before: Vault, after: Vault) => {
@@ -52,9 +53,18 @@ const TOKEN = 'tok_test_player_0007';
 const variant = () => ({ dodgeCdTicks: 17, start: 'normal', combatClass: 'knight' });
 const rigs: { srv: http.Server; svc: LootService }[] = [];
 afterEach(async () => { for (const r of rigs.splice(0)) { await new Promise((ok) => r.srv.close(ok)); r.svc.close(); } });
-async function rig() {
+/** `full` = a player whose 24 bag slots are already taken, so a new payout goes to the mailbox */
+async function rig(full = false) {
   const clock = { t: 1_700_000_000_000 };
-  const svc = new LootService(new FixedJournal(), { now: () => clock.t, seed: () => 1, minFreeBytes: 0 });
+  const journal = new FixedJournal();
+  if (full) {
+    const pid = 'p' + crypto.createHmac('sha256', SECRET).update('pid|' + TOKEN).digest('hex').slice(0, 32);
+    journal.recs = [
+      { t: 'open', pid, runId: 'fill', seed: 1, variant: variant() as never, ruleset: NINJA_RULESET, tuning: tuningHash(NINJA_RULESET), classId: 'knight', loadout: { weapon: null }, starter: true, at: 0 },
+      { t: 'close', pid, runId: 'fill', at: 0, verified: true, reward: { rank: 'C', gold: 0, exp: 0 }, items: Array.from({ length: 24 }, () => ({ k: 'wpn' as const, classId: 'knight' as const, rarity: 'common' as const })) },
+    ];
+  }
+  const svc = new LootService(journal, { now: () => clock.t, seed: () => 1, minFreeBytes: 0 });
   const srv = makeServer({ loot: svc, now: () => clock.t, rateMax: 100_000 });
   await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
   rigs.push({ srv, svc });
@@ -84,6 +94,16 @@ function play(ticket: { seed: number; loadout: unknown }, o: { leaveAt?: number;
 }
 
 describe('team A 2026-12-10 §3.6: a run pays exactly once (server)', () => {
+  it('a full bag: everything goes to the mailbox, items = bag + mail, once', async () => {
+    const r = await rig(true), s = await r.start();
+    const { log } = play(s.body);
+    const before = await r.vault();
+    const first = await r.finish(s.body.runId, log), again = await r.finish(s.body.runId, log);
+    expect(first.body.mailed.length).toBeGreaterThan(0);
+    expect(again.body.repeat).toBe(true);
+    paidOnce(again.body, before, await r.vault());
+  }, 90_000);
+
   for (const [name, how] of [['boss win', {}], ['lost the fight, then left', { lose: true }], ['left early', { leaveAt: 3 }]] as const) {
     it(`${name}: items = bag + mail, once; a lost reply, 3 re-checks and reopening add nothing`, async () => {
       const r = await rig(), s = await r.start();
