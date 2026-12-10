@@ -51,6 +51,9 @@ export class LootDrops {
 
   /** QA (team A review §4.5, the on / off cost): set `on` to time every update (ms per frame, frames with a pouch drawn) */
   readonly cost = { on: false, frames: 0, ms: 0, max: 0, drawnFrames: 0, drawnMs: 0, samples: [] as number[] };
+  /** QA (team A pre-merge 2026-12-10 §3.3): while `trace` is on, what happened to each live pouch in the last frame:
+   *  'shown', or why it is not drawn (the kind of area it touched, 'off-screen', 'faded') */
+  trace = false; last: string[] = [];
   /** every frame, after the HUD (so keepClear holds this frame's areas). alpha: 0..1 between ticks while playing, 1 when held. */
   update(w: World | null, alpha: number) {
     if (!this.cost.on) { this.step(w, alpha); return; }
@@ -60,6 +63,7 @@ export class LootDrops {
   }
   private step(w: World | null, alpha: number) {
     const list = this.book.list;
+    if (this.trace) this.last = [];
     if (!w || !list.length) { if (this.live) this.hideAll(); return; }
     const clock = ((w.tick - 1 + alpha) * 1000) / 30;
     this.book.prune(clock);
@@ -69,13 +73,13 @@ export class LootDrops {
       if (!d) { el.hidden = true; continue; }
       const op = pouchOpacity(Math.max(0, clock - d.born));
       this.project(d.x, POUCH_LOOK.liftM, d.z, this.pt);
-      if (!this.pt.vis || op <= 0) { el.hidden = true; continue; }
+      if (!this.pt.vis || op <= 0) { el.hidden = true; if (this.trace) this.last.push(op <= 0 ? 'faded' : 'off-screen'); continue; }
       const box = pouchRect(this.pt.x, this.pt.y);
-      if (box.r < 0 || box.l > innerWidth || box.b < 0 || box.t > innerHeight) { el.hidden = true; continue; }
+      if (box.r < 0 || box.l > innerWidth || box.b < 0 || box.t > innerHeight) { el.hidden = true; if (this.trace) this.last.push('off-screen'); continue; }
       clear ??= this.gather(w);
       const hit = blocker(box, clear);
-      if (hit) { el.hidden = true; this.qa.hiddenFrames++; this.qa.why[hit.k ?? '?'] = (this.qa.why[hit.k ?? '?'] ?? 0) + 1; continue; }
-      el.hidden = false; this.qa.shownFrames++;
+      if (hit) { el.hidden = true; this.qa.hiddenFrames++; this.qa.why[hit.k ?? '?'] = (this.qa.why[hit.k ?? '?'] ?? 0) + 1; if (this.trace) this.last.push(hit.k ?? '?'); continue; }
+      el.hidden = false; this.qa.shownFrames++; if (this.trace) this.last.push('shown');
       for (const c of clear) { const k = c.k ?? '?', g = gap(box, c); if (!(this.qa.minGap[k] <= g)) this.qa.minGap[k] = Math.round(g * 10) / 10; }
       el.style.transform = `translate(${(box.l).toFixed(1)}px, ${(box.t).toFixed(1)}px)`;
       el.style.opacity = op >= 1 ? '' : op.toFixed(3);

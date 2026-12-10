@@ -302,17 +302,18 @@ const qaLog: { t: number; e: string }[] = [];
     const labels = hud.floaters.keepClear([]).filter((r) => (r as { k?: string }).k === 'number').length;
     const act = (world as unknown as { ns?: { action?: { kind?: string } | null } }).ns?.action?.kind;
     return { tick: world.tick, pouches, rings: rings.map(({ m: _m, ...g }) => g), footprintPoints: footprint, boxOverlapPx: Math.round(boxOverlap), minBoxGapPx: Number.isFinite(minBoxGap) ? Math.round(minBoxGap * 10) / 10 : null,
-      labels, ult: act === 'lumen_loom', qa: { ...lootDrops.qa, why: { ...lootDrops.qa.why }, minGap: { ...lootDrops.qa.minGap } } };
+      labels, ult: act === 'lumen_loom', live: lootDrops.book.list.length, perPouch: lootDrops.trace ? [...lootDrops.last] : null, qa: { ...lootDrops.qa, why: { ...lootDrops.qa.why }, minGap: { ...lootDrops.qa.minGap } } };
   },
   /** QA stress (team A review §3, "4 pouches + 5 damage labels + ult"): pouches placed round the player now (a QA fixture of falls on
    *  the picture layer only: no item, no roll, the vault untouched), damage labels on the nearest foes, the ult pressed (runs without
    *  the bot only: the bot's input replaces the touch input) */
-  lootStress(o: { pouches?: number; labels?: number; ult?: boolean; r?: number } = {}) {
+  lootStress(o: { pouches?: number; labels?: number; ult?: boolean; r?: number; at?: [number, number][] } = {}) {
     if (!world) return 0;
     const w = world, p = w.player, n = Math.min(4, o.pouches ?? 4), r = (o.r ?? 2.4) * 0.7071;
     const at = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
     lootDrops.book.falls = 0;
-    for (let i = 0; i < n; i++) lootDrops.book.fall(p.x + at[i][0] * r, p.z + at[i][1] * r, w.tick, `qa${i}#${w.tick}`);
+    // `at` = exact places (metres from the player); without it the four corners at radius r
+    for (let i = 0; i < n; i++) lootDrops.book.fall(p.x + (o.at ? o.at[i][0] : at[i][0] * r), p.z + (o.at ? o.at[i][1] : at[i][1] * r), w.tick, `qa${i}#${w.tick}`);
     if (o.labels) {
       const foes = w.actors.filter((a) => a.alive && a.id !== p.id).sort((a, b) => (a.x - p.x) ** 2 + (a.z - p.z) ** 2 - (b.x - p.x) ** 2 - (b.z - p.z) ** 2);
       hud.floaters.ingest(w, Array.from({ length: o.labels }, (_, i) => ({ kind: 'damage' as FKind, amount: 12 + i * 7, actor: foes[i % Math.max(1, foes.length)]?.id ?? p.id, dist: 0, order: i })));
@@ -320,6 +321,8 @@ const qaLog: { t: number; e: string }[] = [];
     if (o.ult) { if (bot) qaUlt = true; else input.press('ult'); }
     return lootDrops.book.list.length;
   },
+  /** QA (team A pre-merge §3.3): record per frame why each live pouch is drawn or hidden (read back in lootRingFrame().perPouch) */
+  lootTrace(on: boolean) { lootDrops.trace = !!on; },
   /** QA (team A review §4.5): time the pouch layer's update every frame (on = start fresh); returns the counters so far */
   lootCost(on?: boolean) {
     const c = lootDrops.cost;
