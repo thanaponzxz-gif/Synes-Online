@@ -81,6 +81,9 @@
   body.hud3.skinP.hud02 #loot-toast { top: calc(var(--st) + 126 * var(--q) + 60px); }
   /* team A 2026-12-09: while the pause menu (or a page opened from it) is up, the bag is under it and takes no tap (it stays above the result card) */
   body.hud3.skinP.hud02:has(:is(#paused, #auto-panel, #howto, #credits).show) #btn-bag { z-index: 39; pointer-events: none; }
+  /* DES-048 result card (team A pre-merge 2026-12-10 §3.2, bag over a card button = 0 px): up here the bag sat on the card's own buttons, so on
+     the result card it takes the default portrait place under the card (which already leaves 60u there: style.css) */
+  body.hud3.skinP.hud02:has(#victory.show) #btn-bag { left: calc(50% + 103 * var(--u)); right: auto; top: auto; bottom: calc(var(--sb) + 8 * var(--u)); }
 
   /* ---- the left rail (state "แสดง"): skill 3, skill 2, skill 1, attack on the gold / crystal frame; it stands on the bottom edge
      with its lowest button near the collapsed ring's height, clear of the stick ---- */

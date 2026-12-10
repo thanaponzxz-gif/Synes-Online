@@ -60,10 +60,10 @@ export class LootCard {
     this.grid.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.lretry')) { this.onRetry?.(); return; }
-      if (t.closest('.lwhy')) { this.why = !this.why; this.renderState(); return; }
-      if (t.closest('.lclose')) { this.all = false; this.render(); return; }
+      if (t.closest('.lwhy')) { this.why = !this.why; this.renderState(); this.grid.querySelector<HTMLElement>('.lwhy')?.focus(); return; }
+      if (t.closest('.lclose')) { this.all = false; this.render(); this.grid.querySelector<HTMLElement>('.lgrid .lmore')?.focus(); return; } // back to where the list was opened
       if (t.closest('.lpclose')) { this.panel = false; this.render(); this.grid.querySelector<HTMLElement>(`.lgrid [data-i="${this.sel}"]`)?.focus(); return; }
-      if (t.closest('.lmore')) { this.all = true; this.panel = false; this.render(); return; }
+      if (t.closest('.lmore')) { this.all = true; this.panel = false; this.render(); this.grid.querySelector<HTMLElement>('.lclose')?.focus(); return; }
       const s = t.closest<HTMLElement>('.lgrid [data-i]'); if (!s) return;
       this.sel = +s.dataset.i!; this.panel = true; this.render(); this.grid.querySelector<HTMLElement>('.lpclose')?.focus();
     });
