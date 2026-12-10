@@ -1429,6 +1429,8 @@ export class View {
     out.x = (v.x * 0.5 + 0.5) * window.innerWidth; out.y = (-v.y * 0.5 + 0.5) * window.innerHeight; out.vis = v.z >= -1 && v.z < 1;
     return out;
   }
+  /** HUD-02 (read only): the colour a warning is drawn in right now (its material's colour, #FF7A1A or #FF3355); undefined = not drawn */
+  teleHex(id: number): number | undefined { return this.teles.get(id)?.mat.uniforms.uColor.value.getHex(); }
   /** DES-008 §6.1: screen rect (CSS px) of an actor's drawn body: the union of every visible body mesh's posed bounding box
    *  (8 corners through its current world matrix), so swords, scarves, hops and the hit pop are all inside. DES-047 r2 §1: the ✦ stars
    *  are their own rect (`stars` = true: only them, 1 while they are hidden) so they can be a +4 mark apart from the +6 body.
