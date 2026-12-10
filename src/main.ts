@@ -287,21 +287,23 @@ const qaLog: { t: number; e: string }[] = [];
     // shader draws (warningPoint: its shape, gaps and safe islands), so this is "pouch pixels over warning pixels", independent of the
     // pouch's own hiding rule
     const ray = new Raycaster(), ndc = new Vector2(), W = innerWidth, H = innerHeight;
-    let footprint = 0, boxOverlap = 0, minBoxGap = Infinity;
+    let footprint = 0, within8 = 0, boxOverlap = 0, minBoxGap = Infinity;
     for (const p of pouches) for (const g of rings) {
       const ix = Math.min(p.r, g.rect.r) - Math.max(p.l, g.rect.l), iy = Math.min(p.b, g.rect.b) - Math.max(p.t, g.rect.t);
       if (ix > 0 && iy > 0) boxOverlap += ix * iy;
-      minBoxGap = Math.min(minBoxGap, Math.max(g.rect.l - p.r, p.l - g.rect.r, g.rect.t - p.b, p.t - g.rect.b));
-      if (!(ix > 0 && iy > 0)) continue;
-      for (let y = p.t; y <= p.b; y += 2) for (let x = p.l; x <= p.r; x += 2) {
+      const boxGap = Math.max(g.rect.l - p.r, p.l - g.rect.r, g.rect.t - p.b, p.t - g.rect.b);
+      minBoxGap = Math.min(minBoxGap, boxGap);
+      if (boxGap >= 8) continue;
+      // the pouch grown by just under 8 px: 'footprint' = points on the pouch itself, 'within8' = points in its 8 px clear space too
+      for (let y = p.t - 7.5; y <= p.b + 7.5; y += 1.5) for (let x = p.l - 7.5; x <= p.r + 7.5; x += 1.5) {
         ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2); ray.setFromCamera(ndc, view.camera);
         const hit = ray.intersectObject(g.m, false)[0];
-        if (hit?.uv && warningPoint((g.m.material as unknown as { uniforms?: unknown }).uniforms, hit.uv.x, hit.uv.y)) footprint++;
+        if (hit?.uv && warningPoint((g.m.material as unknown as { uniforms?: unknown }).uniforms, hit.uv.x, hit.uv.y)) { within8++; if (x >= p.l && x <= p.r && y >= p.t && y <= p.b) footprint++; }
       }
     }
     const labels = hud.floaters.keepClear([]).filter((r) => (r as { k?: string }).k === 'number').length;
     const act = (world as unknown as { ns?: { action?: { kind?: string } | null } }).ns?.action?.kind;
-    return { tick: world.tick, pouches, rings: rings.map(({ m: _m, ...g }) => g), footprintPoints: footprint, boxOverlapPx: Math.round(boxOverlap), minBoxGapPx: Number.isFinite(minBoxGap) ? Math.round(minBoxGap * 10) / 10 : null,
+    return { tick: world.tick, pouches, rings: rings.map(({ m: _m, ...g }) => g), footprintPoints: footprint, within8Points: within8, boxOverlapPx: Math.round(boxOverlap), minBoxGapPx: Number.isFinite(minBoxGap) ? Math.round(minBoxGap * 10) / 10 : null,
       labels, ult: act === 'lumen_loom', live: lootDrops.book.list.length, perPouch: lootDrops.trace ? [...lootDrops.last] : null, qa: { ...lootDrops.qa, why: { ...lootDrops.qa.why }, minGap: { ...lootDrops.qa.minGap } } };
   },
   /** QA stress (team A review §3, "4 pouches + 5 damage labels + ult"): pouches placed round the player now (a QA fixture of falls on

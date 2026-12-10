@@ -5,6 +5,10 @@
 // black / sand / snow with a reserved-colour pixel count; and whether the bag button covers "กลับแคมป์". Run on a static Seyrin build
 // (SYNES_SEYRIN_PUBLIC=1) served by server/index.ts:
 //   node tools/qa/loot-rarity-shots.mjs <baseUrl> <outDir> [--card-only]
+//   node tools/qa/loot-rarity-shots.mjs <baseUrl> <outDir> --hud02
+// --hud02 (team A pre-merge 2026-12-10 §3.2): the result card with ?hud=02, Low + Medium x both orientations x every state (mixed,
+// picked, selected, long stats, overflow, full list, waiting, unknown, reject, final) with simulated phone safe areas, the bag button
+// against every button of the card, and the card's scrolling (a synthesized touch swipe), closing and focus return.
 // The result card shows FIXTURES of an authoritative result (the shape the offline trial vault / server answers), passed through the
 // game's own path (__synesQA.lootFixture -> showResultOf); nothing is rolled here. The pouch shots play the offline trial vault with
 // the test bot (?bot=1&qafreeze, stepped tick by tick) until a monster falls. Layout numbers go to report.json.
@@ -12,15 +16,16 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from './pw.mjs';
 import { LAUNCH_ARGS } from './profiles.mjs';
-import { JOB_ARG, watchdog } from './guard.mjs';
+import { JOB_ARG, watchdog, withTimeout } from './guard.mjs';
 
 const [base = 'http://127.0.0.1:8137', out = 'qa-output/loot-rarity'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const CARD_ONLY = process.argv.includes('--card-only'); // re-shoot the result card only (the field pouch shots stay as they are)
+const HUD02 = process.argv.includes('--hud02');
 fs.mkdirSync(out, { recursive: true });
 const edge = process.env.SYNES_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const stopWatchdog = watchdog(11 * 60_000, 'loot-rarity-shots'); // a hung page may not hold the heavylock
+const stopWatchdog = watchdog((HUD02 ? 14 : 11) * 60_000, 'loot-rarity-shots', () => fs.writeFileSync(path.join(out, 'report.partial.json'), JSON.stringify(report, null, 2))); // a hung page may not hold the heavylock
 const browser = await chromium.launch({ args: [...LAUNCH_ARGS, JOB_ARG], ...(fs.existsSync(edge) ? { executablePath: edge } : {}) });
-const report = { base, shots: [], layout: {}, drops: {}, composite: {}, errors: [] };
+const report = { base, shots: [], layout: {}, drops: {}, composite: {}, interactions: {}, errors: [] };
 const W = (rarity, plus, classId = 'knight') => ({ k: 'wpn', classId, rarity, ...(plus ? { plus } : {}) });
 // §8 mixed haul: 2 materials, 3 junk, weapons of every tier (one at +6 to prove the label; a run's drops are +0 today), part in the mailbox
 const MIXED = {
@@ -96,8 +101,84 @@ const layout = (page) => page.evaluate(() => {
     figOverGrid: !!(fig && grid && hit(fig.getBoundingClientRect(), grid.getBoundingClientRect()) && getComputedStyle(fig).visibility !== 'hidden'),
     pin, pinOk: pin.length === 2 && pin.every((p) => p.font >= 14 && p.line >= 18 && p.inside && !p.underButton), selected, panel,
     bag: bagShown ? r(bag) : null, camp: camp && vis(camp) ? r(camp) : null, bagOverCamp: !!(bagShown && camp && vis(camp) && hit(bag.getBoundingClientRect(), camp.getBoundingClientRect())),
-    bagOverAnyCardButton: !!(bagShown && [...q('#victory .vbtns button'), ...q('#victory .vstatbtn')].some((e) => hit(bag.getBoundingClientRect(), e.getBoundingClientRect()))) };
+    bagOverAnyCardButton: !!(bagShown && [...q('#victory .vbtns button'), ...q('#victory .vstatbtn')].some((e) => hit(bag.getBoundingClientRect(), e.getBoundingClientRect()))),
+    bagOverTaps: bagShown ? taps.filter((e) => hit(bag.getBoundingClientRect(), e.getBoundingClientRect())).map((e) => e.className || e.textContent) : [] };
 });
+/** buttons of the card (and the bag) that reach outside the safe area given by --sl / --st / --sr / --sb */
+const outsideSafe = (page) => page.evaluate(() => {
+  const cs = getComputedStyle(document.documentElement), px = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
+  const safe = { l: px('--sl'), t: px('--st'), r: innerWidth - px('--sr'), b: innerHeight - px('--sb') };
+  const taps = [...document.querySelectorAll('#victory .lgrid .lslot, #victory .vstatbtn, #victory .lretry, #victory .lclose, #victory .lwhy, #victory .lpclose, #victory .vbtns button, #btn-bag')];
+  const out = taps.filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && (b.left < safe.l - 0.5 || b.top < safe.t - 0.5 || b.right > safe.r + 0.5 || b.bottom > safe.b + 0.5); });
+  return { insets: { l: safe.l, t: safe.t, r: innerWidth - safe.r, b: innerHeight - safe.b }, outside: out.map((e) => e.id || e.className) };
+});
+async function hud02Case(q, orient, vw, vh) {
+  const tag = `${q}-${orient}`, ia = {};
+  const { ctx, page } = await open(vw, vh, q, '&hud=02');
+  const cdp = await ctx.newCDPSession(page);
+  const fix = (res, o = { offline: true }) => page.evaluate(({ res, o }) => window.__synesQA.lootFixture(res, o), { res, o });
+  const lay = async (name, note) => {
+    await page.waitForTimeout(250);
+    const v = await layout(page); v.safe = await outsideSafe(page); report.layout[`${name}-${tag}`] = v;
+    await shot(page, `hud02-${name}-${tag}.png`, note);
+  };
+  const focused = (sel) => page.evaluate((sel) => !!document.activeElement?.matches(sel), sel);
+  /** a finger swipe up inside the element; { needed: false } when its content already fits */
+  const swipe = async (sel) => {
+    const box = await page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; e.scrollTop = 0; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height * 0.7, h: b.height, more: e.scrollHeight - e.clientHeight }; }, sel);
+    if (!box) return { found: false };
+    if (box.more <= 1) return { found: true, needed: false };
+    await withTimeout(cdp.send('Input.synthesizeScrollGesture', { x: box.x, y: box.y, yDistance: -Math.max(40, box.h * 0.5), gestureSourceType: 'touch', speed: 600 }), 30_000, 'swipe');
+    await page.waitForTimeout(300);
+    const moved = await page.evaluate((sel) => document.querySelector(sel).scrollTop, sel);
+    const end = await page.evaluate((sel) => { const e = document.querySelector(sel); e.scrollTop = e.scrollHeight; const last = e.lastElementChild; if (!last) return false; const a = e.getBoundingClientRect(), b = last.getBoundingClientRect(); return b.bottom <= a.bottom + 1.5; }, sel);
+    return { found: true, needed: true, hiddenPx: box.more, swipedPx: Math.round(moved), lastLineReachable: end };
+  };
+  await page.evaluate(() => window.__synesQA.stepTicks(30));
+  ia.hud02Active = await page.evaluate(() => document.body.classList.contains('hud02'));
+  await fix(MIXED); await page.waitForTimeout(700);
+  await lay('noinset', 'mixed haul, ?hud=02, no safe-area insets');
+  await page.addStyleTag({ content: orient === 'port' ? 'html:root{--st:47px;--sb:34px}' : 'html:root{--sl:47px;--sr:47px;--sb:21px}' });
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  await fix(MIXED); await page.waitForTimeout(500);
+  await lay('mixed', 'mixed haul with safe-area insets');
+  await page.click('#victory .lgrid .lslot >> nth=1', { timeout: 15000 }); await page.waitForTimeout(150);
+  ia.panelFocusOnClose = await focused('.lpclose');
+  await lay('picked', 'detail panel of the +6 weapon');
+  ia.panelScroll = await swipe('#victory .lpanel .lpb');
+  await page.click('#victory .lpclose', { timeout: 15000 }); await page.waitForTimeout(150);
+  ia.focusBackToSlot = await focused('#victory .lgrid [data-i="1"]');
+  await lay('selected', 'closed: the selected mark');
+  ia.lowerLinesScroll = await swipe('#victory .lext');
+  await page.click('#victory .vstatbtn', { timeout: 15000 }); await page.waitForTimeout(150);
+  ia.statsOpen = await page.evaluate(() => document.querySelector('#victory .card').classList.contains('statsopen'));
+  await lay('stats', 'long damage stats');
+  await page.click('#victory .vstatbtn', { timeout: 15000 }); await page.waitForTimeout(150);
+  ia.statsClosed = await page.evaluate(() => !document.querySelector('#victory .card').classList.contains('statsopen'));
+  await fix(MANY);
+  await lay('many', '15 items: 11 slots + more');
+  await page.click('#victory .lmore', { timeout: 15000 }); await page.waitForTimeout(200);
+  ia.listFocusOnClose = await focused('.lclose');
+  ia.listRows = await page.evaluate(() => document.querySelectorAll('#victory .lrow').length);
+  await lay('all', 'the full list');
+  ia.listScroll = await swipe('#victory .lrows');
+  await page.click('#victory .lclose', { timeout: 15000 }); await page.waitForTimeout(200);
+  ia.listClosed = await page.evaluate(() => !document.querySelector('#victory .lall'));
+  ia.focusBackToMore = await focused('.lmore');
+  await fix(null, { offline: false, pending: true });
+  await lay('waiting', 'waiting for the result');
+  await fix({ error: 'network' }, { offline: false });
+  await lay('unknown', 'no answer');
+  await fix(REJECT, { offline: false });
+  await page.click('#victory .lwhy', { timeout: 15000 });
+  ia.whyKeepsFocus = await focused('.lwhy');
+  await lay('reject', 'server error, reason opened');
+  await fix(FINAL, { offline: false });
+  await page.click('#victory .lwhy', { timeout: 15000 });
+  await lay('final', 'closed with nothing, reason opened');
+  report.interactions[tag] = ia;
+  await ctx.close();
+}
 /** DES-048 §8: the slots, tier marks and the pouch on cream / black / sand / snow, then the count of pixels near the reserved warning
  *  colours (RGB distance < 60 from #FF7A1A / #FF3355) in that picture */
 async function composite(page, tag) {
@@ -135,6 +216,10 @@ async function composite(page, tag) {
 
 for (const q of ['low', 'medium']) for (const [orient, vw, vh] of [['land', 844, 390], ['port', 390, 844]]) {
   const tag = `${q}-${orient}`;
+  if (HUD02) {
+    try { await hud02Case(q, orient, vw, vh); } catch (e) { report.errors.push(`hud02 ${tag}: ${e.message.split('\n')[0]}`); console.log('hud02 case failed', tag, e.message.split('\n')[0]); }
+    continue;
+  }
   // ---- result card
   {
     const { ctx, page } = await open(vw, vh, q);
@@ -201,9 +286,12 @@ for (const q of ['low', 'medium']) for (const [orient, vw, vh] of [['land', 844,
 fs.writeFileSync(path.join(out, CARD_ONLY ? 'report-card.json' : 'report.json'), JSON.stringify(report, null, 2));
 await browser.close();
 const verified = ['mixed', 'picked', 'selected', 'many', 'all'];
-const bad = Object.entries(report.layout).filter(([k, v]) => v.smallTaps.length || v.itemsOverButtons || v.figOverGrid || v.bagOverCamp || v.bagOverAnyCardButton || !v.pinOk
+const bad = Object.entries(report.layout).filter(([k, v]) => v.smallTaps.length || v.itemsOverButtons || v.figOverGrid || v.bagOverCamp || v.bagOverAnyCardButton || v.bagOverTaps.length || v.safe?.outside.length || !v.pinOk
   || (k.startsWith('selected') && (!v.selected || v.selected.underStatButton || v.selected.overOtherSlot)) || (k.startsWith('picked') && (!v.panel || v.panel.nameCut))
   || (verified.some((p) => k.startsWith(p)) && !/เข้ากระเป๋า|ปลายทาง/.test(v.pin.map((p) => p.text).join(' '))));
 console.log(report.errors.length ? 'page errors: ' + report.errors.length : 'no page errors', bad.length ? 'LAYOUT ISSUES: ' + bad.map(([k]) => k).join(', ') : 'layout ok', 'composite', JSON.stringify(report.composite));
+// --hud02: every interaction of every case must have worked (a scroll that was not needed counts as fine)
+const broken = Object.entries(report.interactions).flatMap(([tag, ia]) => Object.entries(ia).filter(([, v]) => v === false || (v && typeof v === 'object' && (v.found === false || (v.needed && (!v.swipedPx || !v.lastLineReachable))))).map(([k]) => `${tag}:${k}`));
+if (HUD02) console.log(Object.keys(report.interactions).length === 4 && !broken.length ? 'interactions ok (4 cases)' : `INTERACTIONS: ${Object.keys(report.interactions).length} cases, failed: ${broken.join(', ') || '-'}`);
 stopWatchdog();
-process.exitCode = report.errors.length || bad.length ? 1 : 0;
+process.exitCode = report.errors.length || bad.length || broken.length || (HUD02 && Object.keys(report.interactions).length !== 4) ? 1 : 0;
