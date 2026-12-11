@@ -50,3 +50,6 @@ VERIFIED: เจ้าของตอบ "อนุมัติตามข้�
 | 12 | Pilot และการผลิต | **อนุมัติเฉพาะ** spike R3-S01 บน sample 16×16 ม. และ Hero Pilot R3-C01 Gate 1 หลังได้ turnaround · Codex 5 ชม. รวม ≤ 50 · ไม่รวมแอนิเมชันจำนวนมากหรือแผนที่เต็ม |
 
 Team A decision (REBORN-REVIEW-001): C1–C6 และ Art Bible v1 ส่งแล้ว; visual turnaround ยังรอทีม A; engine ขั้นสุดท้ายและรายละเอียด gameplay ที่ยังว่างต้องกลับทีม A
+
+## ใบขอออกแบบ REBORN
+- [REQ-R001](REQ-R001-genre-reference-features.md): ระบบ/UX จากเกมอ้างอิงแนวเดียวกันที่เจ้าของส่งมา 2026-12-11 · OPEN รอทีม A
