@@ -1,0 +1,8 @@
+{
+  "name": "synes-reborn-s01-spike",
+  "private": true,
+  "description": "R3-S01 throwaway spike only (owner OAR 3, 2026-12-11). Not part of the game build.",
+  "dependencies": {
+    "pixi.js": "8.23.0"
+  }
+}
