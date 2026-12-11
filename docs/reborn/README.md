@@ -55,3 +55,4 @@ Team A decision (REBORN-REVIEW-001): C1–C6 และ Art Bible v1 ส่งแ
 - [REQ-R001](REQ-R001-genre-reference-features.md): ระบบ/UX จากเกมอ้างอิงแนวเดียวกันที่เจ้าของส่งมา 2026-12-11 · ANSWERED → DES-R001
 - [DES-R001](DES-R001-teamA-progression-equipment.md): มติทีม A ต่อ REQ-R001 · APPROVED FOR ROADMAP (backlog R5–R17) · ไม่ใช่ production
 - [REQ-R002](REQ-R002-boss-spawn-and-rewards.md): ระบบบอสสนาม/บอสใหญ่ (เวลาเกิด, รางวัล, วาร์ป) จากภาพอ้างอิงของเจ้าของ 2026-12-12 · OPEN รอทีม A
+- [REQ-R003](REQ-R003-hero-turnaround-spec.md): สเปกไฟล์ turnaround ของ RB-HERO-001 ที่ pipeline ต้องใช้ (ปลดล็อก R3-C01) · OPEN รอทีม A
