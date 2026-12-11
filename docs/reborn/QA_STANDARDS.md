@@ -1,0 +1,32 @@
+# QA_STANDARDS — REBORN
+Status: DRAFT (PROPOSED)
+Owner agent: qa-test-engineer + mobile-qa + performance-profiler
+Date: 2026-12-11
+Sources: [Team A §1/7](REVIEW-teamA-REBORN-001.md), [report §10/15/17](REBORN-001-002-REPORT.md), [ADR เดิม](../DECISIONS.md), [known issues](../qa/KNOWN_ISSUES.md), [legacy perf](../qa/perf-stage1/README.md), [HUD QA](../qa/hud02/README.md)
+Generation: REBORN · Revision: R3-K01 draft 1
+
+## Evidence contract
+PROPOSED: ทุกผลบันทึก task, generation, source commit + local diff, build ID/URL, ruleset/mapHash, device/OS/browser, renderer, scenario, duration, settings และ raw evidence links
+PROPOSED: แยก VERIFIED(document) จาก runtime result; FAIL/BLOCKED/NOT TESTED ต้องคงไว้; ห้ามเอาผล Gen-1 หรือ SwiftShader ไปประกาศ device PASS ของ REBORN
+PROPOSED: reviewer แยกจากผู้ผลิตตาม task gate; ตรวจเฉพาะขอบเขตงาน ไม่เพิ่มงานหนักเพื่อสร้างหลักฐานเอกสาร
+
+| Gate | Acceptance / evidence | สถานะ K01 |
+|---|---|---|
+| Document QA | relative links resolve ที่ repo destination, source/approval labels, ADR numbering, header/line limit, public-safe content | PROPOSED: local static check; independent QA ยังไม่ยืนยัน |
+| Backup Gate | restore แยกจริงครบ refs/stash/disk/index/untracked/ignored production assets ตาม report §5.2 | UNVERIFIED |
+| Sim / replay | Gen-1 replay compatibility; renderer ไม่เปลี่ยน sim/hitbox; server authority ตาม ADR-002 | NOT TESTED |
+| Visual Gate | ทีม A ตรวจ in-game เทียบ visual target; motion, sorting, occlusion, navigation, HUD และ VFX clarity | NOT TESTED |
+| Performance Gate | PC 60 FPS; mobile 30 FPS sustained; ทดสอบ 30 นาทีแยก PC/iPhone/Android | NOT TESTED ทั้งสาม |
+
+## Visual / input checks
+- Team A decision (REBORN-REVIEW-001): C1 ตรวจภาพสีและขาวดำ; telegraph เหนือ World VFX ไม่ถูก mask/day-night grade; เปลี่ยนกฎสีเฉพาะ REBORN แล้ว (owner OAR 10, 2026-12-11, [ADR-031](DECISION_LOG.md))
+- Team A decision (REBORN-REVIEW-001): C4 วงเตือนไม่หายแม้แต่เฟรมเดียว; เริ่ม Basic Fire Bolt + Meteor Storm; alpha 0.25 เป็นค่าทดลองชั้นตกแต่งที่ซ้อนตัวละคร
+- Team A decision (REBORN-REVIEW-001): C6 ตรวจ wide/close, foot anchor, danger-fit, portrait framing; ห้ามแก้ sim/hitbox เพื่อแก้ภาพ
+- PROPOSED: ตรวจ before/after และภาพเคลื่อนไหว day/night; HUD/touch/safe areas ต้องไม่บัง player/enemy/warnings; ตรวจ input จริงก่อนรับผล
+- PROPOSED: spike ใช้ placeholder ลงทะเบียนได้ตาม S01; ไม่ถือ placeholder เป็นภาพผ่าน Visual Gate
+
+## Performance evidence
+PROPOSED (เป้าหมายตาม report): เก็บ FPS/frame time/spikes, memory/texture memory, draw calls, load time, leaks, thermal throttling, max monsters/max VFX และ load/unload/restart
+PROPOSED: รายงานต่อเครื่องและ scenario แยกกัน; งบ memory/batching/จำนวน sprite ที่ยังเป็นข้อเสนอใน report ไม่เปลี่ยนเป็น accepted limits โดย K01
+Owner Approval Required — OAR 4: hardware stable ก่อน Blender/render/benchmark; ต้องมีสิทธิ์ install/pilot OAR 3/12 ก่อน S01; heavylock ทีละงาน
+NOT TESTED: K01 ไม่ build/test/server/Blender/render/benchmark หรือทดลองอุปกรณ์; static document verification ไม่ใช่ runtime QA
