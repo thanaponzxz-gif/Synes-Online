@@ -2,6 +2,22 @@
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
 
+## 🟢 MAIN · Synes Online · REBORN รอบ 2 · 2026-12-12 (ทีม B · Claude Opus 5.5 xhigh · PM) · `main` + `reborn/spike-s01`
+
+- **เริ่มเซสชัน:** ปิดแชตเดิม (⚪ OLD · Synes · REBORN Gen-2 (รอบ 1), archive แล้ว) หลังตรวจว่า `4aa8146` อยู่บน origin/main · `main` vitest 1699/1700 (ข้อที่ตก = `seyrinCloth` จับเวลา CPU ตอนเครื่องโหลด รันเดี่ยวผ่าน 25/25 สามรอบ) · tsc ผ่าน
+- **S01 ตัววัด (`a704f83` บน `reborn/spike-s01`, push แล้ว):**
+  - แก้บั๊ก: หลังจอดับหรือ context หาย เฟรมแรกถูกนับเป็นช่วงติดลบหรือเฟรมยาวมาก → เพิ่ม `FrameProbe.gap()` และ `gaps` ในรายงาน
+  - หน้า spike แสดง "วัดแล้ว m:ss / 30:00"
+  - ปุ่ม Probe JSON POST ผลเข้า `serve.mjs` ซึ่งบันทึกไว้ที่ `spike/reborn-s01/evidence/device/<iphone|android|pc>-…json`
+  - เทสต์ใหม่ 4 ข้อ · verify (tsc, 30/30, build, bundle report) ผ่าน
+  - ทดลองใน browser pane: ทั้ง Pixi และ Three วาดได้ ไม่มี error และส่งผลเข้า PC ได้ (ลบไฟล์ทดลองแล้ว เพราะ pane ถูกจำกัดเฟรม ใช้เป็นผล PC ไม่ได้)
+- **ลิงก์ทดสอบ (Wi-Fi เดียวกับ PC):** `http://<PC LAN IP>:8095/?engine=pixi&tier=low&zoom=wide&n=200` และ `engine=three` · firewall อนุญาต node.exe บนเครือข่าย Private อยู่แล้ว
+- **แพ็กให้ทีม A:** `<asset-store>/_work/reborn-2026-12-12/teamA-pack-r003-tdd7.zip` มี REQ-R003, TDD §7 และ COVER ที่ไม่มีข้อเสนอดีไซน์ · REQ-R002 ใช้แพ็กเดิม
+- **ผลทดสอบ:** PC / iPhone / Android **ยังไม่ได้ทดสอบ** (รอเจ้าของ)
+- **งานค้าง:**
+  1. เจ้าของรันเครื่องละ 30 นาทีต่อเอนจิน → PM รวมตาราง → ส่งทีม A (TDD §7 ข้อ 4) → เจ้าของตัดสิน OAR 9
+  2. turnaround (REQ-R003), คำตอบ REQ-R002 และ TDD §7 ข้อ 1–3 รอทีม A
+
 ## 🟢 MAIN · REBORN Gen-2 · 2026-12-11/12 (ทีม B · Claude Opus 5.5 xhigh · PM) · `main` + `reborn/spike-s01`
 
 **อ่านก่อน:** [docs/reborn/README.md](reborn/README.md) (router + Owner decisions) → [CURRENT_STATUS](reborn/CURRENT_STATUS.md) → [TASK_REGISTRY](reborn/TASK_REGISTRY.md)

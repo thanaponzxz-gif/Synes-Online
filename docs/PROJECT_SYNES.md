@@ -197,7 +197,8 @@ REBORN (OAR 5, 2026-12-11) ใช้ทิศทาง full 2D / 2D-first hybrid
 ## 7. บันทึกเซสชัน (ใหม่สุดอยู่บน)
 | วันที่ | เซสชัน | สิ่งที่ทำ | commit/branch |
 |---|---|---|---|
-| 2026-12-11 | 🟢 MAIN · REBORN (Opus 5.5 xhigh) | REBORN-001/002 วิจัย (Codex J1–J7), รายงาน + มติทีม A, ทะเบียน agent, สำรอง Gen-1 + restore PASS, Master Context `docs/reborn/` (K01) | `51d180f` + commit นี้ |
+| 2026-12-12 | 🟢 MAIN · Synes Online · REBORN รอบ 2 (Opus 5.5 xhigh) | ปิดแชตเดิม, แก้ตัววัด S01 (ไม่นับเวลาจอดับ, ตัวนับ 30 นาที, ส่งผลเข้า PC), เปิด server LAN 8095 ให้เจ้าของทดสอบบนมือถือ, แพ็กทีม A สำหรับ REQ-R003 + TDD §7 | `a704f83` (`reborn/spike-s01`) + commit เอกสาร |
+| 2026-12-11 | ⚪ OLD · REBORN Gen-2 (Opus 5.5 xhigh) | REBORN-001/002 วิจัย (Codex J1–J7), รายงาน + มติทีม A, ทะเบียน agent, สำรอง Gen-1 + restore PASS, Master Context `docs/reborn/` (K01) | `51d180f` + commit นี้ |
 | 2026-12-03 | 🟢 MAIN · Synes Online · รอบ 14 `local_95573e02-5c16-40d7-ae03-f1c0792ac88d` | ปิดแชตรอบ 13 (เปลี่ยนชื่อแล้ว, archive ไม่ได้เพราะ Remote Control ยังต่ออยู่), DES-037 slice 1 (ดรอป/อาวุธ/ตีบวก/กระเป๋า+จดหมาย/UI คลัง, ที่เก็บปิดไว้รอ I1), บิลด์ส่วนตัวพร้อมคลังทดลอง | `e7e31aa` + commit เอกสาร |
 | 2026-12-03 | ⚪ (เดิม 🟢 MAIN · Synes · รับคำตอบทีม A ต่อ DES-022) `local_94fd6a3a-bf2c-464d-baab-79d97fa5bb91` | DES-032 ขั้น 1, DES-034, DES-035 (อัลติ/ดึง/DPS/5 อาชีพ), DES-036 ด่าน 1 ส่วนทีม B (เป้าหมาย/หน้าสรุป/HP72/hit-stun), บีบอัด Auto, REQ-034 → DES-037 | `a0869d7` … `b654ed8`, `03f5491`, `0b9fafe` |
 | 2026-12-02/03 | PM เซสชันย่อย (Claude-only, Gaming Mode) | REQ-020 → DES-023, งาน A–F รอบ 2, QA อิสระ (Opus/Sonnet), Gaming Mode governor + heavylock, ตรวจไฟดับ 16 ครั้ง, ทดลอง Codex Astra vs Sol → DES-024, เสียง Meteor/สตัน, REQ-021, บิลด์ส่วนตัว VFX v2 | main ในเครื่อง `4880170`→`37eeb22` + handoff · `8944366` (vfx) · `fb0866e` (audio) · `9747573` (boss) |
