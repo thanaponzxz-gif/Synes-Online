@@ -59,7 +59,7 @@ VERIFIED: งบด้านล่างคงรูปตัวเลขจา�
 | Acceptance criteria | ไม่เปลี่ยนพิกัด sim/hitbox; คง replay Gen-1; TDD ครบ deliverables |
 | Quota budget | Codex 5 ชม. ≤25 |
 | QA gate | PM ตรวจรับ · Claude Opus 5.5 xhigh |
-| Status | UNVERIFIED: ไม่มีผล T01 ในงานนี้; [stub](TECHNICAL_DESIGN.md) owned by R3-T01 |
+| Status | **DONE / ACCEPTED by PM** 2026-12-12: [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) ครบ 7 หัวข้อ · ชนเพดานโควตา 1 ครั้งแล้วรันต่อจาก PROGRESS · คำถาม §7 ส่งทีม A |
 
 ## Task ID: R3-S01
 | Field | Contract |
@@ -67,7 +67,7 @@ VERIFIED: งบด้านล่างคงรูปตัวเลขจา�
 | Agent / model / effort | render-engineer / Codex gpt-6.1-sol / high |
 | NEW SESSION/CONTINUE | NEW SESSION (ทีละงาน) |
 | Scope / inputs | Pixi vs Three spike / report §6, §9, มติ C4/C6 |
-| Deliverables | sample 16×16 ม.; registered placeholders: hero 1, depth sort, occlusion, nav, Fire Bolt + Meteor Storm, telegraph Layer 6 |
+| Deliverables | sample 16×16 ม.; registered placeholders: hero 1, depth sort, occlusion, nav, Fire Bolt + Meteor Storm, telegraph Layer 5 (+ HUD echo Layer 6) |
 | Dependencies | R3-T01 + OAR 3 **อนุมัติ** (ติดตั้งหลัง T01) + OAR 12 **อนุมัติ** (ส่วน spike) + **OAR 4 ยืนยันแล้ว** (เจ้าของ 2026-12-11: "แก้แล้ว เสถียร") |
 | Acceptance criteria | เก็บผลเครื่องจริง PC/iPhone/Android; ผลประกอบการเลือก engine เท่านั้น ไม่ใช่ผล gate |
 | Quota budget | Codex 5 ชม. ≤30 |

@@ -13,7 +13,7 @@ Generation: REBORN · Revision: R3-K01 draft 1 · snapshot ใช้เฉพา
 | DES-R001 | Team A **APPROVED FOR ROADMAP** (2026-12-12): progression, อุปกรณ์ 12 ช่อง, แฟชั่น, ธาตุ 8, feedback, controls · backlog R5–R17 · ไม่ใช่ production ([DES-R001](DES-R001-teamA-progression-equipment.md)) |
 | Migration | **DONE** K01 นำเข้า repo `9199c36` (+ แก้สถานะ `5335c69`) |
 | Backup Gate | **PASS** 2026-12-11: restore แยกได้จริง refs 186/186, worktree 46/46, vault ตรง · QA Codex Sol low: PASS WITH NOTES · สำรอง `tools/qa/out` เพิ่ม 42/42 (หลักฐานอยู่ในชุดสำรองส่วนตัว) |
-| TDD | UNVERIFIED: R3-T01 เป็นเจ้าของ; [stub](TECHNICAL_DESIGN.md) ไม่ใช่ architecture ที่รับรองแล้ว |
+| TDD | **ACCEPTED by PM** 2026-12-12 ([TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md)) · คำถาม §7 (ขนาดฮีโร่แนวตั้ง, ภาษาภาพวงเตือน, จุดจบ sample, เลือก Tiled/LDtk, OAR 9) รอทีม A/เจ้าของ |
 | Engine | Team A decision (REBORN-REVIEW-001): PixiJS ตัวเต็ง, Three 2D ตัวเทียบ, Phaser สำรอง; Owner Approval Required — OAR 9 HOLD |
 | C1 rule change | **Owner approved OAR 10 (2026-12-11)** เฉพาะ REBORN ([ADR-031](DECISION_LOG.md)) |
 | Pilot | **Owner approved OAR 12 (2026-12-11)** เฉพาะ spike 16×16 ม. + Hero Pilot Gate 1 หลังได้ turnaround · ยังไม่รวม production · **OAR 4 ยืนยันแล้ว** (เจ้าของ 2026-12-11: "แก้แล้ว เสถียร") |
