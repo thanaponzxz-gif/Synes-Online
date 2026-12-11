@@ -21,17 +21,21 @@
 | ผู้ทำ VFX | agent `vfx-artist` (Opus) · 2026-12-04 | เอฟเฟกต์สกิล/บอส/เศษหิน (asset ที่มีก่อน) | `.claude/agents/vfx-artist.md` |
 | ผู้ดูแลริก/อนิเมชัน | agent `rigger-animator` (Opus) สั่ง Codex ผลิต · 2026-12-04 | ริก กระดูก ท่า แล้วนำเข้า + ตรวจ | `.claude/agents/rigger-animator.md` |
 | ผู้ตรวจรับ asset | agent `asset-inspector` (Opus) · แต่งตั้ง 2026-12-04 ADR-023 | ตรวจรับโมเดล/asset ใหม่ก่อนนำเข้า READY / NEEDS FIX / BLOCKED | `.claude/agents/asset-inspector.md` |
-| ผู้ทำเสียง | agent `audio-designer` (Opus) · แต่งตั้ง 2026-12-04 ADR-023 | เสียงเอฟเฟกต์ + บรรยากาศด่าน (สังเคราะห์ก่อน) | `.claude/agents/audio-designer.md` |
+| ผู้ทำเสียง | agent `audio-designer` (ไฟล์จริง `model: sonnet`, ตรวจ 2026-12-11) · แต่งตั้ง 2026-12-04 ADR-023 | เสียงเอฟเฟกต์ + บรรยากาศด่าน (สังเคราะห์ก่อน) | `.claude/agents/audio-designer.md` |
 | ผู้วัด perf/อุปกรณ์ | agent `performance-profiler` (Sonnet) · 2026-12-04 | วัดภาระต่อเฟรม หน่วยความจำ ตาราง PC/Android/iPhone | `.claude/agents/performance-profiler.md` |
 | ทีม A | ChatGPT | ออกแบบ/บรีฟทุกงาน, Art Direction, ตรวจผล | ADR-007, `AGENTS.md` |
 
-ชื่อรุ่น Codex ที่มีจริงตอนนี้: **ยังไม่ทราบ** (ให้เจ้าของยืนยันเมื่อเปิดงาน Codex ครั้งถัดไป)
+ชื่อรุ่น Codex ที่มีจริง (VERIFIED 2026-12-11 จาก `~/.codex/models_cache.json` และงาน REBORN):
+- gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-terra, gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna และ gpt-5.6-luna
+- reasoning มี low ถึง xhigh และ max
+- `codex exec` รันได้จริงบน 6.1-sol และ 6.2-astra
+- **ห้ามให้ Codex แตก subagent โดยไม่ได้รับอนุมัติ** (ทีม A, REBORN-REVIEW-001 §5)
 
 ## 1.1 ทีมเอเจนต์ของเจ้าของ (`Synes-Agents.zip`, 2026-12-04, ADR-025) · ไฟล์ใน `.claude/agents/`
 | กลุ่ม | เอเจนต์ | โมเดล |
 |---|---|---|
 | บริหาร | hr-agent-manager, producer-pm, doc-keeper | Opus, Opus, Haiku |
-| ออกแบบเกม | game-designer, boss-encounter-designer (Opus) · level-designer, monster-designer (Opus: งานภาพ), combat-balance, camera-feel-designer, narrative-writer | ตามไฟล์ |
+| ออกแบบเกม | game-designer, boss-encounter-designer (Opus) · monster-designer (Opus: งานภาพ) · level-designer (ไฟล์จริง `model: sonnet`, ตรวจ 2026-12-11), combat-balance, camera-feel-designer, narrative-writer | ตามไฟล์ |
 | โปรแกรม | tech-architect (Opus) · gameplay-programmer, sim-determinism-guard, render-engineer, performance-profiler | Sonnet |
 | ศิลป์ | environment-artist, lighting-color-artist, vfx-artist, concept-prompt-artist, rigger-animator, ui-ux-designer (**Opus** ตาม CLAUDE.md ข้อ 0) · asset-pipeline, audio-designer | Opus / Sonnet |
 | ทดสอบ/ตรวจ | code-reviewer (Opus) · qa-test-engineer, mobile-qa, security-anticheat, license-legal-checker | Sonnet |
@@ -43,16 +47,23 @@
 ## 2. เลือกโมเดล
 | งาน | ผู้ทำ / โมเดล | reasoning |
 |---|---|---|
-| PM, ตัดสินใจ, ตรวจรับ, ใบขอออกแบบ, เอกสารกฎ | Claude Opus 5.5 | high |
-| ออกแบบกราฟิกที่เจ้าของสั่งทีม B ตรง | Claude Opus 5.5 (ห้าม Sonnet, เจ้าของ 2026-11-21) | high |
-| เขียนโค้ดตามดีไซน์, แก้บั๊ก, นำ asset เข้า, เทสต์ | Claude Sonnet 5.5 | medium (high ถ้าแตะ `shared/` หรือ server) |
-| สถาปัตยกรรมยาก, perf ลึก, บั๊กหาไม่เจอ | Claude Fable 5.2 | high, ≤ 2 รอบแล้วหยุดสรุป |
-| สำรวจอ่านอย่างเดียว (สแกนไฟล์, log) | Claude Haiku 5.5 | low |
+| PM, ตัดสินใจ, ตรวจรับ, ใบขอออกแบบ, เอกสารกฎ | Claude Opus 5.5 | **xhigh** (เจ้าของแก้ 2026-12-11: "Opus สูง ต้องเป็น สูงมาก") |
+| ออกแบบกราฟิกที่เจ้าของสั่งทีม B ตรง | Claude Opus 5.5 (ห้าม Sonnet, เจ้าของ 2026-11-21) | **xhigh** (เจ้าของแก้ 2026-12-11) |
+| เขียนโค้ดตามดีไซน์, แก้บั๊ก, นำ asset เข้า, เทสต์ | Claude Sonnet 5.5 | **xhigh** (นโยบายเจ้าของ 2026-12-10: Claude ทุกสายใช้ xhigh) |
+| สถาปัตยกรรมยาก, perf ลึก, บั๊กหาไม่เจอ | ~~Claude Fable 5.2~~ → **Claude Opus 5.5** | **xhigh** · เจ้าของ 2026-12-10 ห้ามใช้ Fable และห้าม max · หรือใช้ Codex Astra high |
+| สำรวจอ่านอย่างเดียว (สแกนไฟล์, log) | Claude Haiku 5.5 หรือ Codex Sol medium | ระดับสูงสุดที่รุ่นรองรับ ไม่เกิน xhigh |
 | Blender MCP, asset, Playwright QA | Codex Sol | medium–high |
 | rig, animation, texture | Codex 6.1+ | high |
 | review ข้ามผู้ผลิต, งานเสี่ยงสูง | Codex Astra | high |
 
 สัดส่วนงาน: Claude ~65% / Codex ~35% วัดจากขนาดงาน (ADR-011) · ปรับชั่วคราวได้เมื่อมีเหตุผลและวันสิ้นสุด · ห้ามสร้างงานเพื่อใช้โควตา
+**ชั่วคราว (REBORN-002, เจ้าของ 2026-12-11):** Codex 75% / Claude 25% จนถึงรีเซ็ตโควตา Claude วันที่ 2026-12-14 08:00 หรือจนกว่าเจ้าของจะสั่งใหม่
+
+**ไฟล์ agent ที่มีในเครื่องแต่ยังไม่อยู่ในทะเบียนและยังไม่ commit** (ตรวจ 2026-12-11):
+- `art-director.md` (opus)
+- `build-qa-infra.md` (sonnet)
+
+จะลงทะเบียนหรือ commit ต้องรอเจ้าของอนุมัติ (OAR 6)
 
 ## 3. งานที่มอบ (ใหม่สุดอยู่บน)
 | ID | งาน | ผู้ทำ · โมเดล | เซสชัน · branch | ไฟล์ | สถานะ | ผลตรวจ · รอบแก้ · regression |
