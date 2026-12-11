@@ -28,5 +28,5 @@ PROPOSED: reviewer แยกจากผู้ผลิตตาม task gate; �
 ## Performance evidence
 PROPOSED (เป้าหมายตาม report): เก็บ FPS/frame time/spikes, memory/texture memory, draw calls, load time, leaks, thermal throttling, max monsters/max VFX และ load/unload/restart
 PROPOSED: รายงานต่อเครื่องและ scenario แยกกัน; งบ memory/batching/จำนวน sprite ที่ยังเป็นข้อเสนอใน report ไม่เปลี่ยนเป็น accepted limits โดย K01
-Owner Approval Required — OAR 4: hardware stable ก่อน Blender/render/benchmark; ต้องมีสิทธิ์ install/pilot OAR 3/12 ก่อน S01; heavylock ทีละงาน
+OAR 4 ยืนยันแล้ว 2026-12-11 (เครื่องเสถียร): Blender/render/benchmark ทำได้ผ่าน heavylock ทีละงาน; ต้องมีสิทธิ์ install/pilot OAR 3/12 ก่อน S01; heavylock ทีละงาน
 NOT TESTED: K01 ไม่ build/test/server/Blender/render/benchmark หรือทดลองอุปกรณ์; static document verification ไม่ใช่ runtime QA

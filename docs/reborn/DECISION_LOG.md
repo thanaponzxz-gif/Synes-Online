@@ -38,5 +38,5 @@ Status: **ACCEPTED** 2026-12-11 (Team A REVIEW §6) · Generation: REBORN · Own
 - Team A decision (REBORN-REVIEW-001): [REVIEW §6](REVIEW-teamA-REBORN-001.md) เริ่ม sample 16×16 ม. ก่อน 48×40 ม.; scope ตาม [Roadmap](MASTER_ROADMAP.md)
 - Team A decision (REBORN-REVIEW-001): ตรวจต้นแบบก่อนขยาย; ห้ามเพิ่มเมือง/คลาสใหม่/MMORPG ทั้งหมดก่อน Gate
 - Related: [report §12/15](REBORN-001-002-REPORT.md), [legacy proof scope ADR-020](../DECISIONS.md)
-- Owner: OAR 3 และ OAR 12 (เฉพาะ spike + Pilot Gate 1) อนุมัติ 2026-12-11 · **OAR 4 ยังไม่ยืนยัน** · Backup Gate **PASS** 2026-12-11 · ไม่ครอบคลุม full map/mass animation ([Task Registry](TASK_REGISTRY.md))
+- Owner: OAR 3 และ OAR 12 (เฉพาะ spike + Pilot Gate 1) อนุมัติ 2026-12-11 · **OAR 4 ยืนยันแล้ว** (เจ้าของ 2026-12-11: "แก้แล้ว เสถียร") · Backup Gate **PASS** 2026-12-11 · ไม่ครอบคลุม full map/mass animation ([Task Registry](TASK_REGISTRY.md))
 - NOT TESTED: sample, Golden Scene, Visual Gate และ Performance Gate

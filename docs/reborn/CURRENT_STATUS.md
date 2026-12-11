@@ -15,7 +15,7 @@ Generation: REBORN · Revision: R3-K01 draft 1 · snapshot ใช้เฉพา
 | TDD | UNVERIFIED: R3-T01 เป็นเจ้าของ; [stub](TECHNICAL_DESIGN.md) ไม่ใช่ architecture ที่รับรองแล้ว |
 | Engine | Team A decision (REBORN-REVIEW-001): PixiJS ตัวเต็ง, Three 2D ตัวเทียบ, Phaser สำรอง; Owner Approval Required — OAR 9 HOLD |
 | C1 rule change | **Owner approved OAR 10 (2026-12-11)** เฉพาะ REBORN ([ADR-031](DECISION_LOG.md)) |
-| Pilot | **Owner approved OAR 12 (2026-12-11)** เฉพาะ spike 16×16 ม. + Hero Pilot Gate 1 หลังได้ turnaround · ยังไม่รวม production · OAR 4 (เครื่องเสถียร) ยังไม่ยืนยัน |
+| Pilot | **Owner approved OAR 12 (2026-12-11)** เฉพาะ spike 16×16 ม. + Hero Pilot Gate 1 หลังได้ turnaround · ยังไม่รวม production · **OAR 4 ยืนยันแล้ว** (เจ้าของ 2026-12-11: "แก้แล้ว เสถียร") |
 | Devices | NOT TESTED: REBORN PC / Android / iPhone; Gen-1/SwiftShader ไม่ใช่หลักฐานแทน |
 | Independent QA | VERIFIED (document evidence): report §17 มีการตรวจรายงาน; ไม่ใช่ independent QA ของชุดร่าง K01 นี้ |
 

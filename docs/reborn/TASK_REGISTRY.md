@@ -46,7 +46,7 @@ VERIFIED: งบด้านล่างคงรูปตัวเลขจา�
 | Acceptance criteria | relative links resolve ที่ตำแหน่ง repo ปลายทาง; ไม่คัด/เขียนทับ legacy; มติ/approval แยกชัด; แต่ละไฟล์ ≤120 บรรทัด; TDD ≤10 บรรทัด |
 | Quota budget | Codex 5 ชม. ≤10 |
 | QA gate | qa-test-engineer · Codex gpt-6.1-sol low ตรวจลิงก์และ ADR ครบ |
-| Status | PROPOSED: ชุดร่างส่ง PM; independent QA และการรับเข้า repo ยังไม่ยืนยัน |
+| Status | **DONE** 2026-12-11: PM ตรวจและแก้สถานะ · QA Codex sol-low (ลิงก์เสีย 0, ข้อมูลส่วนตัว 0 หลังแก้ 5 จุด) · commit `9199c36` |
 
 ## Task ID: R3-T01
 | Field | Contract |
@@ -68,7 +68,7 @@ VERIFIED: งบด้านล่างคงรูปตัวเลขจา�
 | NEW SESSION/CONTINUE | NEW SESSION (ทีละงาน) |
 | Scope / inputs | Pixi vs Three spike / report §6, §9, มติ C4/C6 |
 | Deliverables | sample 16×16 ม.; registered placeholders: hero 1, depth sort, occlusion, nav, Fire Bolt + Meteor Storm, telegraph Layer 6 |
-| Dependencies | R3-T01 + OAR 3 **อนุมัติ** (ติดตั้งหลัง T01) + OAR 12 **อนุมัติ** (ส่วน spike) + **OAR 4 ยังไม่ยืนยัน** (งาน build/benchmark ยังรอ) |
+| Dependencies | R3-T01 + OAR 3 **อนุมัติ** (ติดตั้งหลัง T01) + OAR 12 **อนุมัติ** (ส่วน spike) + **OAR 4 ยืนยันแล้ว** (เจ้าของ 2026-12-11: "แก้แล้ว เสถียร") |
 | Acceptance criteria | เก็บผลเครื่องจริง PC/iPhone/Android; ผลประกอบการเลือก engine เท่านั้น ไม่ใช่ผล gate |
 | Quota budget | Codex 5 ชม. ≤30 |
 | QA gate | เครื่องจริง PC/iPhone/Android; heavylock ทีละงาน; ห้าม PASS จาก SwiftShader |
@@ -80,8 +80,8 @@ VERIFIED: งบด้านล่างคงรูปตัวเลขจา�
 | Agent / model / effort | concept-prompt-artist (+ character-sprite-artist ถ้า OAR 6 อนุมัติ) / Codex gpt-6.1-sol / high |
 | NEW SESSION/CONTINUE | NEW SESSION (ทีละงาน) |
 | Scope / inputs | Hero Pilot RB-HERO-001 Gate 1 / J3 §9 (report §9.1), มติ C2 |
-| Deliverables | สาย A: 4 idle (ภาพ ≤6 ครั้ง); สาย C: KayKit Mage technical sample เท่านั้น; C รอเครื่องเสถียรและใช้ heavylock |
-| Dependencies | Team A turnaround (ยังรอ) + OAR 12 **อนุมัติ** (ส่วน pilot Gate 1) · OAR 4 ก่อนสาย C · OAR 6 (ข) ก่อน agent ใหม่ (ยังไม่อนุมัติ) |
+| Deliverables | สาย A: 4 idle (ภาพ ≤6 ครั้ง); สาย C: KayKit Mage technical sample เท่านั้น; C ใช้ heavylock ทีละงาน (เครื่องยืนยันเสถียรแล้ว 2026-12-11) และใช้ heavylock |
+| Dependencies | Team A turnaround (ยังรอ) + OAR 12 **อนุมัติ** (ส่วน pilot Gate 1) · OAR 4 ยืนยันแล้ว (สาย C ทำได้ผ่าน heavylock) · OAR 6 (ข) ก่อน agent ใหม่ (ยังไม่อนุมัติ) |
 | Acceptance criteria | ทีม A ตรวจต้นแบบก่อน mass animation; ไม่นำเข้าเกมจน asset ได้ APPROVED |
 | Quota budget | Codex 5 ชม. ≤20 |
 | QA gate | asset-inspector · Claude Opus 5.5 xhigh + ทีม A |

@@ -39,7 +39,7 @@ VERIFIED: เจ้าของตอบ "อนุมัติตามข้�
 |---|---|---|
 | 2 | Legacy backup | **อนุมัติ (ก)+(ข)** และทำเสร็จแล้ว · Backup Gate: **PASS** restore แยก (refs 186/186, worktree 46/46) · QA ของ Codex: PASS WITH NOTES · สำรอง `tools/qa/out` เพิ่ม 42/42 · (ค) push lane ยังรอเจ้าของดู manifest |
 | 3 | ติดตั้ง PixiJS เฉพาะ spike | **อนุมัติ** หลัง R3-T01 เสร็จ ในพื้นที่ spike เท่านั้น |
-| 4 | เครื่องร้อน/ไฟดับ | **ยังไม่ยืนยัน** → Blender, render และ benchmark หนักยัง BLOCKED |
+| 4 | เครื่องร้อน/ไฟดับ | **ยืนยันแล้ว 2026-12-11** (เจ้าของ: "แก้แล้ว เสถียร") · Blender, render และ benchmark ทำได้ แต่ต้องผ่าน heavylock ทีละงาน |
 | 5 | REBORN rules/docs + ADR-030+ | **อนุมัติ** |
 | 6 | Agent changes | **อนุมัติแค่ (ก)** แก้ทะเบียนให้ตรงไฟล์ (ทำแล้ว) · (ข)–(ง) รอผล pilot |
 | 7 | Commit / push เอกสาร REBORN | **อนุมัติ** (เอาพาธเครื่องและภาพอ้างอิงออกก่อน) |

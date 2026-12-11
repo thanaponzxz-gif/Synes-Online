@@ -11,7 +11,7 @@ PROPOSED: ลำดับจาก report; ไม่ข้าม gate และ�
 |---|---|---|---|
 | R0 | Legacy backup + design baseline | R3-P01 restore จริงครบ manifest; C1–C6 | **ผ่าน** 2026-12-11: C1–C6 ส่งแล้ว และ Backup Gate PASS |
 | R1 | Constitution/Art Bible/turnaround/TDD | OAR 5; Team A รับภาพ turnaround; TDD รับรอง | OAR 5 approved ตามบรีฟ; K01 ร่าง; T01 ยังไม่ยืนยัน |
-| R2 | sample 16×16 ม. renderer spike; Hero A vs C Gate 1 | OAR 3/4/12; T01; device evidence; Team A เลือกสาย | OAR 3 และ OAR 12 อนุมัติแล้ว · รอ T01, turnaround และ OAR 4 |
+| R2 | sample 16×16 ม. renderer spike; Hero A vs C Gate 1 | OAR 3/4/12; T01; device evidence; Team A เลือกสาย | OAR 3, OAR 4 และ OAR 12 อนุมัติแล้ว · รอ T01 และ turnaround |
 | R3 | Golden Scene 48×40 ม. ตาม scope GDD | Team A ตรวจต้นแบบก่อนขยาย; production authorization; playable และ replay ตรง server | PROPOSED / NOT TESTED |
 | R4 | Visual + Performance Gates | ทีม A ตรวจภาพ; 30 นาที PC/iPhone/Android แยก | NOT TESTED |
 | R5 | progression/อาชีพ/ไอเทม/เควสต์/เมือง/party | ทั้งสอง gate ผ่าน; Team A กำหนดลำดับ; owner อนุมัติ scope | Team A decision / Owner Approval Required |
