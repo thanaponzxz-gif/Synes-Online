@@ -13,9 +13,15 @@
   - ทดลองใน browser pane: ทั้ง Pixi และ Three วาดได้ ไม่มี error และส่งผลเข้า PC ได้ (ลบไฟล์ทดลองแล้ว เพราะ pane ถูกจำกัดเฟรม ใช้เป็นผล PC ไม่ได้)
 - **ลิงก์ทดสอบ (Wi-Fi เดียวกับ PC):** `http://<PC LAN IP>:8095/?engine=pixi&tier=low&zoom=wide&n=200` และ `engine=three` · firewall อนุญาต node.exe บนเครือข่าย Private อยู่แล้ว
 - **แพ็กให้ทีม A:** `<asset-store>/_work/reborn-2026-12-12/teamA-pack-r003-tdd7.zip` มี REQ-R003, TDD §7 และ COVER ที่ไม่มีข้อเสนอดีไซน์ · REQ-R002 ใช้แพ็กเดิม
-- **ผลทดสอบ:** PC / iPhone / Android **ยังไม่ได้ทดสอบ** (รอเจ้าของ)
+- **ผลทดสอบ:**
+  - **iPhone รันคร่าว ~80 วิ ต่อเอนจิน** (`d09b225`, `spike/reborn-s01/evidence/device/README.md`): Pixi 59.4 FPS (p95 17 ms) เทียบ Three 33.5 FPS (p95 34 ms)
+    - ใช้ดูแนวโน้มเท่านั้น ไม่ใช่ gate เพราะไม่ครบ 30 นาที ยังไม่ได้วัดความร้อน และถือจอแนวตั้ง
+    - Three ยังวาด 1 draw ต่อ quad (1,194 draws)
+  - เจ้าของบอกว่ายังไม่สะดวกวัดนาน
+  - Android / PC: **ยังไม่ได้ทดสอบ**
+  - แพ็กทีม A ใส่ผลคร่าวนี้แล้ว
 - **งานค้าง:**
-  1. เจ้าของรันเครื่องละ 30 นาทีต่อเอนจิน → PM รวมตาราง → ส่งทีม A (TDD §7 ข้อ 4) → เจ้าของตัดสิน OAR 9
+  1. วัดครบ 30 นาทีบนเครื่องจริง (เจ้าของยังไม่สะดวก) + Android/PC แบบคร่าว → PM รวมตาราง → ส่งทีม A (TDD §7 ข้อ 4) → เจ้าของตัดสิน OAR 9
   2. turnaround (REQ-R003), คำตอบ REQ-R002 และ TDD §7 ข้อ 1–3 รอทีม A
 
 ## 🟢 MAIN · REBORN Gen-2 · 2026-12-11/12 (ทีม B · Claude Opus 5.5 xhigh · PM) · `main` + `reborn/spike-s01`
