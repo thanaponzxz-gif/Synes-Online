@@ -52,4 +52,5 @@ VERIFIED: เจ้าของตอบ "อนุมัติตามข้�
 Team A decision (REBORN-REVIEW-001): C1–C6 และ Art Bible v1 ส่งแล้ว; visual turnaround ยังรอทีม A; engine ขั้นสุดท้ายและรายละเอียด gameplay ที่ยังว่างต้องกลับทีม A
 
 ## ใบขอออกแบบ REBORN
-- [REQ-R001](REQ-R001-genre-reference-features.md): ระบบ/UX จากเกมอ้างอิงแนวเดียวกันที่เจ้าของส่งมา 2026-12-11 · OPEN รอทีม A
+- [REQ-R001](REQ-R001-genre-reference-features.md): ระบบ/UX จากเกมอ้างอิงแนวเดียวกันที่เจ้าของส่งมา 2026-12-11 · ANSWERED → DES-R001
+- [DES-R001](DES-R001-teamA-progression-equipment.md): มติทีม A ต่อ REQ-R001 · APPROVED FOR ROADMAP (backlog R5–R17) · ไม่ใช่ production

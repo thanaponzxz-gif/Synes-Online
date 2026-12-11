@@ -88,3 +88,10 @@ VERIFIED: งบด้านล่างคงรูปตัวเลขจา�
 | Status | BLOCKED จน turnaround/approval; NOT TESTED |
 
 PROPOSED: R3-A01 กับ P01 อาจเดินร่วมกันตาม report; Codex ทั้งหมดทีละงาน → K01/T01 หลัง Backup Gate → S01/C01 ตาม dependencies; K01 ไม่ dispatch งานอื่น
+
+## งานเพิ่มจาก DES-R001 (2026-12-12) · ห้ามแทรกจน REBORN-003 ล่าช้า
+| Task ID | Agent · Model · Effort | NEW/CONTINUE | Scope / Deliverable | Dependencies | QA gate | Quota | Status |
+|---|---|---|---|---|---|---|---|
+| R3-H01 | hr-agent-manager (ความรู้) · Codex gpt-6.1-sol · medium | NEW (ทีละงาน ห้ามแตก subagent) | ตรวจความสามารถ agent เดิม 8 ด้าน (2D Character Production, Sprite Pipeline, Equipment Layering, Tilemap, 2D Animation, Progression Balance, Item Economy, Mobile UX) · read-only · ระบุ gap จริงเท่านั้น | คิวหลัง R3-T01 | PM ตรวจรับ (Claude Opus xhigh) · agent ใหม่ = OAR 6 (ข) | Codex 5 ชม. ≤ 8 | QUEUED |
+| R5-L01 | render-engineer + asset-pipeline + rigger-animator (ความรู้) · Codex gpt-6.1-sol · medium | NEW (ทีละงาน) | Layered Character Sprite Research แบบ read-only ตามหัวข้อใน DES-R001 Q3 (ทำเอกสาร ไม่ผลิต asset) | ไม่ขวาง S01/C01: เริ่มเมื่อคิว Codex ว่าง | PM ตรวจรับ + ทีม A | Codex 5 ชม. ≤ 15 | BACKLOG (research ได้ / production หลัง Gate) |
+| R5–R17 | ตาม roadmap | – | Approved Design Backlog ([DES-R001](DES-R001-teamA-progression-equipment.md)) | Gate R4 ผ่าน + DES + owner อนุมัติ | – | – | BACKLOG |

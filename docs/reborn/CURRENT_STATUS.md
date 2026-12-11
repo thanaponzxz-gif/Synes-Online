@@ -7,10 +7,11 @@ Generation: REBORN · Revision: R3-K01 draft 1 · snapshot ใช้เฉพา
 
 | เรื่อง | Evidence / status |
 |---|---|
-| Owner approval | VERIFIED: **OAR 5 owner approved 2026-12-11** ตามบรีฟ R3-K01; ไม่อนุมาน OAR อื่น |
+| Owner approval | ดู [รายการกลาง README](README.md): อนุมัติ OAR 2(ก)(ข)/3/4/5/6(ก)/7/10/12 · HOLD 8/9/11 |
 | Design | Team A decision (REBORN-REVIEW-001): C1–C6 + Art Bible v1 ส่งแล้ว; research/planning CONDITIONAL PASS |
-| Hero turnaround | Team A decision: ยังรอ visual turnaround ของ RB-HERO-001 ตาม report §15 |
-| Migration | PROPOSED: K01 ร่างนอก repo ใน job output; ยังไม่ใช่เอกสาร accepted/deployed |
+| Hero turnaround | Team A: ยังรอ turnaround ของ RB-HERO-001 · DES-R001 ระบุว่าทีม A จะเริ่มออกแบบตัวละคร 2D, ระบบเปลี่ยนชุด, หน้าต่างอุปกรณ์ และ sprite sheet ต้นแบบ |
+| DES-R001 | Team A **APPROVED FOR ROADMAP** (2026-12-12): progression, อุปกรณ์ 12 ช่อง, แฟชั่น, ธาตุ 8, feedback, controls · backlog R5–R17 · ไม่ใช่ production ([DES-R001](DES-R001-teamA-progression-equipment.md)) |
+| Migration | **DONE** K01 นำเข้า repo `9199c36` (+ แก้สถานะ `5335c69`) |
 | Backup Gate | **PASS** 2026-12-11: restore แยกได้จริง refs 186/186, worktree 46/46, vault ตรง · QA Codex Sol low: PASS WITH NOTES · สำรอง `tools/qa/out` เพิ่ม 42/42 (หลักฐานอยู่ในชุดสำรองส่วนตัว) |
 | TDD | UNVERIFIED: R3-T01 เป็นเจ้าของ; [stub](TECHNICAL_DESIGN.md) ไม่ใช่ architecture ที่รับรองแล้ว |
 | Engine | Team A decision (REBORN-REVIEW-001): PixiJS ตัวเต็ง, Three 2D ตัวเทียบ, Phaser สำรอง; Owner Approval Required — OAR 9 HOLD |
@@ -25,7 +26,7 @@ Generation: REBORN · Revision: R3-K01 draft 1 · snapshot ใช้เฉพา
 | Working source | VERIFIED: อ่านไฟล์บนดิสก์ใน PM worktree; อาจมีการแก้ local ไม่ใช่ committed revision |
 | Source worktree HEAD | VERIFIED: `51d180f` จาก read-only git log; targeted git status ของ entry/ADR/report/REVIEW ไม่มีรายการเปลี่ยนแปลง; PM ตรวจ revision อีกครั้งตอนรับเข้า |
 | Source research base | VERIFIED (report/J5 evidence): `2f13e86` เป็นฐานวิจัยเดิม ไม่ใช่คำยืนยัน HEAD วันนี้ |
-| K01 owned outputs | PROPOSED: README + 14 docs และ proposed-entry-edits; ไม่แก้ repo |
+| K01 owned outputs | DONE: นำเข้า `docs/reborn/` แล้ว |
 | Lane / deployed build | UNVERIFIED: ไม่มี REBORN build/deployment evidence ในงานนี้ |
 
 PROPOSED: pending owner decisions อยู่ [README](README.md) ที่เดียว; task state/criteria อยู่ [Task Registry](TASK_REGISTRY.md)

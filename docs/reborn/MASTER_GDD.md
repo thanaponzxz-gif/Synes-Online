@@ -28,7 +28,7 @@ VERIFIED (document evidence): mapping จาก report §11; งานนี้�
 | 1 | sample 16×16 ม.: hero 1, modular kit เล็ก, depth/occlusion/nav/basic combat, Fire VFX, camera, Mobile HUD | Team A decision (REBORN-REVIEW-001); OAR 3/4/12 และ task dependencies ก่อน spike; ยังไม่ใช่ gate pass |
 | 2 | Golden Scene Lumen Forest 48×40 ม.: hero 1, มอน 3, pack leader 1, NPC 1, basic skills, ultimate 1, HUD | Team A decision (REBORN-REVIEW-001): ขยายหลังตรวจต้นแบบ; รายละเอียดการผลิต = Owner Approval Required |
 | 3 | Visual Gate + Performance Gate | Team A ตรวจภาพ; PC/iPhone/Android แยก 30 นาที; NOT TESTED |
-| 4 | ระบบ progression/ไอเทม/เควสต์/เมือง/party | Team A decision: ลำดับและขอบเขตหลัง gates; ไม่สร้าง MMORPG ทั้งหมดล่วงหน้า |
+| 4 | ระบบหลัง Gate ตาม [DES-R001](DES-R001-teamA-progression-equipment.md): Base/Job + 6 primary stats, อุปกรณ์ 12 ช่อง, แฟชั่นแยก (ไม่มีค่าต่อสู้), Element Resonance 8 ธาตุ, combat feedback, PC+mobile controls | Team A APPROVED FOR ROADMAP · สูตร/balance เป็น DES แยกหลัง Gate · ไม่สร้าง MMORPG ทั้งหมดล่วงหน้า |
 
 ## Open items — Team A decision
 - Team A decision: visual turnaround RB-HERO-001 ก่อน pilot; [C2](ART_BIBLE.md) กำหนด hero ไม่ใช่การอนุมัติภาพผลิตแล้ว
@@ -36,3 +36,8 @@ VERIFIED (document evidence): mapping จาก report §11; งานนี้�
 - Team A decision: equipment slots, monster DB fields ที่ผู้เล่นเห็น, map levels, NPC/shop/quest loop และ boss scope
 - Team A decision: 8 ทิศหลังประเมิน 4 ทิศ, skill details/ultimate และการเล่นมือใน Golden Scene; ไม่หยิบตัวเลข Gen-1 มาใช้เงียบ ๆ
 - Owner: engine OAR 9 **HOLD** · OAR 12 อนุมัติเฉพาะ spike 16×16 ม. + Hero Pilot Gate 1 (2026-12-11) · full production ต้องขออนุมัติแยกภายหลัง · [สถานะกลาง](README.md)
+
+## ตัดสินแล้วโดย DES-R001 (2026-12-12)
+- Team A decision: Golden Scene HUD = Portrait, HP/SP, ชื่ออาชีพ, ชื่อแผนที่, Target HP, สกิล 3 + ULT, หลบ, AUTO, ยา, ตัวเลขดาเมจ · ที่เหลืออยู่หลัง Gate
+- Team A decision: อุปกรณ์ 12 ช่อง, แฟชั่นแยกไม่มีค่าต่อสู้, ธาตุ 8 ชนิด (Golden Scene ทดลอง Fire เท่านั้น), key mapping PC + touch
+- ยังเปิดอยู่ (Team A decision ภายหลัง): สูตร balance (มีแค่ Draft v0.1), ตารางธาตุเต็ม, XP curve, economy/drop tuning, skill tree/advancement รายละเอียด
