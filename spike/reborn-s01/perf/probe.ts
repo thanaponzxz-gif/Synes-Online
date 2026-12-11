@@ -17,7 +17,8 @@ export class FrameProbe {
   private last = 0;
   private readonly frames: number[] = [];
   private readonly started = new Date().toISOString();
-  constructor(private readonly label: string) {}
+  private readonly label: string;
+  constructor(label: string) { this.label = label; }
 
   frame(now: number): void {
     if (this.last > 0) this.frames.push(now - this.last);

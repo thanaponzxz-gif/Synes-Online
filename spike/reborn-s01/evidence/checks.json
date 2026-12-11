@@ -1,0 +1,43 @@
+[
+  {
+    "name": "typecheck",
+    "args": [
+      "node_modules/typescript/bin/tsc",
+      "-p",
+      "spike/reborn-s01/tsconfig.json"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "unit-tests",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--config",
+      "spike/reborn-s01/vitest.config.ts",
+      "--configLoader",
+      "runner"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "build",
+    "args": [
+      "node_modules/vite/bin/vite.js",
+      "build",
+      "--config",
+      "vite.reborn-s01.config.ts",
+      "--configLoader",
+      "runner",
+      "--manifest"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "bundle-report",
+    "args": [
+      "spike/reborn-s01/bundle-report.mjs"
+    ],
+    "exitCode": 0
+  }
+]

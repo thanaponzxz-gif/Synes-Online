@@ -1,28 +1,38 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>REBORN S01 · device probe</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>REBORN S01 · Pixi vs Three 2D</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #0d1626; color: #e8f4ff; font: 14px system-ui, sans-serif; overflow: hidden; }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-    #ui { position: fixed; left: 8px; top: 8px; right: 8px; background: rgba(0,0,0,.55); padding: 8px; border-radius: 8px; }
-    #ui button { font: inherit; margin: 2px 4px 2px 0; padding: 6px 10px; }
-    pre { margin: 6px 0 0; white-space: pre-wrap; max-height: 40vh; overflow: auto; font-size: 12px; }
+    html,body { margin:0; height:100%; background:#142a32; color:#e7f4ed; font:12px system-ui,sans-serif; overflow:hidden }
+    canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none }
+    #ui { position:fixed; top:max(8px,env(safe-area-inset-top)); left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)); background:#10232bea; border:1px solid #6d9187; border-radius:8px; padding:6px 8px }
+    form,.tools { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin:4px 0 }
+    button,select,input { font:inherit; padding:3px 5px; background:#23443f; color:inherit; border:1px solid #759b8f; border-radius:4px }
+    input { width:55px } button[aria-pressed=true] { background:#50796f }
+    pre { margin:3px 0; white-space:pre-wrap; font:11px ui-monospace,monospace }
+    #out { max-height:30vh; overflow:auto } summary { cursor:pointer }
+    #touch { position:fixed; bottom:max(7px,env(safe-area-inset-bottom)); left:12px; font-size:11px; background:#10232bd9; pointer-events:none }
   </style>
 </head>
 <body>
-  <canvas id="c"></canvas>
-  <div id="ui">
-    <b>REBORN S01 · ตัววัดผลบนเครื่อง</b> (ยังไม่ใช่ PixiJS/Three: เป็น baseline Canvas2D ไว้ทดสอบตัววัด)
-    <div>
-      <button data-n="200">200 sprites</button><button data-n="1000">1000</button><button data-n="3000">3000</button>
-      <select id="target"><option value="mobile">mobile</option><option value="pc">pc</option></select>
-      <button id="report">รายงาน</button><button id="copy">คัดลอก JSON</button>
-    </div>
-    <pre id="out"></pre>
-  </div>
+  <canvas id="c" aria-label="Gen-1 simulation, 16 by 16 metre sample"></canvas>
+  <section id="ui">
+    <b>R3-S01 · runtime placeholder · devices/perf NOT TESTED</b>
+    <form>
+      <label>engine <select id="engine" name="engine"><option>pixi</option><option>three</option></select></label>
+      <label>tier <select id="tier" name="tier"><option>low</option><option>medium</option><option>high</option></select></label>
+      <label>zoom <select id="zoom" name="zoom"><option>wide</option><option>close</option></select></label>
+      <label>extra <input id="n" name="n" type="number" min="0" max="5000" value="200"></label><button>เปิด</button>
+    </form>
+    <div class="tools"><button id="footprints" aria-pressed="false">Sim footprints</button>
+      <select id="target" aria-label="Probe target"><option value="mobile">mobile</option><option value="pc">pc</option></select><button id="report">Probe JSON</button>
+      <span>bot · fixed 30 Hz · 120 s log loop</span></div>
+    <pre id="live">กำลังเตรียม fixed input log และ renderer…</pre>
+    <details><summary>FrameProbe report (discovery only)</summary><pre id="out"></pre></details>
+  </section>
+  <output id="touch">แตะพื้นเพื่อตรวจ inverse projection · สีฟ้า = actor footprint / ม่วง = prop</output>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>

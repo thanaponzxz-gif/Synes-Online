@@ -1,0 +1,196 @@
+{
+  "method": "Exact build bytes; gzip summed per file; excludes HTTP headers. Does not measure network/load time or runtime performance.",
+  "pixi": {
+    "raw": 610985,
+    "gzip": 184742,
+    "files": [
+      {
+        "file": "assets/CanvasPool-BUYwi4MG.js",
+        "raw": 2749,
+        "gzip": 1194
+      },
+      {
+        "file": "assets/RenderTargetSystem-COpwIPJ4.js",
+        "raw": 54948,
+        "gzip": 15129
+      },
+      {
+        "file": "assets/WebGLRenderer-BDN8ARCY.js",
+        "raw": 76920,
+        "gzip": 21079
+      },
+      {
+        "file": "assets/art-di0CzaJr.js",
+        "raw": 18111,
+        "gzip": 7759
+      },
+      {
+        "file": "assets/browserAll-C19Sxs5C.js",
+        "raw": 44110,
+        "gzip": 11472
+      },
+      {
+        "file": "assets/canvasUtils-DEYVwJ1Z.js",
+        "raw": 6054,
+        "gzip": 1896
+      },
+      {
+        "file": "assets/getTexelRangeRects-Buvz4q_l.js",
+        "raw": 11493,
+        "gzip": 3017
+      },
+      {
+        "file": "assets/index-C2Jsisal.js",
+        "raw": 240290,
+        "gzip": 73659
+      },
+      {
+        "file": "assets/index-DMq15pr-.js",
+        "raw": 140226,
+        "gzip": 44502
+      },
+      {
+        "file": "assets/webworkerAll-CcDGn77N.js",
+        "raw": 16084,
+        "gzip": 5035
+      }
+    ]
+  },
+  "three": {
+    "raw": 676498,
+    "gzip": 181822,
+    "files": [
+      {
+        "file": "assets/art-di0CzaJr.js",
+        "raw": 18111,
+        "gzip": 7759
+      },
+      {
+        "file": "assets/index-DMq15pr-.js",
+        "raw": 140226,
+        "gzip": 44502
+      },
+      {
+        "file": "assets/three-CDQur7xS.js",
+        "raw": 518161,
+        "gzip": 129561
+      }
+    ]
+  },
+  "shell": {
+    "raw": 140226,
+    "gzip": 44502,
+    "files": [
+      {
+        "file": "assets/index-DMq15pr-.js",
+        "raw": 140226,
+        "gzip": 44502
+      }
+    ]
+  },
+  "pixiAdapterChunk": {
+    "raw": 240290,
+    "gzip": 73659,
+    "files": [
+      {
+        "file": "assets/index-C2Jsisal.js",
+        "raw": 240290,
+        "gzip": 73659
+      }
+    ]
+  },
+  "threeAdapterChunk": {
+    "raw": 518161,
+    "gzip": 129561,
+    "files": [
+      {
+        "file": "assets/three-CDQur7xS.js",
+        "raw": 518161,
+        "gzip": 129561
+      }
+    ]
+  },
+  "allEmittedJS": {
+    "raw": 1208727,
+    "gzip": 337978,
+    "files": [
+      {
+        "file": "assets/CanvasPool-BUYwi4MG.js",
+        "raw": 2749,
+        "gzip": 1194
+      },
+      {
+        "file": "assets/RenderTargetSystem-COpwIPJ4.js",
+        "raw": 54948,
+        "gzip": 15129
+      },
+      {
+        "file": "assets/art-di0CzaJr.js",
+        "raw": 18111,
+        "gzip": 7759
+      },
+      {
+        "file": "assets/canvasUtils-DEYVwJ1Z.js",
+        "raw": 6054,
+        "gzip": 1896
+      },
+      {
+        "file": "assets/getTexelRangeRects-Buvz4q_l.js",
+        "raw": 11493,
+        "gzip": 3017
+      },
+      {
+        "file": "assets/index-C2Jsisal.js",
+        "raw": 240290,
+        "gzip": 73659
+      },
+      {
+        "file": "assets/index-DMq15pr-.js",
+        "raw": 140226,
+        "gzip": 44502
+      },
+      {
+        "file": "assets/browserAll-C19Sxs5C.js",
+        "raw": 44110,
+        "gzip": 11472
+      },
+      {
+        "file": "assets/webworkerAll-CcDGn77N.js",
+        "raw": 16084,
+        "gzip": 5035
+      },
+      {
+        "file": "assets/CanvasRenderer-DBLbsT4w.js",
+        "raw": 18012,
+        "gzip": 6044
+      },
+      {
+        "file": "assets/WebGLRenderer-BDN8ARCY.js",
+        "raw": 76920,
+        "gzip": 21079
+      },
+      {
+        "file": "assets/WebGPURenderer-D1tFvLZj.js",
+        "raw": 61569,
+        "gzip": 17631
+      },
+      {
+        "file": "assets/three-CDQur7xS.js",
+        "raw": 518161,
+        "gzip": 129561
+      }
+    ]
+  },
+  "html": {
+    "raw": 2734,
+    "gzip": 1363,
+    "files": [
+      {
+        "file": "index.html",
+        "raw": 2734,
+        "gzip": 1363
+      }
+    ]
+  },
+  "caveat": "Pixi browser/WebGL closure is selected by installed Pixi loader logic, not measured requests. Emitted WebGPU/Canvas alternatives are excluded from that closure."
+}

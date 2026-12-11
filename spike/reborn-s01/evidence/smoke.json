@@ -1,0 +1,16 @@
+[
+  {
+    "engine": "pixi",
+    "functionalStartup": false,
+    "status": "BLOCKED",
+    "command": "node spike/reborn-s01/smoke.mjs",
+    "exitCode": 2147483651,
+    "reason": "Pre-installed headless Edge: GPU processes exited -1073741790 (access denied); fatal GPU process isn't usable. Page startup not verified.",
+    "caveat": "No browser sandbox overrides attempted; no screenshot generated. This is an environment failure, not an observed adapter failure."
+  },
+  {
+    "engine": "three",
+    "status": "NOT TESTED",
+    "reason": "Stopped after the browser GPU environment failure; no second GPU launch."
+  }
+]
