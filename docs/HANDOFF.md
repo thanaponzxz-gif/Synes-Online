@@ -1,7 +1,7 @@
 # Handoff: Synes Online
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
-
+
 ## 🟢 MAIN · REBORN Gen-2 · 2026-12-11/12 (ทีม B · Claude Opus 5.5 xhigh · PM) · `main` + `reborn/spike-s01`
 
 **อ่านก่อน:** [docs/reborn/README.md](reborn/README.md) (router + Owner decisions) → [CURRENT_STATUS](reborn/CURRENT_STATUS.md) → [TASK_REGISTRY](reborn/TASK_REGISTRY.md)
@@ -28,7 +28,7 @@
   - [TECHNICAL_DESIGN](reborn/TECHNICAL_DESIGN.md) (T01, PM ตรวจรับแล้ว)
   - [HR-R001](reborn/HR-R001-capability-check.md)
   - ใบขอทีม A: REQ-R001 (ตอบแล้วด้วย DES-R001), REQ-R002 (บอส, OPEN), REQ-R003 (turnaround, OPEN)
-- **S01:**
+- **S01:** BUILT `21f140b` (ดู TASK_REGISTRY) · งานถัดไปคือให้เจ้าของลองบนมือถือ
   - worktree `<asset-store>/_repo_worktrees/reborn-s01` บน branch `reborn/spike-s01`
   - มีตัววัด FPS บนเครื่องจริง และติดตั้ง pixi.js 8.23.0 เฉพาะใน spike แล้ว
   - Codex S01 (Sol high) เริ่ม 03:20 2026-12-12 · job อยู่ที่ `<asset-store>/_work/reborn-2026-12-11/s01-spike/`
