@@ -1,6 +1,52 @@
 # Handoff: Synes Online
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
+
+## 🟢 MAIN · REBORN Gen-2 · 2026-12-11/12 (ทีม B · Claude Opus 5.5 xhigh · PM) · `main` + `reborn/spike-s01`
+
+**อ่านก่อน:** [docs/reborn/README.md](reborn/README.md) (router + Owner decisions) → [CURRENT_STATUS](reborn/CURRENT_STATUS.md) → [TASK_REGISTRY](reborn/TASK_REGISTRY.md)
+
+**ทำอะไรไป**
+- **REBORN-001/002 วิจัย:**
+  - Codex J1–J5 + J6 ตรวจอิสระ + J7 ตรวจซ้ำ
+  - รายงานอยู่ที่ [REBORN-001-002-REPORT](reborn/REBORN-001-002-REPORT.md)
+  - ทีม A ให้ **CONDITIONAL PASS** ([REVIEW-001](reborn/REVIEW-teamA-REBORN-001.md))
+- **มติทีม A:**
+  - C1–C6 → ADR-030..033 ACCEPTED (Reserved Visual Language เฉพาะ REBORN, กล้อง C6, Golden Scene 16×16 ม. ก่อน)
+  - [DES-R001](reborn/DES-R001-teamA-progression-equipment.md): backlog R5–R17 ไม่ใช่ production
+- **เจ้าของอนุมัติ:**
+  - อนุมัติแล้ว: OAR 2(ก)(ข)/3/4/5/6(ก)/7/10/12
+  - HOLD: OAR 8/9/11
+  - OAR 2(ค) push lane รอดู manifest
+- **สำรอง Gen-1:**
+  - ที่เก็บ: `<asset-store>/_backup/gen1-2026-12-11/` ขนาด 4.3 GB
+  - restore แยก **PASS** (refs 186/186, worktree 46/46)
+  - tag ในเครื่อง `gen1-2026-12-11`
+  - backup ref อยู่ที่ `refs/backup/gen1-2026-12-11/*`
+- **เอกสารที่เข้า repo:**
+  - Master Context `docs/reborn/`
+  - [TECHNICAL_DESIGN](reborn/TECHNICAL_DESIGN.md) (T01, PM ตรวจรับแล้ว)
+  - [HR-R001](reborn/HR-R001-capability-check.md)
+  - ใบขอทีม A: REQ-R001 (ตอบแล้วด้วย DES-R001), REQ-R002 (บอส, OPEN), REQ-R003 (turnaround, OPEN)
+- **S01:**
+  - worktree `<asset-store>/_repo_worktrees/reborn-s01` บน branch `reborn/spike-s01`
+  - มีตัววัด FPS บนเครื่องจริง และติดตั้ง pixi.js 8.23.0 เฉพาะใน spike แล้ว
+  - Codex S01 (Sol high) เริ่ม 03:20 2026-12-12 · job อยู่ที่ `<asset-store>/_work/reborn-2026-12-11/s01-spike/`
+
+**ผลทดสอบ**
+- เอกสาร: QA ของ Codex ตรวจลิงก์ → ลิงก์เสีย 0, ข้อมูลส่วนตัว 0
+- spike: unit test ตัววัด 4/4 · build 4 KB
+- **PC / iPhone / Android: ยังไม่ได้ทดสอบ**
+
+**งานค้าง**
+1. ตรวจผล S01 (ANSWER/PROGRESS ใน job folder) → commit บน `reborn/spike-s01` → เปิด server port 8095 ให้เจ้าของลองบนมือถือ (LAN)
+2. R3-C01 รอ turnaround จากทีม A (REQ-R003)
+3. คำถามใน TDD §7 และ REQ-R002 รอทีม A
+
+**กฎสำคัญ**
+- Codex รันทีละงาน **ห้ามแตก subagent** และใช้ `<asset-store>/_locks/codex-job.sh`
+- โควตา Codex: รายสัปดาห์ 36% ณ 03:20 (เกินงบรอบที่ HR เสนอไว้ 30%) · Claude: รายสัปดาห์ 84%
+- โมเดล: Claude Opus ใช้ xhigh เสมอ (เจ้าของยืนยัน 2026-12-12)
 
 ## สาย 🔵 อัลติฝนลูกไฟยาว 3.5 วิ 10 ลูก (เปลี่ยน sim ผ่าน run variant) · 2026-12-08 (ทีม B · Claude Fable 5.2 medium) · `lane/ult-rain-long` (push แล้ว ยังไม่ merge)
 
