@@ -1,0 +1,62 @@
+{
+ "label": "three-low-wide-n200",
+ "startedAt": "2026-12-11T21:06:08.812Z",
+ "seconds": 78.313,
+ "device": {
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "dpr": 3,
+  "viewport": "430x775",
+  "cores": 4,
+  "memGB": null
+ },
+ "overall": {
+  "frames": 2620,
+  "meanFps": 33.45549270236104,
+  "p50": 30,
+  "p95": 34,
+  "p99": 36,
+  "over50": 2,
+  "over100": 1
+ },
+ "windows": [
+  {
+   "frames": 2028,
+   "meanFps": 33.798873370887634,
+   "p50": 29,
+   "p95": 33,
+   "p99": 34,
+   "over50": 2,
+   "over100": 1
+  },
+  {
+   "frames": 592,
+   "meanFps": 32.330293266342636,
+   "p50": 31,
+   "p95": 35,
+   "p99": 37,
+   "over50": 0,
+   "over100": 0
+  }
+ ],
+ "heapMB": null,
+ "gaps": 0,
+ "gate": {
+  "target": "mobile",
+  "pass": false,
+  "note": "PASS needs a 30-minute run on the real device; shorter runs are discovery only."
+ },
+ "renderer": {
+  "quads": 565,
+  "triangles": 1832,
+  "textures": 1,
+  "targets": 0,
+  "textureBytesEstimate": 262144,
+  "targetBytesEstimate": 1333000,
+  "draws": 1194,
+  "backend": "Three r187 / WebGL2"
+ },
+ "runId": "s01-0",
+ "tick": 2344,
+ "query": "?engine=three&tier=low&zoom=wide&n=200",
+ "note": "Exploratory only. Device/performance gates NOT TESTED by this implementation task."
+}

@@ -1,0 +1,62 @@
+{
+ "label": "pixi-low-wide-n200",
+ "startedAt": "2026-12-11T21:04:07.269Z",
+ "seconds": 86.035,
+ "device": {
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "dpr": 3,
+  "viewport": "430x775",
+  "cores": 4,
+  "memGB": null
+ },
+ "overall": {
+  "frames": 5111,
+  "meanFps": 59.406055675015985,
+  "p50": 17,
+  "p95": 17,
+  "p99": 17,
+  "over50": 5,
+  "over100": 3
+ },
+ "windows": [
+  {
+   "frames": 3560,
+   "meanFps": 59.324434668133115,
+   "p50": 17,
+   "p95": 17,
+   "p99": 17,
+   "over50": 2,
+   "over100": 2
+  },
+  {
+   "frames": 1551,
+   "meanFps": 59.59425190194421,
+   "p50": 17,
+   "p95": 17,
+   "p99": 17,
+   "over50": 3,
+   "over100": 1
+  }
+ ],
+ "heapMB": null,
+ "gaps": 1,
+ "gate": {
+  "target": "mobile",
+  "pass": false,
+  "note": "PASS needs a 30-minute run on the real device; shorter runs are discovery only."
+ },
+ "renderer": {
+  "quads": 556,
+  "triangles": 1112,
+  "textures": 1,
+  "targets": 0,
+  "textureBytesEstimate": 262144,
+  "targetBytesEstimate": 1333000,
+  "draws": null,
+  "backend": "Pixi 8.23.0 / WebGL (draw counter unavailable)"
+ },
+ "runId": "s01-0",
+ "tick": 2565,
+ "query": "?engine=pixi&tier=low&zoom=wide&n=200",
+ "note": "Exploratory only. Device/performance gates NOT TESTED by this implementation task."
+}
