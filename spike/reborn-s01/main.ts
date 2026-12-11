@@ -17,6 +17,7 @@ const live = document.querySelector<HTMLElement>('#live')!;
 const out = document.querySelector<HTMLElement>('#out')!;
 const touch = document.querySelector<HTMLElement>('#touch')!;
 const target = document.querySelector<HTMLSelectElement>('#target')!;
+const sent = document.querySelector<HTMLElement>('#sent')!;
 const controls = new AbortController();
 let adapter: RendererAdapter;
 let displayedCamera: CameraFrame | undefined;
@@ -31,16 +32,34 @@ async function createAdapter(): Promise<RendererAdapter> {
   const { ThreeAdapter } = await import('./renderers/three'); return new ThreeAdapter(canvas, options);
 }
 function resize(): void { adapter.resize(innerWidth, innerHeight, devicePixelRatio); }
+function clock(seconds: number): string {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 function showStats(): void {
-  const s = adapter.stats();
-  live.textContent = `${s.backend} · ${tier}/${zoom} · tick ${driver.curr.tick} · loop ${driver.run}\n`
+  const s = adapter.stats(), p = probe.progress();
+  live.textContent = `วัดแล้ว ${clock(p.seconds)} / 30:00 · หยุดพัก ${p.gaps} ครั้ง (ไม่นับเวลา)\n`
+    + `${s.backend} · ${tier}/${zoom} · tick ${driver.curr.tick} · loop ${driver.run}\n`
     + `draws ${s.draws ?? 'n/a'} · quads ${s.quads} · triangles ${s.triangles} · owned textures ${s.textures}\n`
     + `texture estimate ${(s.textureBytesEstimate / 1048576).toFixed(2)} MiB · color buffer estimate ${(s.targetBytesEstimate / 1048576).toFixed(2)} MiB`;
 }
 function report(): void {
   const r = probe.report(target.value as 'pc' | 'mobile');
-  out.textContent = JSON.stringify({ ...r, renderer: adapter.stats(), runId: driver.curr.runId, tick: driver.curr.tick,
+  const json = JSON.stringify({ ...r, renderer: adapter.stats(), runId: driver.curr.runId, tick: driver.curr.tick,
+    query: location.search,
     note: 'Exploratory only. Device/performance gates NOT TESTED by this implementation task.' }, null, 1);
+  out.textContent = json;
+  void send(json);
+}
+// The LAN preview server (serve.mjs) saves the report on the PC, so nobody has to copy text off a phone.
+async function send(json: string): Promise<void> {
+  sent.textContent = 'กำลังส่งเข้า PC…';
+  try {
+    const res = await fetch('./probe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: json });
+    sent.textContent = res.ok ? `ส่งเข้า PC แล้ว (${await res.text()})` : `ส่งไม่สำเร็จ (${res.status}) · เปิด FrameProbe report แล้วคัดลอกแทน`;
+  } catch {
+    sent.textContent = 'ส่งไม่สำเร็จ · เปิด FrameProbe report แล้วคัดลอกแทน';
+  }
 }
 function fitCamera(): CameraFrame {
   // The HUD rect already includes CSS env(safe-area-inset-*); the footer includes the bottom inset.
@@ -53,8 +72,8 @@ function fitCamera(): CameraFrame {
 function loop(now: number): void {
   if (disposed) return;
   raf = requestAnimationFrame(loop);
-  if (paused || document.hidden) { previous = 0; return; }
-  probe.frame(previous ? now : 0);
+  if (paused || document.hidden) { previous = 0; probe.gap(); return; }
+  probe.frame(now);
   const dt = previous ? (now - previous) / 1000 : 0; previous = now;
   const alpha = driver.advance(dt, adapter);
   displayedCamera = recoverZoom(displayedCamera, fitCamera(), dt);
@@ -80,7 +99,9 @@ async function boot(): Promise<void> {
     const p = adapter.groundAt({ x: ev.clientX - rect.left, y: ev.clientY - rect.top });
     touch.textContent = `Touch ground: x ${p.x.toFixed(2)}, z ${p.z.toFixed(2)} m (read-only bot demo)`;
   });
-  listen(canvas, 'webglcontextlost', e => { e.preventDefault(); paused = true; previous = 0; live.textContent = 'GPU context lost · simulation paused'; });
+  // Browsers usually stop rAF while hidden, so the loop never sees document.hidden: mark the gap here.
+  listen(document, 'visibilitychange', () => { if (document.hidden) { previous = 0; probe.gap(); } });
+  listen(canvas, 'webglcontextlost', e => { e.preventDefault(); paused = true; previous = 0; probe.gap(); live.textContent = 'GPU context lost · simulation paused'; });
   listen(canvas, 'webglcontextrestored', () => { void restore(); });
   listen(window, 'pagehide', () => {
     disposed = true; cancelAnimationFrame(raf); controls.abort(); adapter.dispose();

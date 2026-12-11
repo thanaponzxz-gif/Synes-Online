@@ -1,194 +1,194 @@
 {
   "method": "Exact build bytes; gzip summed per file; excludes HTTP headers. Does not measure network/load time or runtime performance.",
   "pixi": {
-    "raw": 610985,
-    "gzip": 184742,
+    "raw": 612086,
+    "gzip": 185201,
     "files": [
       {
-        "file": "assets/CanvasPool-BUYwi4MG.js",
+        "file": "assets/CanvasPool-C6Sy4pIy.js",
         "raw": 2749,
         "gzip": 1194
       },
       {
-        "file": "assets/RenderTargetSystem-COpwIPJ4.js",
+        "file": "assets/RenderTargetSystem-DSvGn02A.js",
         "raw": 54948,
         "gzip": 15129
       },
       {
-        "file": "assets/WebGLRenderer-BDN8ARCY.js",
+        "file": "assets/WebGLRenderer-BvpxoND1.js",
         "raw": 76920,
-        "gzip": 21079
+        "gzip": 21080
       },
       {
-        "file": "assets/art-di0CzaJr.js",
+        "file": "assets/art-CofVAtA4.js",
         "raw": 18111,
         "gzip": 7759
       },
       {
-        "file": "assets/browserAll-C19Sxs5C.js",
+        "file": "assets/browserAll-BUkZ3NzJ.js",
         "raw": 44110,
-        "gzip": 11472
+        "gzip": 11473
       },
       {
-        "file": "assets/canvasUtils-DEYVwJ1Z.js",
+        "file": "assets/canvasUtils-BNfMEbJu.js",
         "raw": 6054,
-        "gzip": 1896
+        "gzip": 1895
       },
       {
-        "file": "assets/getTexelRangeRects-Buvz4q_l.js",
+        "file": "assets/getTexelRangeRects-DeV76RCj.js",
         "raw": 11493,
         "gzip": 3017
       },
       {
-        "file": "assets/index-C2Jsisal.js",
+        "file": "assets/index-BmteOpSB.js",
         "raw": 240290,
-        "gzip": 73659
+        "gzip": 73656
       },
       {
-        "file": "assets/index-DMq15pr-.js",
-        "raw": 140226,
-        "gzip": 44502
+        "file": "assets/index-D62f9e36.js",
+        "raw": 141327,
+        "gzip": 44962
       },
       {
-        "file": "assets/webworkerAll-CcDGn77N.js",
+        "file": "assets/webworkerAll-BL8EVdSn.js",
         "raw": 16084,
-        "gzip": 5035
+        "gzip": 5036
       }
     ]
   },
   "three": {
-    "raw": 676498,
-    "gzip": 181822,
+    "raw": 677599,
+    "gzip": 182281,
     "files": [
       {
-        "file": "assets/art-di0CzaJr.js",
+        "file": "assets/art-CofVAtA4.js",
         "raw": 18111,
         "gzip": 7759
       },
       {
-        "file": "assets/index-DMq15pr-.js",
-        "raw": 140226,
-        "gzip": 44502
+        "file": "assets/index-D62f9e36.js",
+        "raw": 141327,
+        "gzip": 44962
       },
       {
-        "file": "assets/three-CDQur7xS.js",
+        "file": "assets/three-tfUQohSJ.js",
         "raw": 518161,
-        "gzip": 129561
+        "gzip": 129560
       }
     ]
   },
   "shell": {
-    "raw": 140226,
-    "gzip": 44502,
+    "raw": 141327,
+    "gzip": 44962,
     "files": [
       {
-        "file": "assets/index-DMq15pr-.js",
-        "raw": 140226,
-        "gzip": 44502
+        "file": "assets/index-D62f9e36.js",
+        "raw": 141327,
+        "gzip": 44962
       }
     ]
   },
   "pixiAdapterChunk": {
     "raw": 240290,
-    "gzip": 73659,
+    "gzip": 73656,
     "files": [
       {
-        "file": "assets/index-C2Jsisal.js",
+        "file": "assets/index-BmteOpSB.js",
         "raw": 240290,
-        "gzip": 73659
+        "gzip": 73656
       }
     ]
   },
   "threeAdapterChunk": {
     "raw": 518161,
-    "gzip": 129561,
+    "gzip": 129560,
     "files": [
       {
-        "file": "assets/three-CDQur7xS.js",
+        "file": "assets/three-tfUQohSJ.js",
         "raw": 518161,
-        "gzip": 129561
+        "gzip": 129560
       }
     ]
   },
   "allEmittedJS": {
-    "raw": 1208727,
-    "gzip": 337978,
+    "raw": 1209828,
+    "gzip": 338435,
     "files": [
       {
-        "file": "assets/CanvasPool-BUYwi4MG.js",
+        "file": "assets/CanvasPool-C6Sy4pIy.js",
         "raw": 2749,
         "gzip": 1194
       },
       {
-        "file": "assets/RenderTargetSystem-COpwIPJ4.js",
+        "file": "assets/RenderTargetSystem-DSvGn02A.js",
         "raw": 54948,
         "gzip": 15129
       },
       {
-        "file": "assets/art-di0CzaJr.js",
+        "file": "assets/art-CofVAtA4.js",
         "raw": 18111,
         "gzip": 7759
       },
       {
-        "file": "assets/canvasUtils-DEYVwJ1Z.js",
+        "file": "assets/canvasUtils-BNfMEbJu.js",
         "raw": 6054,
-        "gzip": 1896
+        "gzip": 1895
       },
       {
-        "file": "assets/getTexelRangeRects-Buvz4q_l.js",
+        "file": "assets/getTexelRangeRects-DeV76RCj.js",
         "raw": 11493,
         "gzip": 3017
       },
       {
-        "file": "assets/index-C2Jsisal.js",
+        "file": "assets/index-BmteOpSB.js",
         "raw": 240290,
-        "gzip": 73659
+        "gzip": 73656
       },
       {
-        "file": "assets/index-DMq15pr-.js",
-        "raw": 140226,
-        "gzip": 44502
+        "file": "assets/index-D62f9e36.js",
+        "raw": 141327,
+        "gzip": 44962
       },
       {
-        "file": "assets/browserAll-C19Sxs5C.js",
+        "file": "assets/browserAll-BUkZ3NzJ.js",
         "raw": 44110,
-        "gzip": 11472
+        "gzip": 11473
       },
       {
-        "file": "assets/webworkerAll-CcDGn77N.js",
+        "file": "assets/webworkerAll-BL8EVdSn.js",
         "raw": 16084,
-        "gzip": 5035
+        "gzip": 5036
       },
       {
-        "file": "assets/CanvasRenderer-DBLbsT4w.js",
+        "file": "assets/CanvasRenderer-CFSqNDUg.js",
         "raw": 18012,
-        "gzip": 6044
+        "gzip": 6043
       },
       {
-        "file": "assets/WebGLRenderer-BDN8ARCY.js",
+        "file": "assets/WebGLRenderer-BvpxoND1.js",
         "raw": 76920,
-        "gzip": 21079
+        "gzip": 21080
       },
       {
-        "file": "assets/WebGPURenderer-D1tFvLZj.js",
+        "file": "assets/WebGPURenderer-B88r6_aq.js",
         "raw": 61569,
         "gzip": 17631
       },
       {
-        "file": "assets/three-CDQur7xS.js",
+        "file": "assets/three-tfUQohSJ.js",
         "raw": 518161,
-        "gzip": 129561
+        "gzip": 129560
       }
     ]
   },
   "html": {
-    "raw": 2734,
-    "gzip": 1363,
+    "raw": 2764,
+    "gzip": 1368,
     "files": [
       {
         "file": "index.html",
-        "raw": 2734,
-        "gzip": 1363
+        "raw": 2764,
+        "gzip": 1368
       }
     ]
   },

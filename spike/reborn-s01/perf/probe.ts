@@ -10,19 +10,32 @@ export interface ProbeReport {
   label: string; startedAt: string; seconds: number; device: DeviceInfo;
   overall: WindowStats; windows: WindowStats[];
   heapMB: number | null; // Chromium only; Safari reports null (UNVERIFIED there)
+  gaps: number; // pauses (page hidden, GPU context lost) whose time is excluded from the run
   gate: { target: 'pc' | 'mobile'; pass: boolean; note: string };
 }
 
 export class FrameProbe {
   private last = 0;
+  private gaps = 0;
+  private totalMs = 0;
   private readonly frames: number[] = [];
   private readonly started = new Date().toISOString();
   private readonly label: string;
   constructor(label: string) { this.label = label; }
 
+  /** Call once per presented frame with the rAF timestamp. */
   frame(now: number): void {
-    if (this.last > 0) this.frames.push(now - this.last);
+    if (this.last > 0) { this.frames.push(now - this.last); this.totalMs += now - this.last; }
     this.last = now;
+  }
+
+  /** Measured frame time so far (s) and pauses, for the on-screen counter. */
+  progress(): { seconds: number; gaps: number } { return { seconds: this.totalMs / 1000, gaps: this.gaps }; }
+
+  /** The page stopped presenting (hidden, context lost): the time until the next frame is not frame time. */
+  gap(): void {
+    if (this.last > 0) this.gaps++;
+    this.last = 0;
   }
 
   report(target: 'pc' | 'mobile'): ProbeReport {
@@ -36,7 +49,7 @@ export class FrameProbe {
       label: this.label, startedAt: this.started, seconds,
       device: { ua: navigator.userAgent, dpr: devicePixelRatio, viewport: `${innerWidth}x${innerHeight}`,
         cores: navigator.hardwareConcurrency ?? null, memGB: nav.deviceMemory ?? null },
-      overall, windows, heapMB: mem ? mem.usedJSHeapSize / 1048576 : null,
+      overall, windows, heapMB: mem ? mem.usedJSHeapSize / 1048576 : null, gaps: this.gaps,
       gate: {
         target,
         pass: seconds >= 1800 && full.length > 0 && full.every((w) => meetsGate(w, target)),
