@@ -1,0 +1,115 @@
+[
+  {
+    "runId": "fixture-run",
+    "actionId": "meteor_storm",
+    "kind": "start",
+    "tick": 0,
+    "ordinal": 0,
+    "visualSeed": 4088589986,
+    "shape": {
+      "kind": "cone",
+      "range": 4.5,
+      "cosHalf": 0.5
+    },
+    "centre": {
+      "x": 0,
+      "z": 0
+    },
+    "facing": {
+      "x": 1,
+      "z": 0
+    },
+    "ruleset": "fixture-noAimCone"
+  },
+  {
+    "runId": "fixture-run",
+    "actionId": "meteor_storm",
+    "kind": "pulse",
+    "tick": 6,
+    "ordinal": 1,
+    "visualSeed": 949882581,
+    "shape": {
+      "kind": "cone",
+      "range": 4.5,
+      "cosHalf": 0.5
+    },
+    "centre": {
+      "x": 0,
+      "z": 0
+    },
+    "facing": {
+      "x": 1,
+      "z": 0
+    },
+    "ruleset": "fixture-noAimCone",
+    "damage": 24
+  },
+  {
+    "runId": "fixture-run",
+    "actionId": "meteor_storm",
+    "kind": "pulse",
+    "tick": 12,
+    "ordinal": 2,
+    "visualSeed": 1999514655,
+    "shape": {
+      "kind": "cone",
+      "range": 4.5,
+      "cosHalf": 0.5
+    },
+    "centre": {
+      "x": 0,
+      "z": 0
+    },
+    "facing": {
+      "x": 1,
+      "z": 0
+    },
+    "ruleset": "fixture-noAimCone",
+    "damage": 32
+  },
+  {
+    "runId": "fixture-run",
+    "actionId": "meteor_storm",
+    "kind": "pulse",
+    "tick": 18,
+    "ordinal": 3,
+    "visualSeed": 3125498301,
+    "shape": {
+      "kind": "cone",
+      "range": 4.5,
+      "cosHalf": 0.5
+    },
+    "centre": {
+      "x": 0,
+      "z": 0
+    },
+    "facing": {
+      "x": 1,
+      "z": 0
+    },
+    "ruleset": "fixture-noAimCone",
+    "damage": 64
+  },
+  {
+    "runId": "fixture-run",
+    "actionId": "meteor_storm",
+    "kind": "end",
+    "tick": 27,
+    "ordinal": 0,
+    "visualSeed": 610596225,
+    "shape": {
+      "kind": "cone",
+      "range": 4.5,
+      "cosHalf": 0.5
+    },
+    "centre": {
+      "x": 0,
+      "z": 0
+    },
+    "facing": {
+      "x": 1,
+      "z": 0
+    },
+    "ruleset": "fixture-noAimCone"
+  }
+]
