@@ -31,12 +31,13 @@ export const DEFAULTS = {
   semiMax: 247, // alpha above this is treated as fully opaque
   clipMinPixels: 3, // opaque pixels on the canvas border before warning
   fringeMinPixels: 12, // stray semi-transparent pixels before warning
+  fringeRadius: 3, // a faint pixel with solid art this close is normal anti-aliasing, not haze (measured on real hero art)
   haloLumaDelta: 70, // edge pixel vs neighbouring solid pixels, luma difference (0-255)
   haloMinPixels: 8,
   haloMinShare: 0.15, // share of edge pixels that must look like a halo
   speckMaxArea: 6, // component of opaque pixels with area <= this is a speck
   speckMinMainRatio: 50, // ...only if the main shape is at least this many times larger
-  headTolerance: 0.12, // flag when head/body ratio deviates more than 12% from the set median
+  headTolerance: 0.02, // flag when head/body ratio deviates more than 2% from the set median (sprite QA limit)
   headMinSet: 3, // need at least this many measurable pictures to judge drift
   neckSearchFrom: 0.15, // neck must be found between 15% and 50% of body height (from top)
   neckSearchTo: 0.5,
@@ -115,6 +116,14 @@ export function measureHead(img           , o          )              {
   return { bodyHeight: H, headHeight: best, ratio: best / H, neckRow: best };
 }
 
+/** Is there solid art within r pixels (square window)? */
+function solidNear(img           , x        , y        , r        , strong        )          {
+  const x0 = Math.max(0, x - r), x1 = Math.min(img.width - 1, x + r);
+  const y0 = Math.max(0, y - r), y1 = Math.min(img.height - 1, y + r);
+  for (let ny = y0; ny <= y1; ny++) for (let nx = x0; nx <= x1; nx++) if (alphaAt(img, nx, ny) >= strong) return true;
+  return false;
+}
+
 const N8                          = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 export function analyzeEdges(img           , o          )            {
@@ -169,7 +178,7 @@ export function analyzeEdges(img           , o          )            {
         }
       }
       if (strongN === 0) {
-        stray++;
+        if (a >= c.semiMin && !solidNear(img, x, y, c.fringeRadius, c.strongAlpha)) stray++;
       } else if (a >= c.semiMin) {
         edgeTotal++;
         const mean = strongLuma / strongN;
@@ -268,7 +277,7 @@ export function analyzeSet(images             , o          )            {
       if (m.ratio === null) return;
       const dev = (m.ratio - mid) / mid;
       if (Math.abs(dev) > c.headTolerance) {
-        const pct = Math.round(Math.abs(dev) * 100);
+        const pct = (Math.abs(dev) * 100).toFixed(1);
         warnings[i].push({
           code: 'head_drift',
           title: dev > 0 ? 'หัวใหญ่กว่าภาพอื่นในชุด' : 'หัวเล็กกว่าภาพอื่นในชุด',

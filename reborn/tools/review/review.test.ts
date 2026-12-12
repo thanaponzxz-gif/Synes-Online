@@ -88,6 +88,17 @@ describe('edge warnings', () => {
     for (let i = 0; i < 20; i++) px(img, 1 + (i % 4) * 2, 100 + Math.floor(i / 4) * 3, 120, 120, 120, 30);
     expect(codes(analyzeEdges(img))).toContain('fringe');
   });
+  it('fringe: soft anti-aliasing close to the art is not haze', () => {
+    const img = blank(60, 60);
+    rect(img, 10, 10, 30, 30);
+    for (let i = 0; i < 30; i++) {
+      px(img, 40, 10 + i, 120, 120, 120, 120);
+      px(img, 41, 10 + i, 120, 120, 120, 60);
+      px(img, 42, 10 + i, 120, 120, 120, 20);
+    }
+    expect(codes(analyzeEdges(img))).not.toContain('fringe');
+    expect(codes(analyzeEdges(img, { fringeRadius: 1 }))).toContain('fringe');
+  });
   it('a larger legitimate detached part is not a speck', () => {
     const img = figure();
     rect(img, 2, 60, 5, 5); // 25 px
@@ -122,8 +133,8 @@ describe('head/body size drift', () => {
   });
   it('tolerance is configurable', () => {
     const set = [figure(), figure(), figure(), figure(23), figure()]; // small difference
-    expect(analyzeSet(set).warnings[3].some((w) => w.code === 'head_drift')).toBe(false);
-    expect(analyzeSet(set, { headTolerance: 0.02 }).warnings[3].some((w) => w.code === 'head_drift')).toBe(true);
+    expect(analyzeSet(set, { headTolerance: 0.12 }).warnings[3].some((w) => w.code === 'head_drift')).toBe(false);
+    expect(analyzeSet(set).warnings[3].some((w) => w.code === 'head_drift')).toBe(true);
   });
   it('too few measurable pictures: no judgement', () => {
     const r = analyzeSet([figure(), figure(32)]);
