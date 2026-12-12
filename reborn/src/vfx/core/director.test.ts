@@ -47,15 +47,18 @@ describe('effect definition (JSON)', () => {
     raw.class = 'x'; raw.components = [];
     expect(() => parseEffectDef(raw)).toThrow(/class must be/);
   });
-  it('runtime refuses a layer-5 component even if a registered def is mutated afterwards', () => {
+  it('a registered def is a frozen deep copy: mutating the caller object afterwards (even to layer 5) changes nothing', () => {
     const d = def();
     const dir = new VfxDirector({ defs: [d], tier: 'high' });
+    const ref = new VfxDirector({ defs: [def()], tier: 'high' });
     (d.components[3] as { layer: number }).layer = 5; // the impact
-    dir.ingest(buildMeteorEvents('aimedCircle'));
-    let seen5 = 0;
-    for (const T of TICKS) for (const it of dir.evaluate(T)) if ((it.layer as number) >= 5) seen5++;
-    expect(seen5).toBe(0);
-    expect(dir.stats().rejectedLayer).toBeGreaterThan(0);
+    dir.ingest(buildMeteorEvents('aimedCircle')); ref.ingest(buildMeteorEvents('aimedCircle'));
+    for (const T of TICKS) {
+      const got = dir.evaluate(T);
+      for (const it of got) expect(it.layer as number).toBeLessThan(5);
+      expect(clone(got)).toEqual(clone(ref.evaluate(T)));
+    }
+    expect(dir.stats().rejectedLayer).toBe(0);
   });
 });
 
@@ -166,7 +169,9 @@ describe('meteors land exactly on the pulse tick, inside the shape', () => {
       for (const sp of planSpots(events[0], def().meteor!)) {
         const P = L.hits[sp.wave];
         const near = d.evaluate(P - 1, 0.999).find((i) => i.id.endsWith(`|meteor|w${sp.wave}m${sp.idx}`));
-        if (near) { expect(near.y).toBeLessThan(0.1); expect(Math.hypot(near.x - sp.x, near.z - sp.z)).toBeLessThan(0.1); }
+        expect(near, `head w${sp.wave}m${sp.idx} must exist just before its landing (high tier draws every planned meteor)`).toBeDefined();
+        expect(near!.y).toBeLessThan(0.1);
+        expect(Math.hypot(near!.x - sp.x, near!.z - sp.z)).toBeLessThan(0.1);
         expect(d.evaluate(P).some((i) => i.id.endsWith(`|meteor|w${sp.wave}m${sp.idx}`))).toBe(false);
       }
     });

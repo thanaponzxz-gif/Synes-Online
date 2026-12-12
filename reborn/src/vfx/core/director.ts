@@ -14,7 +14,7 @@ import type { VfxEvent } from '../../view/dto/vfxEvents';
 import { compareEvents, eventKey } from '../../view/dto/vfxEvents';
 import { applyGuard, DEFAULT_VIEW_AREA_M2, type GuardResult } from './guard';
 import { at, clamp, evalCurve, flipFrame, lerp } from './hash';
-import { fallbackSpot, flightOf, planSpots, sparkOf, type Spot } from './emitter';
+import { fallbackSpot, flightInto, planSpots, sparkInto, type Flight, type Spark, type Spot } from './emitter';
 import { parseEffectDef } from './effectDef';
 import { ObjectPool } from './pool';
 import {
@@ -39,6 +39,8 @@ export interface DirectorStats {
   poolReservedCore: number;
   poolHighWater: number;
   poolRefused: number;
+  /** core requests the pool refused (cumulative since the pool was built). Should stay 0: the pool is sized for maxRecords x the most core items a definition can make */
+  poolCoreRefused: number;
   rejectedLayer: number;
   duplicateEvents: number;
   ignoredEvents: number;
@@ -64,6 +66,24 @@ interface Rec {
   spots: readonly Spot[] | null;
   fallback: Map<number, Spot[]> | null;
   usedFrame: number;
+  /** last tick (inclusive) at which this record can still put anything on screen (same formula the prune uses) */
+  visibleUntil: number;
+  /** draw-item id strings, built once per (component, wave, meteor, spark) and reused every frame */
+  ids: Map<number, string>;
+}
+
+/** what a definition says about how long it lives and how many core items it can make; computed once per addDef */
+interface DefInfo {
+  /** longest start-trigger component end, from the start tick */
+  startEnd: number;
+  /** longest pulse-trigger component end, from the pulse tick */
+  pulseEnd: number;
+  /** flight components: last planned landing + the hold, from the start tick (0 without flights) */
+  flightEnd: number;
+  /** a cancel adds this many ticks of fade (flights only) */
+  fadeTail: number;
+  /** most core items one record can make */
+  coreMax: number;
 }
 
 /** every event of one (run, action), sorted. `version` bumps on ingest so cached records know they are stale. */
@@ -78,9 +98,56 @@ const blankItem = (): VfxDrawItem => ({
 const RESERVED_CORE = 16;
 /** a meteor whose real pulse has not arrived stays on its landing spot at most this many ticks past the planned landing (never forever) */
 const HOLD_MAX_TICKS = 12;
-/** pruneBefore keeps a record whose last sign of life (start + endOffset, last event) is within this many ticks of the floor */
-const PRUNE_TAIL_TICKS = 48;
-const emptyGuard = (): GuardResult => ({ kept: 0, droppedDetail: 0, droppedField: 0, trailsShortened: 0, droppedMeteor: 0, coreOverBudget: false, sprites: 0, coverage: 0, additive: 0, maxUltCoverage: 0 });
+/** evaluate looks this many ticks further back than the longest definition life for records that are still visible (a very late pulse can extend a record) */
+const SCAN_SLACK_TICKS = 300;
+/** pulses beyond the plan (or in a def without a meteor plan) the core budget allows per record before the pool reports a refusal */
+const CORE_PULSE_ALLOWANCE = 4;
+const sortItems = (a: VfxDrawItem, b: VfxDrawItem): number =>
+  a.layer - b.layer || a.sortKey - b.sortKey || a.tieOrder - b.tieOrder || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** draw-item id shapes: record|component, +|w<wave>, +|w<wave>m<idx>s<spark>, +|w<wave>m<idx> */
+const ID_PLAIN = 0, ID_WAVE = 1, ID_SPARK = 2, ID_SPOT = 3;
+const seenOrdinals = new Set<number>();
+
+function deepFreeze<T>(o: T): T {
+  if (typeof o === 'object' && o !== null && !Object.isFrozen(o)) { Object.freeze(o); for (const v of Object.values(o)) deepFreeze(v); }
+  return o;
+}
+
+/** a definition's visual lifetimes and core-item bound */
+function infoOf(def: EffectDef): DefInfo {
+  const m = def.meteor;
+  let startEnd = 0, pulseEnd = 0, hasFlight = false, coreMax = 0;
+  const waves = m ? m.pulseOffsets.length : 0;
+  let spotsMax = 0;
+  if (m) for (let w = 0; w < waves; w++) spotsMax += Math.max(m.counts.low[w], m.counts.medium[w], m.counts.high[w]);
+  for (const c of def.components) {
+    const dur = c.track.duration === 'untilEnd' ? def.endOffset - c.track.start : c.track.duration;
+    const end = c.track.start + dur;
+    const core = c.cut === 'core';
+    if (c.trigger === 'start') { if (end > startEnd) startEnd = end; if (core) coreMax += 1; }
+    else if (c.trigger === 'pulse') {
+      if (end > pulseEnd) pulseEnd = end;
+      if (core) {
+        const per = c.emitter && c.emitter.type === 'burst' ? Math.max(1, c.emitter.count.low, c.emitter.count.medium, c.emitter.count.high) : 1;
+        const places = !m || c.anchor === 'centre' ? CORE_PULSE_ALLOWANCE : c.anchor === 'primarySpot' ? waves + CORE_PULSE_ALLOWANCE : spotsMax + CORE_PULSE_ALLOWANCE;
+        coreMax += places * per;
+      }
+    } else { hasFlight = true; if (core) coreMax += spotsMax; }
+    if (c.emitter && c.emitter.type === 'meteor' && c.trigger !== 'flight') hasFlight = true;
+  }
+  let flightEnd = 0;
+  if (m && hasFlight) for (const o of m.pulseOffsets) if (o + HOLD_MAX_TICKS > flightEnd) flightEnd = o + HOLD_MAX_TICKS;
+  return { startEnd, pulseEnd, flightEnd: hasFlight ? flightEnd : 0, fadeTail: hasFlight && m ? m.cancelFade : 0, coreMax };
+}
+
+/** last tick at which a record starting at `B` can still draw something: the single formula behind both the visible-record count and pruneBefore,
+ *  so a pruned director and an unpruned one always show the same picture. Conservative (it may say visible one tick too long, never too short). */
+function visibleUntil(info: DefInfo, B: number, cancelTick: number, lastPulseTick: number): number {
+  let e = B + Math.max(info.startEnd, info.flightEnd);
+  if (lastPulseTick > -Infinity && lastPulseTick + info.pulseEnd > e) e = lastPulseTick + info.pulseEnd;
+  if (cancelTick < Infinity && cancelTick + info.fadeTail > e) e = cancelTick + info.fadeTail;
+  return e;
+}const emptyGuard = (): GuardResult => ({ kept: 0, droppedDetail: 0, droppedField: 0, trailsShortened: 0, droppedMeteor: 0, coreOverBudget: false, sprites: 0, coverage: 0, additive: 0, maxUltCoverage: 0 });
 
 /** total order, independent of the order events were ingested in */
 function cmp(a: VfxEvent, b: VfxEvent): number {
@@ -95,6 +162,10 @@ function upper(list: readonly VfxEvent[], e: VfxEvent): number {
 
 export class VfxDirector {
   private readonly defs = new Map<string, EffectDef>();
+  private readonly infos = new Map<string, DefInfo>();
+  private scanHorizon = SCAN_SLACK_TICKS;
+  private coreMaxAll = 1;
+  private ready = false;
   private readonly acts = new Map<string, Act>();
   private starts: StartRef[] = [];
   private readonly keys = new Set<string>();
@@ -109,6 +180,8 @@ export class VfxDirector {
   private pool!: ObjectPool<VfxDrawItem>;
   private scratch: VfxDrawItem[] = [];
   private readonly active: Rec[] = [];
+  private readonly fl: Flight = { wave: 0, idx: 0, launch: 0, land: 0 };
+  private readonly spk: Spark = { angle: 0, speed: 0 };
   private duplicates = 0;
   private ignored = 0;
   private rejectedLayer = 0;
@@ -122,8 +195,9 @@ export class VfxDirector {
     this.viewArea = opts.viewAreaM2 ?? DEFAULT_VIEW_AREA_M2;
     this.maxRec = Math.max(1, opts.maxRecords ?? 32);
     this.cacheCap = Math.max(this.maxRec + 1, opts.cacheRecords ?? Math.max(256, this.maxRec * 8));
-    this.buildPool();
     for (const d of opts.defs ?? []) this.addDef(d);
+    this.ready = true;
+    this.buildPool();
   }
 
   get tier(): Tier { return this.tierNow; }
@@ -131,14 +205,27 @@ export class VfxDirector {
   setTier(t: Tier): void { if (t !== this.tierNow) { this.tierNow = t; this.buildPool(); } }
 
   private buildPool(): void {
-    const cap = TIER_CAPS[this.tierNow].sprites * 2; // raw candidates; the guard then trims to the tier's real cap
-    this.pool = new ObjectPool<VfxDrawItem>(blankItem, (o) => { o.stretch = 1; o.rotation = 0; o.opacity = 1; o.frame = 0; o.y = 0; o.secondary = false; o.part = 'plain'; }, cap, RESERVED_CORE);
+    // Non-core candidates: 2 x the tier's sprite cap (the guard then trims to the real cap). Core slots are reserved for maxRecords x the most core items one
+    // definition can make, so a core item is never refused for pool reasons while the plan holds (a refusal is counted and reported as coreOverBudget).
+    const reserved = Math.max(RESERVED_CORE, this.maxRec * this.coreMaxAll);
+    const cap = TIER_CAPS[this.tierNow].sprites * 2 + reserved;
+    this.pool = new ObjectPool<VfxDrawItem>(blankItem, (o) => { o.stretch = 1; o.rotation = 0; o.opacity = 1; o.frame = 0; o.y = 0; o.secondary = false; o.part = 'plain'; }, cap, reserved);
   }
 
   /** Validates (layer 5/6 and every layer other than 1/2/4 are refused) and registers a definition. Throws EffectDefError.
+   *  The definition is deep-cloned and frozen: changing the caller's object afterwards cannot change the picture.
    *  Events ingested earlier for this action were ignored (and not remembered): ingest them again. */
   addDef(def: EffectDef): void {
-    this.defs.set(def.actionId, parseEffectDef(def));
+    const own = deepFreeze(parseEffectDef(structuredClone(def)));
+    const info = infoOf(own);
+    this.defs.set(own.actionId, own);
+    this.infos.set(own.actionId, info);
+    let horizon = 0, core = 1;
+    for (const i of this.infos.values()) { horizon = Math.max(horizon, i.startEnd, i.flightEnd, i.pulseEnd); core = Math.max(core, i.coreMax); }
+    this.scanHorizon = horizon + SCAN_SLACK_TICKS;
+    const grew = core !== this.coreMaxAll;
+    this.coreMaxAll = core;
+    if (this.ready && grew) this.buildPool();
     for (const a of this.acts.values()) a.version++; // cached records point at the old definition
   }
 
@@ -182,15 +269,24 @@ export class VfxDirector {
     const deadStarts = new Set<VfxEvent>();
     for (const [ak, act] of [...this.acts]) {
       const ev = act.events, keep: VfxEvent[] = [];
-      const end = this.defs.get(act.actionId)?.endOffset ?? 0;
+      const info = this.infos.get(act.actionId);
       let i = 0;
       while (i < ev.length) {
         let j = i + 1;
         while (j < ev.length && ev[j].kind !== 'start') j++;
         const first = ev[i];
         const lastTick = ev[j - 1].tick;
-        const life = first.kind === 'start' ? Math.max(first.tick + end, lastTick) : lastTick;
-        if (life + PRUNE_TAIL_TICKS < floorTick) {
+        let life = lastTick;
+        if (first.kind === 'start' && info) {
+          // the record's true last visible tick (every component, the last pulse, the cancel fade): the same formula evaluate uses
+          let cancel = Infinity, lastPulse = -Infinity;
+          for (let q = i + 1; q < j; q++) {
+            if (ev[q].kind === 'pulse') lastPulse = Math.max(lastPulse, ev[q].tick);
+            else if (ev[q].kind === 'cancel' && cancel === Infinity) cancel = ev[q].tick;
+          }
+          life = Math.max(visibleUntil(info, first.tick, cancel, lastPulse), lastTick);
+        }
+        if (life < floorTick) {
           for (let q = i; q < j; q++) this.keys.delete(eventKey(ev[q]));
           if (first.kind === 'start') deadStarts.add(first);
           dropped += j - i;
@@ -217,7 +313,7 @@ export class VfxDirector {
   stats(): DirectorStats {
     return {
       rawItems: this.lastRaw, guard: this.lastGuard, poolCap: this.pool.cap, poolReservedCore: this.pool.reservedCore, poolHighWater: this.pool.highWater,
-      poolRefused: this.pool.refusedCount, rejectedLayer: this.rejectedLayer, duplicateEvents: this.duplicates, ignoredEvents: this.ignored,
+      poolRefused: this.pool.refusedCount, poolCoreRefused: this.pool.coreRefusedCount, rejectedLayer: this.rejectedLayer, duplicateEvents: this.duplicates, ignoredEvents: this.ignored,
       recordsOver: this.over, recordsOverPeak: this.overPeak, cachedRecords: this.cached,
     };
   }
@@ -229,18 +325,22 @@ export class VfxDirector {
     if (r && r.version === act.version) return r;
     const s = ref.ev;
     if (!r) {
-      r = { key: `${s.runId}|${s.actionId}|${s.tick}`, version: 0, def: undefined as unknown as EffectDef, start: s, pulses: [], cancelTick: Infinity, endTick: Infinity, spots: null, fallback: null, usedFrame: 0 };
+      r = { key: `${s.runId}|${s.actionId}|${s.tick}`, version: 0, def: undefined as unknown as EffectDef, start: s, pulses: [], cancelTick: Infinity, endTick: Infinity, spots: null, fallback: null, usedFrame: 0, visibleUntil: -Infinity, ids: new Map() };
       ref.rec = r; this.cached++;
     }
     r.version = act.version; r.def = this.defs.get(s.actionId) as EffectDef;
-    r.pulses = []; r.cancelTick = Infinity; r.endTick = Infinity; r.spots = null; r.fallback = null;
+    r.pulses = []; r.cancelTick = Infinity; r.endTick = Infinity; r.spots = null; r.fallback = null; r.ids.clear();
     const ev = act.events;
+    seenOrdinals.clear();
+    let lastPulse = -Infinity;
     for (let j = upper(ev, s); j < ev.length && ev[j].kind !== 'start'; j++) {
       const e = ev[j];
-      if (e.kind === 'pulse') r.pulses.push(e);
+      // Two pulses with the same ordinal: only the FIRST (earliest tick) counts, so every draw-item id of a record stays unique.
+      if (e.kind === 'pulse') { if (!seenOrdinals.has(e.ordinal)) { seenOrdinals.add(e.ordinal); r.pulses.push(e); if (e.tick > lastPulse) lastPulse = e.tick; } }
       else if (e.kind === 'cancel' && r.cancelTick === Infinity) r.cancelTick = e.tick;
       else if (e.kind === 'end' && r.endTick === Infinity) r.endTick = e.tick;
     }
+    r.visibleUntil = visibleUntil(this.infos.get(s.actionId) as DefInfo, s.tick, r.cancelTick, lastPulse);
     return r;
   }
 
@@ -261,27 +361,45 @@ export class VfxDirector {
     for (const s of this.starts) if (s.rec && s.rec.usedFrame < this.frameNo) { s.rec = null; this.cached--; }
   }
 
-  /** The picture at sim tick `tick` plus `alpha` (0 <= alpha < 1) of the way to the next. The returned array is reused by the next call. */
+  /** The picture at sim tick `tick` plus `alpha` (0 <= alpha < 1) of the way to the next. The returned array is reused by the next call.
+   *  A non-finite alpha counts as 0; a non-finite tick draws nothing. */
   evaluate(tick: number, alpha = 0): readonly VfxDrawItem[] {
-    const tier = this.tierNow, t = tick + clamp(alpha, 0, 0.999999);
+    const tier = this.tierNow;
     this.pool.releaseAll();
     this.scratch.length = 0;
     this.frameNo++;
+    if (!Number.isFinite(tick)) { this.over = 0; this.lastRaw = 0; this.lastGuard = emptyGuard(); return this.scratch; }
+    const t = tick + (Number.isFinite(alpha) ? clamp(alpha, 0, 0.999999) : 0);
     // starts are sorted by tick: those at or before `tick` are a prefix
     let lo = 0, hi = this.starts.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (this.starts[mid].ev.tick <= tick) lo = mid + 1; else hi = mid; }
-    const from = Math.max(0, lo - this.maxRec);
-    this.over = from; if (from > this.overPeak) this.overPeak = from;
+    // The latest maxRecords records that can STILL DRAW at this tick (a finished record never takes a slot from a live one). Newest first.
     this.active.length = 0;
-    for (let i = from; i < lo; i++) { const r = this.recOf(this.starts[i]); r.usedFrame = this.frameNo; this.active.push(r); }
-    // core items of EVERY record first, then the rest: decoration of one record can never take the slot of another record's core impact
-    for (this.pass = 0; this.pass < 2; this.pass++) for (const r of this.active) this.evalRecord(r, tier, tick, t);
+    let over = 0;
+    const minStart = tick - this.scanHorizon;
+    for (let i = lo - 1; i >= 0; i--) {
+      const ref = this.starts[i];
+      if (ref.ev.tick < minStart) break;
+      const r = this.recOf(ref);
+      if (r.visibleUntil < tick) continue;
+      if (this.active.length < this.maxRec) { r.usedFrame = this.frameNo; this.active.push(r); } else over++;
+    }
+    this.over = over; if (over > this.overPeak) this.overPeak = over;
+    const refusedBefore = this.pool.coreRefusedCount;
+    const act = this.active;
+    // core items of EVERY record first (newest record first, so if the pool ever runs out the OLDEST record loses, never the latest action), then the rest
+    // (oldest first): decoration of one record can never take the slot of another record's core impact
+    this.pass = 0;
+    for (let i = 0; i < act.length; i++) this.evalRecord(act[i], tier, tick, t);
+    this.pass = 1;
+    for (let i = act.length - 1; i >= 0; i--) this.evalRecord(act[i], tier, tick, t);
     if (this.cached > this.cacheCap) this.trimCache();
     this.lastRaw = this.scratch.length;
     const g = applyGuard(this.scratch, this.scratch.length, tier, this.viewArea);
     this.scratch.length = g.n;
     this.lastGuard = g.result;
-    this.scratch.sort((a, b) => a.layer - b.layer || a.sortKey - b.sortKey || a.tieOrder - b.tieOrder || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    if (this.pool.coreRefusedCount > refusedBefore) g.result.coreOverBudget = true; // core was refused by the pool: reported, never hidden
+    this.scratch.sort(sortItems);
     return this.scratch;
   }
 
@@ -290,19 +408,25 @@ export class VfxDirector {
     const def = r.def, S = r.start, B = S.tick, m = def.meteor;
     const cancelled = r.cancelTick <= tick;
     const waves = m ? m.pulseOffsets.length : 0;
-    r.def.components.forEach((c, ci) => {
+    const comps = def.components;
+    for (let ci = 0; ci < comps.length; ci++) {
+      const c = comps[ci];
       const v = c.tiers?.[tier];
-      if (v && v.enabled === false) return;
+      if (v && v.enabled === false) continue;
       if (c.trigger === 'start') {
-        if (cancelled) return;
+        if (cancelled) continue;
         const dur = c.track.duration === 'untilEnd' ? def.endOffset - c.track.start : c.track.duration;
         const age = t - (B + c.track.start);
-        if (age < 0 || age >= dur) return;
-        if (c.track.duration === 'untilEnd' && r.endTick <= tick) return;
-        this.put(r, c, ci, `${r.key}|${c.id}`, 0, 0, false, S.centre.x, 0, S.centre.z, age, dur, 1, 1, 0, 1);
+        if (age < 0 || age >= dur) continue;
+        if (c.track.duration === 'untilEnd' && r.endTick <= tick) continue;
+        this.put(r, c, ci, ID_PLAIN, 0, 0, 0, false, S.centre.x, 0, S.centre.z, age, dur, 1, 1, 0, 1);
       } else if (c.trigger === 'pulse') {
-        if (cancelled) return;
-        for (const p of r.pulses) {
+        // NOTE (team A, VFX review #4): a pulse on the SAME tick as a cancel draws nothing here (a cancelled record skips every pulse component), while its
+        // meteor head still fades. Left as is on purpose: which of the two should win is a design call, not a bug fix.
+        if (cancelled) continue;
+        const pulses = r.pulses;
+        for (let pi = 0; pi < pulses.length; pi++) {
+          const p = pulses[pi];
           if (p.tick > tick) break; // an event from the future never shows (pulses are sorted by tick)
           if (p.tick > r.cancelTick) continue;
           const wave = p.ordinal - 1;
@@ -311,47 +435,54 @@ export class VfxDirector {
           if (age < 0 || age >= dur) continue;
           const anchor = c.anchor ?? 'spot';
           if (!m || anchor === 'centre') {
-            this.put(r, c, ci, `${r.key}|${c.id}|w${wave}`, wave, 0, false, S.centre.x, 0, S.centre.z, age, dur, 1, 1, 0, 1);
+            this.put(r, c, ci, ID_WAVE, wave, 0, 0, false, S.centre.x, 0, S.centre.z, age, dur, 1, 1, 0, 1);
             continue;
           }
           // a pulse whose ordinal is outside the plan still gets its impact, from the event shape (never lost)
           const spots = wave >= 0 && wave < waves ? this.spotsOf(r) : this.fallbackOf(r, wave);
           const count = at(m.counts[tier], wave);
-          for (const sp of spots) {
+          for (let si = 0; si < spots.length; si++) {
+            const sp = spots[si];
             if (sp.wave !== wave || sp.idx >= count || (anchor === 'primarySpot' && sp.idx !== 0)) continue;
             if (c.emitter && c.emitter.type === 'burst') {
-              const n = c.emitter.count[tier];
+              const em = c.emitter, n = em.count[tier];
               const norm = clamp(age / dur, 0, 1), out = 1 - (1 - norm) * (1 - norm);
               for (let k = 0; k < n; k++) {
-                const sk = sparkOf(S.visualSeed, wave, sp.idx, k);
-                const d = c.emitter.radius * sk.speed * out;
-                this.put(r, c, ci, `${r.key}|${c.id}|w${wave}m${sp.idx}s${k}`, wave, sp.idx, sp.secondary,
-                  sp.x + Math.cos(sk.angle) * d, c.emitter.rise * sk.speed * out, sp.z + Math.sin(sk.angle) * d, age, dur, 1, 1, 0, 1);
+                const sk = sparkInto(this.spk, S.visualSeed, wave, sp.idx, k);
+                const d = em.radius * sk.speed * out;
+                this.put(r, c, ci, ID_SPARK, wave, sp.idx, k, sp.secondary,
+                  sp.x + Math.cos(sk.angle) * d, em.rise * sk.speed * out, sp.z + Math.sin(sk.angle) * d, age, dur, 1, 1, 0, 1);
               }
             } else {
-              this.put(r, c, ci, `${r.key}|${c.id}|w${wave}m${sp.idx}`, wave, sp.idx, sp.secondary, sp.x, 0, sp.z, age, dur, sp.secondary ? m.secondaryK : 1, 1, 0, 1);
+              // NOTE (team A, VFX review #10): decal / light-pool components are cut class 'field' (the cut order's second step) and share the field scope with
+              // the residual flame. Splitting them into their own scope is a design call; left as is.
+              this.put(r, c, ci, ID_SPOT, wave, sp.idx, 0, sp.secondary, sp.x, 0, sp.z, age, dur, sp.secondary ? m.secondaryK : 1, 1, 0, 1);
             }
           }
         }
       } else if (m && c.emitter && c.emitter.type === 'meteor') {
-        const count = (w: number) => at(m.counts[tier], w);
-        for (const sp of this.spotsOf(r)) {
-          if (sp.idx >= count(sp.wave)) continue;
-          const f = flightOf(S, m, sp.wave, sp.idx);
+        const spots = this.spotsOf(r);
+        for (let si = 0; si < spots.length; si++) {
+          const sp = spots[si];
+          if (sp.idx >= at(m.counts[tier], sp.wave)) continue;
+          const f = flightInto(this.fl, S, m, sp.wave, sp.idx);
           const launch = B + f.launch, land = B + f.land;
+          // the real pulse of this wave (ordinal = wave + 1): the first one at or before `tick`
+          let pt = Infinity;
+          const pulses = r.pulses;
+          for (let pi = 0; pi < pulses.length; pi++) { const p = pulses[pi]; if (p.tick > tick) break; if (p.ordinal === sp.wave + 1) { pt = p.tick; break; } }
           let tEff = t, fade = 1;
           if (cancelled) {
             const C = r.cancelTick;
-            if (launch > C || land <= C) continue; // not launched yet, or already landed (impact cleared by the cancel)
+            // not launched yet, already landed, or already replaced by its (earlier) real pulse: a cancel never brings the head back
+            if (launch > C || land <= C || pt < C) continue;
             const since = t - C;
             if (since >= m.cancelFade) continue;
             fade = 1 - since / Math.max(1e-9, m.cancelFade);
             tEff = C;
           } else {
-            // the real pulse (ordinal = wave + 1) takes over at ITS tick: a pulse later than planned keeps the head on the spot until it arrives
+            // the real pulse takes over at ITS tick: a pulse later than planned keeps the head on the spot until it arrives
             // (at most HOLD_MAX_TICKS, and not past the end event); an earlier pulse ends the flight early.
-            let pt = Infinity;
-            for (const p of r.pulses) { if (p.tick > tick) break; if (p.ordinal === sp.wave + 1) { pt = p.tick; break; } }
             if (t >= pt) continue;
             if (t >= land && (r.endTick <= tick || t >= land + HOLD_MAX_TICKS)) continue;
           }
@@ -362,14 +493,31 @@ export class VfxDirector {
           const rot = Math.atan2(0 - m.from.y, -m.from.dx); // direction of travel in the (x, height) plane
           const sec = sp.secondary ? m.secondaryK : 1;
           const stretch = c.emitter.part === 'trail' ? at(m.trailLen, sp.wave) * sec : 1;
-          this.put(r, c, ci, `${r.key}|${c.id}|w${sp.wave}m${sp.idx}`, sp.wave, sp.idx, sp.secondary, x, y, z, t - launch, land - launch, sec, stretch, rot, fade, u);
+          this.put(r, c, ci, ID_SPOT, sp.wave, sp.idx, 0, sp.secondary, x, y, z, t - launch, land - launch, sec, stretch, rot, fade, u);
         }
       }
-    });
+    }
   }
 
-  /** builds one draw item into the pool. `norm` (optional) overrides the normalised age used by the curves. Pass 0 builds only core items, pass 1 the rest. */
-  private put(r: Rec, c: ComponentDef, ci: number, id: string, wave: number, idx: number, secondary: boolean,
+  /** the draw-item id: `<record>|<component>` plus the wave / meteor / spark it belongs to. Built once and cached per record (never rebuilt per frame). */
+  private idOf(r: Rec, c: ComponentDef, ci: number, kind: number, wave: number, idx: number, k: number): string {
+    const wb = wave + 8;
+    const cacheable = wb >= 0 && wb < 4096 && idx < 32 && k < 64;
+    let key = 0;
+    if (cacheable) {
+      key = kind + 4 * (k + 64 * (idx + 32 * (wb + 4096 * ci)));
+      const hit = r.ids.get(key);
+      if (hit !== undefined) return hit;
+    }
+    const base = `${r.key}|${c.id}`;
+    const id = kind === ID_PLAIN ? base : kind === ID_WAVE ? `${base}|w${wave}` : kind === ID_SPARK ? `${base}|w${wave}m${idx}s${k}` : `${base}|w${wave}m${idx}`;
+    if (cacheable) r.ids.set(key, id);
+    return id;
+  }
+
+  /** builds one draw item into the pool. `norm` (optional) overrides the normalised age used by the curves. Pass 0 builds only core items, pass 1 the rest.
+   *  The pass is checked before anything else (no id string, no pool slot) so a frame builds each item once. */
+  private put(r: Rec, c: ComponentDef, ci: number, kind: number, wave: number, idx: number, k: number, secondary: boolean,
     x: number, y: number, z: number, age: number, dur: number, sizeMul: number, stretch: number, rotation: number, opacityMul: number, norm?: number): void {
     const cut: CutClass = c.cut === 'core' && secondary ? 'meteor' : c.cut;
     if ((cut === 'core') !== (this.pass === 0)) return;
@@ -379,7 +527,7 @@ export class VfxDirector {
     const n = norm ?? clamp(age / dur, 0, 1);
     const v = c.tiers?.[this.tierNow];
     const waveK = c.waveScale ? at(c.waveScale, wave) : 1;
-    it.id = id; it.assetId = c.assetId; it.tint = c.tint; it.blend = c.blend; it.space = c.space; it.layer = c.layer;
+    it.id = this.idOf(r, c, ci, kind, wave, idx, k); it.assetId = c.assetId; it.tint = c.tint; it.blend = c.blend; it.space = c.space; it.layer = c.layer;
     it.frame = c.frames ? flipFrame(age, c.frames.fps, c.frames.count, c.frames.loop) : 0;
     it.x = x; it.y = y; it.z = z; it.sortKey = z; it.tieOrder = ci;
     it.size = c.size;

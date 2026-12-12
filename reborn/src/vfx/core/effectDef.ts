@@ -8,6 +8,10 @@ const CUTS = ['core', 'detail', 'field', 'meteor'];
 const TRIGGERS = ['start', 'pulse', 'flight'];
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v);
+/** the emitter hashes meteor `idx` as wave * 16 + idx and offsets it by 100 between streams: at most 16 meteors per wave and 6 waves keep every hash input unique */
+export const MAX_METEORS_PER_WAVE = 16;
+export const MAX_WAVES = 6;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function checkCurve(c: unknown, where: string, out: string[]): void {
@@ -54,7 +58,7 @@ export function validateEffectDef(raw: unknown): string[] {
     if (!isObj(t) || !isNum(t.start) || !(t.duration === 'untilEnd' || (isNum(t.duration) && t.duration > 0))) out.push(`${w}: track needs start (number) and duration (positive number or "untilEnd")`);
     if (c.frames !== undefined) {
       const f = c.frames;
-      if (!isObj(f) || !isNum(f.count) || f.count < 1 || !isNum(f.fps) || f.fps <= 0 || typeof f.loop !== 'boolean') out.push(`${w}: frames needs count>=1, fps>0, loop`);
+      if (!isObj(f) || !isInt(f.count) || f.count < 1 || !isNum(f.fps) || f.fps <= 0 || typeof f.loop !== 'boolean') out.push(`${w}: frames needs integer count>=1, fps>0, loop`);
     }
     if (c.curves !== undefined) {
       if (!isObj(c.curves)) out.push(`${w}: curves must be an object`);
@@ -64,11 +68,14 @@ export function validateEffectDef(raw: unknown): string[] {
       if (!isObj(c.tiers)) out.push(`${w}: tiers must be an object`);
       else for (const k of Object.keys(c.tiers)) if (!(TIERS as readonly string[]).includes(k)) out.push(`${w}: unknown tier ${k}`);
     }
+    if (c.waveScale !== undefined && !(Array.isArray(c.waveScale) && c.waveScale.length > 0 && c.waveScale.every((x) => isNum(x) && x > 0))) {
+      out.push(`${w}: waveScale must be a non-empty array of positive numbers`);
+    }
     const e = c.emitter;
     if (e !== undefined) {
       if (!isObj(e) || (e.type !== 'burst' && e.type !== 'meteor')) out.push(`${w}: emitter.type must be burst or meteor`);
       else if (e.type === 'meteor') { needsMeteor = true; if (e.part !== 'head' && e.part !== 'trail') out.push(`${w}: meteor emitter part must be head or trail`); }
-      else if (!isObj(e.count) || !TIERS.every((k) => isNum((e.count as Record<string, unknown>)[k])) || !isNum(e.radius) || !isNum(e.rise)) out.push(`${w}: burst needs count per tier, radius, rise`);
+      else if (!isObj(e.count) || !TIERS.every((k) => isInt((e.count as Record<string, unknown>)[k]) && (e.count as Record<string, number>)[k] >= 0) || !isNum(e.radius) || !isNum(e.rise)) out.push(`${w}: burst needs an integer count >= 0 per tier, radius, rise`);
     }
   });
   const m = raw.meteor;
@@ -78,12 +85,37 @@ export function validateEffectDef(raw: unknown): string[] {
       const list = (k: string) => Array.isArray(m[k]) && (m[k] as unknown[]).length > 0 && (m[k] as unknown[]).every(isNum);
       for (const k of ['pulseOffsets', 'fall', 'fallDelta', 'footprint', 'trailLen']) if (!list(k)) out.push(`meteor.${k} must be a non-empty number array`);
       const n = Array.isArray(m.pulseOffsets) ? m.pulseOffsets.length : 0;
+      if (n > MAX_WAVES) out.push(`meteor.pulseOffsets has ${n} waves; at most ${MAX_WAVES} (the emitter hash index would collide)`);
+      if (n > 0 && list('pulseOffsets')) {
+        const po = m.pulseOffsets as number[];
+        const end = isNum(raw.endOffset) ? raw.endOffset : Infinity;
+        for (let i = 0; i < po.length; i++) {
+          if (po[i] < 2) out.push(`meteor.pulseOffsets[${i}] = ${po[i]} must be >= 2 (a meteor needs at least 2 ticks in the air)`);
+          if (po[i] > end) out.push(`meteor.pulseOffsets[${i}] = ${po[i]} is later than endOffset ${String(end)}`);
+          if (i > 0 && !(po[i] > po[i - 1])) out.push(`meteor.pulseOffsets must be strictly ascending (index ${i})`);
+        }
+      }
       if (!isObj(m.counts) || !TIERS.every((k) => { const a = (m.counts as Record<string, unknown>)[k]; return Array.isArray(a) && a.length === n && a.every((x) => isNum(x) && x >= 1 && Number.isInteger(x)); })) {
         out.push('meteor.counts needs one integer >= 1 per pulse for every tier');
+      } else if (!TIERS.every((k) => ((m.counts as Record<string, number[]>)[k]).every((x) => x <= MAX_METEORS_PER_WAVE))) {
+        out.push(`meteor.counts: at most ${MAX_METEORS_PER_WAVE} meteors per wave (the emitter hash index is wave * 16 + index)`);
       }
       for (const k of ['jitter', 'ease', 'secondaryK', 'cancelFade', 'runeRadius']) if (!isNum(m[k])) out.push(`meteor.${k} must be a number`);
+      if (isNum(m.ease) && m.ease <= 0) out.push('meteor.ease must be > 0');
+      if (isNum(m.secondaryK) && m.secondaryK <= 0) out.push('meteor.secondaryK must be > 0');
+      if (isNum(m.jitter) && m.jitter < 0) out.push('meteor.jitter must be >= 0');
+      if (isNum(m.cancelFade) && m.cancelFade < 0) out.push('meteor.cancelFade must be >= 0');
+      if (isNum(m.runeRadius) && m.runeRadius <= 0) out.push('meteor.runeRadius must be > 0');
+      if (list('footprint') && isNum(m.runeRadius)) {
+        const k = isNum(m.secondaryK) && m.secondaryK > 1 ? m.secondaryK : 1;
+        for (const [i, f] of (m.footprint as number[]).entries()) {
+          if (f <= 0) out.push(`meteor.footprint[${i}] must be > 0`);
+          else if (f * k > m.runeRadius) out.push(`meteor.footprint[${i}] = ${f} does not fit inside runeRadius ${m.runeRadius}`);
+        }
+      }
       if (!isObj(m.from) || !isNum(m.from.dx) || !isNum(m.from.dz) || !isNum(m.from.y)) out.push('meteor.from needs dx, dz, y');
       if (!isObj(m.scatter) || !isNum(m.scatter.tries) || !isNum(m.scatter.coneK) || !isNum(m.scatter.ahead)) out.push('meteor.scatter needs tries, coneK, ahead');
+      else if (!Number.isInteger(m.scatter.tries) || m.scatter.tries < 1) out.push('meteor.scatter.tries must be an integer >= 1');
     }
   } else if (needsMeteor) out.push('meteor plan is required by a flight/meteor component');
   return out;

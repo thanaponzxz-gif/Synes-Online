@@ -79,19 +79,29 @@ export function planSpots(start: VfxEvent, m: MeteorPlan): Spot[] {
 }
 
 export interface Flight { wave: number; idx: number; launch: number; land: number }
+export interface Spark { angle: number; speed: number }
 
-/** launch / land offsets (ticks from the start event) of meteor `idx` of `wave`. Lands exactly on the planned pulse; never launches before the start. */
-export function flightOf(start: VfxEvent, m: MeteorPlan, wave: number, idx: number): Flight {
+/** Fills `out` (no allocation) with the launch / land offsets (ticks from the start event) of meteor `idx` of `wave`.
+ *  Lands exactly on the planned pulse; never launches before the start. */
+export function flightInto(out: Flight, start: VfxEvent, m: MeteorPlan, wave: number, idx: number): Flight {
   const land = m.pulseOffsets[wave];
   const jit = m.jitter > 0 && idx > 0 ? Math.floor(fxHash(start.visualSeed, 3000 + wave * 16 + idx) * (2 * m.jitter + 1)) - m.jitter : 0;
   const fall = Math.max(2, Math.min(land, at(m.fall, wave) + at(m.fallDelta, idx) + jit));
-  return { wave, idx, launch: land - fall, land };
+  out.wave = wave; out.idx = idx; out.launch = land - fall; out.land = land;
+  return out;
+}
+export function flightOf(start: VfxEvent, m: MeteorPlan, wave: number, idx: number): Flight {
+  return flightInto({ wave: 0, idx: 0, launch: 0, land: 0 }, start, m, wave, idx);
 }
 
-/** deterministic spark direction (radians) and speed factor for spark `k` of one landing */
-export function sparkOf(seed: number, wave: number, idx: number, k: number): { angle: number; speed: number } {
+/** Fills `out` (no allocation) with the deterministic spark direction (radians) and speed factor for spark `k` of one landing */
+export function sparkInto(out: Spark, seed: number, wave: number, idx: number, k: number): Spark {
   const n = wave * 16 + idx;
-  return { angle: fxHash(seed, 4000 + n, k) * Math.PI * 2, speed: lerp(0.55, 1, fxHash(seed, 4100 + n, k)) };
+  out.angle = fxHash(seed, 4000 + n, k) * Math.PI * 2; out.speed = lerp(0.55, 1, fxHash(seed, 4100 + n, k));
+  return out;
+}
+export function sparkOf(seed: number, wave: number, idx: number, k: number): Spark {
+  return sparkInto({ angle: 0, speed: 0 }, seed, wave, idx, k);
 }
 
 /** Impact spot for a pulse whose ordinal is outside the plan (wave < 0 or >= waves): never lost, always inside the event shape, drawn from the
