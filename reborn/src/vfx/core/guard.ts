@@ -40,7 +40,7 @@ export function applyGuard(items: VfxDrawItem[], n: number, tier: Tier, viewArea
   for (let i = 0; i < n; i++) {
     cov[i] = itemCoverage(items[i], viewArea);
     coverage += cov[i];
-    if (items[i].blend === 'add') additive += cov[i];
+    if (items[i].blend === 'additive') additive += cov[i];
     if (items[i].ult) ultOf.set(items[i].recordKey, (ultOf.get(items[i].recordKey) ?? 0) + cov[i]);
   }
   const eps = 1e-9;
@@ -51,11 +51,11 @@ export function applyGuard(items: VfxDrawItem[], n: number, tier: Tier, viewArea
     ult: [...ultOf.entries()].filter(([, v]) => v > caps.ultCoverage + eps).map(([k]) => k),
   });
   const helps = (i: number, v: ReturnType<typeof violated>): boolean =>
-    v.count || v.cov || (v.add && items[i].blend === 'add') || (v.ult.length > 0 && items[i].ult && v.ult.includes(items[i].recordKey));
+    v.count || v.cov || (v.add && items[i].blend === 'additive') || (v.ult.length > 0 && items[i].ult && v.ult.includes(items[i].recordKey));
   const anyViolated = (v: ReturnType<typeof violated>) => v.count || v.cov || v.add || v.ult.length > 0;
   const drop = (i: number) => {
     alive[i] = false; sprites--; coverage -= cov[i];
-    if (items[i].blend === 'add') additive -= cov[i];
+    if (items[i].blend === 'additive') additive -= cov[i];
     if (items[i].ult) ultOf.set(items[i].recordKey, (ultOf.get(items[i].recordKey) ?? 0) - cov[i]);
   };
 
@@ -70,7 +70,7 @@ export function applyGuard(items: VfxDrawItem[], n: number, tier: Tier, viewArea
         it.stretch *= TRAIL_SHORTEN_K;
         cov[i] = itemCoverage(it, viewArea);
         coverage += cov[i] - before;
-        if (it.blend === 'add') additive += cov[i] - before;
+        if (it.blend === 'additive') additive += cov[i] - before;
         if (it.ult) ultOf.set(it.recordKey, (ultOf.get(it.recordKey) ?? 0) + cov[i] - before);
         trailsShortened++;
       }

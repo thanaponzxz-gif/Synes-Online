@@ -248,7 +248,7 @@ describe('quality tiers and the budget guard', () => {
           expect(items.length).toBeLessThanOrEqual(caps.sprites);
           expect(cov(items, () => true)).toBeLessThanOrEqual(caps.coverage + 1e-9);
           expect(cov(items, (i) => i.ult)).toBeLessThanOrEqual(caps.ultCoverage + 1e-9);
-          expect(cov(items, (i) => i.blend === 'add')).toBeLessThanOrEqual(caps.additive + 1e-9);
+          expect(cov(items, (i) => i.blend === 'additive')).toBeLessThanOrEqual(caps.additive + 1e-9);
           expect(d.stats().guard.coreOverBudget).toBe(false);
           expect(items.every((i) => [1, 2, 4].includes(i.layer))).toBe(true);
         }

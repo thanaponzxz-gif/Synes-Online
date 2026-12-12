@@ -3,7 +3,7 @@
 import { ALLOWED_LAYERS, EffectDefError, TIERS, type EffectDef, type ComponentDef } from './types';
 
 const SPACES = ['ground', 'upright', 'screen'];
-const BLENDS = ['normal', 'add'];
+const BLENDS = ['normal', 'additive'];
 const CUTS = ['core', 'detail', 'field', 'meteor'];
 const TRIGGERS = ['start', 'pulse', 'flight'];
 
@@ -44,7 +44,7 @@ export function validateEffectDef(raw: unknown): string[] {
       out.push(`${w}: layer ${String(c.layer)} refused (VFX may only use layers 1, 2, 4; layers 5/6 are the telegraph and HUD echo)`);
     }
     if (!SPACES.includes(c.space as string)) out.push(`${w}: space must be ground, upright or screen`);
-    if (!BLENDS.includes(c.blend as string)) out.push(`${w}: blend must be normal or add`);
+    if (!BLENDS.includes(c.blend as string)) out.push(`${w}: blend must be normal or additive`);
     if (!CUTS.includes(c.cut as string)) out.push(`${w}: cut must be core, detail, field or meteor`);
     if (!TRIGGERS.includes(c.trigger as string)) out.push(`${w}: trigger must be start, pulse or flight`);
     if (c.trigger === 'flight') needsMeteor = true;

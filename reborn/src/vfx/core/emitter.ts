@@ -93,3 +93,26 @@ export function sparkOf(seed: number, wave: number, idx: number, k: number): { a
   const n = wave * 16 + idx;
   return { angle: fxHash(seed, 4000 + n, k) * Math.PI * 2, speed: lerp(0.55, 1, fxHash(seed, 4100 + n, k)) };
 }
+
+/** Impact spot for a pulse whose ordinal is outside the plan (wave < 0 or >= waves): never lost, always inside the event shape, drawn from the
+ *  start event (seed + shape). Deterministic; falls back to the plan's big primary spot, which is inside the shape by construction. */
+export function fallbackSpot(start: VfxEvent, m: MeteorPlan, wave: number, planned: readonly Spot[]): Spot {
+  const r = at(m.footprint, wave), c = start.centre, shape = start.shape;
+  const reach = shape.kind === 'circle' ? shape.radius - r : shape.kind === 'cone' ? shape.range - r : m.runeRadius - r;
+  const fl = Math.hypot(start.facing.x, start.facing.z) || 1, faceAng = Math.atan2(start.facing.z / fl, start.facing.x / fl);
+  const half = shape.kind === 'cone' ? Math.acos(shape.cosHalf) * m.scatter.coneK : Math.PI;
+  for (let j = 0; j < m.scatter.tries; j++) {
+    const h1 = fxHash(start.visualSeed, 5000 + wave, j), h2 = fxHash(start.visualSeed, 5100 + wave, j);
+    let x: number, z: number;
+    if (shape.kind === 'cone') {
+      const d = lerp(r, Math.max(r, reach), h1), an = faceAng + (2 * h2 - 1) * half;
+      x = c.x + Math.cos(an) * d; z = c.z + Math.sin(an) * d;
+    } else {
+      const rr = Math.max(0, reach) * Math.sqrt(h1), an = h2 * Math.PI * 2;
+      x = c.x + Math.cos(an) * rr; z = c.z + Math.sin(an) * rr;
+    }
+    if (discInShape(shape, c, start.facing, x, z, r, m.runeRadius)) return { wave, idx: 0, x, z, radius: r, secondary: false };
+  }
+  const big = planned.find((s) => s.idx === 0 && s.wave === m.pulseOffsets.length - 1) ?? planned[0];
+  return { wave, idx: 0, x: big ? big.x : c.x, z: big ? big.z : c.z, radius: r, secondary: false };
+}

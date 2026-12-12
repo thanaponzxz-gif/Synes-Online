@@ -21,48 +21,48 @@
   },
   "components": [
     {
-      "id": "rune", "assetId": "vfx.rune.circle", "layer": 1, "space": "ground", "blend": "normal", "tint": 16771488,
+      "id": "rune", "assetId": "vfx_fire_meteor_rune_v01", "layer": 1, "space": "ground", "blend": "normal", "tint": 16771488,
       "size": 9, "cut": "core", "trigger": "start", "track": { "start": 0, "duration": "untilEnd" },
       "curves": { "opacity": [[0, 0], [0.1, 0.8], [0.9, 0.8], [1, 0]] }
     },
     {
-      "id": "meteor", "assetId": "vfx.meteor.head", "layer": 4, "space": "upright", "blend": "normal", "tint": 11703087,
+      "id": "meteor", "assetId": "vfx_fire_meteor_head_v01", "layer": 4, "space": "upright", "blend": "normal", "tint": 11703087,
       "size": 1.4, "cut": "core", "trigger": "flight", "emitter": { "type": "meteor", "part": "head" },
       "track": { "start": 0, "duration": 6 }, "frames": { "count": 8, "fps": 15, "loop": true }, "waveScale": [0.6, 0.8, 1.0]
     },
     {
-      "id": "trail", "assetId": "vfx.meteor.trail", "layer": 2, "space": "upright", "blend": "normal", "tint": 8917286,
+      "id": "trail", "assetId": "vfx_fire_meteor_trail_v01", "layer": 2, "space": "upright", "blend": "normal", "tint": 8917286,
       "size": 0.8, "cut": "meteor", "trigger": "flight", "emitter": { "type": "meteor", "part": "trail" },
       "track": { "start": 0, "duration": 6 }, "waveScale": [0.6, 0.8, 1.0],
       "curves": { "opacity": [[0, 0.3], [0.5, 0.9], [1, 1]] }
     },
     {
-      "id": "impact", "assetId": "vfx.impact.burst", "layer": 4, "space": "upright", "blend": "normal", "tint": 16771488,
+      "id": "impact", "assetId": "vfx_fire_meteor_impact_v01", "layer": 4, "space": "upright", "blend": "normal", "tint": 16771488,
       "size": 3, "cut": "core", "trigger": "pulse", "anchor": "spot", "track": { "start": 0, "duration": 8 },
       "frames": { "count": 8, "fps": 30, "loop": false }, "waveScale": [0.6, 0.8, 1.0],
       "curves": { "scale": [[0, 0.7], [0.3, 1], [1, 1]], "opacity": [[0, 1], [0.7, 1], [1, 0]] }
     },
     {
-      "id": "residual", "assetId": "vfx.flame.residual", "layer": 2, "space": "upright", "blend": "normal", "tint": 11703087,
+      "id": "residual", "assetId": "vfx_fire_meteor_flame_v01", "layer": 2, "space": "upright", "blend": "normal", "tint": 11703087,
       "size": 2.6, "cut": "field", "trigger": "pulse", "anchor": "spot", "track": { "start": 1, "duration": 5 },
       "frames": { "count": 8, "fps": 15, "loop": false }, "waveScale": [0.6, 0.8, 1.0],
       "curves": { "opacity": [[0, 1], [1, 0]] }
     },
     {
-      "id": "decal", "assetId": "vfx.decal.scorch", "layer": 1, "space": "ground", "blend": "normal", "tint": 2755090,
+      "id": "decal", "assetId": "vfx_fire_meteor_scorch_v01", "layer": 1, "space": "ground", "blend": "normal", "tint": 2755090,
       "size": 3, "cut": "field", "trigger": "pulse", "anchor": "spot", "track": { "start": 3, "duration": 5 },
       "waveScale": [0.6, 0.8, 1.0], "curves": { "opacity": [[0, 0.8], [1, 0]] },
       "tiers": { "low": { "enabled": false } }
     },
     {
-      "id": "sparks", "assetId": "vfx.spark.dot", "layer": 4, "space": "upright", "blend": "add", "tint": 16771488,
+      "id": "sparks", "assetId": "vfx_fire_shared_spark_v01", "layer": 4, "space": "upright", "blend": "additive", "tint": 16771488,
       "size": 0.3, "cut": "detail", "trigger": "pulse", "anchor": "spot", "track": { "start": 0, "duration": 6 },
       "emitter": { "type": "burst", "count": { "low": 0, "medium": 4, "high": 8 }, "radius": 2.0, "rise": 1.2 },
       "curves": { "opacity": [[0, 1], [1, 0]] },
       "tiers": { "low": { "enabled": false } }
     },
     {
-      "id": "light", "assetId": "vfx.light.pool", "layer": 1, "space": "ground", "blend": "add", "tint": 16774616,
+      "id": "light", "assetId": "vfx_fire_shared_light_v01", "layer": 1, "space": "ground", "blend": "additive", "tint": 16774616,
       "size": 4, "cut": "field", "trigger": "pulse", "anchor": "primarySpot", "track": { "start": 0, "duration": 3 },
       "curves": { "opacity": [[0, 1], [1, 0]] },
       "tiers": { "low": { "opacityK": 0.6 }, "medium": { "opacityK": 0.8 }, "high": { "opacityK": 1.0 } }

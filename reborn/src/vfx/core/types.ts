@@ -7,7 +7,7 @@ export const TIERS: readonly Tier[] = ['low', 'medium', 'high'];
 export type VfxLayer = 1 | 2 | 4;
 export const ALLOWED_LAYERS: readonly number[] = [1, 2, 4];
 export type VfxSpace = 'ground' | 'upright' | 'screen';
-export type VfxBlend = 'normal' | 'add';
+export type VfxBlend = 'normal' | 'additive';
 /** Cut order class (VFX_STANDARD A3): detail first, then secondary decal/field, then secondary meteor trail/count. `core` is never cut. */
 export type CutClass = 'core' | 'detail' | 'field' | 'meteor';
 export type PartRole = 'plain' | 'head' | 'trail';
