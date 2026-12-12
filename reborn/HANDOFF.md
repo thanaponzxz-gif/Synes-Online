@@ -1,0 +1,43 @@
+# REBORN tools — HANDOFF (lane/reborn-tools, 2026-12-13)
+
+Branch `lane/reborn-tools`, pushed. Nothing merged, nothing deployed, `main` untouched. Everything is under `reborn/`. `shared/`, `src/`, `server/` unchanged (`git diff 2a615eb..HEAD -- shared src server` is empty). No engine chosen. No art, keys or LAN addresses in the repo.
+
+## What works (all engine-free, TypeScript)
+| Package | Folder | What it does |
+|---|---|---|
+| 1 | `tools/manifest/` | Asset manifest schema + validator. Bad manifests rejected with code + English + Thai reason (layers 5/6, bad pivot, trim out of canvas, screen-space on VFX, wrong space per category, tier size order, bad date, unknown fields...). CLI. |
+| 2 | `src/view/dto/`, `tests/fixtures/vfx/` | VFX event DTOs (start/pulse/hit/cancel/end, dedupe key, visual seed) + 3-pulse Meteor fixtures (aimed circle / no-aim cone / open rune) derived from `NINJA.loom` in `shared/` (pulses 6/12/18, end 27, damage 24/32/64). |
+| 3 | `tools/metrics/` | 60 s windows, nearest-rank p50/p95/p99, stall counting, coverage/overlap (rotated + clipped quads), allocation ledger, CLI with Thai summary. |
+| 4 | `tools/atlas/` | PNG codec (node:zlib), slice, alpha report, trim, pivot, 2 px extrude, deterministic shelf packer, manifest output validated by package 1. |
+| 5 | `src/vfx/core/` | VFX Director: pure `evaluate(tick, alpha)` (seek = play = repeat = restart), staggered Meteor emitter, pools, quality guard (cut order detail → secondary field → trail → secondary meteors; core impact never cut), layer 5/6 rejected, example Meteor def. |
+| 6 | `tools/review/` | Thai phone review page: เอา / ไม่เอา / แก้ + note, JSON export/import, head/body drift + bad-edge warnings (advisory). |
+| 7 | — | Independent review by an agent that wrote none of the code, fixes applied, second review of the rewritten core (see below). |
+
+## Tests run (by the lead, on this PC)
+- `npx vitest run reborn`: 303/303 passed (8 files) at the final commit (core 110 tests incl. determinism after prune, 33-record pool case, validator holes, soak).
+- Fresh clone with `core.autocrlf=true` (Windows default): re-run at the final commit (see last line of this section). The first review found 4 failures here; fixed with `reborn/.gitattributes` + CRLF-safe tests.
+- Two independent reviews of the core (reviewers wrote none of the code); every must-fix and most should-fix items fixed and re-tested. Third review of the final core rewrite NOT done.
+- Review page: opened in Edge headless (412x915) by the reviewer via CDP with synthetic PNGs: load, warnings, decide, notes, export, clear, import, filter, bad-JSON message all worked, no JS errors.
+
+## NOT tested
+- PC by hand, **Android, iPhone**: not tested (no device runs; review page not tried on a real phone, drag-drop and swipe on touch not tested).
+- No performance measurement of any tool; CLIs `metrics/cli.ts` and `atlas/cli.ts` only lightly exercised.
+- No real art ran through atlas or the review warnings; thresholds are unvalidated starting values. Head/body drift needs a visible neck (hats/capes may be "not measurable").
+- `npm run typecheck` does NOT cover `reborn/` (root `tsconfig.json` include). Files were type-checked individually with strict flags. Adding `reborn/` to tsconfig is outside this lane's allowed files.
+- Adapter (Pixi/Three), sandbox page, and real flipbook assets do not exist yet.
+
+## Open questions (for PM / team A / owner)
+0. **Team A rulings needed (left as NOTE comments in `director.ts`/`guard.ts`):** (a) a pulse and a cancel on the same tick: today the impact is NOT drawn though the sim dealt damage; spec contradicts itself ("cancel clears all" vs "every pulse visible"). (b) The "field" cut step also removes the main spot's decal/light-pool; spec says "secondary decal/field" and Low must keep light-pool.
+1. **Manifest layout:** the spec gave no concrete JSON layout; field names (`sizes.{low,medium,high}`, `allowedLayers`, `allowedBlends`, `atlas.{group,page}`, `role`, `trimOffset/trimSize`) were chosen by us. Team A / T4 to confirm or rename.
+2. **Hit sparks:** Director ignores `hit` events; VFX_ASSET_SPEC §4 says sparks only on real hits. Currently sparks draw on every pulse. TODO marked in `director.ts`. Design call.
+3. **Light-pool gain:** def uses opacity factors .6/.8/1.0; spec says gains .18/.24/.30 and night ×.70. Not implemented.
+4. **Coverage targets:** `DEFAULT_VIEW_AREA_M2 = 324` is a placeholder; need real camera value. Reviewer found low-tier Meteor coverage above the pilot target (rune alone ≈ .25); the item coverage estimate treats images as squares.
+5. **Own choices to confirm:** `HOLD_MAX_TICKS = 12` (meteor head kept waiting for a late pulse), prune tail 48 ticks, `cancelFade` 3 ticks for in-air meteors (DES-R003 says cancel clears everything; Gen-1 faded), stall threshold 1000 ms.
+6. Overlap ≤4/pixel and draw-call caps are not enforced in core (need alpha + batching data) — belong to adapter/metrics.
+7. Atlas: one `trimOffset` per tier (shared union rect per flipbook); frame rects live in a separate `atlas.json`; `standalone` assets (UV scroll) are rejected by the packer; every asset needs all three tiers. UV inset left to the renderer. `atlas.page` points to the low-tier page only.
+8. Metrics input format (`frames: number[]` or `samples[{ms,paused,screenOff,allocBytes,...}]`) is ours; the S01 probe JSONs hold only aggregated windows and cannot be re-windowed — probe needs to emit per-frame logs.
+9. Review page: a manual "head bottom" marker would serve hat/neckless characters; not added.
+10. Heavy jobs / benchmarks were not needed; no heavylock use.
+
+## Next
+Wire a Pixi/Three adapter to `VfxDrawItem[]` (after OAR 9 engine decision), build the sandbox page on the Director, run real art through atlas + review page, feed S01 per-frame logs to metrics.
