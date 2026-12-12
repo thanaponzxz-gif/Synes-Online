@@ -1,5 +1,5 @@
 import {
-  ADDITIVE_CATEGORIES, ALLOWED_FPS, ALLOWED_LAYERS, ASSET_ID_PATTERN, ATLAS_GROUPS, BLENDS, CATEGORIES,
+  ADDITIVE_CATEGORIES, ALLOWED_FPS, ALLOWED_LAYERS, ASSET_ID_PATTERN, ATLAS_GROUPS, BLENDS, CATEGORIES, GROUND_ONLY_CATEGORIES,
   MAX_CANVAS_PX, MAX_FRAMES, ROLES, SCHEMA_VERSION, SIM_HZ, SPACES, TIERS, TINT_MODES,
 } from './schema.ts';
 
@@ -10,6 +10,12 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isIsoDate = (v: string): boolean => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+};
 const has = (o: Obj, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 const ASSET_KEYS = ['assetId', 'category', 'provenance', 'frames', 'fps', 'loop', 'durationTicks', 'space', 'sourceProjection', 'sizes', 'allowedLayers', 'allowedBlends', 'tintMode', 'atlas', 'role', 'reuse'];
@@ -58,6 +64,7 @@ export function validateManifest(input: unknown): ValidationResult {
         for (const k of ['tool', 'date', 'creator', 'license']) {
           if (typeof pv[k] !== 'string' || (pv[k] as string).trim() === '') err(`${p}.provenance.${k}`, 'MISSING_FIELD', `provenance.${k} must be a non-empty string`, `provenance.${k} ต้องเป็นข้อความไม่ว่าง`);
         }
+        if (typeof pv.date === 'string' && pv.date.trim() !== '' && !isIsoDate(pv.date)) err(`${p}.provenance.date`, 'BAD_DATE', `provenance.date must be a real ISO date yyyy-mm-dd, got ${JSON.stringify(pv.date)}`, 'provenance.date ต้องเป็นวันที่จริงรูปแบบ yyyy-mm-dd');
         for (const k of ['prompt', 'hash']) if (has(pv, k) && typeof pv[k] !== 'string') err(`${p}.provenance.${k}`, 'BAD_TYPE', `provenance.${k} must be a string`, `provenance.${k} ต้องเป็นข้อความ`);
       }
     }
@@ -83,6 +90,8 @@ export function validateManifest(input: unknown): ValidationResult {
     }
 
     if (has(a, 'space')) oneOf(a.space, SPACES, `${p}.space`, 'BAD_SPACE', 'space');
+    if (a.space === 'screen') err(`${p}.space`, 'SCREEN_NOT_FOR_VFX', 'space "screen" is for UI only; every VFX category must be "ground" or "upright" (VFX_ASSET_SPEC §1/§2)', 'space "screen" ใช้เฉพาะ UI; VFX ต้องเป็น ground หรือ upright');
+    if (a.space === 'upright' && typeof a.category === 'string' && GROUND_ONLY_CATEGORIES.includes(a.category)) err(`${p}.space`, 'CATEGORY_NEEDS_GROUND', `category "${a.category}" is a ground effect (VFX_ASSET_SPEC §2): space must be "ground", got "upright"`, `หมวด "${a.category}" เป็นเอฟเฟกต์พื้น ต้องเป็น space "ground"`);
     if (a.space === 'ground') {
       if (a.sourceProjection !== 'flat') err(`${p}.sourceProjection`, 'GROUND_NEEDS_FLAT', 'space "ground" requires sourceProjection "flat" (flat orthographic source, engine projects once; do not bake the ellipse)', 'พื้นต้องมี sourceProjection "flat"');
     } else if (has(a, 'sourceProjection') && a.sourceProjection !== 'flat') err(`${p}.sourceProjection`, 'BAD_PROJECTION', 'sourceProjection must be "flat" when present', 'sourceProjection ต้องเป็น "flat"');
@@ -97,7 +106,7 @@ export function validateManifest(input: unknown): ValidationResult {
           const ts = s[t];
           if (ts === undefined) { err(tp, 'MISSING_TIER', `Missing size for tier "${t}"`, `ขาดขนาดของ tier "${t}"`); continue; }
           if (!isObj(ts)) { err(tp, 'NOT_OBJECT', 'tier size must be an object', 'ขนาด tier ต้องเป็น object'); continue; }
-          checkExtra(ts, ['w', 'h', 'pivotPx', 'trimOffset'], tp);
+          checkExtra(ts, ['w', 'h', 'pivotPx', 'trimOffset', 'trimSize'], tp);
           let dimsOk = true;
           for (const d of ['w', 'h']) {
             const v = ts[d];
@@ -106,7 +115,7 @@ export function validateManifest(input: unknown): ValidationResult {
           }
           const pv = ts.pivotPx;
           if (pv === undefined) err(`${tp}.pivotPx`, 'MISSING_FIELD', 'Missing pivotPx', 'ขาด pivotPx');
-          else if (!isObj(pv) || !isNum(pv.x) || !isNum(pv.y)) err(`${tp}.pivotPx`, 'BAD_PIVOT', 'pivotPx must be {x, y} numbers', 'pivotPx ต้องเป็น {x,y} ตัวเลข');
+          else if (!isObj(pv) || !isInt(pv.x) || !isInt(pv.y)) err(`${tp}.pivotPx`, 'BAD_PIVOT', 'pivotPx must be {x, y} integers (px on the full canvas; the atlas tool rejects fractions too)', 'pivotPx ต้องเป็น {x,y} จำนวนเต็มพิกเซล');
           else {
             checkExtra(pv, ['x', 'y'], `${tp}.pivotPx`);
             if (dimsOk && (pv.x < 0 || pv.x > (ts.w as number) || pv.y < 0 || pv.y > (ts.h as number))) err(`${tp}.pivotPx`, 'PIVOT_OUT_OF_RANGE', `pivotPx (${pv.x}, ${pv.y}) is outside the ${ts.w}x${ts.h} canvas`, 'pivot อยู่นอกขอบ canvas');
@@ -114,7 +123,25 @@ export function validateManifest(input: unknown): ValidationResult {
           if (has(ts, 'trimOffset')) {
             const to = ts.trimOffset;
             if (!isObj(to) || !isInt(to.x) || !isInt(to.y) || to.x < 0 || to.y < 0) err(`${tp}.trimOffset`, 'BAD_TRIM_OFFSET', 'trimOffset must be {x, y} integers >= 0', 'trimOffset ต้องเป็นจำนวนเต็ม >= 0');
-          }
+            else {
+              checkExtra(to, ['x', 'y'], `${tp}.trimOffset`);
+              if (dimsOk && (to.x >= (ts.w as number) || to.y >= (ts.h as number))) err(`${tp}.trimOffset`, 'TRIM_OFFSET_OUT_OF_RANGE', `trimOffset (${to.x}, ${to.y}) must be inside the ${ts.w}x${ts.h} canvas`, 'trimOffset อยู่นอกขอบ canvas');
+              else if (dimsOk && has(ts, 'trimSize')) {
+                const tz = ts.trimSize;
+                if (!isObj(tz) || !isInt(tz.w) || !isInt(tz.h) || tz.w < 1 || tz.h < 1) err(`${tp}.trimSize`, 'BAD_TRIM_SIZE', 'trimSize must be {w, h} positive integers', 'trimSize ต้องเป็น {w,h} จำนวนเต็มบวก');
+                else {
+                  checkExtra(tz, ['w', 'h'], `${tp}.trimSize`);
+                  if (to.x + tz.w > (ts.w as number) || to.y + tz.h > (ts.h as number)) err(`${tp}.trimSize`, 'TRIM_OUT_OF_CANVAS', `trimOffset (${to.x}, ${to.y}) + trimSize ${tz.w}x${tz.h} exceeds the ${ts.w}x${ts.h} canvas`, 'พื้นที่ที่ trim ไว้เกินขอบ canvas');
+                }
+              }
+            }
+          } else if (has(ts, 'trimSize')) err(`${tp}.trimSize`, 'TRIM_SIZE_WITHOUT_OFFSET', 'trimSize requires trimOffset', 'trimSize ต้องมี trimOffset คู่กัน');
+        }
+        // tier order: low <= medium <= high on both axes (spec §2: L / M / H)
+        const dim = (t: string, d: string): number | null => { const x = s[t]; return isObj(x) && isInt(x[d]) ? (x[d] as number) : null; };
+        for (const d of ['w', 'h']) {
+          const l = dim('low', d), m = dim('medium', d), h = dim('high', d);
+          if ((l !== null && m !== null && l > m) || (m !== null && h !== null && m > h) || (l !== null && h !== null && l > h)) err(`${p}.sizes`, 'TIER_ORDER', `${d} must satisfy low <= medium <= high, got ${l}/${m}/${h}`, `ขนาด ${d} ต้องเรียง low <= medium <= high`);
         }
       }
     }

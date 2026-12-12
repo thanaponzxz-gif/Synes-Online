@@ -4,9 +4,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { analyzeEdges, analyzeSet, measureHead, type RGBAImage, type Warning } from './analysis.ts';
 import {
-  createStore, ensureItems, exportJSON, fileKey, filterItems, parseImport, progress, setDecision, setNote, setWarnings,
+  createStore, ensureItems, exportJSON, fileKey, filterItems, parseImport, localDayStamp, progress, setDecision, setNote, setWarnings,
 } from './review.ts';
-import { buildHtml, generate } from './build.mjs';
+import { buildHtml, generate, lf } from './build.mjs';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 
@@ -179,12 +179,22 @@ describe('decision store + JSON', () => {
 
 describe('browser copies match the TS source (single source of truth)', () => {
   it('analysis.js and review.js equal type-stripped analysis.ts / review.ts', () => {
-    expect(readFileSync(join(dir, 'analysis.js'), 'utf8')).toBe(generate('analysis'));
-    expect(readFileSync(join(dir, 'review.js'), 'utf8')).toBe(generate('review'));
+    expect(lf(readFileSync(join(dir, 'analysis.js'), 'utf8'))).toBe(generate('analysis'));
+    expect(lf(readFileSync(join(dir, 'review.js'), 'utf8'))).toBe(generate('review'));
   });
   it('index.html inlines the same code', () => {
-    const html = readFileSync(join(dir, 'index.html'), 'utf8');
+    const html = lf(readFileSync(join(dir, 'index.html'), 'utf8'));
     expect(buildHtml(html)).toBe(html);
+  });
+  it('a CRLF checkout (core.autocrlf=true) still compares equal', () => {
+    const html = lf(readFileSync(join(dir, 'index.html'), 'utf8'));
+    expect(buildHtml(html.replace(/\n/g, '\r\n'))).toBe(html);
+  });
+  it('the page uses the local-day helper and warns in Thai when localStorage fails', () => {
+    const html = readFileSync(join(dir, 'index.html'), 'utf8');
+    expect(html).toContain('localDayStamp()');
+    expect(html).not.toMatch(/toISOString\(\)\.slice\(0, 10\)/);
+    expect(html).toMatch(/localStorage\.setItem[^\n]*catch \(e\) \{ msg\('บันทึกอัตโนมัติ/);
   });
   it('generated analysis.js behaves like the TS module', async () => {
     const js = await import(pathToFileURL(join(dir, 'analysis.js')).href);
@@ -193,5 +203,12 @@ describe('browser copies match the TS source (single source of truth)', () => {
     const clipped = blank(64, 80);
     rect(clipped, 17, 10, 30, 70);
     expect(js.analyzeEdges(clipped)).toEqual(analyzeEdges(clipped));
+  });
+});
+
+describe('localDayStamp', () => {
+  it('uses local calendar fields, zero padded', () => {
+    expect(localDayStamp(new Date(2026, 0, 5, 23, 59))).toBe('20260105');
+    expect(localDayStamp(new Date(2026, 11, 13, 0, 1))).toBe('20261213');
   });
 });

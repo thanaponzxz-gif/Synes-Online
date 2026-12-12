@@ -104,13 +104,23 @@ export function decodePng(buf: Uint8Array): Image {
     const bitPos = idx * depth, v = row[bitPos >> 3];
     return (v >> (8 - depth - (bitPos & 7))) & ((1 << depth) - 1);
   };
+  const rawSample = (row: Uint8Array, idx: number): number => (depth === 16 ? (row[idx * 2] << 8) | row[idx * 2 + 1] : sample(row, idx));
   for (let y = 0; y < h; y++) {
     const row = cur.subarray(y * stride, (y + 1) * stride);
     for (let x = 0; x < w; x++) {
       const o = (y * w + x) * 4;
       if (ctype === 6) { for (let k = 0; k < 4; k++) out[o + k] = sample(row, x * 4 + k); }
-      else if (ctype === 2) { for (let k = 0; k < 3; k++) out[o + k] = sample(row, x * 3 + k); out[o + 3] = 255; }
-      else if (ctype === 0) { const g = sample(row, x); out[o] = out[o + 1] = out[o + 2] = g; out[o + 3] = 255; }
+      else if (ctype === 2) {
+        for (let k = 0; k < 3; k++) out[o + k] = sample(row, x * 3 + k);
+        // tRNS for RGB = one transparent color (3 x 16-bit big-endian), compared at full sample depth
+        const keyed = trns !== null && trns.length >= 6 && [0, 1, 2].every((k) => rawSample(row, x * 3 + k) === ((trns![k * 2] << 8) | trns![k * 2 + 1]));
+        out[o + 3] = keyed ? 0 : 255;
+      }
+      else if (ctype === 0) {
+        const g = sample(row, x); out[o] = out[o + 1] = out[o + 2] = g;
+        const keyed = trns !== null && trns.length >= 2 && rawSample(row, x) === ((trns[0] << 8) | trns[1]);
+        out[o + 3] = keyed ? 0 : 255;
+      }
       else if (ctype === 4) { const g = sample(row, x * 2); out[o] = out[o + 1] = out[o + 2] = g; out[o + 3] = sample(row, x * 2 + 1); }
       else { const p = sample(row, x); out[o] = plte![p * 3]; out[o + 1] = plte![p * 3 + 1]; out[o + 2] = plte![p * 3 + 2]; out[o + 3] = trns && p < trns.length ? trns[p] : 255; }
     }

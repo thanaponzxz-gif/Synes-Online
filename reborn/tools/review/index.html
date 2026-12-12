@@ -421,6 +421,12 @@ const STORAGE_KEY = 'synes-reborn-review-v1';
 
 
 
+/** yyyymmdd in the reviewer's LOCAL time (toISOString would give the UTC day, wrong around midnight in Thailand). */
+function localDayStamp(d       = new Date())         {
+  const p2 = (n        )         => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
+}
+
 const fileKey = (name        , size        )         => `${name}|${size}`;
 
 function createStore(setName = '', now         = new Date().toISOString())              {
@@ -543,7 +549,7 @@ function parseImport(text        )              {
   function msg(t, err) { var m = $('msg'); m.textContent = t || ''; m.className = err ? 'err' : ''; }
 
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, exportJSON(store)); } catch (e) { /* storage full or blocked */ }
+    try { localStorage.setItem(STORAGE_KEY, exportJSON(store)); } catch (e) { msg('บันทึกอัตโนมัติในเบราว์เซอร์ไม่สำเร็จ (พื้นที่เต็มหรือถูกบล็อก) ผลตรวจอาจหายถ้าปิดหน้านี้ กดปุ่มบันทึกไฟล์เพื่อเก็บผลไว้', true); }
   }
   function loadSaved() {
     try {
@@ -679,7 +685,7 @@ function parseImport(text        )              {
     store.setName = $('setName').value;
     var blob = new Blob([exportJSON(store)], { type: 'application/json' });
     var a = document.createElement('a');
-    var day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    var day = localDayStamp();
     var nm = (store.setName || 'reborn').replace(/[^\w฀-๿-]+/g, '_');
     a.href = URL.createObjectURL(blob); a.download = 'review-' + nm + '-' + day + '.json';
     document.body.appendChild(a); a.click(); a.remove();

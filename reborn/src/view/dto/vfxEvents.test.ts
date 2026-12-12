@@ -68,7 +68,23 @@ describe('JSON fixture files match the generator', () => {
       const url = new URL(FIXTURE_FILES[c], dir);
       const want = JSON.stringify(buildMeteorEvents(c), null, 2) + '\n';
       if (process.env.UPDATE_VFX_FIXTURES === '1') writeFileSync(fileURLToPath(url), want);
-      expect(readFileSync(url, 'utf8')).toBe(want);
+      expect(readFileSync(url, 'utf8').replace(/\r\n/g, '\n')).toBe(want); // CRLF checkout (core.autocrlf) is fine
     });
   }
+});
+
+describe('ordering ties break on runId / actionId', () => {
+  const mk = (runId: string, actionId: string): VfxEvent => ({
+    runId, actionId, kind: 'pulse', tick: 6, ordinal: 1, visualSeed: 0, shape: { kind: 'rune' },
+    centre: { x: 0, z: 0 }, facing: { x: 0, z: 1 }, ruleset: 'x',
+  });
+  it('same tick/kind/ordinal sorts the same whatever the input order', () => {
+    const a = mk('r1', 'a'), b = mk('r1', 'b'), c = mk('r2', 'a');
+    const keys = (l: VfxEvent[]) => dedupeEvents(l).map(eventKey);
+    expect(keys([c, b, a])).toEqual(keys([a, b, c]));
+    expect(keys([a, b, c])).toEqual([eventKey(a), eventKey(b), eventKey(c)]);
+    expect(compareEvents(a, b)).toBeLessThan(0);
+    expect(compareEvents(b, c)).toBeLessThan(0);
+    expect(compareEvents(a, a)).toBe(0);
+  });
 });

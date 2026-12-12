@@ -14,6 +14,7 @@ export function pack(items: PackItem[], opts: PackOptions): PackResult {
   const pad = opts.padding ?? 2, ext = opts.extrude ?? 2, max = opts.maxPage, pow2 = opts.powerOfTwo ?? true;
   if (!Number.isInteger(max) || max < 1) throw new Error('maxPage must be a positive integer');
   if (!Number.isInteger(pad) || pad < 0 || !Number.isInteger(ext) || ext < 0) throw new Error('padding/extrude must be integers >= 0');
+  if (pow2 && (max & (max - 1)) !== 0) throw new Error(`maxPage ${max} must be a power of two when powerOfTwo is on (use powerOfTwo:false for other sizes)`);
   const seen = new Set<string>();
   for (const it of items) {
     if (!Number.isInteger(it.w) || !Number.isInteger(it.h) || it.w < 1 || it.h < 1) throw new Error(`${it.id}: bad size ${it.w}x${it.h}`);

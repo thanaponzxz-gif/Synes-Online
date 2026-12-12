@@ -46,8 +46,12 @@ export function eventKey(e: Pick<VfxEvent, 'runId' | 'actionId' | 'kind' | 'tick
   return `${e.runId}|${e.actionId}|${e.kind}|${e.tick}|${e.ordinal}`;
 }
 
+/** Code-unit string compare (locale independent, so the order is the same on every device). */
+const cmpStr = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** tick, then kind, then ordinal; ties (events of different runs/actions in one tick) break on runId, then actionId, so the order never depends on input order. */
 export function compareEvents(a: VfxEvent, b: VfxEvent): number {
-  return a.tick - b.tick || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.ordinal - b.ordinal;
+  return a.tick - b.tick || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.ordinal - b.ordinal || cmpStr(a.runId, b.runId) || cmpStr(a.actionId, b.actionId);
 }
 
 /** Drops repeated events (same key), keeps the first, returns them in order. Pure; does not mutate the input. */

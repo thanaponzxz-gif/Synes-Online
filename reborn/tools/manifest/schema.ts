@@ -19,6 +19,9 @@ export type Space = (typeof SPACES)[number];
 export const BLENDS = ['normal', 'additive'] as const;
 export type Blend = (typeof BLENDS)[number];
 
+/** Categories whose pivot/space is `ground` in VFX_ASSET_SPEC §2 (glow_spark may be upright or ground). */
+export const GROUND_ONLY_CATEGORIES: readonly string[] = ['magic_circle', 'fire_ring', 'shockwave', 'ground_decal'];
+
 /** VFX may live only in Layer 1 / 2 / 4. Layers 5-6 are rejected (ADR-031). */
 export const ALLOWED_LAYERS = [1, 2, 4] as const;
 export type Layer = (typeof ALLOWED_LAYERS)[number];
@@ -54,6 +57,8 @@ export interface TierSize {
   pivotPx: Point;
   /** optional trim offset of the trimmed rect inside the full canvas, integer px >= 0 */
   trimOffset?: Point;
+  /** optional size of the trimmed rect; when present offset + size must fit inside the canvas */
+  trimSize?: { w: number; h: number };
 }
 export interface Provenance {
   tool: string; date: string; creator: string; license: string;
@@ -104,7 +109,7 @@ export const manifestSchema: Record<string, unknown> = {
         durationTicks: { type: 'integer', minimum: 1, note: 'frames>1: must equal frames * 30 / fps' },
         space: { enum: [...SPACES] },
         sourceProjection: { const: 'flat', note: 'required when space = ground' },
-        sizes: { type: 'object', required: [...TIERS], tierShape: { w: 'int 1..2048', h: 'int 1..2048', pivotPx: 'inside canvas', trimOffset: 'optional int >= 0' } },
+        sizes: { type: 'object', required: [...TIERS], tierShape: { w: 'int 1..2048', h: 'int 1..2048', pivotPx: 'integer px inside canvas', trimOffset: 'optional int >= 0, offset < canvas', trimSize: 'optional {w,h} ints, offset + size <= canvas', tierOrder: 'w,h low <= medium <= high' } },
         allowedLayers: { type: 'array', items: { enum: [...ALLOWED_LAYERS] }, minItems: 1, uniqueItems: true },
         allowedBlends: { type: 'array', items: { enum: [...BLENDS] }, minItems: 1, uniqueItems: true, note: 'additive only for glow_spark or role=impactHighlight' },
         tintMode: { enum: [...TINT_MODES] },

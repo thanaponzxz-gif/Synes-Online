@@ -262,3 +262,47 @@ describe('build atlas + manifest', () => {
     expect(() => buildAtlas([e])).toThrow(/transparent/);
   });
 });
+
+describe('review hardening', () => {
+  // hand-built PNG chunks
+  const mk = (ctype: number, depth: number, rows: number[][], trns: number[] | null, w: number): Uint8Array => {
+    const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    const crc = (b: Uint8Array) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const chunk = (type: string, body: number[]): number[] => {
+      const t = [...type].map(ch => ch.charCodeAt(0));
+      const c = crc(Uint8Array.from([...t, ...body]));
+      return [(body.length >>> 24) & 255, (body.length >>> 16) & 255, (body.length >>> 8) & 255, body.length & 255, ...t, ...body, c >>> 24, (c >>> 16) & 255, (c >>> 8) & 255, c & 255];
+    };
+    const raw = Uint8Array.from(rows.flatMap(r => [0, ...r]));
+    const parts = [
+      [137, 80, 78, 71, 13, 10, 26, 10],
+      chunk('IHDR', [0, 0, 0, w, 0, 0, 0, rows.length, depth, ctype, 0, 0, 0]),
+      ...(trns ? [chunk('tRNS', trns)] : []),
+      chunk('IDAT', [...deflateSync(raw)]),
+      chunk('IEND', []),
+    ];
+    return Uint8Array.from(parts.flat());
+  };
+  it('tRNS color key makes gray (type 0) pixels transparent', () => {
+    const img = decodePng(mk(0, 8, [[10, 200]], [0, 200], 2));
+    expect(getPixel(img, 0, 0)).toEqual([10, 10, 10, 255]);
+    expect(getPixel(img, 1, 0)).toEqual([200, 200, 200, 0]);
+  });
+  it('tRNS color key makes RGB (type 2) pixels transparent, 16-bit compares full sample', () => {
+    const img = decodePng(mk(2, 8, [[1, 2, 3, 4, 5, 6]], [0, 4, 0, 5, 0, 6], 2));
+    expect(getPixel(img, 0, 0)[3]).toBe(255);
+    expect(getPixel(img, 1, 0)).toEqual([4, 5, 6, 0]);
+    const g16 = decodePng(mk(0, 16, [[0x12, 0x34, 0x12, 0x35]], [0x12, 0x34], 2));
+    expect(getPixel(g16, 0, 0)[3]).toBe(0);
+    expect(getPixel(g16, 1, 0)[3]).toBe(255); // same high byte, different low byte: opaque
+  });
+  it('without tRNS gray/RGB stay opaque', () => {
+    expect(getPixel(decodePng(mk(0, 8, [[200]], null, 1)), 0, 0)[3]).toBe(255);
+  });
+  it('pack rejects a non power-of-two maxPage unless powerOfTwo is off', () => {
+    const it1: PackItem[] = [{ id: 'a', key: 'k', w: 4, h: 4 }];
+    expect(() => pack(it1, { maxPage: 100 })).toThrow(/power of two/);
+    expect(() => pack(it1, { maxPage: 100, powerOfTwo: false })).not.toThrow();
+    expect(() => pack(it1, { maxPage: 128 })).not.toThrow();
+  });
+});

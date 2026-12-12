@@ -26,6 +26,12 @@ export const STORAGE_KEY = 'synes-reborn-review-v1';
 
 
 
+/** yyyymmdd in the reviewer's LOCAL time (toISOString would give the UTC day, wrong around midnight in Thailand). */
+export function localDayStamp(d       = new Date())         {
+  const p2 = (n        )         => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
+}
+
 export const fileKey = (name        , size        )         => `${name}|${size}`;
 
 export function createStore(setName = '', now         = new Date().toISOString())              {

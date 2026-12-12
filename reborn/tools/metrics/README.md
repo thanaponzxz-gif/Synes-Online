@@ -20,8 +20,8 @@ Pure TypeScript (no deps, no DOM). Aligned to VFX_STANDARD §C, QA_STANDARDS R14
 - **Windows** are cut by *measured frame time*, not wall clock: a window closes when its accumulated frame time reaches `windowMs`
   (default 60 000). The frame that crosses the boundary stays in the window it closes. The last window is usually partial (`complete: false`).
   A 30-minute run is 30 complete windows.
-- **Excluded samples** add no time and belong to no window: `paused`, `screenOff`, `ms` not finite or <= 0 (`invalid`), and a single interval
-  above `gapMs` (default 1000 ms, `gap`; an interval equal to it counts). Counts are reported in `excluded`.
+- **Excluded samples** add no time and belong to no window: `paused`, `screenOff`, `ms` not finite or <= 0 (`invalid`). Counts are reported in `excluded`.
+- **Stalls:** a frame longer than `gapMs` (default 1000 ms) with the screen on is NOT excluded: it stays in frame time (p99, `over100`, max) and is also reported in `stalls {count,totalMs,maxMs}`.
 - **Long frames:** `over50` / `over100` count frame times strictly above 50 / 100 ms.
 - **Coverage:** exact analytic area of each quad after clipping to the viewport (Sutherland-Hodgman, convex quads only), divided by viewport
   area. Layers add up, so it can exceed 1. Transparent texture parts are counted as given (R14); `alpha` is used only for

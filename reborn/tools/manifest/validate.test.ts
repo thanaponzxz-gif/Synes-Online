@@ -101,3 +101,42 @@ describe('cli', () => {
   it('exit 1 on a bad file and prints the reason', () => { const r = run('bad-layer6.json'); expect(r.status).toBe(1); expect(r.stdout).toContain('LAYER_FORBIDDEN'); });
   it('exit 1 on a missing file', () => { expect(run('nope.json').status).toBe(1); });
 });
+
+describe('review hardening (S5)', () => {
+  const th = (m: unknown, code: string) => validateManifest(m).errors.find(e => e.code === code)?.th ?? '';
+  it('trimOffset beyond the canvas', () => {
+    const m = mut(a => { a.sizes.low.trimOffset = { x: 64, y: 0 }; });
+    expect(codes(m)).toContain('TRIM_OFFSET_OUT_OF_RANGE');
+    expect(th(m, 'TRIM_OFFSET_OUT_OF_RANGE')).not.toBe('');
+  });
+  it('trimOffset + trimSize must fit in the canvas', () => {
+    expect(codes(mut(a => { a.sizes.low.trimOffset = { x: 40, y: 0 }; a.sizes.low.trimSize = { w: 30, h: 10 }; }))).toContain('TRIM_OUT_OF_CANVAS');
+    expect(validateManifest(mut(a => { a.sizes.low.trimOffset = { x: 34, y: 0 }; a.sizes.low.trimSize = { w: 30, h: 10 }; })).ok).toBe(true);
+  });
+  it('unknown extra field in trimOffset / trimSize without offset', () => {
+    expect(codes(mut(a => { a.sizes.low.trimOffset = { x: 1, y: 1, z: 9 }; }))).toContain('UNKNOWN_FIELD');
+    expect(codes(mut(a => { a.sizes.low.trimSize = { w: 1, h: 1 }; }))).toContain('TRIM_SIZE_WITHOUT_OFFSET');
+  });
+  it('space screen is rejected for VFX', () => {
+    const m = mut(a => { a.space = 'screen'; });
+    expect(codes(m)).toContain('SCREEN_NOT_FOR_VFX');
+    expect(th(m, 'SCREEN_NOT_FOR_VFX')).not.toBe('');
+  });
+  it.each(['magic_circle', 'fire_ring', 'shockwave', 'ground_decal'])('%s with upright is rejected', (c) => {
+    expect(codes(mut(a => { a.category = c; }))).toContain('CATEGORY_NEEDS_GROUND');
+  });
+  it('ground categories with ground + flat are ok; glow_spark upright is ok', () => {
+    expect(validateManifest(mut(a => { a.category = 'shockwave'; a.space = 'ground'; a.sourceProjection = 'flat'; })).ok).toBe(true);
+    expect(validateManifest(mut(a => { a.category = 'glow_spark'; })).ok).toBe(true);
+  });
+  it('tier order low <= medium <= high', () => {
+    expect(codes(mut(a => { a.sizes.high = { w: 64, h: 128, pivotPx: { x: 32, y: 120 } }; }))).toContain('TIER_ORDER'); // high < medium
+    expect(codes(mut(a => { a.sizes.low.w = 256; a.sizes.low.pivotPx.x = 32; }))).toContain('TIER_ORDER');
+  });
+  it.each(['2026-13-01', '2026-02-30', '13/12/2026', '2026-1-5', 'today', '2026-12-13T10:00:00Z'])('provenance.date %s is rejected', (d) => {
+    expect(codes(mut(a => { a.provenance.date = d; }))).toContain('BAD_DATE');
+  });
+  it('fractional pivot is rejected (integer px, same as the atlas tool)', () => {
+    expect(codes(mut(a => { a.sizes.low.pivotPx = { x: 32.5, y: 120 }; }))).toContain('BAD_PIVOT');
+  });
+});

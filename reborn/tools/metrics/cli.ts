@@ -30,7 +30,8 @@ export function summaryThai(a: Analysis): string[] {
   if (a.frames) {
     const f = a.frames, o = f.overall, ex = f.excluded;
     l.push(`สรุป เฟรม: วัดได้ ${f1(f.seconds)} วิ (${o.frames} เฟรม) ${f.windows.length} หน้าต่าง | เฉลี่ย ${f1(o.meanFps)} fps | p50/p95/p99 = ${f1(o.p50)}/${f1(o.p95)}/${f1(o.p99)} ms | >50ms ${o.over50} · >100ms ${o.over100}`);
-    l.push(`สรุป ตัดทิ้ง: หยุด ${ex.paused} · จอดับ ${ex.screenOff} · ช่องว่าง ${ex.gap} · ข้อมูลเสีย ${ex.invalid}`);
+    l.push(`สรุป ตัดทิ้ง: หยุด ${ex.paused} · จอดับ ${ex.screenOff} · ข้อมูลเสีย ${ex.invalid}`);
+    if (f.stalls.count > 0) l.push(`สรุป กระตุกยาว (จอเปิด นับรวมใน p99/>100ms แล้ว): ${f.stalls.count} ครั้ง · รวม ${f1(f.stalls.totalMs)} ms · นานสุด ${f1(f.stalls.maxMs)} ms`);
     for (const w of f.windows) l.push(`สรุป หน้าต่าง ${w.index + 1}${w.complete ? '' : ' (ไม่ครบ)'}: ${w.frames} เฟรม · ${f1(w.meanFps)} fps · p95 ${f1(w.p95)} ms · p99 ${f1(w.p99)} ms`);
     if (f.seconds < 1800) l.push('สรุป หมายเหตุ: ยังไม่ถึง 30 นาที ใช้เป็นแค่การสำรวจ ไม่ใช่ผ่าน/ไม่ผ่าน gate');
   }
@@ -47,14 +48,29 @@ export function summaryThai(a: Analysis): string[] {
   return l;
 }
 
+export class CliArgError extends Error {}
+
+/** Value of a numeric flag: undefined when absent; throws CliArgError (Thai) when not a number > 0. */
+export function parseNumArg(args: readonly string[], k: string): number | undefined {
+  const i = args.indexOf(k);
+  if (i < 0) return undefined;
+  const raw = args[i + 1];
+  const v = raw === undefined || raw.trim() === '' ? NaN : Number(raw);
+  if (!Number.isFinite(v) || v <= 0) throw new CliArgError(`ค่าของ ${k} ต้องเป็นตัวเลขมากกว่า 0 (ได้ "${raw ?? ''}")`);
+  return v;
+}
+
 function main(argv: string[]): number {
   const args = argv.slice(2);
   const valueFlags = new Set(['--window-ms', '--gap-ms', '--cell', '--cap']);
   const file = args.find((a, i) => !a.startsWith('--') && !valueFlags.has(args[i - 1] ?? ''));
   if (!file) { console.error('usage: cli.ts <log.json> [--window-ms N] [--gap-ms N] [--cell N] [--cap N] [--json]'); return 2; }
-  const num = (k: string): number | undefined => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : undefined; };
+  const num = (k: string): number | undefined => parseNumArg(args, k);
+  let opts: { windowMs?: number; gapMs?: number; cell?: number; cap?: number };
+  try { opts = { windowMs: num('--window-ms'), gapMs: num('--gap-ms'), cell: num('--cell'), cap: num('--cap') }; }
+  catch (e) { if (e instanceof CliArgError) { console.error(`ผิดพลาด: ${e.message}`); return 2; } throw e; }
   const log = JSON.parse(readFileSync(file, 'utf8')) as LogFile;
-  const a = analyze(log, { windowMs: num('--window-ms'), gapMs: num('--gap-ms'), cell: num('--cell'), cap: num('--cap') });
+  const a = analyze(log, opts);
   console.log(JSON.stringify(a, null, 2));
   if (!args.includes('--json')) for (const line of summaryThai(a)) console.log(line);
   return 0;

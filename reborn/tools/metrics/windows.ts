@@ -25,11 +25,13 @@ export interface Sample {
 export interface WindowOptions {
   /** Window length in ms of measured (non-excluded) frame time. Default 60000. */
   windowMs?: number;
-  /** A single frame interval above this is a pause/gap, not frame time: excluded. Default 1000. */
+  /** A frame interval above this while the screen is on is a STALL: it stays in frame time (p99, >100 ms) and is also reported separately. Pause/screen-off are the only exclusions. Default 1000. */
   gapMs?: number;
 }
 
-export interface Excluded { paused: number; screenOff: number; gap: number; invalid: number }
+export interface Excluded { paused: number; screenOff: number; invalid: number }
+/** Frames longer than gapMs with the screen on. Counted in the stats AND reported here. */
+export interface Stalls { count: number; totalMs: number; maxMs: number }
 
 export interface Window {
   index: number;
@@ -65,31 +67,34 @@ export function percentile(values: readonly number[], p: number): number {
   return s[Math.min(s.length, Math.max(1, rank)) - 1];
 }
 
-/** Classify why a sample is excluded, or null when it counts as frame time. */
-export function exclusion(s: Sample, gapMs: number): keyof Excluded | null {
+/** Classify why a sample is excluded (stalls are NOT excluded, see isStall), or null when it counts as frame time. */
+export function exclusion(s: Sample): keyof Excluded | null {
   if (s.paused) return 'paused';
   if (s.screenOff) return 'screenOff';
   if (!Number.isFinite(s.ms) || s.ms <= 0) return 'invalid';
-  if (s.ms > gapMs) return 'gap';
   return null;
 }
 
+export const isStall = (s: Sample, gapMs: number): boolean => s.ms > gapMs;
+
 /**
  * Cut a run into windows of `windowMs` of measured frame time. Excluded samples (paused,
- * screen off, gaps, invalid) add no time and belong to no window. A window closes as soon as
+ * screen off, invalid) add no time; stalls (> gapMs, screen on) DO count as frame time and are tallied in `stalls` and belong to no window. A window closes as soon as
  * its accumulated time reaches `windowMs`; the frame that crosses the boundary stays in the
  * window it closes (same rule as the S01 probe).
  */
-export function splitWindows(samples: readonly Sample[], opts: WindowOptions = {}): { windows: Window[]; excluded: Excluded } {
+export function splitWindows(samples: readonly Sample[], opts: WindowOptions = {}): { windows: Window[]; excluded: Excluded; stalls: Stalls } {
   const windowMs = opts.windowMs ?? 60_000;
   const gapMs = opts.gapMs ?? 1000;
-  const excluded: Excluded = { paused: 0, screenOff: 0, gap: 0, invalid: 0 };
+  const excluded: Excluded = { paused: 0, screenOff: 0, invalid: 0 };
+  const stalls: Stalls = { count: 0, totalMs: 0, maxMs: 0 };
   const windows: Window[] = [];
   let cur: Sample[] = [];
   let acc = 0;
   for (const s of samples) {
-    const why = exclusion(s, gapMs);
+    const why = exclusion(s);
     if (why) { excluded[why]++; continue; }
+    if (isStall(s, gapMs)) { stalls.count++; stalls.totalMs += s.ms; stalls.maxMs = Math.max(stalls.maxMs, s.ms); }
     cur.push(s); acc += s.ms;
     if (acc >= windowMs) {
       windows.push({ index: windows.length, complete: true, durationMs: acc, samples: cur });
@@ -97,7 +102,7 @@ export function splitWindows(samples: readonly Sample[], opts: WindowOptions = {
     }
   }
   if (cur.length) windows.push({ index: windows.length, complete: false, durationMs: acc, samples: cur });
-  return { windows, excluded };
+  return { windows, excluded, stalls };
 }
 
 const fpsOf = (ms: number): number => (ms > 0 ? 1000 / ms : 0);
@@ -118,6 +123,8 @@ export function windowStats(w: Window): WindowStats {
 export interface RunStats {
   windowMs: number;
   excluded: Excluded;
+  /** Long frames with the screen on: included in every stat above, listed here so they are visible. */
+  stalls: Stalls;
   /** Whole run (all usable frames in one pool). */
   overall: WindowStats;
   windows: WindowStats[];
@@ -126,14 +133,14 @@ export interface RunStats {
 }
 
 export function analyzeFrames(samples: readonly Sample[], opts: WindowOptions = {}): RunStats {
-  const { windows, excluded } = splitWindows(samples, opts);
+  const { windows, excluded, stalls } = splitWindows(samples, opts);
   const all: Window = {
     index: 0, complete: false,
     durationMs: windows.reduce((a, w) => a + w.durationMs, 0),
     samples: windows.flatMap((w) => w.samples),
   };
   return {
-    windowMs: opts.windowMs ?? 60_000, excluded,
+    windowMs: opts.windowMs ?? 60_000, excluded, stalls,
     overall: windowStats(all), windows: windows.map(windowStats), seconds: all.durationMs / 1000,
   };
 }

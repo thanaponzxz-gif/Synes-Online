@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyzeFrames, fromFrameTimes, percentile, splitWindows, type Sample } from './windows.ts';
 import { analyzeCoverage, clipToViewport, polygonArea, quadPoints } from './coverage.ts';
 import { analyzeLedger, trendOf } from './ledger.ts';
-import { analyze, summaryThai } from './cli.ts';
+import { analyze, summaryThai, parseNumArg, CliArgError } from './cli.ts';
 
 const seq = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1); // 1..n
 
@@ -77,16 +77,19 @@ describe('windows', () => {
     expect(windows[0].durationMs).toBe(120);
   });
 
-  it('excludes paused, screen-off, gap and invalid samples and counts them', () => {
+  it('excludes paused, screen-off and invalid samples; a screen-on stall is kept and reported', () => {
     const s: Sample[] = [
-      { ms: 10 }, { ms: 5000, paused: true }, { ms: 16, screenOff: true }, { ms: 2500 }, // gap > 1000
+      { ms: 10 }, { ms: 5000, paused: true }, { ms: 16, screenOff: true }, { ms: 2500 }, // stall > 1000, screen on
       { ms: 0 }, { ms: NaN }, { ms: -3 }, { ms: 20 },
     ];
     const r = analyzeFrames(s);
-    expect(r.excluded).toEqual({ paused: 1, screenOff: 1, gap: 1, invalid: 3 });
-    expect(r.overall.frames).toBe(2);
-    expect(r.seconds).toBeCloseTo(0.03, 10);
-    expect(r.overall.max).toBe(20);
+    expect(r.excluded).toEqual({ paused: 1, screenOff: 1, invalid: 3 });
+    expect(r.stalls).toEqual({ count: 1, totalMs: 2500, maxMs: 2500 });
+    expect(r.overall.frames).toBe(3);
+    expect(r.seconds).toBeCloseTo(2.53, 10);
+    expect(r.overall.max).toBe(2500);
+    expect(r.overall.over100).toBe(1);
+    expect(r.overall.p99).toBe(2500);
   });
 
   it('paused time does not advance the window clock', () => {
@@ -96,8 +99,8 @@ describe('windows', () => {
     expect(windows[0].complete).toBe(true);
   });
 
-  it('gapMs is configurable; a frame equal to it still counts', () => {
-    expect(analyzeFrames(fromFrameTimes([100, 200]), { gapMs: 100 }).excluded.gap).toBe(1);
+  it('gapMs is configurable; a frame equal to it is not a stall', () => {
+    expect(analyzeFrames(fromFrameTimes([100, 200]), { gapMs: 100 }).stalls.count).toBe(1);
     expect(analyzeFrames(fromFrameTimes([100]), { gapMs: 100 }).overall.frames).toBe(1);
   });
 
@@ -268,4 +271,16 @@ describe('cli analyze', () => {
   it('empty log is reported, not crashed', () => {
     expect(summaryThai(analyze({}))).toEqual(['สรุป ไม่พบข้อมูล (ต้องมี frames/samples หรือ viewport+items)']);
   });
+});
+
+describe('cli numeric flags', () => {
+  it('accepts a positive number and absent flags', () => {
+    expect(parseNumArg(['f.json', '--window-ms', '30000'], '--window-ms')).toBe(30000);
+    expect(parseNumArg(['f.json'], '--window-ms')).toBeUndefined();
+  });
+  it.each([['abc'], [''], ['0'], ['-5'], ['NaN']])('rejects %j with a Thai message', (v) => {
+    expect(() => parseNumArg(['--window-ms', v], '--window-ms')).toThrow(CliArgError);
+    expect(() => parseNumArg(['--window-ms', v], '--window-ms')).toThrow(/ต้องเป็นตัวเลข/);
+  });
+  it('rejects a missing value', () => { expect(() => parseNumArg(['--gap-ms'], '--gap-ms')).toThrow(CliArgError); });
 });
