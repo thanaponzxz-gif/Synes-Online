@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "assetId": "vfx_fire_meteor_head_v01",
+      "category": "meteor_projectile",
+      "provenance": { "tool": "placeholder", "date": "2026-12-13", "creator": "test", "license": "internal" },
+      "frames": 1, "fps": 15, "loop": false, "durationTicks": 6,
+      "space": "upright",
+      "sizes": {
+        "low": { "w": 64, "h": 128, "pivotPx": { "x": 32, "y": 120 } },
+        "medium": { "w": 128, "h": 256, "pivotPx": { "x": 64, "y": 240 } },
+        "high": { "w": 128, "h": 256, "pivotPx": { "x": 64, "y": 240 } }
+      },
+      "allowedLayers": [2, 6], "allowedBlends": ["normal"], "tintMode": "fixed",
+      "atlas": { "group": "fire" }, "role": "core"
+    }
+  ]
+}

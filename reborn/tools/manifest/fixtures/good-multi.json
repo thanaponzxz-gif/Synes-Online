@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "assetId": "vfx_fire_meteor_trail_v01",
+      "category": "flame_trail",
+      "provenance": { "tool": "placeholder", "date": "2026-12-13", "creator": "test", "license": "internal", "hash": "sha256:0" },
+      "frames": 8, "fps": 15, "loop": true, "durationTicks": 16,
+      "space": "upright",
+      "sizes": {
+        "low": { "w": 64, "h": 128, "pivotPx": { "x": 32, "y": 0 }, "trimOffset": { "x": 4, "y": 0 } },
+        "medium": { "w": 64, "h": 256, "pivotPx": { "x": 32, "y": 0 } },
+        "high": { "w": 128, "h": 256, "pivotPx": { "x": 64, "y": 0 } }
+      },
+      "allowedLayers": [2, 4], "allowedBlends": ["normal"], "tintMode": "fixed",
+      "atlas": { "group": "fire", "page": "fire_low_0" }, "role": "decor"
+    },
+    {
+      "assetId": "vfx_neutral_shared_rune_v02",
+      "category": "magic_circle",
+      "provenance": { "tool": "gpt-image", "date": "2026-12-13", "creator": "test", "license": "owner", "prompt": "open rune" },
+      "frames": 1, "fps": 10, "loop": false, "durationTicks": 30,
+      "space": "ground", "sourceProjection": "flat",
+      "sizes": {
+        "low": { "w": 128, "h": 128, "pivotPx": { "x": 64, "y": 64 } },
+        "medium": { "w": 256, "h": 256, "pivotPx": { "x": 128, "y": 128 } },
+        "high": { "w": 256, "h": 256, "pivotPx": { "x": 128, "y": 128 } }
+      },
+      "allowedLayers": [1], "allowedBlends": ["normal"], "tintMode": "neutral",
+      "atlas": { "group": "ground" }, "role": "core", "reuse": ["vfx_fire_meteor_trail_v01"]
+    },
+    {
+      "assetId": "vfx_neutral_shared_spark_v01",
+      "category": "glow_spark",
+      "provenance": { "tool": "placeholder", "date": "2026-12-13", "creator": "test", "license": "internal" },
+      "frames": 4, "fps": 30, "loop": false, "durationTicks": 4,
+      "space": "upright",
+      "sizes": {
+        "low": { "w": 32, "h": 32, "pivotPx": { "x": 16, "y": 16 } },
+        "medium": { "w": 64, "h": 64, "pivotPx": { "x": 32, "y": 32 } },
+        "high": { "w": 64, "h": 64, "pivotPx": { "x": 32, "y": 32 } }
+      },
+      "allowedLayers": [4], "allowedBlends": ["additive", "normal"], "tintMode": "neutral",
+      "atlas": { "group": "neutral" }, "role": "decor"
+    }
+  ]
+}
