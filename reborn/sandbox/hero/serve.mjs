@@ -8,7 +8,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const o = { data: 'C:/SYNES_ASSETS/_work/reborn-sandbox/', port: 8099, lan: false };
+const o = { data: process.env.REBORN_SANDBOX_DIR || resolve(here, '..', '..', '..', '..', 'reborn-sandbox'), port: 8099, lan: false };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const k = argv[i];

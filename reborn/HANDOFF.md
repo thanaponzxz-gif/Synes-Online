@@ -41,3 +41,10 @@ Branch `lane/reborn-tools`, pushed. Nothing merged, nothing deployed, `main` unt
 
 ## Next
 Wire a Pixi/Three adapter to `VfxDrawItem[]` (after OAR 9 engine decision), build the sandbox page on the Director, run real art through atlas + review page, feed S01 per-frame logs to metrics.
+
+## Round 2 (packages 8, 9, 10)
+- Package 8 `reborn/tools/frames/` done: 58 tests. Tried on the owner's real frames (palette derived automatically, so colour failures there are expected until a person names the materials). `sheet-v2` uses a different guides.json layout (batch files): not supported yet.
+- Package 9 `reborn/sandbox/hero/` done earlier (25 tests). Default folder is now a sibling `reborn-sandbox` of the checkout, or `REBORN_SANDBOX_DIR`, or `--out`.
+- Package 10: independent review by an agent that wrote none of it. Fixed: IoU/centroid measured at character-height scale; whole-material colour drift now fails (unassigned > 10%); NaN lightness warns; slow test given room; out-of-repo check via `relative()`; strip-size mismatch throws; no machine paths. Full `npx vitest run reborn`: 387/387.
+- Still open (not fixed): (a) VFX `pruneBefore` with a late pulse after its start was pruned can differ from an unpruned director: needs a tombstone or a contract note; (b) sandbox size buttons draw in CSS px, not device px, and use one sheet for all sizes, so phone look is not the true per-tier art; (c) retry-file choice in frames CLI sorts alphabetically (`_retry10` before `_retry2`); (d) no second review after these fixes.
+- NOT tested: PC browser run of the page by a person, Android, iPhone.

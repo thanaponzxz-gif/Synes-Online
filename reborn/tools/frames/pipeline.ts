@@ -27,6 +27,8 @@ export interface FrameCheckOptions {
   flickerL?: number;
   /** loop wrap step may be at most this x median step (DES-R008: 1.5) */
   wrapFactor?: number;
+  /** fail when more than this % of opaque samples match no master shade (default 10) */
+  unassignedMaxPct?: number;
   /** min centroid wrap tolerance in px @128 (DES-R008: loop centroid <= 1 px) */
   wrapCentroidMinPx?: number;
   lineWobble128?: number;
@@ -103,11 +105,12 @@ export function runFrameCheck(input: RunInput, opts: FrameCheckOptions = {}): Ru
     const am = alphaMask(aligned);
     if (!am.some(v => v)) { fr.reasonsTh.push('หลังลบพื้นหลังไม่เหลือภาพ'); continue; }
     // (3) silhouette IoU
-    const i64 = r3(iouAt(am, G, C, 64)), i128 = r3(iouAt(am, G, C, 128));
+    const S64 = Math.ceil((C * 64) / g.characterHeightPx), S128 = Math.ceil((C * 128) / g.characterHeightPx); // tiers are character-height based
+    const i64 = r3(iouAt(am, G, C, S64)), i128 = r3(iouAt(am, G, C, S128));
     fr.iou = { 64: i64, 128: i128 };
     if (i64 < iouLim[64]) fr.reasonsTh.push(`รูปเงาไม่ตรงไกด์ที่ 64px: IoU ${i64} < ${iouLim[64]}`);
     if (i128 < iouLim[128]) fr.reasonsTh.push(`รูปเงาไม่ตรงไกด์ที่ 128px: IoU ${i128} < ${iouLim[128]}`);
-    masks128.set(gf.id, downMask(am, C, C, 128));
+    masks128.set(gf.id, downMask(am, C, C, S128));
     // (4) colour vs master
     let s = sampleColors(aligned, asg, cres);
     let vm = colorVsMaster(s, asg, climit, minS);
@@ -126,6 +129,9 @@ export function runFrameCheck(input: RunInput, opts: FrameCheckOptions = {}): Ru
     }
     fr.colour = { ...(fr.colour ?? {}), vsMaster: vm, meanL: r2(meanLightness(s, asg)) };
     samples.set(gf.id, s);
+    const unMax = opts.unassignedMaxPct ?? 10;
+    if (vm.unassignedPct > unMax) fr.reasonsTh.push(`สีไม่ตรงชุดสี master ${vm.unassignedPct}% ของพิกเซล (เกิน ${unMax}%): วัสดุอาจเพี้ยนไกลจนจับคู่ไม่ได้`);
+    if (Number.isNaN(meanLightness(s, asg))) fr.warningsTh.push("ไม่มีพิกเซลวัสดุที่ตรวจสีได้ในเฟรมนี้ (ตรวจกระพริบไม่ได้)");
     for (const m of vm.materials) if (m.pass === false) fr.reasonsTh.push(`สีวัสดุ ${m.id} เพี้ยนจาก master: ΔE00 median ${m.median} / p95 ${m.p95} (เกณฑ์ ≤${climit.median} / ≤${climit.p95})`);
     if (fr.correction?.some(e => e.applied) && vm.pass) fr.warningsTh.push('ผ่านเรื่องสีหลังแก้สีรายวัสดุ (ภาพนี้ถูกแก้สี)');
     // (7) outline B tiers
@@ -155,7 +161,7 @@ export function runFrameCheck(input: RunInput, opts: FrameCheckOptions = {}): Ru
       const a = ids[i], b = ids[(i + 1) % n];
       const ma = masks128.get(a), mb = masks128.get(b), sa = samples.get(a), sb = samples.get(b);
       if (!ma || !mb || !sa || !sb) continue;
-      const ca = centroid(ma, 128), cb = centroid(mb, 128);
+      const S128 = Math.ceil((C * 128) / g.characterHeightPx), ca = centroid(ma, S128), cb = centroid(mb, S128);
       const col = colorVsNeighbour(sa, sb, asg, climit, minS), colR = colorVsNeighbour(sb, sa, asg, climit, minS);
       const colourFail = !col.pass || !colR.pass;
       const worse = !col.pass ? col : colR;

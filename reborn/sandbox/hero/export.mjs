@@ -7,13 +7,14 @@
 import { fork } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePng, encodePng } from '../../tools/atlas/png.ts';
 import { DIRS, DIR_YAW, validateSet } from './logic.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const DEFAULT_OUT = 'C:/SYNES_ASSETS/_work/reborn-sandbox/';
+// default: sibling folder of the repo checkout (outside the repo); override with --out or REBORN_SANDBOX_DIR
+const DEFAULT_OUT = process.env.REBORN_SANDBOX_DIR || resolve(here, '..', '..', '..', '..', 'reborn-sandbox');
 
 function args(argv) {
   const o = { out: DEFAULT_OUT, height: 256, jobs: Math.max(1, Math.min(6, cpus().length - 2)), only: '' };
@@ -142,6 +143,7 @@ function exportB(o) {
       cleanWhite(img);
       return downscale(img, s);
     });
+    if (imgs.some(im => im.width !== imgs[0].width || im.height !== imgs[0].height)) throw new Error(`${clip}_${dir}: painted frames differ in size`);
     const cw = imgs[0].width, ch = imgs[0].height, W = cw * imgs.length, strip = new Uint8Array(W * ch * 4);
     imgs.forEach((im, i) => { for (let y = 0; y < ch; y++) strip.set(im.data.subarray(y * cw * 4, (y + 1) * cw * 4), (y * W + i * cw) * 4); });
     const sheet = `${clip}_${dir}.png`;
@@ -184,7 +186,7 @@ async function main() {
   }
   if (![64, 128, 192, 256, 384].includes(o.height)) throw new Error('--height must be 64, 128, 192, 256 or 384');
   const repo = resolve(here, '..', '..', '..');
-  if (resolve(o.out).toLowerCase().startsWith(repo.toLowerCase())) throw new Error('--out must be outside the repo');
+  { const rel = relative(repo, resolve(o.out)); if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) throw new Error('--out must be outside the repo'); }
   mkdirSync(o.out, { recursive: true });
   const t0 = Date.now();
   const sets = [];

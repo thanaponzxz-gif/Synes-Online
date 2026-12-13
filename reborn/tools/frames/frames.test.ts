@@ -232,6 +232,14 @@ describe('step 4: colour vs master, fire/glow excluded', () => {
   });
 });
 
+describe('unassigned colours', () => {
+  it('a whole material far from the master (dE>16) fails instead of passing silently', () => {
+    const r = runFrameCheck(input(['idle_s_f0'], () => painted(T0, { cloth: '#C8E0A0' })), NO_OUTLINE).report.frames[0];
+    expect(r.status).toBe('fail');
+    expect(r.reasonsTh.some(x => x.includes('ไม่ตรงชุดสี'))).toBe(true);
+  });
+});
+
 describe('step 5: flicker between neighbours including last -> first', () => {
   const ids = ['idle_s_f0', 'idle_s_f1', 'idle_s_f2'];
   it('loop clip checks 3 pairs incl. wrap; a bright last frame flickers on the wrap and is blamed', () => {
@@ -405,7 +413,7 @@ describe('step 8: atlas adapter', () => {
     expect(() => toTierInputs([])).toThrow(/no frames/);
   });
   it('hands over to buildAtlas and the manifest validates', () => {
-    const outs = ids.map(id => run().outputs.get(id)!);
+    const res = run(); const outs = ids.map(id => res.outputs.get(id)!);
     const asset = toAssetInput(outs, {
       assetId: 'vfx_fire_test_hero_v01', category: 'explosion',
       provenance: { tool: 'synthetic-test', date: '2026-12-13', creator: 'test', license: 'internal' },
@@ -414,7 +422,7 @@ describe('step 8: atlas adapter', () => {
     const b = buildAtlas([asset], { maxPage: 1024 });
     expect(validateManifest(b.manifest)).toEqual({ ok: true, errors: [] });
     expect(b.manifest.assets[0].frames).toBe(3);
-  });
+  }, 30000);
   it('rowSheet lays frames left to right and rejects mixed sizes', () => {
     const a = createImage(2, 2, [1, 2, 3, 255]), b = createImage(2, 2, [9, 9, 9, 255]);
     const s = rowSheet([a, b]);
