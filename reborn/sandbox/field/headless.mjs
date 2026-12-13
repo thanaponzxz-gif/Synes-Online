@@ -118,7 +118,7 @@ async function runPass(name, base, query) {
     // cancel by moving: cast, then move at once
     const c0 = await ev(`${F}.field.stats.cancels`);
     await sleep(600);
-    await down('space'); await up('space'); await sleep(50); await down('down'); // let the cast start first: a press while the stick is held no longer starts a cast
+    await down('space'); await up('space'); await waitFor(`${F}.field.cast && !${F}.field.cast.released`, 1000, 'cast started'); await down('down'); // let the cast start first: a press while the stick is held no longer starts a cast
     await sleep(300); await up('down');
     check(`${name}: cancel by moving before the release`, (await ev(`${F}.field.stats.cancels`)) > c0);
     // night toggle, then portrait, then back to day
