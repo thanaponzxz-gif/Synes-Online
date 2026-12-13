@@ -10,6 +10,8 @@ export interface RegisterOptions {
   scaleMin?: number; scaleMax?: number;
   /** max |shift| searched, in guide canvas px (default canvas * 0.12) */
   maxShift?: number;
+  /** do not search: keep the picture exactly where it is (scale 1, shift 0); only the IoU is measured. For callers that already aligned a whole sheet jointly. */
+  identity?: boolean;
 }
 export interface RegisterResult extends Transform { iouAtGrid: number }
 
@@ -72,6 +74,7 @@ export function register(painted: Mask, guide: Mask, canvas: number, pivot: [num
     }
     return u ? i / u : 0;
   };
+  if (opts.identity) return { scale: 1, dx: 0, dy: 0, iouAtGrid: Math.round(score(1, 0, 0) * 1000) / 1000 };
   let best = -1, bs = 1, bx = 0, by = 0;
   for (let s = sMin; s <= sMax + 1e-9; s += 0.02) {
     // shift that maps the painted centroid onto the guide centroid for this scale
