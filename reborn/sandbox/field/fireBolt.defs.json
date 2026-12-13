@@ -1,0 +1,41 @@
+[
+  {
+    "schemaVersion": 1, "id": "fire_bolt.v0", "actionId": "fire_bolt", "class": "basic", "endOffset": 18,
+    "components": [
+      { "id": "charge", "assetId": "fb_charge", "layer": 4, "space": "upright", "blend": "normal", "tint": 16760133,
+        "size": 0.6, "cut": "core", "trigger": "start", "track": { "start": 0, "duration": 3 },
+        "curves": { "scale": [[0, 0.4], [1, 1]], "opacity": [[0, 0.5], [1, 1]] } },
+      { "id": "muzzle", "assetId": "fb_muzzle", "layer": 4, "space": "upright", "blend": "normal", "tint": 16774872,
+        "size": 0.9, "cut": "core", "trigger": "pulse", "anchor": "centre", "track": { "start": 0, "duration": 4 },
+        "curves": { "scale": [[0, 0.6], [1, 1.2]], "opacity": [[0, 1], [1, 0]] } }
+    ]
+  },
+  {
+    "schemaVersion": 1, "id": "fire_bolt_trail.v0", "actionId": "fire_bolt_trail", "class": "basic", "endOffset": 5,
+    "components": [
+      { "id": "head", "assetId": "fb_head", "layer": 4, "space": "upright", "blend": "normal", "tint": 16734756,
+        "size": 0.5, "cut": "core", "trigger": "start", "track": { "start": 0, "duration": 1 } },
+      { "id": "tail", "assetId": "fb_tail", "layer": 2, "space": "upright", "blend": "normal", "tint": 10824472,
+        "size": 0.4, "cut": "detail", "trigger": "start", "track": { "start": 0, "duration": 5 },
+        "curves": { "scale": [[0, 1], [1, 0.3]], "opacity": [[0, 0.8], [1, 0]] } }
+    ]
+  },
+  {
+    "schemaVersion": 1, "id": "fire_bolt_hit.v0", "actionId": "fire_bolt_hit", "class": "basic", "endOffset": 24,
+    "components": [
+      { "id": "flash", "assetId": "fb_flash", "layer": 4, "space": "upright", "blend": "normal", "tint": 16774872,
+        "size": 0.8, "cut": "core", "trigger": "start", "track": { "start": 0, "duration": 3 },
+        "curves": { "scale": [[0, 0.7], [1, 1.1]], "opacity": [[0, 1], [1, 0]] } },
+      { "id": "ring", "assetId": "fb_ring", "layer": 4, "space": "upright", "blend": "normal", "tint": 16760133,
+        "size": 1.6, "cut": "core", "trigger": "start", "track": { "start": 0, "duration": 7 },
+        "curves": { "scale": [[0, 0.3], [1, 1]], "opacity": [[0, 1], [0.6, 0.9], [1, 0]] } },
+      { "id": "sparks", "assetId": "fb_spark", "layer": 4, "space": "upright", "blend": "normal", "tint": 16734756,
+        "size": 0.14, "cut": "detail", "trigger": "start", "track": { "start": 0, "duration": 8 },
+        "emitter": { "type": "burst", "count": { "low": 0, "medium": 5, "high": 8 }, "radius": 0.9, "rise": 0.5 },
+        "curves": { "opacity": [[0, 1], [1, 0]] } },
+      { "id": "scorch", "assetId": "fb_scorch", "layer": 1, "space": "ground", "blend": "normal", "tint": 3807760,
+        "size": 1.1, "cut": "field", "trigger": "start", "track": { "start": 2, "duration": 22 },
+        "curves": { "opacity": [[0, 0.6], [1, 0]] }, "tiers": { "low": { "enabled": false } } }
+    ]
+  }
+]
