@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { assertOutsideRepo } from '../../tools/common/outside.mjs';
 import { startServer } from './serve.mjs';
 
 const argv = process.argv.slice(2);
@@ -18,7 +19,8 @@ for (let i = 0; i < argv.length; i++) {
   else { console.error(`unknown flag ${argv[i]}`); process.exit(2); }
 }
 if (!opt.out) { console.error('usage: node headless.mjs --out <folder outside the repo> [--data <set folder>] [--browser <exe>]'); process.exit(2); }
-const OUT = resolve(opt.out);
+let OUT;
+try { OUT = assertOutsideRepo(resolve(opt.out)); } catch (e) { console.error(e.message); process.exit(2); }
 const CANDIDATES = [opt.browser, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean);
 const browserPath = CANDIDATES.find((p) => existsSync(p));
@@ -116,7 +118,7 @@ async function runPass(name, base, query) {
     // cancel by moving: cast, then move at once
     const c0 = await ev(`${F}.field.stats.cancels`);
     await sleep(600);
-    await down('space'); await up('space'); await down('down');
+    await down('space'); await up('space'); await sleep(50); await down('down'); // let the cast start first: a press while the stick is held no longer starts a cast
     await sleep(300); await up('down');
     check(`${name}: cancel by moving before the release`, (await ev(`${F}.field.stats.cancels`)) > c0);
     // night toggle, then portrait, then back to day

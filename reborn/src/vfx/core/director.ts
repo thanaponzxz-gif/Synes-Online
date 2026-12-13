@@ -170,6 +170,8 @@ export class VfxDirector {
   private starts: StartRef[] = [];
   private readonly keys = new Set<string>();
   private floor = -Infinity;
+  /** (run|action) keys whose every record was pruned: a later pulse/cancel/end of such a run is ignored instead of becoming an orphan (bounded) */
+  private readonly tomb = new Set<string>();
   private tierNow: Tier;
   private readonly viewArea: number;
   private readonly maxRec: number;
@@ -236,10 +238,12 @@ export class VfxDirector {
     let added = 0;
     for (const e of list) {
       if (!this.defs.has(e.actionId) || e.tick < this.floor) { this.ignored++; continue; }
+      const ak = `${e.runId}|${e.actionId}`;
+      if (e.kind !== 'start' && this.tomb.has(ak) && !this.acts.has(ak)) { this.ignored++; continue; } // late event of a record that was already pruned
       const k = eventKey(e);
       if (this.keys.has(k)) { this.duplicates++; continue; }
       this.keys.add(k);
-      const ak = `${e.runId}|${e.actionId}`;
+      if (e.kind === 'start') this.tomb.delete(ak);
       let act = this.acts.get(ak);
       if (!act) { act = { key: ak, actionId: e.actionId, events: [], version: 0 }; this.acts.set(ak, act); }
       act.events.splice(upper(act.events, e), 0, e);
@@ -256,13 +260,15 @@ export class VfxDirector {
 
   /** forgets every event (a restart); definitions and tier stay */
   reset(): void {
-    this.acts.clear(); this.starts = []; this.keys.clear(); this.cached = 0; this.floor = -Infinity;
+    this.acts.clear(); this.starts = []; this.keys.clear(); this.cached = 0; this.floor = -Infinity; this.tomb.clear();
     this.duplicates = 0; this.ignored = 0; this.rejectedLayer = 0; this.over = 0; this.overPeak = 0;
   }
 
   /** Drops the events of records that finished well before `floorTick` (start + endOffset and the last event, plus a tail) so a long session stays bounded.
    *  The caller promises never to evaluate a tick below `floorTick` again (no seek back past it) and not to ingest events older than it (they are ignored).
-   *  Everything at or after the floor is picture-identical to a director that never pruned. Returns the number of events dropped. */
+   *  Everything at or after the floor is picture-identical to a director that never pruned, PROVIDED the caller never sends a later pulse/cancel/end for a record
+   *  that was old enough to be pruned: such a late event is ignored (counted in ignoredEvents, not kept as an orphan). A new 'start' of the same run + action begins a fresh record.
+   *  Returns the number of events dropped. */
   pruneBefore(floorTick: number): number {
     this.floor = Math.max(this.floor, floorTick);
     let dropped = 0;
@@ -293,7 +299,10 @@ export class VfxDirector {
         } else for (let q = i; q < j; q++) keep.push(ev[q]);
         i = j;
       }
-      if (keep.length === 0) this.acts.delete(ak);
+      if (keep.length === 0) {
+        this.acts.delete(ak);
+        if (ev.length > 0 && ev[0].kind === 'start') { this.tomb.add(ak); if (this.tomb.size > 4096) this.tomb.delete(this.tomb.values().next().value as string); }
+      }
       else if (keep.length !== ev.length) { act.events = keep; act.version++; }
     }
     if (deadStarts.size > 0) {

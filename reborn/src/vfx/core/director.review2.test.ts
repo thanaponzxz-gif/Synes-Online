@@ -296,3 +296,24 @@ describe('#11 addDef keeps its own frozen copy', () => {
     for (let T = 0; T < 31; T++) expect(clone(dir.evaluate(T, 0.5))).toEqual(clone(ref.evaluate(T, 0.5)));
   });
 });
+
+describe('pruneBefore contract: a late event for an already pruned record is ignored (tombstone)', () => {
+  it('pulse after the start was pruned is dropped, not kept as an orphan; a new start of the same run revives it', () => {
+    const S = basic('S', 5, [comp('hit', { track: { start: 0, duration: 5 } })]);
+    const d = new VfxDirector({ defs: [S] });
+    d.ingest(makeEvent(base('r', 'S'), 'start', 0));
+    expect(d.pruneBefore(100)).toBe(1);
+    const before = d.sizes(), ign = d.stats().ignoredEvents;
+    expect(d.ingest(makeEvent(base('r', 'S'), 'pulse', 150, 1))).toBe(0);
+    expect(d.ingest(makeEvent(base('r', 'S'), 'cancel', 151))).toBe(0);
+    expect(d.stats().ignoredEvents).toBe(ign + 2);
+    expect(d.sizes()).toEqual(before); // no orphan events, no key growth
+    expect(d.evaluate(150)).toEqual([]);
+    // a fresh start of the same run+action is a new record and draws again
+    expect(d.ingest(makeEvent(base('r', 'S'), 'start', 160))).toBe(1);
+    expect(d.evaluate(161).length).toBe(1);
+    // reset forgets the tombstones too
+    d.reset();
+    expect(d.ingest(makeEvent(base('r', 'S'), 'pulse', 1, 1))).toBe(1);
+  });
+});

@@ -28,3 +28,5 @@
 
 ## ยังไม่ได้ทดสอบ
 PC ด้วยมือ, Android, iPhone (ทดสอบแค่ Edge headless จำลองจอมือถือ)
+
+**Size buttons / ปุ่มขนาด:** the number is DEVICE pixels (the page divides by the device pixel ratio), so on a 3x phone the hero is drawn at the true tier size, not 3 times bigger.

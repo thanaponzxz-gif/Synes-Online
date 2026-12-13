@@ -116,8 +116,9 @@ function inputNow() {
 }
 
 // ---------- drawing ----------
+let DPR = 1; // device pixel ratio of the last resize()
 function resize() {
-  const dpr = Math.min(3, devicePixelRatio || 1);
+  const dpr = Math.min(3, devicePixelRatio || 1); DPR = dpr;
   const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   return dpr;
@@ -126,7 +127,7 @@ function resize() {
 function draw() {
   const dpr = resize(), W = cv.width / dpr, H = cv.height / dpr, m = set && set.manifest;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const px = ui.size, depth = (m && m.groundDepth) || 0.65;
+  const px = ui.size / DPR, depth = (m && m.groundDepth) || 0.65;
   // screen anchor of the camera: low enough that the hat clears the top buttons on a short landscape screen
   const ax = W / 2, ay = Math.min(H - 24, Math.max(H * 0.62, px * 1.3 + 56));
   const cam = toScreen(hero.pos, px, depth); // camera follows the logical position

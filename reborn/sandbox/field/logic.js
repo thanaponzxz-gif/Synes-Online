@@ -165,8 +165,10 @@ export function stepField(f, input, set, opt = {}) {
 
   // start a cast
   let started = false;
-  if (!f.cast && input.cast && f.cooldown === 0) {
-    f.cast = { run: `c${++f.castSeq}`, t: 0, released: false, len: castLength(set, f.hero.facing) };
+  // a cast pressed while the stick is held does NOT start (no flash then cancel): let go of the stick, then cast (open design question, README)
+  if (!f.cast && input.cast && f.cooldown === 0 && !moving) {
+    // the clip may be shorter than the release tick: never leave the cast before the bolt is out
+    f.cast = { run: `c${++f.castSeq}`, t: 0, released: false, len: Math.max(castLength(set, f.hero.facing), FIELD.RELEASE_TICK + 1) };
     f.stats.casts++;
     started = true;
     fx.push(req(f.cast.run, 'fire_bolt', 'start', f.tick, 0, heroXZ(f), facingVec(f)));

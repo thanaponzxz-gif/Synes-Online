@@ -3,8 +3,9 @@
 //   node --experimental-strip-types reborn/tools/frames/cli.ts palette <master.png> <out.json> [k]
 // <guides dir> holds guides.json + <id>.png. Painted file = <id>.png, else the last (sorted) <id>_*.png (e.g. a retry).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
+import { assertOutsideRepo } from '../common/outside.mjs';
+import { pickPainted } from './pick.ts';
 import { decodePng, encodePng, type Image } from '../atlas/png.ts';
 import { parseGuideSet, clipsOf } from './guides.ts';
 import { derivePalette, parsePalette } from './palette.ts';
@@ -16,11 +17,6 @@ import type { Tier } from '../manifest/schema.ts';
 const load = (p: string): Image => decodePng(new Uint8Array(readFileSync(p)));
 function fail(msg: string): never { console.error(msg); process.exit(1); }
 
-function repoRoot(start: string): string | null {
-  let d = start;
-  for (;;) { if (existsSync(join(d, '.git'))) return d; const p = dirname(d); if (p === d) return null; d = p; }
-}
-const inside = (child: string, parent: string) => { const r = relative(parent, child); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
 
 function args(list: string[]) {
   const o: Record<string, string | true> = {}, pos: string[] = [];
@@ -40,8 +36,7 @@ try {
     const { o } = args(rest);
     const need = (k: string) => (typeof o[k] === 'string' ? (o[k] as string) : fail(`missing --${k}`));
     const gdir = resolve(need('guides')), pdir = resolve(need('painted')), outDir = resolve(need('out'));
-    const root = repoRoot(dirname(fileURLToPath(import.meta.url)));
-    if (root && inside(outDir, root)) fail(`--out must be OUTSIDE the repo (${outDir} is inside ${root}); pictures never go into the repo`);
+    assertOutsideRepo(outDir);
     const guides = parseGuideSet(JSON.parse(readFileSync(join(gdir, 'guides.json'), 'utf8')));
     const palette = parsePalette(JSON.parse(readFileSync(resolve(need('palette')), 'utf8')));
     const pfiles = readdirSync(pdir).filter(f => f.toLowerCase().endsWith('.png')).sort();
@@ -49,8 +44,7 @@ try {
     for (const f of guides.frames) {
       const gp = join(gdir, `${f.id}.png`);
       if (existsSync(gp)) guideImages.set(f.id, load(gp));
-      const exact = `${f.id}.png`, alt = pfiles.filter(n => n.startsWith(`${f.id}_`));
-      const pick = pfiles.includes(exact) ? exact : alt[alt.length - 1];
+      const pick = pickPainted(pfiles, f.id);
       if (pick) { painted.set(f.id, load(join(pdir, pick))); source[f.id] = pick; }
     }
     const t0 = Date.now();

@@ -38,3 +38,9 @@ Two passes: with the art set (needs `--data`) and with the placeholder hero. Scr
 
 ## Not tested / ยังไม่ได้ทดสอบ
 PC by hand, Android, iPhone (only headless Edge with emulated phone screens and emulated touch). FPS in headless software rendering means nothing for a phone.
+
+## Open design question / คำถามดีไซน์ที่ยังเปิดอยู่
+- **Cast while moving (decided by the dev for now, team A to confirm):** pressing cast while the stick is held does NOT start a cast (no muzzle flash then cancel). Let go of the stick, then cast. Moving **during** a cast still cancels it. Alternative for team A: let a held-stick press start a cast that stops the hero (then "moving cancels" needs a different rule).
+- กดยิงขณะค้างจอยอยู่ = ไม่เริ่มร่าย (เดิมจะวาบแล้วยกเลิกทันที) ปล่อยจอยก่อนแล้วค่อยกดยิง; การเดินระหว่างร่ายยังยกเลิกได้ · รอทีม A ยืนยัน
+- A cast clip shorter than the release tick still lasts until the bolt is released (`max(clip length, RELEASE_TICK + 1)`).
+- Size buttons (64..) mean DEVICE pixels (hero height in the art set's px), so a phone shows the true per-tier size; the picture is not scaled by the device pixel ratio.

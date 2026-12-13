@@ -495,3 +495,14 @@ describe('CLI', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }, 60000);
 });
+
+describe('painted file choice (retries)', () => {
+  it('exact file wins; else the last retry in NATURAL numeric order (_retry2 before _retry10)', async () => {
+    const { pickPainted } = await import('./pick.ts');
+    expect(pickPainted(['a_f0.png', 'a_f0_retry2.png'], 'a_f0')).toBe('a_f0.png');
+    expect(pickPainted(['a_f0_retry1.png', 'a_f0_retry10.png', 'a_f0_retry2.png'], 'a_f0')).toBe('a_f0_retry10.png');
+    expect(pickPainted(['a_f0_retry9.png', 'a_f0_retry10.png'], 'a_f0')).toBe('a_f0_retry10.png');
+    expect(pickPainted(['a_f1_retry2.png'], 'a_f0')).toBeUndefined();
+    expect(pickPainted(['a_f0_notes.txt'], 'a_f0')).toBeUndefined();
+  });
+});

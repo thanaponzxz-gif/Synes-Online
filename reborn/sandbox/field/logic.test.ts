@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import defs from './fireBolt.defs.json';
 import { FIELD, OBSTACLES, DUMMIES } from './config.js';
@@ -61,7 +62,11 @@ describe('cast and Fire Bolt', () => {
     const start = f.tick + 1;
     const fx = run(f, 1, CAST);
     expect(fx.map((r) => r.actionId + ':' + r.kind)).toEqual(['fire_bolt:start']);
-    const rest = run(f, 12);
+    run(f, FIELD.RELEASE_TICK - 1);
+    expect(f.bolts).toHaveLength(0);
+    const first = run(f, 1);
+    expect(f.bolts).toHaveLength(1); // exactly one bolt, the very tick the cast releases
+    const rest = [...first, ...run(f, 12)];
     const rel = rest.filter((r) => r.actionId === 'fire_bolt' && r.kind === 'pulse');
     expect(rel).toHaveLength(1);
     expect(rel[0].tick).toBe(start + FIELD.RELEASE_TICK);
@@ -152,6 +157,29 @@ describe('cancel by moving', () => {
     expect(f.stats.cancels).toBe(0);
     expect(f.bolts.length + f.stats.hits + f.stats.fizzles).toBeGreaterThan(0);
   });
+  it('cast pressed while the stick is held does not start a cast (no flash, no cancel)', () => {
+    const f = open();
+    const fx = stepField(f, { x: 1, y: 0, cast: true }, set);
+    expect(f.cast).toBeNull();
+    expect(f.stats.casts).toBe(0);
+    expect(f.stats.cancels).toBe(0);
+    expect(fx.filter((r) => r.actionId === 'fire_bolt')).toEqual([]);
+    // casting then moving still cancels
+    const g = open();
+    run(g, 1, CAST);
+    stepField(g, { x: 1, y: 0, cast: true }, set);
+    expect(g.stats.cancels).toBe(1);
+    expect(g.cast).toBeNull();
+    expect(g.stats.casts).toBe(1); // the pressed cast in the moving tick did not start a new one
+  });
+  it('a cast clip shorter than the release tick still releases before the cast ends', () => {
+    const f = open();
+    const short = { ...set, clips: { ...set.clips, cast: { loop: false, dirs: Object.fromEntries(['S','SE','E','NE','N','NW','W','SW'].map((d) => [d, { sheet: 'x.png', frames: [{ id: 'c', x: 0, y: 0, w: 1, h: 1, px: 0, py: 0, hold: 1 }] }])) } } };
+    stepField(f, CAST, short);
+    expect(f.cast!.len).toBeGreaterThanOrEqual(FIELD.RELEASE_TICK + 1);
+    for (let i = 0; i < FIELD.RELEASE_TICK; i++) stepField(f, NONE, short);
+    expect(f.stats.releases).toBe(1);
+  });
   it('the cast pose locks the hero on the spot', () => {
     const f = open();
     run(f, 1, CAST);
@@ -224,6 +252,9 @@ describe('determinism', () => {
   };
   it('the same inputs always give the same state and events', () => {
     expect(script(createField())).toBe(script(createField()));
+  });
+  it('matches a fixed snapshot hash (any logic change must be deliberate)', () => {
+    expect(createHash('sha1').update(script(createField())).digest('hex')).toBe('6f94ee4334d2e4b08456ceaa05c5d3004e0e2a87');
   });
 });
 

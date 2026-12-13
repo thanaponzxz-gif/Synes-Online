@@ -80,7 +80,8 @@ export function buildSheets(cfgPath: string, out: string): BuildSummary {
     if (!gs.layout.fits) warnings.push('ท่าทั้งหมดของชีทนี้ไม่พอดีช่อง (ขอบเหลือน้อยกว่า margin) ควรลดสเกลชีทหรือเลื่อน pivot');
     if (!spec.painted) { warnings.push('ไม่มีภาพวาดของชีทนี้ (ทำได้แค่ guide)'); continue; }
     const sheet = load(resolveIn(base, spec.painted));
-    const cellRaw = sheet.width / spec.cols;
+    const cellRaw = sheet.width / spec.cols, cellRawH = sheet.height / spec.rows;
+    if (Math.abs(cellRaw - cellRawH) / Math.max(cellRaw, cellRawH) > 0.01) warnings.push(`ช่องของชีทไม่เป็นสี่เหลี่ยมจัตุรัส: กว้าง/คอลัมน์ = ${cellRaw.toFixed(1)} px แต่สูง/แถว = ${cellRawH.toFixed(1)} px (ต่างกันเกิน 1%) ตรวจจำนวนคอลัมน์/แถวหรือขนาดภาพ เพราะการตัดช่องและการจัดภาพอาจเพี้ยน`);
     // cut
     const cuts = new Map<string, ReturnType<typeof cutCell>>();
     plan.cells.forEach((id, j) => {
@@ -118,6 +119,8 @@ export function buildSheets(cfgPath: string, out: string): BuildSummary {
     const checkGuides = { ...plan.guides, frames: plan.guides.frames.filter(f => images.has(f.id) || res.missing.includes(f.id)) };
     res.check = runFrameCheck({ guides: checkGuides, guideImages: new Map(plan.ids.map(id => [id, guides.get(id)!])), painted: images, palette }, { register: { identity: true }, scaleWarn: [0, 1e9], skipOutline: !asg, unassignedMaxPct: asg ? undefined : 100 });
     // diagnostic only: where would each frame go alone? never applied
+    // one source of truth: what tools/frames produced (second background/pocket pass included) is what frames/, sandbox/ and atlas-input/ all use
+    for (const id of fitIds) { const o = res.check.outputs.get(id); if (o) images.set(id, o.corrected); }
     for (const id of fitIds) {
       const t: Transform = register(alphaMask(images.get(id)!), gmask.get(id)!, C, plan.pivot);
       res.diagnostic[id] = { scale: t.scale, dx: t.dx, dy: t.dy };
@@ -138,8 +141,17 @@ export function buildSheets(cfgPath: string, out: string): BuildSummary {
     exportAtlasInput(exSheets, C, cfg.characterHeightPx, outDir);
     writeFileSync(join(outDir, 'frames.json'), JSON.stringify(exSheets.flatMap(s => s.frames.map(f => ({ id: f.id, tick: f.tick, hold: f.hold, pivot: s.pivot }))), null, 1));
   }
-  const all = results.flatMap(r => r.check?.report.frames ?? []);
-  const totals = { frames: plans.reduce((a, p) => a + p.ids.length, 0), pass: all.filter(f => f.status === 'pass').length, warn: all.filter(f => f.status === 'warn').length, fail: all.filter(f => f.status === 'fail').length, missing: results.reduce((a, r) => a + r.missing.length, 0) };
+  // every frame id is counted exactly once: missing (no picture) or its checked status, so pass+warn+fail+missing == frames
+  const totals = { frames: 0, pass: 0, warn: 0, fail: 0, missing: 0 };
+  for (const r of results) {
+    const byId = new Map((r.check?.report.frames ?? []).map(f => [f.id, f]));
+    for (const id of r.plan.ids) {
+      totals.frames++;
+      const f = byId.get(id);
+      if (r.missing.includes(id) || !f || !r.images.has(id)) totals.missing++;
+      else totals[f.status]++;
+    }
+  }
   const summary: BuildSummary = { id: cfg.id, outDir, sheets: results, totals, hasPalette: !!asg, sandbox };
   writeFileSync(join(outDir, 'report.th.md'), renderReportTh(summary));
   writeFileSync(join(outDir, 'report.json'), JSON.stringify({

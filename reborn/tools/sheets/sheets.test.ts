@@ -1,12 +1,15 @@
 // Tests on SYNTHETIC pictures generated here (no art files). Output goes to the OS temp folder (outside the repo).
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
+import { mkdirSync as mk, symlinkSync } from 'node:fs';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createImage, decodePng, encodePng, type Image } from '../atlas/png.ts';
 import { Assigner, parsePalette } from '../frames/palette.ts';
 import { sampleColors } from '../frames/colorcheck.ts';
 import { assertOutsideRepo, repoRoot } from './paths.ts';
+import { isInside, realPathLoose, stripExtended } from '../common/outside.mjs';
+import { boxResize } from '../frames/outline.ts';
 import { parseFrameList, planSheets, parseConfig } from './config.ts';
 import { buildGuideSheet, chooseCell } from './guidesheet.ts';
 import { cutCell } from './cut.ts';
@@ -37,14 +40,14 @@ const hole = (img: Image, x: number, y: number, w: number, h: number, c: [number
 
 interface Fix { dir: string; cfg: string; truth: { a: number; bx: number; by: number } }
 /** one config with sheets walk_e (4 frames, 2x2 grid, one hole in f0) and idle_s (3 frames in a 2x2 grid, blank last cell, own pivot) */
-function makeFixture(name: string, opts: { tintSheets?: boolean; noPalette?: boolean } = {}): Fix {
+function makeFixture(name: string, opts: { tintSheets?: boolean; noPalette?: boolean; blank?: string; sheetW?: number } = {}): Fix {
   const dir = join(TMP, name);
   mkdirSync(join(dir, 'guides'), { recursive: true }); mkdirSync(join(dir, 'raw'), { recursive: true });
   const truth = { a: 0.8 * 1.04, bx: 8 + 3, by: 8 - 2 }; // layout says (0.8, 8, 8): the painter is a bit off
   const ids: { sheet: string; n: number; pivot: [number, number] }[] = [{ sheet: 'walk_e', n: 4, pivot: [64, 110] }, { sheet: 'idle_s', n: 3, pivot: [70, 112] }];
   const list: unknown[] = [];
   for (const s of ids) {
-    const sheet = white(CELL * 2, CELL * 2);
+    const sheet = white(CELL * 2 + (opts.sheetW && s.sheet === 'walk_e' ? opts.sheetW : 0), CELL * 2);
     for (let k = 0; k < s.n; k++) {
       const id = `${s.sheet}_f${k}`;
       list.push({ id, tick: k * 2, hold: 2, pivot: s.pivot });
@@ -54,15 +57,16 @@ function makeFixture(name: string, opts: { tintSheets?: boolean; noPalette?: boo
       writeFileSync(join(dir, 'guides', `${id}.png`), encodePng(g));
       const ox = (k % 2) * CELL, oy = Math.floor(k / 2) * CELL;
       const cell = white(CELL, CELL);
-      paint(cell, figure(k, opts.tintSheets ? COAT_TINT : COAT), truth.a, truth.bx, truth.by);
-      if (k === 0) {
+      if (id !== opts.blank) paint(cell, figure(k, opts.tintSheets ? COAT_TINT : COAT), truth.a, truth.bx, truth.by);
+      if (k === 0 && id !== opts.blank) {
         paint(cell, [[56, 60, 8, 8, [255, 255, 255]]], truth.a, truth.bx, truth.by); // enclosed white pocket: not in the guide -> background
         paint(cell, [[58, 40, 5, 5, [255, 255, 255]]], truth.a, truth.bx, truth.by); // eye white: inside the guide silhouette -> stays
       }
       for (let y = 0; y < CELL; y++) sheet.data.set(cell.data.subarray(y * CELL * 4, (y + 1) * CELL * 4), ((oy + y) * sheet.width + ox) * 4);
     }
     // grid lines
-    for (let i = 0; i < sheet.width; i++) { sheet.data.set([190, 190, 190, 255], (CELL * sheet.width + i) * 4); sheet.data.set([190, 190, 190, 255], (i * sheet.width + CELL) * 4); }
+    for (let i = 0; i < sheet.width; i++) sheet.data.set([190, 190, 190, 255], (CELL * sheet.width + i) * 4);
+    for (let i = 0; i < sheet.height; i++) sheet.data.set([190, 190, 190, 255], (i * sheet.width + CELL) * 4);
     writeFileSync(join(dir, 'raw', `${s.sheet}.png`), encodePng(sheet));
   }
   writeFileSync(join(dir, 'frames.json'), JSON.stringify(list));
@@ -221,6 +225,54 @@ describe('full build', () => {
     expect(/[฀-๿]{5,}/.test(t)).toBe(true);
     expect(t).toContain('## ชีท walk_e'); expect(t).toContain('## ชีท idle_s');
     expect(summary.totals.frames).toBe(7);
+    // the summary line carries the real numbers and they add up
+    const m = /เฟรมทั้งหมด (\d+) · ผ่าน (\d+) · ผ่านแต่มีข้อสังเกต (\d+) · ไม่ผ่าน (\d+) · ช่องว่าง\/ไม่มีภาพ (\d+)/.exec(t);
+    expect(m, 'summary line').not.toBeNull();
+    const [total, ...parts] = m!.slice(1).map(Number);
+    expect(total).toBe(7);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(7);
+    expect(parts).toEqual([summary.totals.pass, summary.totals.warn, summary.totals.fail, summary.totals.missing]);
+  });
+  it('a missing frame is counted once: pass+warn+fail+missing == frames', () => {
+    const f2 = makeFixture('blank', { blank: 'walk_e_f3' });
+    const s = buildSheets(f2.cfg, join(TMP, 'blank-out'));
+    const t = s.totals;
+    expect(t.frames).toBe(7);
+    expect(t.missing).toBe(1);
+    expect(t.pass + t.warn + t.fail + t.missing).toBe(t.frames);
+    expect(existsSync(join(TMP, 'blank-out', 'frames', 'walk_e_f3.png'))).toBe(false);
+  });
+  it('warns in Thai when sheet width/cols and height/rows differ by more than 1%', () => {
+    const f2 = makeFixture('skew', { sheetW: 40 });
+    const s = buildSheets(f2.cfg, join(TMP, 'skew-out'));
+    expect(s.sheets.find(r => r.id === 'walk_e')!.warnings.some(w => /ไม่เป็นสี่เหลี่ยมจัตุรัส/.test(w) && /1%/.test(w))).toBe(true);
+    expect(s.sheets.find(r => r.id === 'idle_s')!.warnings.some(w => /ไม่เป็นสี่เหลี่ยมจัตุรัส/.test(w))).toBe(false);
+  });
+  it('frames/, sandbox/ and atlas-input/ hold the same pictures (the checked, corrected ones)', () => {
+    const f2 = makeFixture('same', { noPalette: true });
+    const o2 = join(TMP, 'same-out');
+    const s = buildSheets(f2.cfg, o2);
+    const sh = s.sheets.find(r => r.id === 'walk_e')!;
+    const set = JSON.parse(readFileSync(join(o2, 'sandbox/same/set.json'), 'utf8'));
+    const strip = decodePng(new Uint8Array(readFileSync(join(o2, 'sandbox/same/walk_E.png'))));
+    const fr = set.clips.walk.dirs.E.frames as { id: string; x: number; w: number; h: number; px: number; py: number }[];
+    const size = Math.ceil((C * 256) / 100);
+    const atlas64 = decodePng(new Uint8Array(readFileSync(join(o2, 'atlas-input/walk_e_T64.png'))));
+    const s64 = Math.ceil((C * 64) / 100);
+    expect(fr.length).toBe(4);
+    fr.forEach((f, i) => {
+      const onDisk = decodePng(new Uint8Array(readFileSync(join(o2, 'frames', `${f.id}.png`))));
+      // 1) frames/ == the pipeline's corrected output == what the report/summary holds
+      expect(Buffer.from(onDisk.data).equals(Buffer.from(sh.check!.outputs.get(f.id)!.corrected.data)), f.id).toBe(true);
+      expect(Buffer.from(onDisk.data).equals(Buffer.from(sh.images.get(f.id)!.data))).toBe(true);
+      // 2) sandbox strip frame == the same picture, box-resized and cropped at the trimmed rect
+      const big = boxResize(onDisk, size, size);
+      const x0 = Math.round((64 * size) / C - f.px), y0 = Math.round((110 * size) / C - f.py);
+      for (let y = 0; y < f.h; y++) expect(Buffer.from(strip.data.subarray((y * strip.width + f.x) * 4, (y * strip.width + f.x + f.w) * 4)).equals(Buffer.from(big.data.subarray(((y0 + y) * size + x0) * 4, ((y0 + y) * size + x0 + f.w) * 4))), `${f.id} row ${y}`).toBe(true);
+      // 3) atlas-input tier == the same picture box-resized to the tier
+      const t = boxResize(onDisk, s64, s64);
+      for (let y = 0; y < s64; y++) expect(Buffer.from(atlas64.data.subarray((y * atlas64.width + i * s64) * 4, (y * atlas64.width + (i + 1) * s64) * 4)).equals(Buffer.from(t.data.subarray(y * s64 * 4, (y + 1) * s64 * 4))), `${f.id} atlas row ${y}`).toBe(true);
+    });
   });
   it('without a palette it still builds and says colour checks were skipped', () => {
     const f2 = makeFixture('nopal', { noPalette: true });
@@ -244,5 +296,27 @@ describe('output folder', () => {
     const fx = makeFixture('guard');
     expect(() => buildSheets(fx.cfg, join(root, 'reborn', 'sheets-out'))).toThrow(/OUTSIDE the repo/);
     expect(existsSync(join(root, 'reborn', 'sheets-out'))).toBe(false);
+  });
+  it('a name that merely starts with two dots is INSIDE the repo (rejected), a real parent escape is outside', () => {
+    const root = repoRoot()!;
+    expect(isInside(join(root, '..pics'), root)).toBe(true);
+    expect(() => assertOutsideRepo(join(root, '..pics'))).toThrow(/OUTSIDE the repo/);
+    expect(() => assertOutsideRepo(join(root, '..pics', 'x'))).toThrow(/OUTSIDE the repo/);
+    expect(isInside(join(root, '..'), root)).toBe(false);
+    expect(isInside(join(root, '..', 'elsewhere'), root)).toBe(false);
+    expect(isInside(join(root, 'a', '..', '..pics'), root)).toBe(true);
+  });
+  it('a different drive / absolute relative result is outside; \\?\\ prefixes are normalised', () => {
+    expect(isInside('D:\\x', 'C:\\repo')).toBe(false);
+    expect(realPathLoose('\\\\?\\C:\\Windows').toLowerCase()).toBe(realPathLoose('C:\\Windows').toLowerCase());
+    expect(stripExtended('\\\\?\\UNC\\h\\s')).toBe('\\\\h\\s');
+  });
+  it('a symlink / junction inside the repo that points outside is still treated by its real target; one that points in is inside', () => {
+    const root = repoRoot()!, outside = join(TMP, 'real-outside'), linkIn = join(TMP, 'link-into-repo');
+    mk(outside, { recursive: true });
+    try { symlinkSync(root, linkIn, 'junction'); } catch { return; } // no permission to link on this machine: nothing to check
+    expect(() => assertOutsideRepo(join(linkIn, 'new-folder'))).toThrow(/OUTSIDE the repo/); // a path through a link INTO the repo
+    expect(isInside(join(outside, 'x'), root)).toBe(false);
+    expect(sep.length).toBe(1);
   });
 });

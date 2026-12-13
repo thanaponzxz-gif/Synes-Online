@@ -113,8 +113,9 @@ const lighten = (n) => { // flat: a fixed mix towards the fire core colour #FFF6
   const mix = (a, b) => Math.round(a + (b - a) * 0.6);
   return `rgb(${mix((n >> 16) & 255, 255)},${mix((n >> 8) & 255, 246)},${mix(n & 255, 216)})`;
 };
+let DPR = 1; // device pixel ratio of the last resize()
 function resize() {
-  const dpr = Math.min(3, devicePixelRatio || 1);
+  const dpr = Math.min(3, devicePixelRatio || 1); DPR = dpr;
   const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   return dpr;
@@ -147,7 +148,7 @@ function drawItem(it, P) {
 }
 
 function drawHero(P, hx, hy, h) {
-  const px = ui.size, m = set.manifest;
+  const px = ui.size / DPR, m = set.manifest; // size buttons are DEVICE pixels (hero height in the sheet px), not CSS px
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(hx, hy, px * 0.2, px * 0.075, 0, 0, Math.PI * 2); ctx.fill();
   if (set.placeholder || !info) {
     const w = px * 0.34, hh = px * 0.8;
@@ -202,7 +203,7 @@ function drawObstacle(o, P) {
 function draw(alpha) {
   const dpr = resize(), W = cv.width / dpr, H = cv.height / dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const px = ui.size, ppm = px / FIELD.HERO_M;
+  const px = ui.size / DPR, ppm = px / FIELD.HERO_M;
   const ax = W / 2, ay = Math.min(H - 24, Math.max(H * 0.6, px * 1.3 + 56));
   const [cxm, czm] = heroXZ(field);
   const P = (x, z, y = 0) => [ax + (x - cxm) * ppm, ay + (z - czm) * ppm * FIELD.PX_DEPTH - y * ppm];

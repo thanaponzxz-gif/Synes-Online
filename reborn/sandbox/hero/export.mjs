@@ -7,8 +7,9 @@
 import { fork } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertOutsideRepo } from '../../tools/common/outside.mjs';
 import { decodePng, encodePng } from '../../tools/atlas/png.ts';
 import { DIRS, DIR_YAW, validateSet } from './logic.js';
 
@@ -186,7 +187,7 @@ async function main() {
   }
   if (![64, 128, 192, 256, 384].includes(o.height)) throw new Error('--height must be 64, 128, 192, 256 or 384');
   const repo = resolve(here, '..', '..', '..');
-  { const rel = relative(repo, resolve(o.out)); if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) throw new Error('--out must be outside the repo'); }
+  assertOutsideRepo(o.out, repo);
   mkdirSync(o.out, { recursive: true });
   const t0 = Date.now();
   const sets = [];
