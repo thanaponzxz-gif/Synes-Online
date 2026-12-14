@@ -14,13 +14,13 @@ Fire target = the owner 15:11 clip (big layered glowing fire, no outline). Nothi
 | S05 | [Animated Hand-Drawn Flames](https://coldvibegames.itch.io/animated-hand-drawn-flames) by ColdVibeGames (was SketchVibe) | Name your own price (free possible) | 1 | hand-drawn | "can't redistribute or sell the pack" (page restrictions, paraphrase) | no | no (page: No generative AI) | VERIFIED |
 | S06 | [Ultimate VFX Pack: Fire, Lightning, Water & Smoke (600+ sprites)](https://sinbadstudios.itch.io/ultimate-vfx-pack-fire-lightning-water-smoke-animations) by sinbadstudios | USD 1.99 or more | 2 | cartoon-flat | seller comment: "Commercial Use License" (no licence text on page) | unknown | no (page: No generative AI) | VERIFIED |
 | S07 | [20 hand-drawn 2D explosions (fire, smoke, water, lava)](https://sinbadstudios.itch.io/20-2d-hand-drawn-explosions-with-fire-smoke-water-lava-and-pixel-art-effects-for) by sinbadstudios | USD 1.79 or more | 1 | unknown | seller comment: "Commercial Use License" | unknown | no (page: No generative AI) | VERIFIED |
-| S08 | [Elemental Spell VFX Vol. 1 (32 sheets)](https://www.fab.com/listings/4ab305c2-a890-45c2-9b4b-f1a72552de3c) by TaprootSolutions (Fab) | 101.54 THB before tax (about USD 3, approximate) | 0 | unknown | "royalty-free for commercial and personal projects" | no (no resale or redistribution as asset pack; full text only in download) | page does not say | VERIFIED |
+| S08 | [Elemental Spell VFX Vol. 1 (32 sheets)](https://www.fab.com/listings/4ab305c2-a890-45c2-9b4b-f1a72552de3c) by TaprootSolutions (Fab) | 101.54 THB before tax (about USD 3, approximate) | 0 | unknown | "royalty-free for commercial and personal projects" | no (no resale or redistribution as asset pack; full text only in download) | YES (page: Generated with AI, re-checked in review 22) | VERIFIED |
 | S09 | [Pixel Art Fire & Ice VFX Vol. 1](https://www.fab.com/listings/51ec6398-ca82-421b-a6f7-8db5ca151cbf) by TaprootSolutions (Fab) | 101.54 THB before tax | 1 | pixel | "Royalty-free for commercial and personal projects, with no attribution required." | no | Generated with AI: No (drawn in code, page) | VERIFIED |
 | S10 | [Animated Game VFX Vol. 1 (37 sheets: level up, heal, magic impact, portal)](https://www.fab.com/listings/11f357a1-ca41-4c10-a7a9-f7a28d2a7e21) by TaprootSolutions (Fab) | 101.54 THB before tax | 0 | unknown | "Royalty-free for commercial and personal projects" | no | YES (page: Generated with AI) | VERIFIED |
-| S11 | [Portal & Summon VFX Vol. 1 (summon circles, resurrection pillar)](https://www.fab.com/listings/1bc6e2d6-a2cd-4402-b8f1-af9157756a27) by TaprootSolutions (Fab) | 101.54 THB before tax | 0 | unknown | "Royalty-free for commercial and personal projects" | no | YES (page: Generated with AI) | VERIFIED |
+| S11 | [Portal & Summon VFX Vol. 1 (summon circles, resurrection pillar)](https://www.fab.com/listings/0c76f432-5c18-4326-9022-259b69d56394) by TaprootSolutions (Fab) | 101.54 THB before tax | 0 | unknown | "Royalty-free for commercial and personal projects" | no | YES (page: Generated with AI) | VERIFIED |
 | S12 | [Melee & Impact VFX Vol. 1 (hits, ground crack)](https://www.fab.com/listings/d7262787-53d0-4961-9fa9-a1caa899b8f6) by TaprootSolutions (Fab) | 101.54 THB before tax | 0 | unknown | "Royalty-free for commercial and personal projects" | no | YES (page: Generated with AI) | VERIFIED |
 | S13 | [Paper Cutout Magic VFX Vol. 1](https://www.fab.com/listings/5768a740-e645-45b0-b86d-4c2c4e426187) by TaprootSolutions (Fab) | 101.54 THB before tax | 0 | paper-cut | "Royalty-free for commercial and personal projects" | no | No (drawn in code, page) | VERIFIED |
-| S14 | [Ink Brush Combat VFX Vol. 1](https://www.fab.com/listings/0c76f432-5c18-4326-9022-259b69d56394) by TaprootSolutions (Fab) | 101.54 THB before tax | 1 | ink | "Royalty-free for commercial and personal projects" | no | No (drawn in code, page) | VERIFIED |
+| S14 | Ink Brush Combat VFX Vol. 1 by TaprootSolutions (Fab) | 101.54 THB before tax | 0 | ink | unchecked | unknown | unknown | UNCHECKED |
 | S15 | [VFX Effects Arsenal (135 effects)](https://www.fab.com/listings/3e44f9bd-146f-4e69-a1e9-3cb13ebe2003) by Fabled Foundry | 101.54 THB before tax | 0 | unknown | "Commercial use is permitted in finished games, applications, videos" | no (reselling or redistributing the source files prohibited) | No (page) | VERIFIED |
 | S16 | [VFX Fire Pack (12 fire sheets, tags Anime, Cinematic, Explosion)](https://www.fab.com/listings/669cc609-3b9e-4490-99ee-01d29d50aa2a) by FXMonster (Fab) | 678.9 THB before tax (about USD 19, approximate) | 0 | unknown | page shows no licence terms (field is a dash) | unknown | Generated with AI: No (page) | VERIFIED |
 | S17 | [Kenney Particle Pack (80 sprites)](https://kenney.nl/assets/particle-pack) by Kenney | Free (donation optional) | 3 | soft-particles | "CC0 License" | YES (CC0) | no | VERIFIED |
@@ -114,7 +114,7 @@ Fire target = the owner 15:11 clip (big layered glowing fire, no outline). Nothi
 - Fills: fire, ice, lightning, poison, holy, shadow, wind, earth (4 variants each)
 - Fit 0/5: UNSCORED: page says hand-drawn flipbook authored on black for additive blend; no preview seen. Sibling Taproot listings say frames are drawn in code. 8 elements in one cheap pack; look at the preview before use.
 - Licence: "royalty-free for commercial and personal projects" ([licence page](https://www.fab.com/listings/4ab305c2-a890-45c2-9b4b-f1a72552de3c))
-- Commercial: yes; credit: not required; public repo: no (no resale or redistribution as asset pack; full text only in download); AI: page does not say
+- Commercial: yes; credit: not required; public repo: no (no resale or redistribution as asset pack; full text only in download); AI: YES (page: Generated with AI, re-checked in review 22)
 - Status: VERIFIED; preview: none seen
 
 ### S09 Pixel Art Fire & Ice VFX Vol. 1
@@ -138,14 +138,15 @@ Fire target = the owner 15:11 clip (big layered glowing fire, no outline). Nothi
 - Status: VERIFIED; preview: none seen
 
 ### S11 Portal & Summon VFX Vol. 1 (summon circles, resurrection pillar)
-- Link: https://www.fab.com/listings/1bc6e2d6-a2cd-4402-b8f1-af9157756a27
+- Link: https://www.fab.com/listings/0c76f432-5c18-4326-9022-259b69d56394
 - Author: TaprootSolutions (Fab); price: 101.54 THB before tax
 - Format: PNG sequence, sheet, APNG; frame: 512x512, 24 frames
 - Fills: magic circle, summon rune, teleport swirl (dodge/warp), arcane glyph, resurrection pillar
 - Fit 0/5: UNSCORED: right content for summon circle / ground mark / warp, glowing additive on black; no preview seen.
-- Licence: "Royalty-free for commercial and personal projects" ([licence page](https://www.fab.com/listings/1bc6e2d6-a2cd-4402-b8f1-af9157756a27))
+- Licence: "Royalty-free for commercial and personal projects" ([licence page](https://www.fab.com/listings/0c76f432-5c18-4326-9022-259b69d56394))
 - Commercial: yes; credit: not required; public repo: no; AI: YES (page: Generated with AI)
 - Status: VERIFIED; preview: none seen
+- Review 22: link corrected (the old link opened a different pack).
 
 ### S12 Melee & Impact VFX Vol. 1 (hits, ground crack)
 - Link: https://www.fab.com/listings/d7262787-53d0-4961-9fa9-a1caa899b8f6
@@ -168,14 +169,9 @@ Fire target = the owner 15:11 clip (big layered glowing fire, no outline). Nothi
 - Status: VERIFIED; preview: none seen
 
 ### S14 Ink Brush Combat VFX Vol. 1
-- Link: https://www.fab.com/listings/0c76f432-5c18-4326-9022-259b69d56394
-- Author: TaprootSolutions (Fab); price: 101.54 THB before tax
-- Format: PNG sequence, sheet, APNG; frame: 768x768, 24 frames
-- Fills: brush slashes, ink impacts, seal-stamp crit, dash streaks
-- Fit 1/5: Black-and-white sumi ink with red accent only; wrong palette for glowing fire.
-- Licence: "Royalty-free for commercial and personal projects" ([licence page](https://www.fab.com/listings/0c76f432-5c18-4326-9022-259b69d56394))
-- Commercial: yes; credit: not required; public repo: no; AI: No (drawn in code, page)
-- Status: VERIFIED; preview: none seen
+- Link: unknown. Review 22: link not known: the link recorded for this pack (fab listing 0c76f432) opens "Portal & Summon VFX Vol. 1" on re-check 2026-12-14 (now S11 link; old S11 link 1bc6e2d6 opens "Pixel VFX Pack: 8 Effects"), so name, frame, AI and licence are not confirmed.
+- Author: TaprootSolutions (Fab); price seen earlier: 101.54 THB before tax
+- Status: UNCHECKED; preview: none seen; fit not scored
 
 ### S15 VFX Effects Arsenal (135 effects)
 - Link: https://www.fab.com/listings/3e44f9bd-146f-4e69-a1e9-3cb13ebe2003

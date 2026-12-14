@@ -56,3 +56,12 @@ Wire a Pixi/Three adapter to `VfxDrawItem[]` (after OAR 9 engine decision), buil
 - 16 `reborn/reviews/PLAN-AUDIT-01.md`: 20 findings (4 High). Not all docs read fully (list in file). Findings 2, 3, 5, 6 only mean "no approval written down".
 - 17 independent review (Opus, wrote none): 10 licence claims and 12 audit quotes verified; found and fixed a TOCTOU getter hole in save validation, stronger synth click tests.
 - Tests run by the lead: `npx vitest run reborn` (see commit). NOT tested: PC by hand, Android, iPhone, listening, `reborn/` typecheck by root tsconfig.
+
+## Round 5 (packages 18-22, VFX research)
+- Files in `reborn/vfx-research/`: GAP.md (current Fire Bolt/Meteor vs fire target, numbers from stills), OWNED.md + owned.json (15 usable packs, 7 blocked for no licence, FX.zip caution), SOURCES.md + sources.json (27 web entries, 23 verified, only 4 with a preview seen), HOWTO.md (technique, phone-cost table with sources, layer recipes in ticks: PROPOSAL FOR TEAM A).
+- Comparison page for the owner is OUTSIDE the repo: `_work/vfx-picker/index.html` (shots in `shots/`). Fire Bolt and Meteor, 3 combos each next to a rough copy of the current look, day/night, JSON save button.
+- Independent review (Opus, wrote none of it): 20 licence claims re-checked; fixed S08 (page says AI-made), S11 link, S14 set UNCHECKED (recorded link opens another product); fixed Meteor tick windows on the page (hits 56,63,70,76,83,89,96,103,109, end 117).
+- Honest result: NO combo matches the fire target yet. Bursts are smaller, Meteor A is a white smoke puff, B/C lean on a pixel-art Reactor_Heatwave disc, ground is a flat stand-in. Biggest gap: no owned no-outline flame-ring/ground-fire at good resolution; best candidate to look at by hand: S04 Cartoon Coffee 2D Fire (USD 24.99, no preview seen) and ArtStation "Anime Sprite Sheet Effects" (403, unchecked).
+- Open for team A: B's closed ground ring vs DES-R016 "ground pattern not a closed ring"; fire target "keeps burning" vs DES-R016 3-tick scorch; additive blend for fire body (VFX_STANDARD); outline colour/width undefined; real Fire Bolt timing unknown (page uses placeholder release 8, impact 23).
+- Credit "elie automata" needed if Elie pieces are used. No pack files, previews or reference pictures in the repo.
+- NOT tested: PC by hand, Android, iPhone; page only rendered in headless Edge (1280 and 390 px); no real file download of the JSON.
