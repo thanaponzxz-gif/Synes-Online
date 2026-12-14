@@ -154,8 +154,11 @@ export function stepField(f, input, set, opt = {}) {
 
   const moving = dirFromVector(input.x || 0, input.y || 0, STICK_DEADZONE) >= 0;
 
-  // cancel by moving
-  if (f.cast && moving) {
+  // run and shoot (owner 2026-12-13, page flag ?runcast=1): moving keeps the cast alive, the hero goes on running and the bolt still leaves on its tick
+  if (opt.runCast && f.cast && moving && !f.cast.onMove) {
+    if (f.cast.released) endCast(f);
+    else { const keep = f.cast; endCast(f); f.cast = keep; f.cast.onMove = true; }
+  } else if (!opt.runCast && f.cast && moving) {
     if (!f.cast.released && FIELD.CANCEL_BEFORE_RELEASE) {
       fx.push(req(f.cast.run, 'fire_bolt', 'cancel', f.tick, 0, heroXZ(f), facingVec(f)));
       f.stats.cancels++;
@@ -166,19 +169,19 @@ export function stepField(f, input, set, opt = {}) {
   // start a cast
   let started = false;
   // a cast pressed while the stick is held does NOT start (no flash then cancel): let go of the stick, then cast (open design question, README)
-  if (!f.cast && input.cast && f.cooldown === 0 && !moving) {
+  if (!f.cast && input.cast && f.cooldown === 0 && (!moving || opt.runCast)) {
     // the clip may be shorter than the release tick: never leave the cast before the bolt is out
     f.cast = { run: `c${++f.castSeq}`, t: 0, released: false, len: Math.max(castLength(set, f.hero.facing), FIELD.RELEASE_TICK + 1) };
     f.stats.casts++;
-    started = true;
+    if (moving) f.cast.onMove = true; else started = true;
     fx.push(req(f.cast.run, 'fire_bolt', 'start', f.tick, 0, heroXZ(f), facingVec(f)));
   } else if (f.cast) {
     f.cast.t++;
   }
 
   // hero: frozen on the spot while casting; movement is only by cancel
-  const hin = f.cast ? { x: 0, y: 0, cast: started } : { x: input.x || 0, y: input.y || 0, cast: false };
-  f.heroInfo = stepHero(f.hero, hin, set, { frameStep: opt.frameStep }) || f.heroInfo;
+  const hin = f.cast && !f.cast.onMove ? { x: 0, y: 0, cast: started } : { x: input.x || 0, y: input.y || 0, cast: false };
+  f.heroInfo = stepHero(f.hero, hin, set, { frameStep: opt.frameStep, smoothTurn: opt.smoothTurn }) || f.heroInfo;
   const solids = [...f.obstacles, ...f.dummies.filter((d) => d.alive).map((d) => ({ x: d.x, z: d.z, r: FIELD.DUMMY_RADIUS }))];
   const m = pushOut([f.hero.pos[0] * FIELD.HERO_M, f.hero.pos[1] * FIELD.HERO_M], solids, FIELD.HERO_RADIUS);
   const fixed = [m[0] / FIELD.HERO_M, m[1] / FIELD.HERO_M];

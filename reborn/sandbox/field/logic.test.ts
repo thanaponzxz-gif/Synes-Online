@@ -310,3 +310,35 @@ describe('VFX core integration', () => {
     expect(seen.has('fb_head')).toBe(false);
   });
 });
+
+describe('run and shoot (owner 2026-12-13, opt.runCast) and turning while running (opt.smoothTurn)', () => {
+  const opt = { frameStep: true, runCast: true, smoothTurn: true };
+  it('a press while running sends one bolt on the release tick and never stops the hero', () => {
+    const f = open();
+    for (let i = 0; i < 5; i++) stepField(f, EAST, set, opt);
+    const x0 = f.hero.pos[0];
+    stepField(f, { ...EAST, cast: true }, set, opt);
+    expect(f.cast && f.cast.onMove).toBe(true);
+    let bolts = 0;
+    for (let i = 0; i < FIELD.RELEASE_TICK; i++) { expect(f.stats.releases).toBe(0); stepField(f, EAST, set, opt); expect(f.hero.state).toBe('walk'); }
+    bolts = f.stats.releases;
+    expect(bolts).toBe(1);
+    expect(f.stats.cancels).toBe(0);
+    expect(f.hero.pos[0]).toBeGreaterThan(x0);
+  });
+  it('moving before the release keeps the cast alive instead of cancelling it', () => {
+    const f = open();
+    stepField(f, CAST, set, opt);
+    for (let i = 0; i < FIELD.RELEASE_TICK; i++) stepField(f, EAST, set, opt);
+    expect(f.stats.releases).toBe(1);
+    expect(f.stats.cancels).toBe(0);
+  });
+  it('turning round while running never shows the standing state and takes four ticks', () => {
+    const f = open();
+    for (let i = 0; i < 6; i++) stepField(f, EAST, set, opt);
+    const west = { x: -1, y: 0, cast: false }, seen: string[] = [];
+    for (let i = 0; i < 4; i++) { stepField(f, west, set, opt); seen.push(f.hero.state); }
+    expect(seen).toEqual(['walk', 'walk', 'walk', 'walk']);
+    expect(f.hero.facing).toBe(6);
+  });
+});

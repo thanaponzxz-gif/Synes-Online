@@ -121,6 +121,13 @@ async function runPass(name, base, query) {
     await down('space'); await up('space'); await waitFor(`${F}.field.cast && !${F}.field.cast.released`, 1000, 'cast started'); await down('down'); // let the cast start first: a press while the stick is held no longer starts a cast
     await sleep(300); await up('down');
     check(`${name}: cancel by moving before the release`, (await ev(`${F}.field.stats.cancels`)) > c0);
+    // run and shoot: a press while the stick is held leaves the hero running and still sends the bolt
+    await send('Page.navigate', { url: `${base}/${query.replace('runcast=0&smooth=0', 'runcast=1')}` });
+    await waitFor(`${F} && ${F}.field && ${F}.field.tick > 5`, 15000, 'page ready again');
+    await down('right'); await sleep(250); await down('space'); await up('space');
+    const runShot = await waitFor(`${F}.field.stats.releases >= 1`, 3000, 'bolt while running');
+    check(`${name}: run and shoot (bolt out, still running, no cancel)`, runShot && (await ev(`${F}.field.hero.state === 'walk' && ${F}.field.stats.cancels === 0`)));
+    await up('right');
     // night toggle, then portrait, then back to day
     await ev("document.getElementById('bGround').click()");
     await sleep(700);
@@ -160,8 +167,8 @@ async function runPass(name, base, query) {
 
 const passes = [];
 const hasSet = opt.data && existsSync(join(opt.data, 'sets.json'));
-if (hasSet) passes.push(['art-set', opt.data, '']);
-passes.push(['placeholder', join(OUT, '_no_data'), '?set=placeholder']);
+if (hasSet) passes.push(['art-set', opt.data, '?runcast=0&smooth=0']); // the checks below test the plain cast / cancel rules
+passes.push(['placeholder', join(OUT, '_no_data'), '?set=placeholder&runcast=0&smooth=0']);
 for (const [name, data, query] of passes) {
   const { server, port } = await startServer({ data, port: 0 });
   try { await runPass(name, `http://127.0.0.1:${port}`, query); } finally { server.close(); }

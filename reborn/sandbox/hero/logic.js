@@ -137,6 +137,13 @@ export function stepHero(h, input, set, opt = {}) {
     if (h.t + 1 >= total) { h.state = 'idle'; h.t = 0; } else h.t++;
   } else if (input.cast && set && set.clips && set.clips.cast) {
     h.state = 'cast'; h.t = 0;
+  } else if (opt.smoothTurn && want >= 0) {
+    // keep running while the body turns 45 degrees per tick: no standing picture and no stop in the middle of a run
+    if (h.state !== 'walk') { h.state = 'walk'; h.t = 0; } else h.t++;
+    if (want !== h.facing) h.facing = stepToward(h.facing, want);
+    const [vx, vy] = DIR_VEC[h.facing];
+    h.pos[0] += vx * speed;
+    h.pos[1] += vy * speed;
   } else if (want >= 0 && want !== h.facing) {
     if (h.state !== 'turn') { h.state = 'turn'; h.t = 0; h.turnT = 0; }
     h.target = want;

@@ -33,6 +33,7 @@ async function loadSet(id) {
   const manifest = await r.json();
   const names = new Set();
   for (const c of Object.values(manifest.clips)) for (const v of Object.values(c.dirs)) names.add(v.sheet);
+  if (manifest.runcastLayers) for (const d of Object.values(manifest.runcastLayers.dirs)) for (const k of ['lower', 'rear', 'front']) names.add(d[k]); // run and shoot: legs + upper body
   const images = new Map();
   await Promise.all([...names].map((n) => new Promise((ok, fail) => {
     const im = new Image();
@@ -124,7 +125,16 @@ const disc = (x, y, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc
 
 function drawItem(it, P) {
   const lift = LIFT[it.assetId] || 0;
-  const [sx, sy] = P(it.x, it.z, it.y + lift);
+  let [sx, sy] = P(it.x, it.z, it.y + lift);
+  if (it.assetId === 'fb_charge' || it.assetId === 'fb_muzzle') {
+    // the flame gathers and leaves at the staff tip, not in the middle of the body
+    const t = it.assetId === 'fb_muzzle' ? rel.tip || staffTip() : staffTip(), at = it.assetId === 'fb_muzzle' && rel.tip ? rel.at : [field.hero.drawPos[0] * FIELD.HERO_M, field.hero.drawPos[1] * FIELD.HERO_M];
+    if (t) { [sx, sy] = P(at[0], at[1], 0); sx += t[0] * P.ppm; sy -= t[1] * P.ppm; }
+  } else if ((it.assetId === 'fb_head' || it.assetId === 'fb_tail') && rel.tip) {
+    // the bolt starts at the tip and joins its true ground line within 2 m; the hit test is untouched
+    const d = Math.hypot(it.x - rel.at[0], it.z - rel.at[1]), k = Math.max(0, 1 - Math.max(0, d - FIELD.MUZZLE) / 2);
+    if (k > 0) { const [ax, ay] = P(rel.at[0], rel.at[1], 0), [bx, by] = P(rel.at[0] + rel.dir[0] * FIELD.MUZZLE, rel.at[1] + rel.dir[1] * FIELD.MUZZLE, lift); sx += (ax + rel.tip[0] * P.ppm - bx) * k; sy += (ay - rel.tip[1] * P.ppm - by) * k; }
+  }
   const r = (it.size * it.scale * P.ppm) / 2;
   ctx.globalAlpha = Math.max(0, Math.min(1, it.opacity));
   switch (it.assetId) {
@@ -147,6 +157,40 @@ function drawItem(it, P) {
   ctx.globalAlpha = 1;
 }
 
+// ---- view-only helpers: start / brake pictures and the staff tip (sets that carry them)
+const gait = { clip: '', age: 0, prev: '' };
+function gaitTick() {
+  const c = info ? info.clip : '';
+  if (c !== gait.prev) {
+    gait.clip = c === 'walk' && gait.prev === 'idle' ? 'start' : c === 'idle' && gait.prev === 'walk' ? 'stop' : '';
+    gait.age = 0; gait.prev = c;
+  } else gait.age++;
+  const f = field.cast;
+  if (f && f.released && rel.run !== f.run) { const t = staffTip(); rel.run = f.run; rel.at = [field.hero.drawPos[0] * FIELD.HERO_M, field.hero.drawPos[1] * FIELD.HERO_M]; rel.tip = t; rel.dir = field.bolts.length ? [field.bolts.at(-1).dx, field.bolts.at(-1).dz] : facingVec(field); }
+}
+const rel = { run: '', at: [0, 0], tip: null, dir: [0, 0] };
+function heroPicture() {
+  const m = set.manifest, v = gait.clip && m.clips[gait.clip] && info && m.clips[gait.clip].dirs[info.dir];
+  if (v && !(field.cast && field.cast.onMove)) {
+    let t = gait.age, i = 0;
+    while (i < v.frames.length && t >= v.frames[i].hold) { t -= v.frames[i].hold; i++; }
+    if (i < v.frames.length) return { clip: gait.clip, dir: info.dir, index: i, frame: v.frames[i], view: v };
+  }
+  return info;
+}
+/** where the staff flame is now, in metres from the feet: [screen right, up] or null */
+function staffTip() {
+  const m = set && set.manifest; if (!m || set.placeholder || !info) return null;
+  const L = m.runcastLayers;
+  if (L && info.clip === 'walk' && field.cast && field.cast.onMove && field.cast.t < L.durationTicks) {
+    const d = L.dirs[info.dir], ks = L.upperKeyTicks; let k = 0; while (k < ks.length - 1 && field.cast.t >= ks[k + 1]) k++;
+    const sk = d.sockets[k], [ox, oy] = d.offsets[info.index];
+    return [((sk[0] + ox - L.pivot[0]) / L.scalePxPerT) * FIELD.HERO_M, ((L.pivot[1] - sk[1] - oy) / L.scalePxPerT) * FIELD.HERO_M];
+  }
+  const p = heroPicture(), s = m.sockets && m.sockets[p.clip] && m.sockets[p.clip][p.dir] && m.sockets[p.clip][p.dir][p.index];
+  return s ? [s[0] * FIELD.HERO_M, s[1] * FIELD.HERO_M] : null;
+}
+
 function drawHero(P, hx, hy, h) {
   const px = ui.size / DPR, m = set.manifest; // size buttons are DEVICE pixels (hero height in the sheet px), not CSS px
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(hx, hy, px * 0.2, px * 0.075, 0, 0, Math.PI * 2); ctx.fill();
@@ -159,7 +203,21 @@ function drawHero(P, hx, hy, h) {
     ctx.fillStyle = '#ffbd45'; ctx.beginPath(); ctx.arc(hx + f[0] * w * 0.6, hy - hh * 0.5 + f[1] * w * 0.3, w * 0.12, 0, Math.PI * 2); ctx.fill();
     return;
   }
-  const f = info.frame, im = set.images.get(info.view.sheet), s = px / m.heightPx;
+  const L = m.runcastLayers;
+  if (L && info.clip === 'walk' && field.cast && field.cast.onMove && field.cast.t < L.durationTicks) {
+    // legs keep their own clock (info.index), the upper body plays the throw by the age of the cast
+    const d = L.dirs[info.dir], ks = L.upperKeyTicks; let k = 0;
+    while (k < ks.length - 1 && field.cast.t >= ks[k + 1]) k++;
+    const s = px / L.scalePxPerT, [cw, ch] = L.canvas, [ox, oy] = d.offsets[info.index];
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    for (const part of L.drawOrder) {
+      const legs = part === 'lower', im = set.images.get(d[part]);
+      if (im && im.complete) ctx.drawImage(im, (legs ? info.index : k) * cw, 0, cw, ch, hx + (-L.pivot[0] + (legs ? 0 : ox)) * s, hy + (-L.pivot[1] + (legs ? 0 : oy)) * s, cw * s, ch * s);
+    }
+    return;
+  }
+  const pic = heroPicture();
+  const f = pic.frame, im = set.images.get(pic.view.sheet), s = px / m.heightPx;
   if (im && im.complete) {
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(im, f.x, f.y, f.w, f.h, hx - f.px * s, hy - f.py * s, f.w * s, f.h * s);
@@ -265,9 +323,10 @@ function loop(now) {
     const r = fixedSteps(acc, dt);
     acc = r.acc;
     for (let i = 0; i < r.steps; i++) {
-      const fx = stepField(field, inputNow(), set.manifest, { frameStep: true });
+      const fx = stepField(field, inputNow(), set.manifest, { frameStep: true, runCast: q.get('runcast') !== '0', smoothTurn: q.get('smooth') !== '0' });
       if (fx.length) dir.ingest(toEvents(fx));
       info = field.heroInfo;
+      gaitTick();
       if (field.tick % 300 === 0) dir.pruneBefore(field.tick - 300);
     }
   }

@@ -28,7 +28,10 @@ node reborn/sandbox/field/headless.mjs --out <folder outside the repo> [--data <
 - Fixed 30 Hz tick. Cast: bolt is released on **tick 3** of the cast (`R = B + 3`, DES-R006). The hero is locked while casting.
 - Aim: nearest living dummy in range and in a cone in front of the hero; none = straight along the facing direction. The bolt flies at a fixed speed, stops at the first dummy or obstacle or at max range.
 - Hit: damage 25, white hit flash on the dummy, damage number, hit stop 3 ticks (world frozen, effects keep playing). 4 hits kill a 100 HP dummy; it returns with full HP after **3 s (90 ticks)**.
-- Cancel: moving **before** the release cancels the cast (no bolt, no cooldown). Moving after the release ends the recovery pose; the bolt keeps flying.
+- **Run and shoot (owner, 2026-12-13; default, `?runcast=0` turns it off):** a press while moving, or moving during a cast, keeps the hero running; the bolt still leaves on tick 3. Damage, cooldown, hit test and release tick are unchanged. Sets with `runcastLayers` show legs and upper body separately (DES-R011).
+- **Turning while running (`?smooth=0` turns it off):** the hero keeps running and turns 45 degrees per tick instead of stopping in the standing picture.
+- View only, for sets that carry them: `start` / `stop` clips when the run begins and ends, and `sockets` (staff tip per picture) so that the charge, the muzzle flash and the first 2 m of the bolt sit at the staff tip. The hit test is not moved.
+- With `?runcast=0`: moving **before** the release cancels the cast (no bolt, no cooldown). Moving after the release ends the recovery pose; the bolt keeps flying.
 - Effects come from the REBORN VFX core: the logic emits plain requests, `vfxBridge.ts` turns them into VFX events, the Director returns draw items, the page draws them as flat colour shapes (no art files). Definitions: `fireBolt.defs.json` (3 actions: `fire_bolt`, `fire_bolt_trail`, `fire_bolt_hit`). Colours are the Fire row of the master palette; layers 1, 2, 4 only; `#FF7A1A` / `#FF3355` are not used (a test checks it).
 - The bolt in flight is one VFX record per tick (the core pulse event draws at the start position, and the meteor flight path is only for meteors). Noted as an open question in `reborn/HANDOFF.md`.
 
