@@ -9,7 +9,7 @@ PROPOSED: เป็นทะเบียน design IDs และ schema intake; 
 
 | ID | Team A decision (REBORN-REVIEW-001) | Production / approval evidence |
 |---|---|---|
-| RB-HERO-001 | Ignis Wayfarer / Flame Mage; [C2](ART_BIBLE.md) | UNVERIFIED: ไม่มี turnaround/ไฟล์ผลิต/hash/asset approval ในงานนี้ |
+| RB-HERO-001 | Ignis Wayfarer · 03 Flame Nomad; [DES-R005](DES-R005-hero-flame-nomad.md) (เจ้าของเลือก 2026-12-12 แทน C2) | DESIGN LOCKED · Master A-pose 4 มุมเจ้าของรับแล้ว · โมเดลต้นทาง `char_ignis_hy3d_raw_v01.glb` (เจ้าของเจนจาก Hunyuan3D 2026-12-12, 50,000 tris, texture 4096×3, ยังไม่มีกระดูก, sha256 `bc4a6869…`) = RAW สำหรับทดลอง ADR-036 · ยังไม่มี asset APPROVED |
 | RB-M01 | Lumen Seed / มอนทั่วไป | UNVERIFIED: ยังไม่ลงทะเบียนไฟล์ผลิต |
 | RB-M02 | Thorn Knot / มอนทั่วไป | UNVERIFIED: ยังไม่ลงทะเบียนไฟล์ผลิต |
 | RB-M03 | Mossback / มอนทั่วไป | UNVERIFIED: ยังไม่ลงทะเบียนไฟล์ผลิต |
@@ -35,6 +35,7 @@ PROPOSED: ทุก production asset ต้องมีข้อมูลต่�
 | ARCHIVE | [contract 3D](../art/ASSET_CONTRACT.md); ใช้เฉพาะ source/pre-render ที่อนุญาต | ห้ามใช้เกณฑ์ low-poly เป็นเกณฑ์ภาพ 2D |
 | UNVERIFIED | VFX packs ตาม [report §8/9](REBORN-001-002-REPORT.md) | ต้องตรวจสิทธิ์รายไฟล์/แพ็กก่อนนำเข้า; งานนี้ไม่ download หรือ import |
 
+PROPOSED (RC-001): schema ของเฟรม, ชื่อไฟล์ และเกณฑ์ตรวจอัตโนมัติของ sprite ตัวละครอยู่ใน [SPRITE_FACTORY_RESEARCH](SPRITE_FACTORY_RESEARCH.md) ยังไม่ใช้จนกว่าจะอนุมัติ
 Team A decision (REBORN-REVIEW-001): KayKit Mage เป็น technical sample เท่านั้น ไม่ใช่ hero design; placeholders ของ spike ต้องลงทะเบียน
 Owner: OAR 12 อนุมัติเฉพาะ Hero Pilot Gate 1 (2026-12-11); asset ทุกชิ้นต้องได้ APPROVED ก่อนเข้าเกม; paid tools OAR 8 HOLD
 PROPOSED: reference images อยู่นอก public repo; ลงเฉพาะ ID/hash เมื่อมีหลักฐาน ไม่สร้าง hash สมมติ

@@ -138,9 +138,10 @@ interface RendererAdapter {
 |---|---|
 | ตรึงคู่ทดลอง | PixiJS กับ Three.js 2D คนละ build ใช้ atlas/manifest/asset hash, ruleset/mapHash/tuningHash, seed, input log, จำนวน spawn/VFX, viewport, DPR, quality, กล้อง และลำดับเหตุการณ์เดียวกัน บันทึก build ID และสลับลำดับเครื่องมือที่เริ่มก่อน ให้เครื่องกลับสู่อุณหภูมิฐาน |
 | ความถูกต้องก่อนจับเวลา | เทียบ digest และ verdict กับ headless replay ตัวเดียว ตรวจตำแหน่งเท้า ขอบวง safe gap และการบังตาม §3–4 เก็บ paired frames/คลิปสีและขาวดำ รอบบันทึกภาพแยกจากรอบวัด frame time |
-| ภาระต่อเนื่อง | PC จริงเป้า 60 FPS, iPhone/Safari และ Android/Chrome จริงเป้า 30 FPS ต่อเนื่อง 30 นาทีต่อเครื่องต่อ adapter ที่อ้างผล ใช้ heavylock ทีละงาน เริ่ม Low คงที่ เก็บรุ่น/OS/browser/โหมดพลังงาน อุณหภูมิต้น–ท้ายและสัญญาณ throttling แยกตามเครื่อง |
-| Frame / load | รายงาน presented FPS ต่อ 60 วินาที, frame time p50/p95/p99, spikes >50/>100 ms, draw calls, quads/batches, cold load ถึง input แรก 3 ครั้งและ warm load ระบุเครือข่าย เกณฑ์ทดลอง p95 ≤17 ms PC / ≤34 ms mobile บันทึกสิ่งที่วัดไม่ได้ตามจริง |
-| Memory / stress | บันทึก texture+target bytes (ประมาณจาก allocation), peak และหลัง unload, heap เท่าที่อ่านได้ ข้าม chunk 10 รอบ restart 5 รอบและ restore context ตรวจ resource ค้าง เพิ่มมอน 8/16/32 และ VFX พร้อมกัน 1/3/6 ใน harness แยก บันทึกเพดานที่สังเกตและเวลาที่รักษาได้ |
+| ภาระต่อเนื่อง | DES-R003: PC≥60 FPS, iPhone/Safari และ Android/Chrome≥30 ทุก tier รวม PC-Low 60/mobile-High 30; mobile-High 60 เป็น stretch target แยกไม่ใช่ gate; 30 นาทีต่อเครื่องต่อ adapter ด้วย production art APPROVED ไม่ใช้ placeholder รับ device gate; heavylock ทีละงาน เริ่ม Low แล้วรายงาน tier ที่วัด เก็บรุ่น/OS/browser/พลังงาน/อุณหภูมิต้น–ท้าย/throttling; ทั้งสามเครื่อง NOT TESTED |
+| Frame / load | 60-second windows ตลอด 30 นาที + p50/p95/p99/เฟรม >50/100 ms ไม่ใช้เฉลี่ยสั้นแทน sustained; rAF pacing ไม่ใช่ GPU time; timing ปิด heatmap/readback/grid metrics; budget/capture แยกรอบ seed/tick/กล้องเดียวกัน พร้อม A/B instrumentation overhead; cold load ถึง input แรก 3 ครั้ง/warm load ระบุเครือข่าย; เกณฑ์ทดลอง p95≤17 ms PC/≤34 ms mobile บันทึกค่าที่วัดไม่ได้ |
+| Memory / stress | allocation ledger atlas/standalone/RT และ peak load/หลัง unload ไม่ใช้ PNG bytes; VFX 8/16/24 MiB เป็นส่วนย่อย renderer รวม L/M/H 96/160/256 MiB ไม่บวกเพิ่ม shared allocation นับครั้งเดียว; heap เท่าที่อ่านได้; restart 5 zone transition 10 context loss/restore เทียบ baseline resources; ไม่สรุปเหตุ Three texture ค้างจาก loadZone/default textures จนหลักฐานครบ; เพิ่มมอน 8/16/32 VFX 1/3/6 ใน harness แยก n=200 เป็น overload ไม่ใช่ฉากผ่าน Low |
+| VFX (DES-R003 R14–R16) | rotated/clipped quad รวมใสเป็น coverage budget; texture alpha/actor silhouette ตรวจ alpha จริง/overlap/ภาพเสี่ยงแยก; ambient ใบไม้/ฝุ่นนับ VFX sprites/coverage/overlap/additive/draws ตามจริง static ground/prop นับ renderer; total renderer กับ VFX attribution แยก batch ปน marginal delta พร้อมข้อจำกัด ไม่อ้าง VFX-only draws ตรงตัว; งบ [VFX_STANDARD §C](VFX_STANDARD.md) provisional ยอดจอง SPEC ไม่รับรอง pack ลง/ผ่านเครื่อง |
 | ส่งผล | ตารางคู่ต่อเครื่องพร้อม log, digest, รูป/คลิป, ค่าใช้จ่ายด้าน atlas/import และข้อจำกัดของ backend ระบุ trade-off ให้ทีม A และเจ้าของพิจารณา OAR 9 ผล sample ใช้เลือกแนวทาง ส่วน Visual/Performance Gate ของฉากเต็มต้องมีหลักฐานของฉากนั้นเอง |
 
 **VERIFIED** — ตัวตรวจ replay เดิมกำหนดเพดานรันละ 20 นาที (`shared/rules/validate.ts:11`) สถานะในทะเบียนของ PC, iPhone และ Android สำหรับ REBORN คือ **NOT TESTED** (`docs/reborn/CURRENT_STATUS.md:19–20`)
@@ -153,14 +154,15 @@ interface RendererAdapter {
 
 | ผู้ตัดสิน | ประเด็นที่ต้องตัดสินพร้อมหลักฐาน · PROPOSED |
 |---|---|
-| Team A decision · C6 | เมื่อ danger-fit ใน portrait ทำให้ hero เล็กลง ขนาดต่ำสุดที่ยังอ่านท่าได้คือเท่าไร และจะย้าย HUD ส่วนใดก่อนลด k อีกขั้น? ใช้ภาพเฟรมเดียวกันใน Wide/Close และภาพสัมผัสขอบวง |
-| Team A decision · C1/C4, OAR 10 | ขอบ ลาย และจังหวะแบบใดอ่าน Basic Fire Bolt/Meteor Storm กับช่องหลบได้ครบทั้งสีและขาวดำ? ใช้ผล §4 รับรองแบบภาพตามกฎที่อนุมัติแล้ว |
-| Team A decision · OAR 12 | ใน sample ที่ไม่มี boss ให้สิ้นสุดรันตรง tick สิ้น log หรือเมื่อถึงจุดจบเส้นทาง? ตรึงเกณฑ์เดียวก่อนบันทึก log และให้ art/level team ทดลองแก้สะพานเดียวกันเพื่อตัดสิน Tiled หรือ LDtk |
+| Team A decision · C6 · ANSWERED | [คำตอบ TDD ข้อ 1](TDD-teamA-open-questions-001.md): floor ชั่วคราว 64 CSS px, เป้า 80–96; ยุบแผง portrait/สถานะก่อน ย้าย HP/SP/Target HP แล้วคำนวณ safe rect ใหม่; ไม่ clamp k จนตัด danger ต้องตรวจภาพ/เครื่องจริง |
+| Team A decision · C1/C4, OAR 10 · ANSWERED | [คำตอบ TDD ข้อ 2](TDD-teamA-open-questions-001.md): warning ขอบ/ลาย/จังหวะเฉพาะ Layer 5/6 แยกไฟพู่กัน; isolation pixel diff=0 และตรวจ final composite สี/ขาวดำ ขอบหาย/ช่องหลบปิด 0 เฟรม; ยังไม่ผ่าน Visual Gate |
+| Team A decision · OAR 12 · ANSWERED | [คำตอบ TDD ข้อ 3](TDD-teamA-open-questions-001.md): sample จบ tick 1,800/60 วินาที เหตุผล sample_complete ไม่ใช่ปลายทาง ไม่มี boss/loot/EXP; วัดวน 30 นาทีคง renderer/process; เลือก Tiled JSON source, LDtk fallback; importer ต้องพิสูจน์ด้วยสะพานจริง ไม่อ้าง pipeline ผ่านแล้ว |
+| Team A decision · VFX · ANSWERED | [DES-R003 R01–R16/คำตอบ 1–7](DES-R003-teamA-vfx-system.md), [PLAN](VFX_SYSTEM_PLAN.md), [SPEC](VFX_ASSET_SPEC.md), [BRIEF](BRIEF-RB-VFX-001-002.md); FPS ตามเครื่องทุก tier Fire Bolt 3/Meteor 8 Low 6 ground flat; OWNER-start implementation ยังรอ; REQ-R002 ตอบใน [DES-R004](DES-R004-teamA-field-bosses.md) roadmap เท่านั้น |
 | ทีม A เสนอ · Owner Approval Required · OAR 9 | หลังได้ตารางคู่สามเครื่อง ควรเลือก Pixi หรือ Three 2D จากต้นทุน frame time, memory และความอ่านง่ายชุดใด? เก็บ Phaser เป็นทางสำรองตามเงื่อนไข J2 และให้ OAR 9 อยู่ HOLD จนเจ้าของตัดสิน |
 
 | OAR | ขอบเขตที่บอร์ดบันทึก · VERIFIED |
 |---|---|
 | 2, 3, 4 | Backup (ก)+(ข) และ restore เสร็จแล้ว ส่วน 2(ค) push lane ยังรอเจ้าของหลังดู manifest อนุมัติ PixiJS เฉพาะ spike หลัง T01 และยืนยันเครื่องเสถียร โดยงานหนักผ่าน heavylock ทีละงาน (`docs/reborn/README.md:40–42`) |
-| 5, 6, 7 | อนุมัติกฎ/เอกสารและเลข ADR-030+ ข้อ 6 อนุมัติเฉพาะ (ก) แก้ทะเบียน ส่วน 7 ให้ commit/push เอกสารตามขอบเขตหลังนำพาธเครื่องและภาพอ้างอิงออก (`docs/reborn/README.md:43–45`) |
+| 5, 6, 7 | OAR 5 กฎ/เอกสาร/เลข ADR-030+ และ OAR 6 เฉพาะ (ก) ตามขอบเขตเดิม; สถานะ OAR 7 ดู [README](README.md): คำสั่งเจ้าของปัจจุบันห้าม commit/push/merge/deploy งานนี้ git read-only |
 | 8, 9, 11 | เครื่องมือเสียเงิน การเลือก engine ขั้นสุดท้าย และ repo ใหม่ยัง HOLD ใช้พื้นที่ที่กำหนดบน reborn/main สำหรับแผนนี้ (`docs/reborn/README.md:46–49`) |
 | 10, 12 | OAR 10 อนุมัติเฉพาะ REBORN ภายใต้การตรวจสองโหมดภาพ OAR 12 อนุมัติเฉพาะ spike 16×16 ม. และ Hero Pilot Gate 1 ที่ต้องรอ turnaround การผลิตเต็มแผนที่หรือ animation จำนวนมากอยู่นอกขอบเขตนั้น (`docs/reborn/README.md:48–52`, `docs/reborn/TASK_REGISTRY.md:68–74`, `docs/reborn/TASK_REGISTRY.md:80–84`) |

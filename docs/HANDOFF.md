@@ -2,6 +2,25 @@
 
 > **คำสั่งเจ้าของ 2026-11-28 (ชั่วคราวถึงรีเซตวันจันทร์ 2026-11-30):** ให้ทีม B ใช้ Fable 5.2 (`claude-fable-5-2`) effort medium ให้เกิดประโยชน์มากที่สุด · แชตหลักและเซสชันสายงานทั้งสองเปลี่ยนแล้ว · แทนคำแนะนำรุ่นต่อขั้นใน CLAUDE.md 5.2 ชั่วคราว · หลังรีเซตให้ถามเจ้าของว่ากลับไปใช้รุ่นใด
 
+## 🟢 MAIN · REBORN รอบ 2 (ต่อ) · 2026-12-12 บ่าย–ค่ำ (PM · Claude Opus 5.5 xhigh) · **ทั้งหมดยังไม่ commit ตามคำสั่งเจ้าของ**
+
+**งานที่ค้างบนดิสก์ (ยังไม่อยู่ใน git)**
+- เอกสาร: worktree `<asset-store>/_repo_worktrees/pm-reborn2` (detached จาก `2a615eb`) · `docs/reborn/**`, `docs/HANDOFF.md`, `docs/PROJECT_SYNES.md`
+- โค้ด spike: worktree `reborn-s01` (`reborn/spike-s01` `d09b225`) · instrumentation + แก้ lifecycle/startup · tsc, 84/84 tests, build ผ่าน · QA อิสระยังไม่ได้ตรวจรอบแก้ล่าสุด (v-fix4)
+- งานภาพและบรีฟ: `<asset-store>/_work/reborn-2026-12-12/` (`art-*`, `teamA-*`, `sprite-*`, log `QUEUE.log`)
+
+**เจ้าของตัดสินแล้ว**
+- OAR 13: ใช้ภาพ AI เป็น asset จริงได้เฉพาะ Pilot Fire Bolt + Meteor Storm
+- ฮีโร่ = **Flame Nomad 03** ([DES-R005](reborn/DES-R005-hero-flame-nomad.md)) แทนแบบผมเงิน
+- สไตล์ VFX = **แบบ B** (แถบสีเรียบขอบคมเหมือนไฟบนคทา)
+- PM ส่งงานให้ทีม A เองผ่าน Codex ไม่ให้เจ้าของถือแพ็ก
+- ให้ศึกษา Sprite Factory ([งานวิจัย](reborn/SPRITE_FACTORY_RESEARCH.md)) ห้ามผลิตจริง
+
+**ทีม A (ผ่าน Codex) ตอบแล้ว:** [DES-R003](reborn/DES-R003-teamA-vfx-system.md) แผน VFX, [บรีฟ VFX](reborn/BRIEF-RB-VFX-001-002.md), [DES-R004](reborn/DES-R004-teamA-field-bosses.md) บอส (roadmap), [TDD §7](reborn/TDD-teamA-open-questions-001.md)
+
+**รอเจ้าของ:** Master Reference ของ Flame Nomad, Pilot Sprite (OAR 14), เริ่ม implementation ระบบ VFX, อนุญาต commit, ทดสอบมือถือ
+**ทดสอบ:** PC เฉพาะ browser ในแอป · iPhone รันคร่าว ~80 วิ เมื่อเช้า · Android ยังไม่ได้ทดสอบ
+
 ## 🟢 MAIN · Synes Online · REBORN รอบ 2 · 2026-12-12 (ทีม B · Claude Opus 5.5 xhigh · PM) · `main` + `reborn/spike-s01`
 
 - **เริ่มเซสชัน:** ปิดแชตเดิม (⚪ OLD · Synes · REBORN Gen-2 (รอบ 1), archive แล้ว) หลังตรวจว่า `4aa8146` อยู่บน origin/main · `main` vitest 1699/1700 (ข้อที่ตก = `seyrinCloth` จับเวลา CPU ตอนเครื่องโหลด รันเดี่ยวผ่าน 25/25 สามรอบ) · tsc ผ่าน

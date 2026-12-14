@@ -23,3 +23,10 @@ VERIFIED: PixiJS เป็นตัวเต็ง, Three.js 2D ตัวเท�
 PROPOSED: เส้นทาง R3-A01 turnaround + R3-P01 → K01/T01 หลัง Backup Gate → S01/C01 ตาม dependency รายงาน; Codex ทำทีละงาน ไม่แตก subagent
 PROPOSED: คุมงานหนักด้วย hardware confirmation และ heavylock ทีละงาน; ห้ามเริ่ม Blender/benchmark จาก roadmap นี้
 PROPOSED: งบและเกณฑ์รับอ่าน [Task Registry](TASK_REGISTRY.md); รายการ OAR อ่าน [router](README.md) ที่เดียว
+
+## Future candidates (ไม่อยู่ในคิวและไม่แทรกงานปัจจุบัน)
+| ID | เรื่อง | เข้าคิวได้เมื่อ |
+|---|---|---|
+| RC-001 | Sprite Factory [SPRITE_FACTORY_RESEARCH](SPRITE_FACTORY_RESEARCH.md): G0 ล็อกสัดส่วน → G1 เทียบ AI วาดตรงกับ 3D เรนเดอร์ → G2 ฮีโร่ 8 ทิศ 4 ท่า · เกี่ยวกับ R2 (Hero A/C Gate 1) และ R5 (Layered Character Sprite) | เจ้าของอนุมัติ OAR 14 · ขยายไปตัวอื่นได้หลัง G2 ผ่าน |
+
+เควส/ดรอป/ตีบวก/ตลาด: เจ้าของอนุมัติแนวทาง 2026-12-13 ([DES-R009](DES-R009-teamA-quest-loot-market.md), ADR-038) · กระจายลงเฟสเดิมตามตารางใน DES ไม่แทรกก่อน Golden Scene Gate

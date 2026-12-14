@@ -1,6 +1,6 @@
 # REQ-R003: ใบขอ turnaround ของ RB-HERO-001 "Ignis Wayfarer" พร้อมสเปกไฟล์ที่ pipeline ต้องใช้ (2026-12-12)
 
-- **Status:** OPEN · รอทีม A ส่ง turnaround (R3-A01) ซึ่งเป็นสิ่งที่ R3-C01 Hero Pilot รออยู่
+- **Status:** ANSWERED โดยเจ้าของ 2026-12-12 → [DES-R005](DES-R005-hero-flame-nomad.md) (แทน [BRIEF-RB-HERO-001](BRIEF-RB-HERO-001-turnaround.md) ด้านหน้าตา) · กำลังทำไฟล์ 4 ทิศ ไม่มี asset APPROVED
 - **ผู้เขียน:** PM (Claude Opus 5.5 xhigh)
 - **ขอบเขต:** มีแค่ความต้องการทางเทคนิคของ pipeline ส่วนหน้าตา ชุด สี และท่าทางเป็นของทีม A ทั้งหมด (C2, [Art Bible](ART_BIBLE.md))
 - **อ้างอิง:**
@@ -30,4 +30,4 @@
 - DES-R001 ให้ศึกษาระบบชุดแยกชั้นเป็น backlog สำคัญ ทีม B จึงถามล่วงหน้า:
   - Q1: turnaround รุ่นแรกควรวาดแยกชั้น (ตัว / ผม / ชุด / ผ้าพันคอ / คทา) ไว้เลยหรือไม่ เพื่อให้ R5 ใช้ต่อได้โดยไม่ต้องวาดใหม่
   - Q2: ถ้าแยกชั้น ทิศหลังให้คทาและผ้าพันคอวางชั้นอย่างไร
-- **คำถามเหล่านี้ไม่บล็อก Gate 1:** ถ้าทีม A ส่งเป็นภาพรวมชั้นเดียว pilot ก็เริ่มได้ทันที
+- **คำตอบส่งแล้วใน [BRIEF-RB-HERO-001](BRIEF-RB-HERO-001-turnaround.md):** ใช้ภาพรวมชั้นเดียวสำหรับ pilot; layered production อยู่ R5; ยังรอ turnaround images/approval ตาม Gate 0–1 ไม่ถือว่ามีภาพแล้วจากการส่ง brief

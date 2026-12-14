@@ -197,6 +197,7 @@ REBORN (OAR 5, 2026-12-11) ใช้ทิศทาง full 2D / 2D-first hybrid
 ## 7. บันทึกเซสชัน (ใหม่สุดอยู่บน)
 | วันที่ | เซสชัน | สิ่งที่ทำ | commit/branch |
 |---|---|---|---|
+| 2026-12-12 | 🟢 MAIN · REBORN รอบ 2 (บ่าย–ค่ำ) | มติทีม A ผ่าน Codex (DES-R003/R004), VFX Standard + แผนระบบ VFX, ฮีโร่ Flame Nomad 03 ล็อกดีไซน์ (DES-R005), VFX สไตล์ B, งานวิจัย Sprite Factory (RC-001), แก้ spike 84/84 tests | **ยังไม่ commit** (คำสั่งเจ้าของ) ดู HANDOFF |
 | 2026-12-12 | 🟢 MAIN · Synes Online · REBORN รอบ 2 (Opus 5.5 xhigh) | ปิดแชตเดิม, แก้ตัววัด S01 (ไม่นับเวลาจอดับ, ตัวนับ 30 นาที, ส่งผลเข้า PC), เปิด server LAN 8095 ให้เจ้าของทดสอบบนมือถือ, แพ็กทีม A สำหรับ REQ-R003 + TDD §7 | `a704f83` (`reborn/spike-s01`) + commit เอกสาร |
 | 2026-12-11 | ⚪ OLD · REBORN Gen-2 (Opus 5.5 xhigh) | REBORN-001/002 วิจัย (Codex J1–J7), รายงาน + มติทีม A, ทะเบียน agent, สำรอง Gen-1 + restore PASS, Master Context `docs/reborn/` (K01) | `51d180f` + commit นี้ |
 | 2026-12-03 | 🟢 MAIN · Synes Online · รอบ 14 `local_95573e02-5c16-40d7-ae03-f1c0792ac88d` | ปิดแชตรอบ 13 (เปลี่ยนชื่อแล้ว, archive ไม่ได้เพราะ Remote Control ยังต่ออยู่), DES-037 slice 1 (ดรอป/อาวุธ/ตีบวก/กระเป๋า+จดหมาย/UI คลัง, ที่เก็บปิดไว้รอ I1), บิลด์ส่วนตัวพร้อมคลังทดลอง | `e7e31aa` + commit เอกสาร |
