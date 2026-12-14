@@ -26,6 +26,13 @@ describe('synth recipes', () => {
         expect(Math.abs(b[0])).toBeLessThan(0.001);
         expect(Math.abs(b[b.length - 1])).toBeLessThan(0.001);
       });
+      it('no clicks: tail has decayed (last 1 ms < 0.02), onset ramps (first step < 0.05)', () => {
+        // a cut-off decay with only the final sample zeroed would pass the endpoint check above
+        let tail = 0;
+        for (let i = b.length - 44; i < b.length; i++) tail = Math.max(tail, Math.abs(b[i]));
+        expect(tail).toBeLessThan(0.02);
+        expect(Math.abs(b[1] - b[0])).toBeLessThan(0.05);
+      });
       it('no NaN/Infinity', () => {
         for (let i = 0; i < b.length; i++) if (!Number.isFinite(b[i])) throw new Error('bad sample at ' + i);
       });

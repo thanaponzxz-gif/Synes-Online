@@ -116,3 +116,34 @@ describe('save format: version, shape and hostile keys (never throws)', () => {
     expect(r.ok && r.value.learned[0].level).toBe(1);
   });
 });
+
+describe('package 17 review: in-memory input cannot change between check and use', () => {
+  it('getter that returns a short array first and a long one later is rejected', () => {
+    let n = 0; const g = good();
+    Object.defineProperty(g, 'slots', { enumerable: true, get: () => (n++ === 0 ? ['sk2'] : ['sk2', 'sk9', null, null, null, null, null]) });
+    expect(code(g)).toBe('bad-type');
+  });
+  it('accessor on a learned item or array element is rejected', () => {
+    const g = good(); Object.defineProperty(g.learned[0], 'level', { enumerable: true, get: () => 1 });
+    expect(code(g)).toBe('bad-type');
+    const h = good(); h.slots = ['sk2']; Object.defineProperty(h.slots, 0, { enumerable: true, get: () => 'sk2' });
+    expect(code(h)).toBe('bad-type');
+  });
+  it('array subclass is rejected', () => {
+    class A extends Array {}
+    const g = good(); g.slots = A.from(['sk2']); expect(code(g)).toBe('bad-type');
+  });
+  it('a hole is still sparse even when Array.prototype has that index', () => {
+    const P = Array.prototype as unknown as Record<number, unknown>;
+    P[0] = 'sk2';
+    try { const g = good(); g.slots = [, null]; expect(code(g)).toBe('bad-type'); } finally { delete P[0]; }
+  });
+  it('throwing getter returns an error, never throws', () => {
+    const g = good(); Object.defineProperty(g, 'version', { enumerable: true, get: () => { throw new Error('x'); } });
+    expect(code(g)).toBe('bad-type');
+  });
+  it('unknown key detail is capped at 40 chars', () => {
+    const r = validateSave({ ...good(), ['k'.repeat(5000)]: 1 }, cfg);
+    expect(!r.ok && r.error.detail.length).toBe(40);
+  });
+});

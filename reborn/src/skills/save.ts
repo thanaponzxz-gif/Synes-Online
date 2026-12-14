@@ -31,49 +31,68 @@ export function serialize(s: LoadoutState): SaveV1 {
   };
 }
 
-/** Plain-object check + own-key whitelist; rejects __proto__/constructor/prototype keys anywhere checked. */
-function checkKeys(o: unknown, allowed: readonly string[]): SaveError | null {
-  if (typeof o !== 'object' || o === null || Array.isArray(o)) return { code: 'not-object', detail: 'object expected' };
+const cut = (s: string): string => s.slice(0, 40);
+type Snap = { readonly vals: Record<string, unknown> } | { readonly error: SaveError };
+
+/**
+ * Plain-object check + own-key whitelist; rejects __proto__/constructor/prototype keys anywhere checked.
+ * Every value is read ONCE from an own data descriptor (getters/accessors rejected), so a getter or
+ * proxy cannot hand the validator one value and the caller another (time-of-check/time-of-use).
+ */
+function snapObject(o: unknown, allowed: readonly string[]): Snap {
+  if (typeof o !== 'object' || o === null || Array.isArray(o)) return { error: { code: 'not-object', detail: 'object expected' } };
   const proto = Object.getPrototypeOf(o);
-  if (proto !== Object.prototype && proto !== null) return { code: 'not-object', detail: 'plain object expected' };
+  if (proto !== Object.prototype && proto !== null) return { error: { code: 'not-object', detail: 'plain object expected' } };
+  if (Object.getOwnPropertySymbols(o).length > 0) return { error: { code: 'unknown-key', detail: 'symbol key' } };
+  const vals: Record<string, unknown> = Object.create(null);
   for (const k of Object.getOwnPropertyNames(o)) {
-    if (FORBIDDEN.includes(k)) return { code: 'forbidden-key', detail: k };
-    if (!allowed.includes(k)) return { code: 'unknown-key', detail: k };
+    if (FORBIDDEN.includes(k)) return { error: { code: 'forbidden-key', detail: k } };
+    if (!allowed.includes(k)) return { error: { code: 'unknown-key', detail: cut(k) } };
+    const d = Object.getOwnPropertyDescriptor(o, k);
+    if (!d || !('value' in d)) return { error: { code: 'bad-type', detail: `${k} must be a data property` } };
+    vals[k] = d.value;
   }
-  if (Object.getOwnPropertySymbols(o).length > 0) return { code: 'unknown-key', detail: 'symbol key' };
-  return null;
+  return { vals };
 }
 
-function checkArray(a: unknown, max: number, what: string): SaveError | null {
-  if (!Array.isArray(a)) return { code: 'bad-type', detail: `${what} must be an array` };
-  if (a.length > max) return { code: 'too-large', detail: `${what} length ${a.length} > ${max}` };
-  for (let i = 0; i < a.length; i++) if (!(i in a)) return { code: 'bad-type', detail: `${what} sparse` };
-  return null;
+/** Copies a real, dense, plain array once (own data elements only); length checked before any copy. */
+function snapArray(a: unknown, max: number, what: string): { readonly items: unknown[] } | { readonly error: SaveError } {
+  if (!Array.isArray(a) || Object.getPrototypeOf(a) !== Array.prototype) return { error: { code: 'bad-type', detail: `${what} must be an array` } };
+  const len: unknown = a.length;
+  if (typeof len !== 'number' || len > max) return { error: { code: 'too-large', detail: `${what} length ${String(len)} > ${max}` } };
+  const items: unknown[] = [];
+  for (let i = 0; i < len; i++) {
+    const d = Object.getOwnPropertyDescriptor(a, i);
+    if (!d) return { error: { code: 'bad-type', detail: `${what} sparse` } };
+    if (!('value' in d)) return { error: { code: 'bad-type', detail: `${what} accessor element` } };
+    items.push(d.value);
+  }
+  return { items };
 }
 
 export function validateSave(input: unknown, config: LoadoutConfig): SaveResult {
   try {
     if (!isValidConfig(config)) return fail('bad-config', 'invalid config');
-    let e = checkKeys(input, ['version', 'learned', 'slots', 'autoOn']);
-    if (e) return { ok: false, error: e };
-    const o = input as Record<string, unknown>;
+    const top = snapObject(input, ['version', 'learned', 'slots', 'autoOn']);
+    if ('error' in top) return { ok: false, error: top.error };
+    const o = top.vals;
     if (typeof o.version !== 'number' || !Number.isFinite(o.version)) return fail('bad-number', 'version');
     if (o.version !== SAVE_VERSION) return fail('unknown-version', String(o.version));
 
-    e = checkArray(o.learned, config.maxLearned, 'learned');
-    if (e) return { ok: false, error: e };
-    e = checkArray(o.slots, config.slotCount, 'slots');
-    if (e) return { ok: false, error: e };
-    e = checkArray(o.autoOn, config.maxLearned, 'autoOn');
-    if (e) return { ok: false, error: e };
+    const la = snapArray(o.learned, config.maxLearned, 'learned');
+    if ('error' in la) return { ok: false, error: la.error };
+    const sa = snapArray(o.slots, config.slotCount, 'slots');
+    if ('error' in sa) return { ok: false, error: sa.error };
+    const aa = snapArray(o.autoOn, config.maxLearned, 'autoOn');
+    if ('error' in aa) return { ok: false, error: aa.error };
 
     const known = new Set(config.knownSkills);
     const learned: { id: string; level: number }[] = [];
     const seen = new Set<string>();
-    for (const item of o.learned as unknown[]) {
-      e = checkKeys(item, ['id', 'level']);
-      if (e) return { ok: false, error: e };
-      const r = item as Record<string, unknown>;
+    for (const item of la.items) {
+      const it = snapObject(item, ['id', 'level']);
+      if ('error' in it) return { ok: false, error: it.error };
+      const r = it.vals;
       if (typeof r.id !== 'string') return fail('bad-type', 'learned.id');
       if (typeof r.level !== 'number') return fail('bad-type', 'learned.level');
       if (!Number.isFinite(r.level)) return fail('bad-number', 'learned.level');
@@ -86,7 +105,7 @@ export function validateSave(input: unknown, config: LoadoutConfig): SaveResult 
 
     const slots: (string | null)[] = [];
     const inSlot = new Set<string>();
-    for (const v of o.slots as unknown[]) {
+    for (const v of sa.items) {
       if (v === null) { slots.push(null); continue; }
       if (typeof v !== 'string') return fail('bad-type', 'slot entry');
       if (FORBIDDEN.includes(v) || !known.has(v)) return fail('unknown-skill', v.slice(0, 40));
@@ -99,7 +118,7 @@ export function validateSave(input: unknown, config: LoadoutConfig): SaveResult 
 
     const autoOn: string[] = [];
     const inAuto = new Set<string>();
-    for (const v of o.autoOn as unknown[]) {
+    for (const v of aa.items) {
       if (typeof v !== 'string') return fail('bad-type', 'autoOn entry');
       if (FORBIDDEN.includes(v) || !known.has(v)) return fail('unknown-skill', v.slice(0, 40));
       if (!seen.has(v)) return fail('not-learned', v);
