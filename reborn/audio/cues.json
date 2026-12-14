@@ -1,0 +1,1180 @@
+{
+ "note": "PROPOSAL for team A. Team A did not design sound. Status VERIFIED = a candidate was found AND its licence words were read from a licence file inside the pack; UNCHECKED = candidate or synth exists but licence rests on our provenance note / not heard; TODO = nothing. No status says a sound is good.",
+ "generated": "by reborn/audio/tools/build-cues.mjs",
+ "cues": [
+  {
+   "id": "amb_plaza",
+   "thaiName": "เสียงลานระฆัง (ลมเบา + น้ำคลอง)",
+   "when": "วนตลอดเวลาอยู่ในเมืองเวลูน",
+   "lengthS": 30,
+   "loop": true,
+   "priority": 5,
+   "loudnessTargetLufs": -32,
+   "status": "UNCHECKED",
+   "synthRecipe": "wind",
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Environment/water_babbling_loop.wav",
+     "durationS": 4.017,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -2.4,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Environment/ambient_wind.wav",
+     "durationS": 8.607,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -11,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "amb_windmill",
+   "thaiName": "เสียงทุ่งกังหันลม",
+   "when": "วนตลอดเวลาอยู่ในทุ่งกังหัน",
+   "lengthS": 30,
+   "loop": true,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "UNCHECKED",
+   "synthRecipe": "wind",
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Environment/ambient_wind.wav",
+     "durationS": 8.607,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -11,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "amb_forest_edge",
+   "thaiName": "เสียงชายป่า",
+   "when": "วนตลอดเวลาที่ชายป่า",
+   "lengthS": 30,
+   "loop": true,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "UNCHECKED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Environment/ambient_wind.wav",
+     "durationS": 8.607,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -11,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "music_town",
+   "thaiName": "เพลงเมือง (ชั้นพื้น)",
+   "when": "วนในเมือง ปิดเป็นค่าเริ่มต้นตามกฎเดิม",
+   "lengthS": 60,
+   "loop": true,
+   "priority": 5,
+   "loudnessTargetLufs": -26,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "RPG_Music_28/wav/04. Peaceful Village.wav",
+     "durationS": 85.545,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -3.2,
+     "licence": {
+      "quote": "credits are not mandatory, so feel free to use it in any way you want",
+      "source": "RPG_Music_28/readme.txt",
+      "kind": "file",
+      "note": "readme gives no named licence; sfx/real-v03-cc0/PROVENANCE.md says \"HydroGene ... (CC0)\""
+     }
+    }
+   ]
+  },
+  {
+   "id": "music_town_layer_1",
+   "thaiName": "เพลงเมือง ชั้นเครื่องดนตรีที่ 1",
+   "when": "เพิ่มเมื่อค้นพบเส้นทางที่ 1 (ต้องเป็น stem แยกไฟล์ ตัดจากเพลงสำเร็จรูปไม่ได้)",
+   "lengthS": 60,
+   "loop": true,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "TODO",
+   "synthRecipe": null,
+   "candidates": []
+  },
+  {
+   "id": "music_town_layer_2",
+   "thaiName": "เพลงเมือง ชั้นเครื่องดนตรีที่ 2",
+   "when": "เพิ่มเมื่อค้นพบเส้นทางที่ 2",
+   "lengthS": 60,
+   "loop": true,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "TODO",
+   "synthRecipe": null,
+   "candidates": []
+  },
+  {
+   "id": "music_town_layer_3",
+   "thaiName": "เพลงเมือง ชั้นเครื่องดนตรีที่ 3",
+   "when": "เพิ่มเมื่อค้นพบเส้นทางที่ 3",
+   "lengthS": 60,
+   "loop": true,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "TODO",
+   "synthRecipe": null,
+   "candidates": []
+  },
+  {
+   "id": "bell_plaza",
+   "thaiName": "ระฆังลาน",
+   "when": "ผู้เล่นเข้าใกล้หรือโต้ตอบระฆังใหญ่ที่ลานเมือง",
+   "lengthS": 3.5,
+   "loop": false,
+   "priority": 3,
+   "loudnessTargetLufs": -20,
+   "status": "VERIFIED",
+   "synthRecipe": "bell",
+   "candidates": [
+    {
+     "file": "Kenney_Impact_Sounds/Audio/impactBell_heavy_000.ogg",
+     "durationS": 1.48,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/impactBell_heavy_001.ogg",
+     "durationS": 1.741,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "Kenney_Interface_Sounds/Audio/bong_001.ogg",
+     "durationS": 0.123,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Interface_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mage_bell_melody",
+   "thaiName": "ทำนองระฆังสั้นของจอมเวท",
+   "when": "เล่นเมื่อจอมเวทกดสัมผัสระฆัง/ค้นพบเส้นทาง (3-5 โน้ต)",
+   "lengthS": 2.5,
+   "loop": false,
+   "priority": 3,
+   "loudnessTargetLufs": -20,
+   "status": "UNCHECKED",
+   "synthRecipe": "melody",
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Musical Effects/music_box_level_start.wav",
+     "durationS": 3.12,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -9.2,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Musical Effects/xylophone_chime_quick.wav",
+     "durationS": 1.034,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -12,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Musical Effects/vibraphone_positive_long.wav",
+     "durationS": 2.299,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -9.3,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fs_stone",
+   "thaiName": "ก้าวเดิน พื้นหินลาน",
+   "when": "ทุกก้าวบนพื้นหินในเมือง",
+   "lengthS": 0.25,
+   "loop": false,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "Kenney_Impact_Sounds/Audio/footstep_concrete_000.ogg",
+     "durationS": 0.106,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/footstep_concrete_001.ogg",
+     "durationS": 0.108,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Footsteps/foley_footstep_concrete_1.wav",
+     "durationS": 0.287,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -9.6,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fs_grass",
+   "thaiName": "ก้าวเดิน พื้นหญ้าทุ่งกังหัน",
+   "when": "ทุกก้าวบนหญ้า",
+   "lengthS": 0.25,
+   "loop": false,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "Kenney_Impact_Sounds/Audio/footstep_grass_000.ogg",
+     "durationS": 0.778,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/footstep_grass_001.ogg",
+     "durationS": 0.674,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Footsteps/digital/digital_footstep_grass_1.wav",
+     "durationS": 0.317,
+     "sampleRate": 44100,
+     "channels": 1,
+     "peakDbfs": -9.2,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fs_forest",
+   "thaiName": "ก้าวเดิน พื้นดิน/ใบไม้ชายป่า",
+   "when": "ทุกก้าวที่ชายป่า",
+   "lengthS": 0.25,
+   "loop": false,
+   "priority": 5,
+   "loudnessTargetLufs": -30,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Footsteps/foley_footstep_gravel_1.wav",
+     "durationS": 0.479,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -9.7,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/footstep_wood_000.ogg",
+     "durationS": 0.25,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/footstep_grass_002.ogg",
+     "durationS": 0.692,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dodge_warp",
+   "thaiName": "จอมเวทหลบ (วาร์ป)",
+   "when": "ตอนกดหลบ/วาร์ปสั้น ๆ",
+   "lengthS": 0.35,
+   "loop": false,
+   "priority": 2,
+   "loudnessTargetLufs": -18,
+   "status": "VERIFIED",
+   "synthRecipe": "warp",
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Other/whoosh_1.wav",
+     "durationS": 0.325,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Other/whoosh_2.wav",
+     "durationS": 0.766,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -4.6,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "Kenney_Interface_Sounds/Audio/glitch_001.ogg",
+     "durationS": 0.02,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Interface_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  },
+  {
+   "id": "firebolt_cast",
+   "thaiName": "Fire Bolt ปล่อย",
+   "when": "ตอนเริ่มร่ายที่ปลายไม้เท้า",
+   "lengthS": 0.5,
+   "loop": false,
+   "priority": 2,
+   "loudnessTargetLufs": -18,
+   "status": "UNCHECKED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Environment/fire_lighting.wav",
+     "durationS": 0.65,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Other/light_match.wav",
+     "durationS": 1.277,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Environment/air_burst.wav",
+     "durationS": 0.302,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -5.9,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "firebolt_hit",
+   "thaiName": "Fire Bolt โดนเป้า",
+   "when": "ตอนลูกไฟโดนมอน",
+   "lengthS": 0.4,
+   "loop": false,
+   "priority": 2,
+   "loudnessTargetLufs": -18,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "Kenney_Impact_Sounds/Audio/impactSoft_heavy_000.ogg",
+     "durationS": 0.505,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Retro/explosion_small.wav",
+     "durationS": 0.702,
+     "sampleRate": 44100,
+     "channels": 1,
+     "peakDbfs": -2.4,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/impactGeneric_light_000.ogg",
+     "durationS": 0.139,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  },
+  {
+   "id": "meteor_cast",
+   "thaiName": "Meteor Storm ร่าย",
+   "when": "ตอนเริ่มร่ายอัลติเมท",
+   "lengthS": 1.2,
+   "loop": false,
+   "priority": 1,
+   "loudnessTargetLufs": -14,
+   "status": "UNCHECKED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Retro/power_up_2.wav",
+     "durationS": 0.733,
+     "sampleRate": 44100,
+     "channels": 1,
+     "peakDbfs": -1.6,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Weapons/shot_muffled.wav",
+     "durationS": 0.56,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Retro/ghost.wav",
+     "durationS": 0.657,
+     "sampleRate": 44100,
+     "channels": 1,
+     "peakDbfs": -3.9,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "meteor_impact",
+   "thaiName": "Meteor Storm อุกกาบาตตก",
+   "when": "แต่ละลูกที่ตกถึงพื้น (3 พัลส์)",
+   "lengthS": 0.9,
+   "loop": false,
+   "priority": 1,
+   "loudnessTargetLufs": -14,
+   "status": "UNCHECKED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Retro/explosion_medium.wav",
+     "durationS": 1.213,
+     "sampleRate": 44100,
+     "channels": 1,
+     "peakDbfs": -2.3,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Weapons/harsh_thud.wav",
+     "durationS": 0.508,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Retro/explosion_large.wav",
+     "durationS": 1.331,
+     "sampleRate": 44100,
+     "channels": 1,
+     "peakDbfs": -2.8,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mage_hurt",
+   "thaiName": "จอมเวทเจ็บ",
+   "when": "ตอนโดนตี",
+   "lengthS": 0.35,
+   "loop": false,
+   "priority": 1,
+   "loudnessTargetLufs": -16,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/punch_3.wav",
+     "durationS": 0.397,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Retro/hurt.wav",
+     "durationS": 0.215,
+     "sampleRate": 44100,
+     "channels": 1,
+     "peakDbfs": -2.4,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/impactSoft_medium_000.ogg",
+     "durationS": 0.118,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mage_heal",
+   "thaiName": "จอมเวทฟื้นเลือด",
+   "when": "ตอนใช้ยา/ฟื้นเลือด",
+   "lengthS": 0.9,
+   "loop": false,
+   "priority": 2,
+   "loudnessTargetLufs": -20,
+   "status": "UNCHECKED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Items/heart_collect.wav",
+     "durationS": 0.79,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -14.8,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Musical Effects/music_box_chime_positive.wav",
+     "durationS": 1.646,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -14.4,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Items/gem_collect.wav",
+     "durationS": 1.684,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -12.7,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "monA_attack",
+   "thaiName": "มอนสเตอร์ A โจมตี",
+   "when": "ตอนมอน A เริ่มท่าโจมตี (ต้องแยกจากเสียงวงเตือนให้ชัด)",
+   "lengthS": 0.5,
+   "loop": false,
+   "priority": 1,
+   "loudnessTargetLufs": -16,
+   "status": "UNCHECKED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/swipe.wav",
+     "durationS": 0.389,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/squelching_1.wav",
+     "durationS": 0.871,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Other/whoosh_2.wav",
+     "durationS": 0.766,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -4.6,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "monA_hurt",
+   "thaiName": "มอนสเตอร์ A โดนตี",
+   "when": "ตอนมอน A โดนโจมตี",
+   "lengthS": 0.3,
+   "loop": false,
+   "priority": 3,
+   "loudnessTargetLufs": -20,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/crunch_splat.wav",
+     "durationS": 0.755,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/splat_quick.wav",
+     "durationS": 0.325,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/impactSoft_medium_001.ogg",
+     "durationS": 0.183,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  },
+  {
+   "id": "monB_attack",
+   "thaiName": "มอนสเตอร์ B โจมตี",
+   "when": "ตอนมอน B เริ่มท่าโจมตี",
+   "lengthS": 0.5,
+   "loop": false,
+   "priority": 1,
+   "loudnessTargetLufs": -16,
+   "status": "UNCHECKED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/squelching_2.wav",
+     "durationS": 0.848,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/kick.wav",
+     "durationS": 0.294,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Other/whoosh_1.wav",
+     "durationS": 0.325,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "monB_hurt",
+   "thaiName": "มอนสเตอร์ B โดนตี",
+   "when": "ตอนมอน B โดนโจมตี",
+   "lengthS": 0.3,
+   "loop": false,
+   "priority": 3,
+   "loudnessTargetLufs": -20,
+   "status": "VERIFIED",
+   "synthRecipe": null,
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/crunch_quick.wav",
+     "durationS": 0.348,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Combat and Gore/splat_double_quick.wav",
+     "durationS": 0.476,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "Kenney_Impact_Sounds/Audio/impactSoft_medium_002.ogg",
+     "durationS": 0.135,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Impact_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui_tap",
+   "thaiName": "UI แตะ",
+   "when": "แตะปุ่มทั่วไป",
+   "lengthS": 0.12,
+   "loop": false,
+   "priority": 4,
+   "loudnessTargetLufs": -24,
+   "status": "VERIFIED",
+   "synthRecipe": "tap",
+   "candidates": [
+    {
+     "file": "Kenney_Interface_Sounds/Audio/click_001.ogg",
+     "durationS": 0.1,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Interface_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/UI/select_1.wav",
+     "durationS": 0.127,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -23.2,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/UI/pop_1.wav",
+     "durationS": 0.221,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui_confirm",
+   "thaiName": "UI ยืนยัน",
+   "when": "กดยืนยัน/รับของ",
+   "lengthS": 0.4,
+   "loop": false,
+   "priority": 4,
+   "loudnessTargetLufs": -22,
+   "status": "VERIFIED",
+   "synthRecipe": "tap",
+   "candidates": [
+    {
+     "file": "Kenney_Interface_Sounds/Audio/confirmation_001.ogg",
+     "durationS": 0.29,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Interface_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/UI/synth_confirmation.wav",
+     "durationS": 2.527,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -12.2,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/UI/select_2.wav",
+     "durationS": 0.177,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -23.1,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui_cancel",
+   "thaiName": "UI ยกเลิก/ปิด",
+   "when": "ปิดหน้าต่าง/ยกเลิก",
+   "lengthS": 0.25,
+   "loop": false,
+   "priority": 4,
+   "loudnessTargetLufs": -24,
+   "status": "VERIFIED",
+   "synthRecipe": "tap",
+   "candidates": [
+    {
+     "file": "Kenney_Interface_Sounds/Audio/close_001.ogg",
+     "durationS": 0.148,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Interface_Sounds/License.txt",
+      "kind": "file"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/UI/cancel.wav",
+     "durationS": 0.152,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -7.7,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/UI/toggle_off.wav",
+     "durationS": 0.43,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": 0,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui_route_found",
+   "thaiName": "UI ค้นพบเส้นทางใหม่",
+   "when": "ตอนเส้นทางใหม่เปิด (คู่กับชั้นเพลงที่เพิ่ม)",
+   "lengthS": 1.5,
+   "loop": false,
+   "priority": 3,
+   "loudnessTargetLufs": -20,
+   "status": "VERIFIED",
+   "synthRecipe": "melody",
+   "candidates": [
+    {
+     "file": "400_Sounds_Pack/Musical Effects/grand_piano_level_complete.wav",
+     "durationS": 3.784,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -10.2,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "400_Sounds_Pack/Musical Effects/xylophone_level_complete.wav",
+     "durationS": 3.399,
+     "sampleRate": 44100,
+     "channels": 2,
+     "peakDbfs": -12.1,
+     "licence": {
+      "quote": "400 Sounds Pack = CC0 when it comes from ci.itch.io",
+      "source": "sfx/real-v03-cc0/PROVENANCE.md",
+      "kind": "provenance",
+      "note": "no licence file in the pack folder; origin via Zone.Identifier record per that PROVENANCE"
+     }
+    },
+    {
+     "file": "Kenney_Interface_Sounds/Audio/question_001.ogg",
+     "durationS": 0.491,
+     "sampleRate": 44100,
+     "peakDbfs": null,
+     "peakNote": "ogg: peak not measured (no decoder)",
+     "licence": {
+      "quote": "License: (Creative Commons Zero, CC0)",
+      "source": "Kenney_Interface_Sounds/License.txt",
+      "kind": "file"
+     }
+    }
+   ]
+  }
+ ]
+}
