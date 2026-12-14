@@ -1,0 +1,1265 @@
+{
+ "date": "2026-12-14",
+ "note": "Pack-relative names only. Fit = fit to the owner fire target for fire items, to ADR-042 cartoon style for others. looked_at=false means listed from files or CONTENTS.json, not looked at.",
+ "packs_usable": [
+  {
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "licence_source_file": "LICENSE.txt",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "verdict": "OK, files must stay out of the public repo"
+  },
+  {
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "verdict": "OK with credit \"elie automata\", files out of the public repo"
+  },
+  {
+   "pack": "Elie Studio Free Support Spell VFX",
+   "licence_source_file": "<Category>/LICENSE.txt",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "verdict": "OK with credit \"elie automata\", files out of the public repo"
+  },
+  {
+   "pack": "SEAMPROOF Free VFX Sampler (8 effects)",
+   "licence_source_file": "LICENSE.txt",
+   "licence_words": "\"commercial products ... No attribution is required\"; may not redistribute or share the files",
+   "verdict": "OK, files out of the public repo"
+  },
+  {
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "licence_source_file": "LICENSE.txt",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "verdict": "OK, files out of the public repo"
+  },
+  {
+   "pack": "Elemental Magic VFX LITE (walrussoundqueen)",
+   "licence_source_file": "README.txt (Elemental_Magic_VFX_LITE)",
+   "licence_words": "\"free for commercial and non-commercial games ... resell or redistribute\" forbidden; credit appreciated",
+   "verdict": "OK, files out of the public repo"
+  },
+  {
+   "pack": "Kenney Particle Pack 1.1",
+   "licence_source_file": "License.txt",
+   "licence_words": "\"Creative Commons Zero, CC0\"",
+   "verdict": "OK, CC0 (the zip also holds unrelated nested zips of other packs: not checked, not used)"
+  },
+  {
+   "pack": "Kenney Smoke Particles",
+   "licence_source_file": "license.txt",
+   "licence_words": "\"License (CC0)\"",
+   "verdict": "OK, CC0"
+  },
+  {
+   "pack": "FX.zip (Martin Jelinek / nyrthos)",
+   "licence_source_file": "YoudBetterReadMe.txt",
+   "licence_words": "\"completely free to use in whatevere project you desire\"",
+   "verdict": "CAUTION: informal note, no licence text; ask the owner before any use"
+  },
+  {
+   "pack": "Mossforge Pixel VFX Free Sample (8)",
+   "licence_source_file": "LICENSE.txt + AI_DISCLOSURE.txt",
+   "licence_words": "\"commercial and non-commercial games\"; may not redistribute raw files or remove AI disclosure; made with AI help",
+   "verdict": "OK, pixel art, low fit"
+  },
+  {
+   "pack": "Rasterloom Pixel Hit and Magic Free Sampler",
+   "licence_source_file": "LICENSE.txt",
+   "licence_words": "\"any number of commercial or non-commercial games ... no attribution required\"; no redistribution",
+   "verdict": "OK, pixel art, low fit"
+  },
+  {
+   "pack": "Frostwindz Pixel Art Lightning",
+   "licence_source_file": "Frostwindz Asset License Agreement.docx",
+   "licence_words": "\"commercial and non-commercial projects\"; redistribution, resale and AI training prohibited",
+   "verdict": "OK, pixel art, low fit"
+  },
+  {
+   "pack": "Free Pixel Effects Pack (Pixel FX Designer)",
+   "licence_source_file": "README.txt",
+   "licence_words": "\"public domain asset ... personal and comercial purposes\"",
+   "verdict": "OK, pixel art, low fit"
+  },
+  {
+   "pack": "Medieval Europe Free Combat VFX 32x32",
+   "licence_source_file": "LICENSE.txt",
+   "licence_words": "\"in one personal or commercial game\"; do not redistribute; AI-generated",
+   "verdict": "OK for one project only, 32 px, very low fit"
+  },
+  {
+   "pack": "Vefects Zap VFX (Godot)",
+   "licence_source_file": "LICENSE.txt",
+   "licence_words": "\"commercial and non-commercial projects ... only as an integrated part of your final product\"",
+   "verdict": "OK but Godot particle scenes, not sprites; no use"
+  }
+ ],
+ "entries": [
+  {
+   "id": "O01",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "explosion",
+   "element": "fire",
+   "phases": [
+    "impact"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "soft glowing orange-white core with red edge, no outline: closest to the fire target as an impact; no ground ring, needs layering",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O02",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "fireball",
+   "element": "fire",
+   "phases": [
+    "travel"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "soft burning head with tail, no outline; small inside the frame so needs scaling; good for the no-outline Fire Bolt",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O03",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "campfire",
+   "element": "fire",
+   "phases": [
+    "lingering"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "realistic flame on logs that keeps burning; small in frame, logs would need masking",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O04",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "crit_hit",
+   "element": "neutral/red",
+   "phases": [
+    "impact"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "red-white starburst with glow, no outline; reads as a big hit flash",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O05",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "magic_circle",
+   "element": "arcane",
+   "phases": [
+    "cast",
+    "ground"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "glowing teal rune circle that can be recoloured; needs ground-perspective squash",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O06",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "frost_aura",
+   "element": "ice",
+   "phases": [
+    "buff",
+    "lingering"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "soft frost ring, no outline; does not match the cartoon outline rule of ADR-042",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O07",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "lightning_strike",
+   "element": "lightning",
+   "phases": [
+    "impact"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "thin soft bolt, readable but no outline",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O08",
+   "pack": "Free VFX Sampler Vol. 1 (Taproot Solutions)",
+   "relative_name": "sword_slash, laser_beam",
+   "element": "neutral/red",
+   "phases": [
+    "impact",
+    "travel"
+   ],
+   "frames": 24,
+   "frame_size": "512x512",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 2,
+   "fit_reason": "crescent slash and red beam, soft; weak for the cartoon style",
+   "licence_words": "\"Royalty-free for commercial and personal projects. No attribution required\"; no redistribution of files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O09",
+   "pack": "SEAMPROOF Free VFX Sampler (8 effects)",
+   "relative_name": "05_fireball/pyro_orange",
+   "element": "fire",
+   "phases": [
+    "travel"
+   ],
+   "frames": 48,
+   "frame_size": "256 or 512 square (loose), sheet 2048",
+   "fps": 60,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "soft realistic head with thin tail, no outline; very small head inside the frame",
+   "licence_words": "\"commercial products ... No attribution is required\"; may not redistribute or share the files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O10",
+   "pack": "SEAMPROOF Free VFX Sampler (8 effects)",
+   "relative_name": "08_flame_aura/ember_red",
+   "element": "fire",
+   "phases": [
+    "buff",
+    "lingering"
+   ],
+   "frames": 128,
+   "frame_size": "256x512",
+   "fps": 60,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "ring of soft red-orange flame in a loop around a standing figure; heavy (128 frames), thin line look",
+   "licence_words": "\"commercial products ... No attribution is required\"; may not redistribute or share the files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O11",
+   "pack": "SEAMPROOF Free VFX Sampler (8 effects)",
+   "relative_name": "03_ember_puff/*",
+   "element": "fire",
+   "phases": [
+    "impact",
+    "lingering"
+   ],
+   "frames": 48,
+   "frame_size": "256 or 512 square",
+   "fps": 60,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "small soft fire puff that turns into sparks and smoke: sparks layer for hits",
+   "licence_words": "\"commercial products ... No attribution is required\"; may not redistribute or share the files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O12",
+   "pack": "SEAMPROOF Free VFX Sampler (8 effects)",
+   "relative_name": "04_slash_arc",
+   "element": "neutral",
+   "phases": [
+    "impact"
+   ],
+   "frames": 48,
+   "frame_size": "256 square",
+   "fps": 60,
+   "outline": false,
+   "fit_0_5": 2,
+   "fit_reason": "thin white crescent, plain",
+   "licence_words": "\"commercial products ... No attribution is required\"; may not redistribute or share the files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O13",
+   "pack": "SEAMPROOF Free VFX Sampler (8 effects)",
+   "relative_name": "07_stunned",
+   "element": "neutral",
+   "phases": [
+    "buff"
+   ],
+   "frames": 128,
+   "frame_size": "256 square",
+   "fps": 60,
+   "outline": false,
+   "fit_0_5": 2,
+   "fit_reason": "ring of stars over a head, loop; UI-like",
+   "licence_words": "\"commercial products ... No attribution is required\"; may not redistribute or share the files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O14",
+   "pack": "SEAMPROOF Free VFX Sampler (8 effects)",
+   "relative_name": "01_landing_dust, 02_water_splash, 06_coin_spin",
+   "element": "dust/water",
+   "phases": [
+    "impact"
+   ],
+   "frames": "48 / 48 / 128",
+   "frame_size": "256 or 512 square",
+   "fps": 60,
+   "outline": false,
+   "fit_0_5": 2,
+   "fit_reason": "not looked at one by one; landing dust is a possible dodge-landing use",
+   "licence_words": "\"commercial products ... No attribution is required\"; may not redistribute or share the files",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": false
+  },
+  {
+   "id": "O15",
+   "pack": "Elemental Magic VFX LITE (walrussoundqueen)",
+   "relative_name": "Fire/fire_projectile",
+   "element": "fire",
+   "phases": [
+    "travel"
+   ],
+   "frames": 8,
+   "frame_size": "192x192 (HD), 64 px pixel version also",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "bright white-yellow head, soft orange tail, glow, no outline: best owned Fire Bolt travel without outline; faces right",
+   "licence_words": "\"free for commercial and non-commercial games ... resell or redistribute\" forbidden; credit appreciated",
+   "licence_source_file": "README.txt (Elemental_Magic_VFX_LITE)",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O16",
+   "pack": "Elemental Magic VFX LITE (walrussoundqueen)",
+   "relative_name": "Lightning/lightning_impact",
+   "element": "lightning",
+   "phases": [
+    "impact"
+   ],
+   "frames": 12,
+   "frame_size": "192x192",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "clear flash then crackling sphere, soft glow; no outline",
+   "licence_words": "\"free for commercial and non-commercial games ... resell or redistribute\" forbidden; credit appreciated",
+   "licence_source_file": "README.txt (Elemental_Magic_VFX_LITE)",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O17",
+   "pack": "Elemental Magic VFX LITE (walrussoundqueen)",
+   "relative_name": "Holy/holy_aura",
+   "element": "holy",
+   "phases": [
+    "buff",
+    "heal",
+    "lingering"
+   ],
+   "frames": 12,
+   "frame_size": "192x192",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "gold sparkles over a ground ring, loop; soft",
+   "licence_words": "\"free for commercial and non-commercial games ... resell or redistribute\" forbidden; credit appreciated",
+   "licence_source_file": "README.txt (Elemental_Magic_VFX_LITE)",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O18",
+   "pack": "Elemental Magic VFX LITE (walrussoundqueen)",
+   "relative_name": "Arcane/arcane_arcane_circle",
+   "element": "arcane",
+   "phases": [
+    "cast",
+    "ground"
+   ],
+   "frames": 16,
+   "frame_size": "192x192",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "drawn-on rune circle that ends in a flash; good cast mark, recolourable to fire",
+   "licence_words": "\"free for commercial and non-commercial games ... resell or redistribute\" forbidden; credit appreciated",
+   "licence_source_file": "README.txt (Elemental_Magic_VFX_LITE)",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O19",
+   "pack": "Elemental Magic VFX LITE (walrussoundqueen)",
+   "relative_name": "Water/water_shield",
+   "element": "water",
+   "phases": [
+    "buff"
+   ],
+   "frames": 12,
+   "frame_size": "192x192",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "glass bubble with highlight, loop",
+   "licence_words": "\"free for commercial and non-commercial games ... resell or redistribute\" forbidden; credit appreciated",
+   "licence_source_file": "README.txt (Elemental_Magic_VFX_LITE)",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O20",
+   "pack": "Elemental Magic VFX LITE (walrussoundqueen)",
+   "relative_name": "Wind/wind_powerup",
+   "element": "wind",
+   "phases": [
+    "buff",
+    "cast"
+   ],
+   "frames": 14,
+   "frame_size": "192x192",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "spiral of wind on a ground ring; fits a wind dodge warp",
+   "licence_words": "\"free for commercial and non-commercial games ... resell or redistribute\" forbidden; credit appreciated",
+   "licence_source_file": "README.txt (Elemental_Magic_VFX_LITE)",
+   "licence_verdict": "OK, files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O21",
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "relative_name": "fire_loop_fire",
+   "element": "fire",
+   "phases": [
+    "lingering",
+    "ground"
+   ],
+   "frames": 36,
+   "frame_size": "256x256 (6x6 sheet 1536)",
+   "fps": null,
+   "outline": true,
+   "fit_0_5": 2,
+   "fit_reason": "flat cartoon flame, dark red outline, 4 tone steps; fits ADR-042 but not the soft no-outline fire target",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files must stay out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O22",
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "relative_name": "energy_ball_loop_fire",
+   "element": "fire",
+   "phases": [
+    "travel"
+   ],
+   "frames": 36,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": true,
+   "fit_0_5": 3,
+   "fit_reason": "orange orb with swirl and outline; only for the with-outline Fire Bolt",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files must stay out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O23",
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "relative_name": "hit_spark_fire",
+   "element": "fire",
+   "phases": [
+    "impact"
+   ],
+   "frames": 36,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": true,
+   "fit_0_5": 2,
+   "fit_reason": "this is the star now used as the Fire Bolt hit (small star in a ring); shrinks away",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files must stay out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O24",
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "relative_name": "shockwave_fire",
+   "element": "fire",
+   "phases": [
+    "impact",
+    "ground"
+   ],
+   "frames": 36,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": true,
+   "fit_0_5": 2,
+   "fit_reason": "ring of brown rocks, little fire; dust ring only",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files must stay out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O25",
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "relative_name": "sparkle_loop_fire",
+   "element": "fire",
+   "phases": [
+    "lingering",
+    "buff"
+   ],
+   "frames": 36,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": true,
+   "fit_0_5": 3,
+   "fit_reason": "gold stars rising over a thin ring, loop: sparks layer for cartoon fire",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files must stay out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O26",
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "relative_name": "*_ice / *_magic / *_toxic (energy_ball, fire_loop, hit_spark, shockwave, sparkle)",
+   "element": "ice/arcane/poison",
+   "phases": [
+    "travel",
+    "impact",
+    "lingering",
+    "buff"
+   ],
+   "frames": 36,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": true,
+   "fit_0_5": 4,
+   "fit_reason": "same set recoloured: the only owned set with one outline and one tone style for ice, arcane and poison normal skills (ADR-042)",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files must stay out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O27",
+   "pack": "Cartoon VFX Flipbooks Lite (Dimension Almios)",
+   "relative_name": "smoke_puff_smoke",
+   "element": "smoke",
+   "phases": [
+    "lingering"
+   ],
+   "frames": 36,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": true,
+   "fit_0_5": 2,
+   "fit_reason": "not looked at; plain smoke puff",
+   "licence_words": "\"personal and commercial ... may NOT resell or redistribute them\"; credit welcome, not required",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, files must stay out of the public repo",
+   "looked_at": false
+  },
+  {
+   "id": "O28",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "fire-witch/Infernal_Cataclysm_Gothic",
+   "element": "fire",
+   "phases": [
+    "cast",
+    "impact",
+    "lingering",
+    "ground"
+   ],
+   "frames": 12,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "red rune ring on the ground, then tall layered flame (red, orange, yellow, white core), then embers: same order of phases as the fire target; stylised, thin dark lines inside",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O29",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "fire-witch/Inferno_Pillar",
+   "element": "fire",
+   "phases": [
+    "impact",
+    "lingering"
+   ],
+   "frames": 20,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "column of layered flame on a ground ring, 4 colour steps, fades to embers; good \"keeps burning\" layer",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O30",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "fire-witch/Protective_Fire_Ring",
+   "element": "fire",
+   "phases": [
+    "ground",
+    "buff",
+    "lingering"
+   ],
+   "frames": 18,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "flat flame ring in ground perspective with sharp tongues; matches the ring on the ground in the target; could be mistaken for a warning ring: needs a shape check",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O31",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "fire-witch/Infernal_Cataclysm_Area",
+   "element": "fire",
+   "phases": [
+    "cast",
+    "impact",
+    "lingering"
+   ],
+   "frames": 37,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "fire tornado, black ring lines make the line weight mixed; big move candidate",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O32",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "fire-witch/Fireball_Radial_Burst",
+   "element": "fire",
+   "phases": [
+    "impact",
+    "travel"
+   ],
+   "frames": 15,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "petal flower then 8 small fireballs flying outward; useful for a Meteor spread, small pieces",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O33",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "wasteland-juggernaut/Reactor_Heatwave",
+   "element": "fire",
+   "phases": [
+    "impact",
+    "ground"
+   ],
+   "frames": 17,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "flat fire shock ring, red-orange-white; ground impact ring",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O34",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "frontier-executioner/Explosive_Cask_Detonation; plague-exterminator/Purification_Flame",
+   "element": "fire",
+   "phases": [
+    "impact"
+   ],
+   "frames": "15 / 7",
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": null,
+   "fit_0_5": null,
+   "fit_reason": "not looked at (frame folders did not load in my contact sheet)",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": false
+  },
+  {
+   "id": "O35",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "cyberpunk-sword-huntress/Evasion_Decoy",
+   "element": "shadow",
+   "phases": [
+    "buff",
+    "cast"
+   ],
+   "frames": 17,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "pink ghost silhouettes that appear and fade: a ready afterimage for the physical dodge (ADR-039 item 4); recolour",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O36",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "ice-sorceress/Ice_Lotus",
+   "element": "ice",
+   "phases": [
+    "impact",
+    "cast"
+   ],
+   "frames": 19,
+   "frame_size": "256x244",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "crystal lotus blooms on the ground then shatters: ice ground burst, clear flat colour steps",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O37",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "golden-cross-novice-priestess/Area_Healing",
+   "element": "holy",
+   "phases": [
+    "heal",
+    "ground"
+   ],
+   "frames": 21,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "gold ring with crosses; heal circle, but crosses are a religious symbol: recolour or mask",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O38",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "lightning-academy-magister/Area_Ultimate",
+   "element": "lightning",
+   "phases": [
+    "cast",
+    "impact",
+    "ground"
+   ],
+   "frames": 20,
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "gold rune ring then white burst; ground area spell",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O39",
+   "pack": "Elie Studio Free VFX Gift Collection",
+   "relative_name": "Other 50 effects of the gift (void, blood, plague, holy, frost, lightning, wolf, bolts ...)",
+   "element": "mixed",
+   "phases": [
+    "cast",
+    "impact",
+    "buff",
+    "heal",
+    "ground"
+   ],
+   "frames": "7 to 43",
+   "frame_size": "256x256",
+   "fps": null,
+   "outline": null,
+   "fit_0_5": null,
+   "fit_reason": "listed from CONTENTS.json only, not looked at",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<collection>/LICENSE.txt + README.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": false
+  },
+  {
+   "id": "O40",
+   "pack": "Elie Studio Free Support Spell VFX",
+   "relative_name": "Healing/Healing_Lotus",
+   "element": "heal",
+   "phases": [
+    "heal",
+    "ground"
+   ],
+   "frames": 22,
+   "frame_size": "256x256",
+   "fps": 18,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "green lotus opens with a gold centre then fades: clear heal, soft",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<Category>/LICENSE.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O41",
+   "pack": "Elie Studio Free Support Spell VFX",
+   "relative_name": "Healing/Seed_Sprout_Renewal",
+   "element": "heal",
+   "phases": [
+    "heal"
+   ],
+   "frames": 24,
+   "frame_size": "256x256",
+   "fps": 18,
+   "outline": false,
+   "fit_0_5": 4,
+   "fit_reason": "seed to sprout with gold crosses: heal over time, tidy and small",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<Category>/LICENSE.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O42",
+   "pack": "Elie Studio Free Support Spell VFX",
+   "relative_name": "Buffs/Winged_Boots_Haste",
+   "element": "wind/buff",
+   "phases": [
+    "buff"
+   ],
+   "frames": 8,
+   "frame_size": "256x256",
+   "fps": 18,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "winged boots with arrows: speed buff, icon-like, not a warp",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<Category>/LICENSE.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O43",
+   "pack": "Elie Studio Free Support Spell VFX",
+   "relative_name": "Shields/Rooted_Shield_Ring",
+   "element": "earth",
+   "phases": [
+    "buff",
+    "ground"
+   ],
+   "frames": 21,
+   "frame_size": "256x256",
+   "fps": 18,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "green ground disc with roots and shields; nature shield",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<Category>/LICENSE.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O44",
+   "pack": "Elie Studio Free Support Spell VFX",
+   "relative_name": "Holy/Halo_Light_Pillar",
+   "element": "holy",
+   "phases": [
+    "impact",
+    "lingering"
+   ],
+   "frames": 43,
+   "frame_size": "256x256",
+   "fps": 18,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "ring then gold light pillar over a ground burst; long (43 frames)",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<Category>/LICENSE.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": true
+  },
+  {
+   "id": "O45",
+   "pack": "Elie Studio Free Support Spell VFX",
+   "relative_name": "Other 28 effects (Dew_Heart, Four_Orb_Link, Life_Seal_Wings, Triangle_Life_Link, buffs, shields, curses and debuffs)",
+   "element": "heal/buff/curse",
+   "phases": [
+    "heal",
+    "buff"
+   ],
+   "frames": "8 to 43",
+   "frame_size": "256x256",
+   "fps": 18,
+   "outline": null,
+   "fit_0_5": null,
+   "fit_reason": "listed from CONTENTS.json only, not looked at",
+   "licence_words": "\"Credit elie automata. Distribution within finished projects allowed. No standalone resale\"",
+   "licence_source_file": "<Category>/LICENSE.txt",
+   "licence_verdict": "OK with credit \"elie automata\", files out of the public repo",
+   "looked_at": false
+  },
+  {
+   "id": "O46",
+   "pack": "Kenney Particle Pack 1.1",
+   "relative_name": "fire_01-02, scorch_01-03",
+   "element": "fire",
+   "phases": [
+    "ground",
+    "lingering"
+   ],
+   "frames": "5 stills",
+   "frame_size": "white masks, about 512 px",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "white masks that can be tinted dark red-black: scorch and crack decals under the fire; no animation",
+   "licence_words": "\"Creative Commons Zero, CC0\"",
+   "licence_source_file": "License.txt",
+   "licence_verdict": "OK, CC0 (the zip also holds unrelated nested zips of other packs: not checked, not used)",
+   "looked_at": true
+  },
+  {
+   "id": "O47",
+   "pack": "Kenney Particle Pack 1.1",
+   "relative_name": "flame_01-06, muzzle_01-05",
+   "element": "fire",
+   "phases": [
+    "cast",
+    "impact"
+   ],
+   "frames": "11 stills",
+   "frame_size": "white masks",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "soft flame tongues for glow layers or a muzzle flash, tintable",
+   "licence_words": "\"Creative Commons Zero, CC0\"",
+   "licence_source_file": "License.txt",
+   "licence_verdict": "OK, CC0 (the zip also holds unrelated nested zips of other packs: not checked, not used)",
+   "looked_at": true
+  },
+  {
+   "id": "O48",
+   "pack": "Kenney Particle Pack 1.1",
+   "relative_name": "light_01-03, flare_01, star_01-09, magic_01-05, circle_01-05, spark_01-07",
+   "element": "light",
+   "phases": [
+    "impact",
+    "ground",
+    "cast"
+   ],
+   "frames": "about 35 stills",
+   "frame_size": "white masks",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 3,
+   "fit_reason": "soft glow rings and stars: light pool on the ground and a spark layer; CC0, the clearest licence we own",
+   "licence_words": "\"Creative Commons Zero, CC0\"",
+   "licence_source_file": "License.txt",
+   "licence_verdict": "OK, CC0 (the zip also holds unrelated nested zips of other packs: not checked, not used)",
+   "looked_at": true
+  },
+  {
+   "id": "O49",
+   "pack": "Kenney Particle Pack 1.1",
+   "relative_name": "smoke_01-10, trace_*, twirl_*, slash_*, dirt_*, window_*, symbol_*",
+   "element": "smoke/neutral",
+   "phases": [
+    "lingering",
+    "impact"
+   ],
+   "frames": "about 40 stills",
+   "frame_size": "white masks",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 2,
+   "fit_reason": "smoke and dust shapes; only smoke_* looked at",
+   "licence_words": "\"Creative Commons Zero, CC0\"",
+   "licence_source_file": "License.txt",
+   "licence_verdict": "OK, CC0 (the zip also holds unrelated nested zips of other packs: not checked, not used)",
+   "looked_at": false
+  },
+  {
+   "id": "O50",
+   "pack": "Kenney Smoke Particles",
+   "relative_name": "Black smoke, White puff, Explosion, Flash (80 files)",
+   "element": "smoke/fire",
+   "phases": [
+    "lingering",
+    "impact"
+   ],
+   "frames": "80 stills in 5 folders",
+   "frame_size": "not measured",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 2,
+   "fit_reason": "not looked at; CC0 smoke frames, could back a burst",
+   "licence_words": "\"License (CC0)\"",
+   "licence_source_file": "license.txt",
+   "licence_verdict": "OK, CC0",
+   "looked_at": false
+  },
+  {
+   "id": "O51",
+   "pack": "FX.zip (Martin Jelinek / nyrthos)",
+   "relative_name": "fx3_fireBall, fx2_swordFire, fx4_sign_of_fire, fx5, fx6, fx10_blackExplosion (243 files, 10 effects)",
+   "element": "fire/black",
+   "phases": [
+    "travel",
+    "impact"
+   ],
+   "frames": "13 to 35 per effect",
+   "frame_size": "184x85 and similar",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 1,
+   "fit_reason": "thin yellow-green smears, too small and not orange; licence is only an informal note",
+   "licence_words": "\"completely free to use in whatevere project you desire\"",
+   "licence_source_file": "YoudBetterReadMe.txt",
+   "licence_verdict": "CAUTION: informal note, no licence text; ask the owner before any use",
+   "looked_at": true
+  },
+  {
+   "id": "O52",
+   "pack": "Mossforge Pixel VFX Free Sample (8)",
+   "relative_name": "fireball_flight (and 40 pixel effects)",
+   "element": "fire",
+   "phases": [
+    "travel"
+   ],
+   "frames": 8,
+   "frame_size": "64x64",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 2,
+   "fit_reason": "painterly orange fireball but only 64 px, blurry at hero size; pixel pack = low fit",
+   "licence_words": "\"commercial and non-commercial games\"; may not redistribute raw files or remove AI disclosure; made with AI help",
+   "licence_source_file": "LICENSE.txt + AI_DISCLOSURE.txt",
+   "licence_verdict": "OK, pixel art, low fit",
+   "looked_at": true
+  },
+  {
+   "id": "O53",
+   "pack": "Free Pixel Effects Pack (Pixel FX Designer)",
+   "relative_name": "11_fire, 3_bluefire, 6_flamelash, 7_firespin, 9_brightfire, others (20 sheets)",
+   "element": "fire",
+   "phases": [
+    "impact",
+    "lingering"
+   ],
+   "frames": "sheet 600x600",
+   "frame_size": "100x100",
+   "fps": null,
+   "outline": false,
+   "fit_0_5": 1,
+   "fit_reason": "pixel art, not looked at in detail; low fit",
+   "licence_words": "\"public domain asset ... personal and comercial purposes\"",
+   "licence_source_file": "README.txt",
+   "licence_verdict": "OK, pixel art, low fit",
+   "looked_at": false
+  },
+  {
+   "id": "O54",
+   "pack": "Rasterloom Pixel Hit and Magic Free Sampler",
+   "relative_name": "10 pixel hit and magic effects",
+   "element": "mixed",
+   "phases": [
+    "impact"
+   ],
+   "frames": "about 8 to 12",
+   "frame_size": "64 px and 32 px",
+   "fps": null,
+   "outline": null,
+   "fit_0_5": 1,
+   "fit_reason": "pixel art; not looked at in detail; low fit",
+   "licence_words": "\"any number of commercial or non-commercial games ... no attribution required\"; no redistribution",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK, pixel art, low fit",
+   "looked_at": false
+  },
+  {
+   "id": "O55",
+   "pack": "Frostwindz Pixel Art Lightning",
+   "relative_name": "VFX1-VFX3 lightning",
+   "element": "lightning",
+   "phases": [
+    "impact"
+   ],
+   "frames": "several",
+   "frame_size": "pixel",
+   "fps": null,
+   "outline": null,
+   "fit_0_5": 1,
+   "fit_reason": "pixel art lightning; not looked at in detail; low fit",
+   "licence_words": "\"commercial and non-commercial projects\"; redistribution, resale and AI training prohibited",
+   "licence_source_file": "Frostwindz Asset License Agreement.docx",
+   "licence_verdict": "OK, pixel art, low fit",
+   "looked_at": false
+  },
+  {
+   "id": "O56",
+   "pack": "Medieval Europe Free Combat VFX 32x32",
+   "relative_name": "healing-magic, impact-spark, sword-slash",
+   "element": "mixed",
+   "phases": [
+    "heal",
+    "impact"
+   ],
+   "frames": "12 in total",
+   "frame_size": "32x32",
+   "fps": null,
+   "outline": null,
+   "fit_0_5": 0,
+   "fit_reason": "32 px AI sprites, one-project licence: do not use",
+   "licence_words": "\"in one personal or commercial game\"; do not redistribute; AI-generated",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK for one project only, 32 px, very low fit",
+   "looked_at": false
+  },
+  {
+   "id": "O57",
+   "pack": "Vefects Zap VFX (Godot)",
+   "relative_name": "Zap VFX (Godot scenes)",
+   "element": "lightning",
+   "phases": [
+    "impact"
+   ],
+   "frames": "n/a",
+   "frame_size": "particles and meshes",
+   "fps": null,
+   "outline": null,
+   "fit_0_5": 0,
+   "fit_reason": "Godot particle scenes, cannot be extracted as sprites",
+   "licence_words": "\"commercial and non-commercial projects ... only as an integrated part of your final product\"",
+   "licence_source_file": "LICENSE.txt",
+   "licence_verdict": "OK but Godot particle scenes, not sprites; no use",
+   "looked_at": false
+  }
+ ],
+ "blocked": [
+  {
+   "pack": "VFX Free Pack (zip in the VFX library folder)",
+   "what": "about 2390 frame files: Effect_Worm, DitheredFire, Magma, Explosion, Kabooms and more",
+   "why": "no licence or readme file in the zip or in the unpacked sample; I looked for LICENSE, README, terms and found none"
+  },
+  {
+   "pack": "VFX Pack 50 (zip in the VFX library folder)",
+   "what": "50 pixel effects, 64 px (fireball, fire-pillar, meteor-rain, explosion ...): a good look for pixel fire",
+   "why": "README says \"Made with AI assistance\"; no licence text at all"
+  },
+  {
+   "pack": "Free.zip (root of the assets folder)",
+   "what": "11 files: 1024x1024 image sequence, sprite sheet, one GIF",
+   "why": "no licence or readme file; not looked at"
+  },
+  {
+   "pack": "Pipoya VFX TimeMagic (zip in the VFX library folder)",
+   "what": "12 files, 192 and 480 px battle effects",
+   "why": "no licence file in the pack; not looked at"
+  },
+  {
+   "pack": "Pixel VFX Essentials (.rar)",
+   "what": "frames, GIF and sprite sheets",
+   "why": "no licence file in the unpacked folder; pixel art; not looked at"
+  },
+  {
+   "pack": "FreeSampleVFX.rbxm (Roblox sample)",
+   "what": "a Roblox model file",
+   "why": "no licence; Roblox format; never opened"
+  },
+  {
+   "pack": "Idle_Walking (two zips), Tentaclebeard Admiral",
+   "what": "character animations, not effects",
+   "why": "not VFX, out of scope (Tentaclebeard has its own licence that needs credit elie automata)"
+  }
+ ]
+}
